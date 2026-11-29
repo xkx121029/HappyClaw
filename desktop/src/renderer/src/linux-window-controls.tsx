@@ -14,7 +14,7 @@ const GLYPH = {
 
 function linuxDesktop(): boolean {
   return (
-    typeof window.octopDesktop?.windowControls !== "undefined" &&
+    typeof window.happyclawDesktop?.windowControls !== "undefined" &&
     /Linux/.test(navigator.userAgent) &&
     !/Android/.test(navigator.userAgent)
   );
@@ -31,14 +31,14 @@ export function LinuxWindowControls() {
 
   useEffect(() => {
     if (!shown) return;
-    const controls = window.octopDesktop?.windowControls;
+    const controls = window.happyclawDesktop?.windowControls;
     if (!controls) return;
     let cancelled = false;
     void controls.isMaximized().then((value: boolean) => {
       if (!cancelled) setMaximized(value);
     });
     const unsubscribe = controls.onMaximizedChange(setMaximized);
-    const unsubscribeFullscreen = window.octopDesktop?.onWindowFullscreenChange?.(
+    const unsubscribeFullscreen = window.happyclawDesktop?.onWindowFullscreenChange?.(
       setFullscreen,
     );
     return () => {
@@ -49,7 +49,7 @@ export function LinuxWindowControls() {
   }, [shown]);
 
   if (!shown || fullscreen) return null;
-  const controls = window.octopDesktop?.windowControls;
+  const controls = window.happyclawDesktop?.windowControls;
 
   return (
     <div className={styles.controls} role="group" aria-label="窗口控制">

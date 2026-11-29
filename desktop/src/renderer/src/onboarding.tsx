@@ -32,7 +32,7 @@ const FALLBACK_SHORTCUTS = {
 /** Both "开始使用" and "跳过引导" count as seen; Help → 首次引导 still reopens it. */
 async function finish(): Promise<void> {
   // Persist before closing: the IPC invoke would be cut off by the window.
-  await window.octopDesktop?.clientSettings.set({ onboardingCompleted: true });
+  await window.happyclawDesktop?.clientSettings.set({ onboardingCompleted: true });
   window.close();
 }
 
@@ -74,7 +74,7 @@ function FirstStep({
         <button
           type="button"
           className={styles.textButton}
-          onClick={() => void window.octopDesktop?.openDataDirectory()}
+          onClick={() => void window.happyclawDesktop?.openDataDirectory()}
         >
           打开
         </button>
@@ -176,8 +176,8 @@ function Onboarding() {
     let cancelled = false;
     void (async () => {
       const [desktop, settings] = await Promise.all([
-        window.octopDesktop?.desktopInfo(),
-        window.octopDesktop?.clientSettings.get(),
+        window.happyclawDesktop?.desktopInfo(),
+        window.happyclawDesktop?.clientSettings.get(),
       ]);
       if (cancelled) return;
       if (desktop) {
@@ -203,7 +203,7 @@ function Onboarding() {
 
   const setLaunchAtLogin = (value: boolean) => {
     setAutoLaunch(value);
-    void window.octopDesktop?.clientSettings.set({ launchAtLogin: value });
+    void window.happyclawDesktop?.clientSettings.set({ launchAtLogin: value });
   };
 
   return (

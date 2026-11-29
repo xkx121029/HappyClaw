@@ -43,7 +43,7 @@ test("deb maintainer scripts keep the stock fpm hooks and place a desktop icon",
   assert.match(install, /apparmor_parser --replace/);
   assert.match(install, /configure\|\[12\]\)/);
   assert.match(install, /resources\/linux-desktop-shortcut\.sh/);
-  assert.match(install, /octop_sync_desktop_shortcut "\/usr\/share\/applications\/\$\{executable\}\.desktop"/);
+  assert.match(install, /happyclaw_sync_desktop_shortcut "\/usr\/share\/applications\/\$\{executable\}\.desktop"/);
 
   assert.match(remove, /update-alternatives --remove/);
   assert.match(remove, /apparmor_parser --remove/);
@@ -55,7 +55,7 @@ test("deb maintainer scripts keep the stock fpm hooks and place a desktop icon",
   assert.equal(remove.slice(start + "# BEGIN linux-desktop-shortcut.sh\n".length, end), library);
   assert.match(
     remove.slice(end),
-    /octop_remove_desktop_shortcut '\$\{executable\}\.desktop'/,
+    /happyclaw_remove_desktop_shortcut '\$\{executable\}\.desktop'/,
   );
 
   assert.equal((config.match(/afterInstall:\s*"build\/linux-after-install\.sh"/g) ?? []).length, 2);
@@ -71,21 +71,21 @@ function writeExe(dir, name, body) {
 }
 
 async function fixture() {
-  const root = await mkdtemp(join(tmpdir(), "octop-desktop-shortcut-"));
+  const root = await mkdtemp(join(tmpdir(), "happyclaw-desktop-shortcut-"));
   const bin = join(root, "bin");
   const homes = join(root, "homes");
   mkdirSync(bin);
   mkdirSync(homes);
   const passwd = join(root, "passwd");
   const gioLog = join(root, "gio.log");
-  const entry = join(root, "octop.desktop");
+  const entry = join(root, "happyclaw.desktop");
   writeFileSync(gioLog, "");
-  writeFileSync(entry, "[Desktop Entry]\nName=Octop\nExec=/usr/bin/octop %U\n");
+  writeFileSync(entry, "[Desktop Entry]\nName=HappyClaw\nExec=/usr/bin/happyclaw %U\n");
   writeExe(
     bin,
     "getent",
     `#!/bin/sh
-db="\${OCTOP_FAKE_PASSWD:?}"
+db="\${HAPPYCLAW_FAKE_PASSWD:?}"
 [ "$1" = "passwd" ] || exit 1
 if [ -n "$2" ]; then
   awk -F: -v name="$2" '$1 == name { print; found=1; exit } END { exit !found }' "$db"
@@ -113,7 +113,7 @@ awk -F: -v mode="$mode" -v key="$1" '
   mode == "u" && $1 == key { finish($3) }
   mode == "gn" && $1 == key { finish($1) }
   END { exit found ? 0 : 1 }
-' "$OCTOP_FAKE_PASSWD"
+' "$HAPPYCLAW_FAKE_PASSWD"
 `,
   );
   writeExe(
@@ -139,8 +139,8 @@ exec "$@"
     bin,
     "logname",
     `#!/bin/sh
-if [ -n "$OCTOP_FAKE_LOGNAME" ]; then
-  printf '%s\\n' "$OCTOP_FAKE_LOGNAME"
+if [ -n "$HAPPYCLAW_FAKE_LOGNAME" ]; then
+  printf '%s\\n' "$HAPPYCLAW_FAKE_LOGNAME"
   exit 0
 fi
 exit 1
@@ -150,7 +150,7 @@ exit 1
     bin,
     "gio",
     `#!/bin/sh
-printf '%s\\n' "$*" >> "$OCTOP_FAKE_GIO_LOG"
+printf '%s\\n' "$*" >> "$HAPPYCLAW_FAKE_GIO_LOG"
 exit 0
 `,
   );
@@ -184,10 +184,10 @@ function run(fx, body, env = {}) {
       HOME: fx.root,
       TMPDIR: process.env.TMPDIR ?? "/tmp",
       LANG: "C.UTF-8",
-      OCTOP_FAKE_PASSWD: fx.passwd,
-      OCTOP_FAKE_GIO_LOG: fx.gioLog,
-      OCTOP_SHORTCUT_LIB: libPath,
-      OCTOP_ENTRY: fx.entry,
+      HAPPYCLAW_FAKE_PASSWD: fx.passwd,
+      HAPPYCLAW_FAKE_GIO_LOG: fx.gioLog,
+      HAPPYCLAW_SHORTCUT_LIB: libPath,
+      HAPPYCLAW_ENTRY: fx.entry,
       ...env,
     },
     encoding: "utf8",
@@ -197,14 +197,14 @@ function run(fx, body, env = {}) {
 
 const place = `
 set -eu
-. "$OCTOP_SHORTCUT_LIB"
-octop_sync_desktop_shortcut "$OCTOP_ENTRY" octop.desktop
+. "$HAPPYCLAW_SHORTCUT_LIB"
+happyclaw_sync_desktop_shortcut "$HAPPYCLAW_ENTRY" happyclaw.desktop
 `;
 
 const removeIcons = `
 set -eu
-. "$OCTOP_SHORTCUT_LIB"
-octop_remove_desktop_shortcut octop.desktop
+. "$HAPPYCLAW_SHORTCUT_LIB"
+happyclaw_remove_desktop_shortcut happyclaw.desktop
 `;
 
 test("sudo apt install puts the launcher on that user's desktop", { skip: !bashOk }, async () => {
@@ -217,13 +217,13 @@ test("sudo apt install puts the launcher on that user's desktop", { skip: !bashO
     mkdirSync(join(fx.homes, "bob"), { recursive: true });
     desktopOf(join(fx.homes, "bob"));
     run(fx, place, { SUDO_USER: "alice" });
-    const link = join(desk, "octop.desktop");
+    const link = join(desk, "happyclaw.desktop");
     assert.equal(readFileSync(link, "utf8"), readFileSync(fx.entry, "utf8"));
     assert.equal(statSync(link).mode & 0o777, 0o755);
-    assert.equal(statSync(join(home, ".local/share/octop/desktop-shortcut-created")).isFile(), true);
+    assert.equal(statSync(join(home, ".local/share/happyclaw/desktop-shortcut-created")).isFile(), true);
     assert.equal(readFileSync(fx.gioLog, "utf8").includes(`set ${link} metadata::trusted true`), true);
     assert.equal(
-      statSync(join(fx.homes, "bob", "Desktop", "octop.desktop"), { throwIfNoEntry: false }),
+      statSync(join(fx.homes, "bob", "Desktop", "happyclaw.desktop"), { throwIfNoEntry: false }),
       undefined,
     );
   } finally {
@@ -236,14 +236,14 @@ test("a removed icon stays gone, and an icon that remains is refreshed", { skip:
   try {
     const home = join(fx.homes, "alice");
     mkdirSync(home, { recursive: true });
-    const link = join(desktopOf(home), "octop.desktop");
+    const link = join(desktopOf(home), "happyclaw.desktop");
     writeFileSync(fx.passwd, account(home, "alice", 1000));
     run(fx, place, { SUDO_USER: "alice" });
     await rm(link);
     run(fx, place, { SUDO_USER: "alice" });
     assert.equal(statSync(link, { throwIfNoEntry: false }), undefined);
 
-    writeFileSync(fx.entry, "[Desktop Entry]\nName=Octop\nExec=/usr/bin/octop-new %U\n");
+    writeFileSync(fx.entry, "[Desktop Entry]\nName=HappyClaw\nExec=/usr/bin/happyclaw-new %U\n");
     writeFileSync(link, "stale\n");
     run(fx, place, { SUDO_USER: "alice" });
     assert.equal(readFileSync(link, "utf8"), readFileSync(fx.entry, "utf8"));
@@ -261,7 +261,7 @@ test("Chinese desktop dir and xdg-user-dir are honored", { skip: !bashOk }, asyn
     writeFileSync(join(home, ".config/user-dirs.dirs"), 'XDG_DESKTOP_DIR="$HOME/桌面"\n');
     writeFileSync(fx.passwd, account(home, "li", 1000));
     run(fx, place, { SUDO_USER: "li" });
-    assert.equal(statSync(join(desk, "octop.desktop")).isFile(), true);
+    assert.equal(statSync(join(desk, "happyclaw.desktop")).isFile(), true);
 
     const custom = join(home, "DeskCustom");
     mkdirSync(custom);
@@ -270,13 +270,13 @@ test("Chinese desktop dir and xdg-user-dir are honored", { skip: !bashOk }, asyn
       "xdg-user-dir",
       `#!/bin/sh
 [ "$1" = "DESKTOP" ] || exit 1
-printf '%s\\n' "$OCTOP_FAKE_XDG_DESKTOP"
+printf '%s\\n' "$HAPPYCLAW_FAKE_XDG_DESKTOP"
 `,
     );
-    await rm(join(home, ".local/share/octop/desktop-shortcut-created"));
-    await rm(join(desk, "octop.desktop"));
-    run(fx, place, { SUDO_USER: "li", OCTOP_FAKE_XDG_DESKTOP: custom });
-    assert.equal(statSync(join(custom, "octop.desktop")).isFile(), true);
+    await rm(join(home, ".local/share/happyclaw/desktop-shortcut-created"));
+    await rm(join(desk, "happyclaw.desktop"));
+    run(fx, place, { SUDO_USER: "li", HAPPYCLAW_FAKE_XDG_DESKTOP: custom });
+    assert.equal(statSync(join(custom, "happyclaw.desktop")).isFile(), true);
   } finally {
     await fx.cleanup();
   }
@@ -296,10 +296,10 @@ test("root install without sudo user covers ordinary accounts only", { skip: !ba
       fx.passwd,
       account(alice, "alice", 1000) + account(bob, "bob", 1001) + account(svc, "svc", 999),
     );
-    run(fx, place, { SUDO_USER: "root", PKEXEC_UID: "", OCTOP_FAKE_LOGNAME: "" });
-    assert.equal(statSync(join(alice, "Desktop/octop.desktop")).isFile(), true);
-    assert.equal(statSync(join(bob, "Desktop/octop.desktop")).isFile(), true);
-    assert.equal(statSync(join(svc, "Desktop/octop.desktop"), { throwIfNoEntry: false }), undefined);
+    run(fx, place, { SUDO_USER: "root", PKEXEC_UID: "", HAPPYCLAW_FAKE_LOGNAME: "" });
+    assert.equal(statSync(join(alice, "Desktop/happyclaw.desktop")).isFile(), true);
+    assert.equal(statSync(join(bob, "Desktop/happyclaw.desktop")).isFile(), true);
+    assert.equal(statSync(join(svc, "Desktop/happyclaw.desktop"), { throwIfNoEntry: false }), undefined);
   } finally {
     await fx.cleanup();
   }
@@ -316,14 +316,14 @@ test("pkexec uid and logname select one account", { skip: !bashOk }, async () =>
     desktopOf(bob);
     writeFileSync(fx.passwd, account(alice, "alice", 1000) + account(bob, "bob", 1001));
     run(fx, place, { PKEXEC_UID: "1000" });
-    assert.equal(statSync(join(alice, "Desktop/octop.desktop")).isFile(), true);
-    assert.equal(statSync(join(bob, "Desktop/octop.desktop"), { throwIfNoEntry: false }), undefined);
+    assert.equal(statSync(join(alice, "Desktop/happyclaw.desktop")).isFile(), true);
+    assert.equal(statSync(join(bob, "Desktop/happyclaw.desktop"), { throwIfNoEntry: false }), undefined);
 
-    await rm(join(alice, "Desktop/octop.desktop"));
-    await rm(join(alice, ".local/share/octop/desktop-shortcut-created"));
-    run(fx, place, { OCTOP_FAKE_LOGNAME: "bob" });
-    assert.equal(statSync(join(bob, "Desktop/octop.desktop")).isFile(), true);
-    assert.equal(statSync(join(alice, "Desktop/octop.desktop"), { throwIfNoEntry: false }), undefined);
+    await rm(join(alice, "Desktop/happyclaw.desktop"));
+    await rm(join(alice, ".local/share/happyclaw/desktop-shortcut-created"));
+    run(fx, place, { HAPPYCLAW_FAKE_LOGNAME: "bob" });
+    assert.equal(statSync(join(bob, "Desktop/happyclaw.desktop")).isFile(), true);
+    assert.equal(statSync(join(alice, "Desktop/happyclaw.desktop"), { throwIfNoEntry: false }), undefined);
   } finally {
     await fx.cleanup();
   }
@@ -343,22 +343,22 @@ test("uninstall removes the icon and the stamp, not a same-named directory", { s
     writeFileSync(join(aliceDesk, "notes.txt"), "keep\n");
     const planted = join(bob, "桌面");
     mkdirSync(planted);
-    writeFileSync(join(planted, "octop.desktop"), "also\n");
-    const blocked = join(aliceDesk, "octop.desktop");
+    writeFileSync(join(planted, "happyclaw.desktop"), "also\n");
+    const blocked = join(aliceDesk, "happyclaw.desktop");
     await rm(blocked);
     mkdirSync(blocked);
     writeFileSync(join(blocked, "inside.txt"), "dir\n");
     run(fx, removeIcons, { SUDO_USER: "root" });
-    assert.equal(statSync(join(bobDesk, "octop.desktop"), { throwIfNoEntry: false }), undefined);
-    assert.equal(statSync(join(planted, "octop.desktop"), { throwIfNoEntry: false }), undefined);
+    assert.equal(statSync(join(bobDesk, "happyclaw.desktop"), { throwIfNoEntry: false }), undefined);
+    assert.equal(statSync(join(planted, "happyclaw.desktop"), { throwIfNoEntry: false }), undefined);
     assert.equal(readFileSync(join(aliceDesk, "notes.txt"), "utf8"), "keep\n");
     assert.equal(readFileSync(join(blocked, "inside.txt"), "utf8"), "dir\n");
     assert.equal(
-      statSync(join(alice, ".local/share/octop/desktop-shortcut-created"), { throwIfNoEntry: false }),
+      statSync(join(alice, ".local/share/happyclaw/desktop-shortcut-created"), { throwIfNoEntry: false }),
       undefined,
     );
     assert.equal(
-      statSync(join(bob, ".local/share/octop/desktop-shortcut-created"), { throwIfNoEntry: false }),
+      statSync(join(bob, ".local/share/happyclaw/desktop-shortcut-created"), { throwIfNoEntry: false }),
       undefined,
     );
   } finally {

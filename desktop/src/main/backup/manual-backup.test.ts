@@ -7,7 +7,7 @@ test("a manual backup posts the device token and returns the archive", async () 
   const seen: Array<{ url: string; init?: RequestInit }> = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     seen.push({ url, init });
-    return new Response(JSON.stringify({ name: "octop-backup-1.tar.gz", size: 1024 }), {
+    return new Response(JSON.stringify({ name: "happyclaw-backup-1.tar.gz", size: 1024 }), {
       status: 200,
       headers: { "content-type": "application/json" },
     });
@@ -18,7 +18,7 @@ test("a manual backup posts the device token and returns the archive", async () 
     token: "jwt-value",
     fetchImpl,
   });
-  assert.deepEqual(result, { ok: true, name: "octop-backup-1.tar.gz", size: 1024, message: null });
+  assert.deepEqual(result, { ok: true, name: "happyclaw-backup-1.tar.gz", size: 1024, message: null });
   const request = seen[0];
   assert.ok(request);
   assert.equal(request.url, "http://127.0.0.1:3210/api/backup/create");
@@ -49,7 +49,7 @@ test("a fresh install backs up without a device token", async () => {
   const seen: Array<{ url: string; init?: RequestInit }> = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     seen.push({ url, init });
-    return new Response(JSON.stringify({ name: "octop-backup-2.tar.gz", size: 2048 }), {
+    return new Response(JSON.stringify({ name: "happyclaw-backup-2.tar.gz", size: 2048 }), {
       status: 200,
       headers: { "content-type": "application/json" },
     });

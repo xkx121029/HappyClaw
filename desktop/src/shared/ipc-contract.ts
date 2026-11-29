@@ -1,6 +1,6 @@
 /**
  * Shared IPC contract between main and preload. The renderer only ever sees the
- * typed ``window.octopDesktop`` bridge; raw ``ipcRenderer`` is never exposed.
+ * typed ``window.happyclawDesktop`` bridge; raw ``ipcRenderer`` is never exposed.
  */
 
 export interface ClientSettings {
@@ -18,7 +18,7 @@ export interface ClientSettings {
   /** The two-step first-run guide has been seen (or skipped). */
   onboardingCompleted: boolean;
   /**
-   * Data root the guide was completed on. A different ``OCTOP_HOME`` counts as
+   * Data root the guide was completed on. A different ``HAPPYCLAW_HOME`` counts as
    * a fresh install and shows the guide again; null means "adopt on next boot".
    */
   onboardingHome: string | null;
@@ -31,7 +31,7 @@ export interface ClientSettings {
 export interface DesktopInfo {
   appVersion: string;
   platform: "darwin" | "win32" | "linux";
-  /** OCTOP_HOME — database, credentials, workspaces and the log all live here. */
+  /** HAPPYCLAW_HOME — database, credentials, workspaces and the log all live here. */
   dataDirectory: string;
   /** Stored backup archives under the data root. */
   backupsDirectory: string;
@@ -65,7 +65,7 @@ export interface IssuedSession {
 
 /**
  * Loopback WebSocket relay (§5.2). A custom scheme cannot carry a handshake,
- * so the page dials this instead of ``octop://app/api/…``.
+ * so the page dials this instead of ``happyclaw://app/api/…``.
  */
 export interface WsRelayEndpoint {
   /** ``ws://127.0.0.1:<port>/<token>`` — append ``/api/…`` to it. */
@@ -83,34 +83,34 @@ export interface WindowChromeTheme {
 }
 
 export const IPC_CHANNELS = {
-  getPlatformInfo: "octop:get-platform-info",
-  openDirectoryPicker: "octop:open-directory-picker",
-  openFilePicker: "octop:open-file-picker",
-  onBackendReady: "octop:backend-ready",
-  windowChromeTheme: "octop:window-chrome-theme",
-  windowChromeFullscreen: "octop:window-chrome-fullscreen",
-  clientSettingsGet: "octop:client-settings:get",
-  clientSettingsSet: "octop:client-settings:set",
-  wsEndpoint: "octop:ws-endpoint",
-  checkForUpdates: "octop:check-for-updates",
+  getPlatformInfo: "happyclaw:get-platform-info",
+  openDirectoryPicker: "happyclaw:open-directory-picker",
+  openFilePicker: "happyclaw:open-file-picker",
+  onBackendReady: "happyclaw:backend-ready",
+  windowChromeTheme: "happyclaw:window-chrome-theme",
+  windowChromeFullscreen: "happyclaw:window-chrome-fullscreen",
+  clientSettingsGet: "happyclaw:client-settings:get",
+  clientSettingsSet: "happyclaw:client-settings:set",
+  wsEndpoint: "happyclaw:ws-endpoint",
+  checkForUpdates: "happyclaw:check-for-updates",
   /** Page already confirmed. No arguments: the shell re-selects the release. */
-  installUpdate: "octop:install-update",
-  windowsMenuModel: "octop:windows-menu:model",
-  windowsMenuInvoke: "octop:windows-menu:invoke",
+  installUpdate: "happyclaw:install-update",
+  windowsMenuModel: "happyclaw:windows-menu:model",
+  windowsMenuInvoke: "happyclaw:windows-menu:invoke",
   /** Linux square caption buttons. No-op on the other platforms. */
-  windowMinimize: "octop:window-minimize",
-  windowToggleMaximize: "octop:window-toggle-maximize",
-  windowClose: "octop:window-close",
-  windowIsMaximized: "octop:window-is-maximized",
-  windowMaximized: "octop:window-maximized",
-  sessionRegister: "octop:session:register",
-  sessionRenew: "octop:session:renew",
-  sessionRevoke: "octop:session:revoke",
-  desktopInfo: "octop:desktop-info",
-  openDataDirectory: "octop:open-data-directory",
-  openOnboarding: "octop:open-onboarding",
+  windowMinimize: "happyclaw:window-minimize",
+  windowToggleMaximize: "happyclaw:window-toggle-maximize",
+  windowClose: "happyclaw:window-close",
+  windowIsMaximized: "happyclaw:window-is-maximized",
+  windowMaximized: "happyclaw:window-maximized",
+  sessionRegister: "happyclaw:session:register",
+  sessionRenew: "happyclaw:session:renew",
+  sessionRevoke: "happyclaw:session:revoke",
+  desktopInfo: "happyclaw:desktop-info",
+  openDataDirectory: "happyclaw:open-data-directory",
+  openOnboarding: "happyclaw:open-onboarding",
   /** Renderer reports whether it holds unsaved work, so quitting can confirm. */
-  unsavedContent: "octop:unsaved-content",
+  unsavedContent: "happyclaw:unsaved-content",
   /** Global accelerator asked for a fresh conversation. */
-  newSessionShortcut: "octop:shortcut:new-session",
+  newSessionShortcut: "happyclaw:shortcut:new-session",
 } as const;

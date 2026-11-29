@@ -20,4 +20,4 @@ const bridge: EarlyShellBridge = {
   },
 };
 
-contextBridge.exposeInMainWorld("octopShell", bridge);
+contextBridge.exposeInMainWorld("happyclawShell", bridge);

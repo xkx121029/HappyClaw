@@ -9,27 +9,30 @@ import { macPrivacyExtendInfo, writeMacPrivacyLocalizations } from "./mac-privac
 const pkg = JSON.parse(readFileSync(resolve(__dirname, "package.json"), "utf8")) as {
   version: string;
 };
-const productVersion = process.env.OCTOP_VERSION ?? pkg.version;
+const productVersion = process.env.HAPPYCLAW_VERSION ?? pkg.version;
 const electronVersion = productVersion.replace(
   /^(\d+\.\d+\.\d+)(a|b|rc)(\d+)$/,
   (_match, base: string, stage: string, number: string) =>
     `${base}-${{ a: "alpha", b: "beta", rc: "rc" }[stage as "a" | "b" | "rc"]}.${number}`,
 );
 if (!/^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/.test(electronVersion)) {
-  throw new Error(`Unsupported Octop release version: ${productVersion}`);
+  throw new Error(`Unsupported HappyClaw release version: ${productVersion}`);
 }
-const artifactName = process.env.OCTOP_PLATFORM
-  ? `Octop-desktop-${process.env.OCTOP_PLATFORM}-${productVersion}.\${ext}`
-  : `Octop-desktop-\${os}-\${arch}-\${version}.\${ext}`;
-const productName = "Octop";
+const artifactName = process.env.HAPPYCLAW_PLATFORM
+  ? `HappyClaw-desktop-${process.env.HAPPYCLAW_PLATFORM}-${productVersion}.\${ext}`
+  : `HappyClaw-desktop-\${os}-\${arch}-\${version}.\${ext}`;
+const productName = "HappyClaw";
 
 export default {
   extraMetadata: { version: electronVersion },
   artifactName,
+  // appId is the OS-level application identity (Windows uninstall key, macOS
+  // bundle id). It intentionally stays at the pre-rename value so an existing
+  // install is upgraded in place instead of appearing as a second app.
   appId: "com.tencent.octop",
   productName,
   // extraResources places the portable tree outside asar. The shell reads
-  // Dashboard from portable/packages/octop/dashboard, so it is not copied again.
+  // Dashboard from portable/packages/happyclaw/dashboard, so it is not copied again.
   asar: true,
   // Bare "en" also keeps en-* region packs. zh_CN does not keep zh_TW.
   // zh-Hans InfoPlist.strings are written in afterPack, after this filter.
@@ -80,14 +83,14 @@ export default {
     icon: "resources/icon.ico",
     // CI passes the native runner architecture, never cross-package both here.
     target: ["nsis"],
-    // PyInstaller onedir backend: octop.exe must stay next to _internal, so the
+    // PyInstaller onedir backend: happyclaw.exe must stay next to _internal, so the
     // whole directory is copied as one unit into resources/sidecar/backend.
-    // It carries the built Dashboard under _internal/octop/dashboard; the shell
+    // It carries the built Dashboard under _internal/happyclaw/dashboard; the shell
     // serves that copy, so nothing is duplicated here.
-    extraResources: [{ from: "../../dist/backend/octop", to: "sidecar/backend" }],
+    extraResources: [{ from: "../../dist/backend/happyclaw", to: "sidecar/backend" }],
   },
   nsis: {
-    // Assisted wizard, current user only: $LOCALAPPDATA\Programs\Octop, never
+    // Assisted wizard, current user only: $LOCALAPPDATA\Programs\HappyClaw, never
     // Program Files and never a UAC prompt.
     oneClick: false,
     allowToChangeInstallationDirectory: true,
@@ -97,7 +100,7 @@ export default {
     // for silent and interactive installs alike.
     createDesktopShortcut: true,
     runAfterFinish: true,
-    // User data lives outside the install dir (OCTOP_HOME) and must survive an
+    // User data lives outside the install dir (HAPPYCLAW_HOME) and must survive an
     // uninstall.
     deleteAppDataOnUninstall: false,
     // Verifies the onedir backend landed and refuses to finish a broken install.
@@ -105,15 +108,15 @@ export default {
   },
   linux: {
     target: ["deb", "rpm"],
-    executableName: "octop",
+    executableName: "happyclaw",
     icon: "resources/icon.png",
     category: "Utility",
-    maintainer: "Octop",
+    maintainer: "HappyClaw",
   },
   deb: {
-    // package.json name is octop-desktop. fpm package names live on the target,
+    // package.json name is happyclaw-desktop. fpm package names live on the target,
     // not on linux (LinuxConfiguration rejects packageName).
-    packageName: "octop",
+    packageName: "happyclaw",
     // Neither apt nor rpm has a finish page. The install script places a
     // desktop icon for the account that ran the install (or each normal
     // account when the installer is only root). A later upgrade refreshes an
@@ -122,7 +125,7 @@ export default {
     afterRemove: "build/linux-after-remove.sh",
   },
   rpm: {
-    packageName: "octop",
+    packageName: "happyclaw",
     afterInstall: "build/linux-after-install.sh",
     afterRemove: "build/linux-after-remove.sh",
   },

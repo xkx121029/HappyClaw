@@ -13,11 +13,11 @@ const root = dirname(fileURLToPath(import.meta.url));
  */
 function shellThemeBootPlugin(): Plugin {
   return {
-    name: "octop-shell-theme-boot",
+    name: "happyclaw-shell-theme-boot",
     transformIndexHtml: {
       order: "post",
       handler(html) {
-        const matched = html.match(/<script id="octop-shell-theme">[\s\S]*?<\/script>/);
+        const matched = html.match(/<script id="happyclaw-shell-theme">[\s\S]*?<\/script>/);
         if (!matched) return html;
         const script = matched[0];
         return html

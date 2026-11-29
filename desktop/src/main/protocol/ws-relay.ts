@@ -6,7 +6,7 @@ import type { WsRelayEndpoint } from "../../shared/ipc-contract";
 import { isApiPath } from "./stream-proxy";
 
 /**
- * WebSocket relay for the privileged ``octop://`` page (§5.2).
+ * WebSocket relay for the privileged ``happyclaw://`` page (§5.2).
  *
  * A custom scheme cannot carry a WebSocket handshake — Chromium's upgrade
  * bypasses the protocol handler, and `webRequest.onBeforeRequest` may not
@@ -29,7 +29,7 @@ const HANDSHAKE_TIMEOUT_MS = 5_000;
 export interface WsRelayOptions {
   /** Current sidecar port, or 0 while it is down / being replaced. */
   backendPort: () => number;
-  /** Origin the shell's own pages report, e.g. ``octop://app``. */
+  /** Origin the shell's own pages report, e.g. ``happyclaw://app``. */
   allowedOrigin: string;
 }
 
@@ -183,7 +183,7 @@ export class WsRelay {
       "Connection: Upgrade",
       "Upgrade: websocket",
       `Origin: http://127.0.0.1:${port}`,
-      "x-octop-proxy: 1",
+      "x-happyclaw-proxy: 1",
     ];
     for (const [header, canonical] of FORWARD_REQUEST_HEADERS) {
       const value = req.headers[header];

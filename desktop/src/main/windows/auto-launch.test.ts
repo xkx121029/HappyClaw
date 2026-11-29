@@ -48,7 +48,7 @@ test("dev launches also pass the app directory", () => {
 });
 
 test("turning the setting off removes the entry", () => {
-  const home = mkdtempSync(join(tmpdir(), "octop-autostart-"));
+  const home = mkdtempSync(join(tmpdir(), "happyclaw-autostart-"));
   writeLinuxAutostart({
     homeDir: home,
     enabled: true,

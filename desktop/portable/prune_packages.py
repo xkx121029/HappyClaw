@@ -9,7 +9,7 @@ once before the zip is written. Removed:
 - ``*.dSYM`` debug symbols
 - third-party ``tests``, ``test``, and ``testing`` directories
 
-``octop`` is left intact (its subagent library has a directory named
+``happyclaw`` is left intact (its subagent library has a directory named
 ``testing``). ``numpy/testing`` stays because it is a public module.
 
 ``discovery.build()`` defaults to ``static_discovery=True`` and raises when the
@@ -76,7 +76,7 @@ def _walk_topdown(packages: Path):
 def _is_packaged_test_dir(rel: Path) -> bool:
     if rel.name not in _TEST_DIR_NAMES:
         return False
-    if rel.parts[0] == "octop":
+    if rel.parts[0] == "happyclaw":
         return False
     return rel.parts != ("numpy", "testing")
 

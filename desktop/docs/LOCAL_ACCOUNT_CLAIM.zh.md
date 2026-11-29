@@ -1,18 +1,18 @@
 # 已有本地数据时认领账户：实现方案
 
 > 对应 `DESKTOP_ARCHITECTURE.zh.md` §3.2 与 `../README.md` Accounts 中尚未覆盖的情况。
-> 设备凭据续期已经完成。本文只解决：**本机 `OCTOP_HOME` 里已经有用户，但从未注册过设备凭据，安装新版桌面后落到登录页。**
+> 设备凭据续期已经完成。本文只解决：**本机 `HAPPYCLAW_HOME` 里已经有用户，但从未注册过设备凭据，安装新版桌面后落到登录页。**
 > 本文是实现规格，代码尚未落地。
 
 ## 1. 问题
 
-桌面首次安装没有用户时，初始化向导在 `OCTOP_REQUIRE_SETUP_PASSWORD=0` 下创建管理员，密码由服务端随机生成，壳把设备凭据绑到这个用户上。之后冷启动用 `POST /api/auth/device/token` 换 JWT，不再出现登录页。
+桌面首次安装没有用户时，初始化向导在 `HAPPYCLAW_REQUIRE_SETUP_PASSWORD=0` 下创建管理员，密码由服务端随机生成，壳把设备凭据绑到这个用户上。之后冷启动用 `POST /api/auth/device/token` 换 JWT，不再出现登录页。
 
-一旦 `user_count > 0`，`GET /api/setup/status` 的 `setup_required` 为 false，向导不会出现。旧桌面、以及用 `octop run` 装过的服务端，都停在这里：库里有人，`secrets` 里没有匹配的 `desktop_device`，`renewDesktopSession()` 失败，界面是 `dashboard/src/pages/Login/index.tsx`。
+一旦 `user_count > 0`，`GET /api/setup/status` 的 `setup_required` 为 false，向导不会出现。旧桌面、以及用 `happyclaw run` 装过的服务端，都停在这里：库里有人，`secrets` 里没有匹配的 `desktop_device`，`renewDesktopSession()` 失败，界面是 `dashboard/src/pages/Login/index.tsx`。
 
 新建一个本地账户不能代替认领。`POST /api/setup/initial-admin` 在已有用户时由 `_enforce_wizard_open` 拒绝。另建的用户也看不到原账户名下的智能体、会话和渠道，它们挂在原来的 `owner_user_id` 上。
 
-凭据被删除、或用户行被移除之后回到登录页，仍然是架构文档里保留的死局，恢复方式仍是 `octop user passwd`。那不是本文的范围。
+凭据被删除、或用户行被移除之后回到登录页，仍然是架构文档里保留的死局，恢复方式仍是 `happyclaw user passwd`。那不是本文的范围。
 
 ## 2. 决定
 
@@ -20,7 +20,7 @@
 
 新建本地账户是次要出口，只给明确不想使用现有数据的人。文案写明原有智能体和会话仍属于旧账户。
 
-浏览器打开的服务端不出现这三块界面，三个新接口在未设置 `OCTOP_DESKTOP_SHELL=1` 时拒绝。
+浏览器打开的服务端不出现这三块界面，三个新接口在未设置 `HAPPYCLAW_DESKTOP_SHELL=1` 时拒绝。
 
 认领不改 `password_hash`。之后用命令行或浏览器，原来的密码仍然有效。
 
@@ -39,15 +39,15 @@
 
 `POST /api/auth/device/token` 靠钥匙串里的设备凭证。认领时这张凭证尚未注册，不能只靠 loopback：同一台机器上的其他进程都能访问 `127.0.0.1`。壳标志位是 sidecar 自己的环境变量，不是调用方的密钥。
 
-sidecar 在 `secrets.desktop_device` 不存在或已撤销时，向 `<OCTOP_HOME>/desktop-claim-nonce` 写入 32 字节随机数，权限 `0600`。已有有效设备凭据则不写这个文件。壳读取它，和设备凭证一起交给接口。渲染进程只通过 IPC 传递用户 id，看不到 nonce，也看不到设备凭证。
+sidecar 在 `secrets.desktop_device` 不存在或已撤销时，向 `<HAPPYCLAW_HOME>/desktop-claim-nonce` 写入 32 字节随机数，权限 `0600`。已有有效设备凭据则不写这个文件。壳读取它，和设备凭证一起交给接口。渲染进程只通过 IPC 传递用户 id，看不到 nonce，也看不到设备凭证。
 
-能读到 `OCTOP_HOME` 的进程本来就能读数据库和 JWT 密钥。读不到这个目录的进程，即使打到 loopback，也过不了 nonce。认领、新建成功，或本机凭据续期成功之后，删除该文件。nonce 用常量时间比较。用过的 nonce 再提交则拒绝。
+能读到 `HAPPYCLAW_HOME` 的进程本来就能读数据库和 JWT 密钥。读不到这个目录的进程，即使打到 loopback，也过不了 nonce。认领、新建成功，或本机凭据续期成功之后，删除该文件。nonce 用常量时间比较。用过的 nonce 再提交则拒绝。
 
 失败节流沿用 `auth_device.py` 里设备令牌的按来源计数。
 
 ## 5. 接口
 
-三个接口都加在 `src/octop/api/routers/auth_device.py`，并列入 `src/octop/api/deps.py` 的 JWT 豁免精确路径。每个接口都要过现有的 `_require_desktop_loopback`，再校验 nonce。
+三个接口都加在 `src/happyclaw/api/routers/auth_device.py`，并列入 `src/happyclaw/api/deps.py` 的 JWT 豁免精确路径。每个接口都要过现有的 `_require_desktop_loopback`，再校验 nonce。
 
 | 方法 | 路径 | 作用 |
 |---|---|---|
@@ -55,7 +55,7 @@ sidecar 在 `secrets.desktop_device` 不存在或已撤销时，向 `<OCTOP_HOME
 | POST | `/api/auth/device/claim` | 校验 nonce 与 `user_id`，写入 `desktop_device`，签发 JWT |
 | POST | `/api/auth/device/local-user` | 新建本地用户，绑定设备凭证，签发 JWT |
 
-nonce 放在请求头 `X-Octop-Claim-Nonce`，不放查询字符串。`claim` 与 `local-user` 的正文另含 `device_token`（以及新建时的用户字段）。`candidates` 只靠请求头。
+nonce 放在请求头 `X-HappyClaw-Claim-Nonce`，不放查询字符串。`claim` 与 `local-user` 的正文另含 `device_token`（以及新建时的用户字段）。`candidates` 只靠请求头。
 
 `claim` 写入的 JSON 与现有 `register` 相同：`v`、`user_id`、`hash`、`label`、`created_at`，存在 `secrets` 表的一行 `desktop_device`。后一次认领覆盖前一次绑定。审计动作为 `auth.device_claimed`。
 
@@ -83,7 +83,7 @@ nonce 放在请求头 `X-Octop-Claim-Nonce`，不放查询字符串。`claim` �
 | `session.claim` | `userId` | `POST /api/auth/device/claim` |
 | `session.createLocal` | `username`、`displayName`、`email`、`locale` | `POST /api/auth/device/local-user` |
 
-通道名加在 `desktop/src/shared/ipc-contract.ts`，由 `desktop/src/preload/index.ts` 暴露，在 `desktop/src/main/index.ts` 接到 `DeviceSessionClient`。`dashboard/src/api/desktopSession.ts` 只包这三步调用。没有 `window.octopDesktop` 时返回空，浏览器构建不用条件编译。
+通道名加在 `desktop/src/shared/ipc-contract.ts`，由 `desktop/src/preload/index.ts` 暴露，在 `desktop/src/main/index.ts` 接到 `DeviceSessionClient`。`dashboard/src/api/desktopSession.ts` 只包这三步调用。没有 `window.happyclawDesktop` 时返回空，浏览器构建不用条件编译。
 
 `claim` 与 `createLocal` 在服务端已经写好 `desktop_device`。渲染进程拿到 JWT 后走现有的 `setAuthToken`；随后的 `register` 用同一枚设备凭证覆盖写同一行，结果相同。
 
@@ -92,7 +92,7 @@ nonce 放在请求头 `X-Octop-Claim-Nonce`，不放查询字符串。`claim` �
 只改 `dashboard/src/pages/Login/index.tsx`。顺序固定：
 
 1. 现有的 `renewDesktopSession()`。成功则 `setAuthToken` 并 `navigate("/chat")`。
-2. 续期失败，且 `window.octopDesktop.session` 存在时，调用 `session.candidates()`。
+2. 续期失败，且 `window.happyclawDesktop.session` 存在时，调用 `session.candidates()`。
 3. 一个候选：主按钮「继续使用本机账户 {显示名}」，显示名空则用用户名。多个候选：每个显示名一个按钮。点击调用 `session.claim(id)`。
 4. 用户名、密码和验证码收进「使用密码登录」，逻辑仍是现有的 `authApi.login`。
 5. 「新建本机账户」收集用户名、显示名、邮箱，说明原有智能体和会话仍属于旧账户。提交调用 `session.createLocal`，成功后进入 `/chat`。
@@ -105,9 +105,9 @@ nonce 放在请求头 `X-Octop-Claim-Nonce`，不放查询字符串。`claim` �
 
 | 位置 | 改动 |
 |---|---|
-| `src/octop/api/routers/auth_device.py` | 三个接口、nonce 读写与删除 |
-| `src/octop/api/deps.py` | 三条路径加入 `_JWT_EXEMPT_EXACT` |
-| `src/octop/infra/setup/` 或 `auth_device.py` 旁的小模块 | nonce 文件路径与 `0600` 写入；启动时按第 4 节决定是否创建 |
+| `src/happyclaw/api/routers/auth_device.py` | 三个接口、nonce 读写与删除 |
+| `src/happyclaw/api/deps.py` | 三条路径加入 `_JWT_EXEMPT_EXACT` |
+| `src/happyclaw/infra/setup/` 或 `auth_device.py` 旁的小模块 | nonce 文件路径与 `0600` 写入；启动时按第 4 节决定是否创建 |
 | `desktop/src/main/session/device-session.ts` | `candidates` / `claim` / `createLocal` |
 | `desktop/src/shared/ipc-contract.ts`、`preload/index.ts`、`main/index.ts` | IPC |
 | `dashboard/src/api/desktopSession.ts` | 渲染进程包装 |

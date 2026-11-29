@@ -8,16 +8,16 @@
 # Usage:
 #   bash desktop/portable/package.sh                # host platform (online install)
 #   bash desktop/portable/package.sh darwin-arm64
-#   OCTOP_GREEN_OFFLINE=1 bash desktop/portable/package.sh   # require local wheels
+#   HAPPYCLAW_GREEN_OFFLINE=1 bash desktop/portable/package.sh   # require local wheels
 #
 # Layout of each zip:
-#   Octop-<plat>/
+#   HappyClaw-<plat>/
 #     runtime/     portable CPython
 #     packages/    site-packages (uv --target, relocatable)
 #     start.sh / start.bat
 #     README.txt
 #
-# Public filename is Octop-portable-<plat>-<version>.zip (see portable_zip_basename).
+# Public filename is HappyClaw-portable-<plat>-<version>.zip (see portable_zip_basename).
 # Extras match the published image: browser only. Desktop, OCR, and local
 # embedding stay on the Docker :full image, not in this zip.
 set -euo pipefail
@@ -29,21 +29,21 @@ source "${REPO_ROOT}/desktop/portable/_common.sh"
 TEMPLATES="${REPO_ROOT}/desktop/portable/templates"
 require_uv
 
-build_octop_wheel() {
+build_happyclaw_wheel() {
   local wheel_dir="$1"
   mkdir -p "$wheel_dir"
-  # Drop previous local octop wheels so we pick the fresh build.
-  find "$wheel_dir" -maxdepth 1 -type f -name 'octop-*.whl' -delete 2>/dev/null || true
-  if [[ ! -f "${REPO_ROOT}/src/octop/dashboard/index.html" ]]; then
-    echo "[package] WARNING: dashboard not built (src/octop/dashboard/index.html missing)." >&2
+  # Drop previous local happyclaw wheels so we pick the fresh build.
+  find "$wheel_dir" -maxdepth 1 -type f -name 'happyclaw-*.whl' -delete 2>/dev/null || true
+  if [[ ! -f "${REPO_ROOT}/src/happyclaw/dashboard/index.html" ]]; then
+    echo "[package] WARNING: dashboard not built (src/happyclaw/dashboard/index.html missing)." >&2
     echo "  Run: make build-frontend" >&2
   fi
-  echo "[package] building octop wheel → ${wheel_dir}" >&2
+  echo "[package] building happyclaw wheel → ${wheel_dir}" >&2
   uv build --wheel --out-dir "$wheel_dir" "$REPO_ROOT" >&2
   local whl
-  whl="$(ls -1 "${wheel_dir}"/octop-*.whl 2>/dev/null | sort | tail -1 || true)"
+  whl="$(ls -1 "${wheel_dir}"/happyclaw-*.whl 2>/dev/null | sort | tail -1 || true)"
   if [[ -z "$whl" ]]; then
-    echo "[package] failed to build octop-*.whl" >&2
+    echo "[package] failed to build happyclaw-*.whl" >&2
     exit 1
   fi
   # stdout: wheel path only (captured by caller)
@@ -54,7 +54,7 @@ wheel_cache_usable() {
   local wheel_dir="$1"
   local count
   count="$(find "$wheel_dir" -maxdepth 1 -type f -name '*.whl' 2>/dev/null | wc -l | tr -d ' ')"
-  # Need octop + a reasonable set of deps.
+  # Need happyclaw + a reasonable set of deps.
   [[ "${count:-0}" -ge 10 ]] &&
     compgen -G "${wheel_dir}/uv-${GREEN_UV_VERSION}-*.whl" >/dev/null
 }
@@ -87,7 +87,7 @@ assemble_one() {
   local plat="$1"
   local runtime="${GREEN_RUNTIMES}/${plat}"
   local wheel_dir="${GREEN_WHEELS}/${plat}"
-  local staging="${GREEN_RELEASE}/Octop-${plat}"
+  local staging="${GREEN_RELEASE}/HappyClaw-${plat}"
   local zip_path="${GREEN_RELEASE}/$(portable_zip_basename "$plat")"
   local pyplat
 
@@ -103,8 +103,8 @@ assemble_one() {
   fi
 
   mkdir -p "$wheel_dir" "$GREEN_RELEASE" "$GREEN_ROOT"
-  local octop_whl
-  octop_whl="$(build_octop_wheel "$wheel_dir")"
+  local happyclaw_whl
+  happyclaw_whl="$(build_happyclaw_wheel "$wheel_dir")"
 
   local req_file="${GREEN_ROOT}/requirements-${plat}.txt"
   # browser only. desktop / local-embedding / knowledge-ocr are the Docker full image.
@@ -159,7 +159,7 @@ assemble_one() {
   fi
 
   # uv pip resolves against the host interpreter. macOS /usr/bin/python3 is
-  # often Xcode 3.9, which cannot satisfy octop's requires-python >=3.12.
+  # often Xcode 3.9, which cannot satisfy happyclaw's requires-python >=3.12.
   if [[ "$plat" == "$host" ]]; then
     local install_python
     install_python="$(runtime_python "${staging}/runtime")"
@@ -182,9 +182,9 @@ assemble_one() {
     echo "[package] ${plat}: cross-assemble from ${host} (binary wheels only)" >&2
   fi
 
-  if [[ "${OCTOP_GREEN_OFFLINE:-0}" == "1" ]]; then
+  if [[ "${HAPPYCLAW_GREEN_OFFLINE:-0}" == "1" ]]; then
     if ! wheel_cache_usable "$wheel_dir"; then
-      echo "[package] OCTOP_GREEN_OFFLINE=1 but wheels cache incomplete (requires uv==${GREEN_UV_VERSION}): ${wheel_dir}" >&2
+      echo "[package] HAPPYCLAW_GREEN_OFFLINE=1 but wheels cache incomplete (requires uv==${GREEN_UV_VERSION}): ${wheel_dir}" >&2
       echo "  Run: bash desktop/portable/vendor-wheels.sh ${plat}" >&2
       exit 1
     fi
@@ -197,21 +197,21 @@ assemble_one() {
     echo "[package] ${plat}: online install from locked requirements"
   fi
 
-  # Install locked deps first, then the local octop wheel without re-resolving deps.
+  # Install locked deps first, then the local happyclaw wheel without re-resolving deps.
   # bash 3.2 + set -u: empty array expansion is unbound — branch explicitly.
   set +e
   if [[ ${#offline_args[@]} -gt 0 ]]; then
     uv pip install "${common_args[@]}" "${offline_args[@]}" -r "$req_file"
     status=$?
     if [[ $status -eq 0 ]]; then
-      uv pip install "${common_args[@]}" "${offline_args[@]}" --no-deps "$octop_whl"
+      uv pip install "${common_args[@]}" "${offline_args[@]}" --no-deps "$happyclaw_whl"
       status=$?
     fi
   else
     uv pip install "${common_args[@]}" -r "$req_file"
     status=$?
     if [[ $status -eq 0 ]]; then
-      uv pip install "${common_args[@]}" --no-deps "$octop_whl"
+      uv pip install "${common_args[@]}" --no-deps "$happyclaw_whl"
       status=$?
     fi
   fi
@@ -268,7 +268,7 @@ assemble_one() {
     echo "platform=${plat}"
     echo "python=${PBS_PY}"
     echo "pbs_tag=${PBS_TAG}"
-    sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/octop_version=\1/p' \
+    sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/happyclaw_version=\1/p' \
       "${REPO_ROOT}/pyproject.toml" | head -1
   } > "${staging}/VERSION.txt"
 
@@ -280,7 +280,7 @@ assemble_one() {
   (
     cd "$GREEN_RELEASE"
     if command -v zip >/dev/null 2>&1; then
-      zip -qry "$zip_name" "Octop-${plat}"
+      zip -qry "$zip_name" "HappyClaw-${plat}"
     else
       # Windows runners often have `python` but not `python3` / `zip`.
       py=""
@@ -293,7 +293,7 @@ assemble_one() {
         echo "[package] need zip or python to create archive" >&2
         exit 1
       fi
-      "$py" -c "import shutil; shutil.make_archive('${zip_stem}', 'zip', '.', 'Octop-${plat}')"
+      "$py" -c "import shutil; shutil.make_archive('${zip_stem}', 'zip', '.', 'HappyClaw-${plat}')"
     fi
   )
   echo "[package] wrote ${zip_path}"

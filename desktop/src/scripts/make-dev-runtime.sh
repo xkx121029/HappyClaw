@@ -29,7 +29,7 @@ PY
 chmod +x "$DEV/runtime/bin/python3"
 
 # launch.py requires packages/ to exist; an empty dir is fine because the venv
-# already has octop installed.
+# already has happyclaw installed.
 cp "$REPO_ROOT/desktop/portable/templates/launch.py" "$DEV/launch.py"
 
 # Same source of truth as CI: the shell, the Dashboard and the runtime ship as one
@@ -44,5 +44,5 @@ fi
 printf '{ "version": "%s" }\n' "$APP_VERSION" > "$DEV/version.json"
 
 echo "dev runtime ready: $DEV"
-echo "export OCTOP_PORTABLE_DIR=\"$DEV\""
-echo "export OCTOP_DASHBOARD_DIR=\"$REPO_ROOT/src/octop/dashboard\""
+echo "export HAPPYCLAW_PORTABLE_DIR=\"$DEV\""
+echo "export HAPPYCLAW_DASHBOARD_DIR=\"$REPO_ROOT/src/happyclaw/dashboard\""

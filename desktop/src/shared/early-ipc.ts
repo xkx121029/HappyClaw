@@ -7,10 +7,10 @@
  * module lets the bundler inline them, which keeps every preload entry a
  * single self-contained file.
  *
- * The Dashboard bridge (``octopDesktop``) must never grow a "restart the app"
- * method. The failure page calls ``octopShell.restart`` instead. The splash
+ * The Dashboard bridge (``happyclawDesktop``) must never grow a "restart the app"
+ * method. The failure page calls ``happyclawShell.restart`` instead. The splash
  * window uses the Dashboard preload so it can stay open and load the page.
  */
 export const EARLY_IPC = {
-  restart: "octop:early-restart",
+  restart: "happyclaw:early-restart",
 } as const;

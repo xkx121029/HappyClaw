@@ -8,7 +8,7 @@ import { readWindowState, usableWindowBounds, writeWindowState } from "./window-
 
 const MIN = { width: 960, height: 600 };
 const AREAS = [{ x: 0, y: 0, width: 1920, height: 1080 }];
-const FILE = join(mkdtempSync(join(tmpdir(), "octop-window-state-")), "window.json");
+const FILE = join(mkdtempSync(join(tmpdir(), "happyclaw-window-state-")), "window.json");
 
 test("a saved rect round-trips and survives a missing file", () => {
   assert.equal(readWindowState(FILE), null);

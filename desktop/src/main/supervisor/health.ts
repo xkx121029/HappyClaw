@@ -1,6 +1,6 @@
 /**
  * Sidecar readiness check (§3.3). Readiness is decided ONLY by a successful
- * ``/api/health`` response matching the Octop contract — never by log text.
+ * ``/api/health`` response matching the HappyClaw contract — never by log text.
  */
 
 export interface HealthResponse {
@@ -11,12 +11,12 @@ export interface HealthResponse {
  * Cold import of the bundled Windows runtime has been observed at about 75s
  * before ``/api/health`` answers, and real first runs have needed over 4
  * minutes. The default is deliberately wider than the worst measured cold
- * start; ``OCTOP_READY_TIMEOUT_MS`` overrides it between 30s and 15min.
+ * start; ``HAPPYCLAW_READY_TIMEOUT_MS`` overrides it between 30s and 15min.
  */
 export const DEFAULT_HEALTH_TIMEOUT_MS = 300_000;
 export const MAX_HEALTH_TIMEOUT_MS = 900_000;
 const MIN_HEALTH_TIMEOUT_MS = 30_000;
-export const READY_TIMEOUT_ENV = "OCTOP_READY_TIMEOUT_MS";
+export const READY_TIMEOUT_ENV = "HAPPYCLAW_READY_TIMEOUT_MS";
 const POLL_INTERVAL_MS = 250;
 
 /** Readiness budget in ms: env override, clamped, or the measured default. */
@@ -32,7 +32,7 @@ export interface HealthProbe {
   (): Promise<{ ok: boolean; body?: unknown }>;
 }
 
-/** Validate the shape of an Octop ``/api/health`` JSON body. */
+/** Validate the shape of an HappyClaw ``/api/health`` JSON body. */
 export function isHealthyBody(body: unknown): boolean {
   if (body === null || typeof body !== "object") return false;
   const record = body as Record<string, unknown>;

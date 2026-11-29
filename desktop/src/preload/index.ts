@@ -11,7 +11,7 @@ import {
 } from "../shared/ipc-contract";
 
 /**
- * Minimal, typed bridge exposed to the sandboxed renderer as ``window.octopDesktop``.
+ * Minimal, typed bridge exposed to the sandboxed renderer as ``window.happyclawDesktop``.
  * No raw ipcRenderer, no file system, no shell execution, no arbitrary URLs.
  */
 
@@ -157,15 +157,15 @@ const bridge = {
   },
 } as const;
 
-export type OctopDesktopBridge = typeof bridge;
+export type HappyClawDesktopBridge = typeof bridge;
 
-contextBridge.exposeInMainWorld("octopDesktop", bridge);
+contextBridge.exposeInMainWorld("happyclawDesktop", bridge);
 
 // The failure page's Retry lives in this same window (the splash is not a
-// second BrowserWindow). Restart stays off `octopDesktop`. The channel string
+// second BrowserWindow). Restart stays off `happyclawDesktop`. The channel string
 // matches `EARLY_IPC.restart`; importing that module would split this preload.
-contextBridge.exposeInMainWorld("octopShell", {
+contextBridge.exposeInMainWorld("happyclawShell", {
   restart(): void {
-    ipcRenderer.send("octop:early-restart");
+    ipcRenderer.send("happyclaw:early-restart");
   },
 });

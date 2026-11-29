@@ -84,12 +84,12 @@ function writeModeZip(dir: string, entries: { name: string; data: string; mode: 
 }
 
 test("extractPortableZip restores the python3 symlink and the executable bit", posixOnly, () => {
-  const dir = mkdtempSync(join(tmpdir(), "octop-extract-"));
+  const dir = mkdtempSync(join(tmpdir(), "happyclaw-extract-"));
   try {
     const zipPath = writeModeZip(dir, [
-      { name: "Octop-darwin-arm64/launch.py", data: "print(1)\n", mode: 0o100644 },
-      { name: "Octop-darwin-arm64/runtime/bin/python3.12", data: "#!/bin/sh\n", mode: 0o100755 },
-      { name: "Octop-darwin-arm64/runtime/bin/python3", data: "python3.12", mode: 0o120755 },
+      { name: "HappyClaw-darwin-arm64/launch.py", data: "print(1)\n", mode: 0o100644 },
+      { name: "HappyClaw-darwin-arm64/runtime/bin/python3.12", data: "#!/bin/sh\n", mode: 0o100755 },
+      { name: "HappyClaw-darwin-arm64/runtime/bin/python3", data: "python3.12", mode: 0o120755 },
     ]);
     const dest = join(dir, "portable");
     extractPortableZip(zipPath, dest);
@@ -104,11 +104,11 @@ test("extractPortableZip restores the python3 symlink and the executable bit", p
 });
 
 test("extractPortableZip rejects a symlink that escapes the tree", () => {
-  const dir = mkdtempSync(join(tmpdir(), "octop-extract-"));
+  const dir = mkdtempSync(join(tmpdir(), "happyclaw-extract-"));
   try {
     const zipPath = writeModeZip(dir, [
-      { name: "Octop-darwin-arm64/launch.py", data: "print(1)\n", mode: 0o100644 },
-      { name: "Octop-darwin-arm64/runtime/bin/python3", data: "../../outside", mode: 0o120755 },
+      { name: "HappyClaw-darwin-arm64/launch.py", data: "print(1)\n", mode: 0o100644 },
+      { name: "HappyClaw-darwin-arm64/runtime/bin/python3", data: "../../outside", mode: 0o120755 },
     ]);
     const dest = join(dir, "portable");
     assert.throws(() => extractPortableZip(zipPath, dest), /unsafe symlink/);
@@ -130,14 +130,14 @@ function statExists(path: string): boolean {
 test("portableZipName is the unsuffixed release zip", () => {
   assert.equal(
     portableZipName("windows-amd64", "1.0.3b4"),
-    "Octop-portable-windows-amd64-1.0.3b4.zip",
+    "HappyClaw-portable-windows-amd64-1.0.3b4.zip",
   );
 });
 
 test("bundledDashboardDir is the copy inside the portable tree", () => {
   assert.equal(
     bundledDashboardDir(join("resources", "portable")),
-    join("resources", "portable", "packages", "octop", "dashboard"),
+    join("resources", "portable", "packages", "happyclaw", "dashboard"),
   );
 });
 
@@ -168,7 +168,7 @@ test("installedRuntimeDir uses the expanded macOS tree", () => {
 
 test("installedRuntimeDir ignores a directory that only contains the zip", () => {
   const root = join("resources");
-  const present = new Set([join(root, "portable", "Octop-portable-linux-amd64-1.0.3.zip")]);
+  const present = new Set([join(root, "portable", "HappyClaw-portable-linux-amd64-1.0.3.zip")]);
   assert.equal(installedRuntimeDir(root, "linux", (path) => present.has(path)), null);
 });
 

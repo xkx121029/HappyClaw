@@ -46,7 +46,7 @@ import { DeviceCredentialStore } from "./session/device-credential";
 import { DeviceSessionClient } from "./session/device-session";
 import { safeStorageCipher, warnIfKeychainUnavailable } from "./session/safe-storage-cipher";
 import { ClientSettingsStore, defaultClientSettingsPath, isOnboardingCompletedFor } from "./storage/client-settings";
-import { readLoginShellEnv, resolveOctopHome } from "./supervisor/shell-env";
+import { readLoginShellEnv, resolveHappyClawHome } from "./supervisor/shell-env";
 import { reserveRandomPort } from "./supervisor/random-port";
 import {
   bundledDashboardDir,
@@ -75,6 +75,11 @@ import {
   type DownloadManifest,
   type SelectedRelease,
 } from "./update/update-coordinator";
+import {
+  manifestFromGitHubReleases,
+  resolveUpdateSource,
+  updateRequestHeaders,
+} from "./update/update-source";
 import { downloadToFile } from "./update/download";
 import { installUpdate, type InstallOutcome, type InstallerKind } from "./update/installer";
 import {
@@ -126,10 +131,13 @@ import {
   windowBackground,
 } from "./windows/chrome";
 
-const UPDATE_ENDPOINT = "https://octop.cloud/api/downloads";
 // Packaged renderer origin. Local dev replaces this with the Vite origin before
 // the relay starts, and the relay accepts upgrades only from that origin (§5.2).
-const WINDOW_ORIGIN = "octop://app";
+const APP_SCHEME = "happyclaw";
+// Pre-rename links (`octop://app/...`) keep working: the scheme stays registered
+// and is served by the same handler, so double-clicked old links still open.
+const LEGACY_SCHEME = "octop";
+const WINDOW_ORIGIN = `${APP_SCHEME}://app`;
 const PRELOAD_PATH = join(__dirname, "../preload/index.js");
 const SPLASH_PATH = join(__dirname, "../renderer/splash.html");
 const ERROR_PATH = join(__dirname, "../renderer/error.html");
@@ -169,7 +177,7 @@ let dashboardOrigin: string | null = null;
 // restart after a failed install can hand the proxy a new port.
 let backendPort = 0;
 // Single-user data root. Resolved once at boot and shared with the guide.
-let octopHomePath = "";
+let happyclawHomePath = "";
 // The Dashboard window (not the guide). Global shortcuts target it.
 let dashboardWindow: BrowserWindow | null = null;
 let onboardingWindow: BrowserWindow | null = null;
@@ -191,38 +199,38 @@ let backupInFlight = false;
 let wsRelay: WsRelay | null = null;
 // Everything needed to (re)spawn the sidecar for this launch. Two install
 // shapes are supported: a green Python runtime (`launch.py` + `runtime/`) and
-// the PyInstaller onedir build (`octop.exe` + `_internal/`).
+// the PyInstaller onedir build (`happyclaw.exe` + `_internal/`).
 type BackendLaunch =
   | {
       kind: "python";
       interpreter: string;
       launchScript: string;
       cwd: string;
-      octopHome: string;
+      happyclawHome: string;
       portableDir: string;
     }
   | {
       kind: "onedir";
       executable: string;
       cwd: string;
-      octopHome: string;
+      happyclawHome: string;
     };
 let backend: BackendLaunch | null = null;
 
 // A custom scheme used as the renderer origin must be declared privileged
-// BEFORE the app is ready, otherwise `octop://app/` is not treated as a
+// BEFORE the app is ready, otherwise `happyclaw://app/` is not treated as a
 // standard/secure origin and fetch/XHR/CORS break.
+const APP_SCHEME_PRIVILEGES = {
+  standard: true,
+  secure: true,
+  supportFetchAPI: true,
+  stream: true,
+  corsEnabled: true,
+} as const;
+
 protocol.registerSchemesAsPrivileged([
-  {
-    scheme: "octop",
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      stream: true,
-      corsEnabled: true,
-    },
-  },
+  { scheme: APP_SCHEME, privileges: APP_SCHEME_PRIVILEGES },
+  { scheme: LEGACY_SCHEME, privileges: APP_SCHEME_PRIVILEGES },
 ]);
 
 function resourcesRoot(): string {
@@ -230,7 +238,7 @@ function resourcesRoot(): string {
 }
 
 function dashboardRoot(launch: BackendLaunch): string {
-  const override = (process.env.OCTOP_DASHBOARD_DIR ?? "").trim();
+  const override = (process.env.HAPPYCLAW_DASHBOARD_DIR ?? "").trim();
   if (override) return override;
   // The onedir backend already carries the built Dashboard under _internal,
   // so the installer does not ship a second copy of the same files.
@@ -259,8 +267,8 @@ async function readBundledPortable(): Promise<BundledPortable> {
   return { version: manifest.version, sha256: manifest.sha256 };
 }
 
-async function readLocalRuntime(octopHome: string): Promise<LocalRuntime> {
-  const versionPath = join(octopHome, "portable", "version.json");
+async function readLocalRuntime(happyclawHome: string): Promise<LocalRuntime> {
+  const versionPath = join(happyclawHome, "portable", "version.json");
   let version: string | null = null;
   try {
     const raw = JSON.parse(await fs.readFile(versionPath, "utf8")) as { version?: unknown };
@@ -268,7 +276,7 @@ async function readLocalRuntime(octopHome: string): Promise<LocalRuntime> {
   } catch {
     version = null;
   }
-  const interpreterPath = join(octopHome, "portable", "runtime", process.platform === "win32" ? "python.exe" : "bin/python3");
+  const interpreterPath = join(happyclawHome, "portable", "runtime", process.platform === "win32" ? "python.exe" : "bin/python3");
   let interpreterExists = false;
   try {
     // X_OK, not F_OK. A previous extract could leave `python3` as a mode-0666
@@ -293,7 +301,7 @@ async function resolveProductVersion(): Promise<string> {
   return resolveAppVersion({
     readBundled: async () => (await readBundledPortable()).version,
     readDevRuntime: async () => {
-      const dir = (process.env.OCTOP_PORTABLE_DIR ?? "").trim();
+      const dir = (process.env.HAPPYCLAW_PORTABLE_DIR ?? "").trim();
       if (!dir) return null;
       const raw = JSON.parse(await fs.readFile(join(dir, "version.json"), "utf8")) as {
         version?: unknown;
@@ -304,14 +312,14 @@ async function resolveProductVersion(): Promise<string> {
   });
 }
 
-async function writeLocalVersion(octopHome: string, version: string): Promise<void> {
-  const dir = join(octopHome, "portable");
+async function writeLocalVersion(happyclawHome: string, version: string): Promise<void> {
+  const dir = join(happyclawHome, "portable");
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(join(dir, "version.json"), JSON.stringify({ version, sha256: "" }, null, 2), "utf8");
 }
 
 function registerProtocol(staticRootDir: string): void {
-  protocol.handle("octop", async (request) => {
+  const serve: Parameters<typeof protocol.handle>[1] = async (request) => {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
@@ -319,7 +327,7 @@ function registerProtocol(staticRootDir: string): void {
       if (apiAdmissionClosed) return new Response("update in progress", { status: 503 });
       const target = toBackendUrl(backendPort, pathname, url.search);
       const headers = sanitizeForwardHeaders(request.headers);
-      headers["x-octop-proxy"] = "1";
+      headers["x-happyclaw-proxy"] = "1";
       return net.fetch(target, {
         method: request.method,
         headers,
@@ -342,17 +350,25 @@ function registerProtocol(staticRootDir: string): void {
       if (!out.headers.get("content-type")) out.headers.set("content-type", contentTypeFor(filePath));
       return out;
     });
-  });
+  };
+  protocol.handle(APP_SCHEME, serve);
+  protocol.handle(LEGACY_SCHEME, serve);
 }
 
 async function fetchUpdateManifest(): Promise<{ manifest: DownloadManifest; stableOnly: boolean }> {
   const settings = settingsStore.load();
-  const res = await net.fetch(UPDATE_ENDPOINT, { cache: "no-store" });
+  const source = resolveUpdateSource();
+  const res = await net.fetch(source.manifestUrl, {
+    cache: "no-store",
+    headers: updateRequestHeaders(source),
+  });
   if (!res.ok) throw new Error(`downloads endpoint returned ${res.status}`);
-  return {
-    manifest: manifestFromDownloadsResponse(await res.json()),
-    stableOnly: settings.stableOnly,
-  };
+  const body = await res.json();
+  const manifest =
+    source.manifestFormat === "github"
+      ? manifestFromGitHubReleases(body)
+      : manifestFromDownloadsResponse(body);
+  return { manifest, stableOnly: settings.stableOnly };
 }
 
 async function resolveSelectedRelease(): Promise<SelectedRelease | null> {
@@ -400,9 +416,9 @@ async function showShellError(
   else await dialog.showMessageBox(options);
 }
 
-/** Temp staging area for installers — never inside OCTOP_HOME (user data). */
+/** Temp staging area for installers — never inside HAPPYCLAW_HOME (user data). */
 function updateDownloadDir(): string {
-  return join(app.getPath("temp"), "octop-update");
+  return join(app.getPath("temp"), "happyclaw-update");
 }
 
 async function handOffToInstaller(kind: InstallerKind, path: string): Promise<void> {
@@ -446,7 +462,7 @@ async function runShellUpdate(
         return dest;
       },
       // §6.1 assets carry no digest; the URL is already pinned to https on
-      // download.octop.cloud by isValidAssetUrl() before it reaches this point.
+      // the configured download origins by isValidAssetUrl() before it reaches this point.
       verify: async () => true,
       stopSidecar: async () => {
         // §6.3 step 1 — refuse new API admissions, then ask Python to exit.
@@ -503,18 +519,18 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.clientSettingsGet, (): ClientSettings => {
     const current = settingsStore.load();
     // The guide's completion is per data root, not per Electron profile.
-    return { ...current, onboardingCompleted: isOnboardingCompletedFor(current, octopHomePath) };
+    return { ...current, onboardingCompleted: isOnboardingCompletedFor(current, happyclawHomePath) };
   });
   ipcMain.handle(IPC_CHANNELS.clientSettingsSet, (_e, patch: Partial<ClientSettings>) => {
     const next = { ...patch };
     // Finishing the guide pins it to the home that finished it.
-    if (next.onboardingCompleted === true) next.onboardingHome = octopHomePath;
+    if (next.onboardingCompleted === true) next.onboardingHome = happyclawHomePath;
     const saved = settingsStore.save(next);
     closeBehavior = saved.closeBehavior;
     if (patch && Object.prototype.hasOwnProperty.call(patch, "launchAtLogin")) {
       applyAutoLaunchSetting(saved.launchAtLogin);
     }
-    return { ...saved, onboardingCompleted: isOnboardingCompletedFor(saved, octopHomePath) };
+    return { ...saved, onboardingCompleted: isOnboardingCompletedFor(saved, happyclawHomePath) };
   });
 
   // Synchronous on purpose: the renderer builds WebSocket URLs inside render
@@ -640,8 +656,8 @@ function desktopInfoData(): DesktopInfo {
   return {
     appVersion,
     platform: process.platform as DesktopInfo["platform"],
-    dataDirectory: octopHomePath,
-    backupsDirectory: octopHomePath ? join(octopHomePath, "backups") : "",
+    dataDirectory: happyclawHomePath,
+    backupsDirectory: happyclawHomePath ? join(happyclawHomePath, "backups") : "",
     logFile: desktopLog().path,
     shortcuts: {
       showWindow: shortcutDisplay(SHORTCUT_SHOW_WINDOW),
@@ -652,10 +668,10 @@ function desktopInfoData(): DesktopInfo {
 }
 
 async function openDataDirectory(): Promise<boolean> {
-  if (!octopHomePath) return false;
+  if (!happyclawHomePath) return false;
   try {
-    await fs.mkdir(octopHomePath, { recursive: true });
-    const failure = await shell.openPath(octopHomePath);
+    await fs.mkdir(happyclawHomePath, { recursive: true });
+    const failure = await shell.openPath(happyclawHomePath);
     if (failure) {
       desktopLog().warn(`open data directory failed: ${failure}`);
       return false;
@@ -730,7 +746,7 @@ function openNewSession(): void {
       const chromeTheme = resolveWindowChromeTheme(settingsStore.load().themeBackground);
       current.pathname = "/chat";
       current.hash = "";
-      current.searchParams.set("octopTheme", chromeTheme.scheme ?? chromeTheme.mode);
+      current.searchParams.set("happyclawTheme", chromeTheme.scheme ?? chromeTheme.mode);
       void win.loadURL(current.toString());
       return;
     }
@@ -763,7 +779,7 @@ async function runTrayBackup(): Promise<void> {
       await showShellError(null, "备份失败", result.message ?? "未知错误");
       return;
     }
-    const backupsDir = octopHomePath ? join(octopHomePath, "backups") : null;
+    const backupsDir = happyclawHomePath ? join(happyclawHomePath, "backups") : null;
     const detail = [
       `文件: ${result.name ?? "已生成归档"}`,
       backupsDir ? `位置: ${backupsDir}` : "",
@@ -936,7 +952,7 @@ async function startBackend(): Promise<boolean> {
   const onedir = launch.kind === "onedir";
   const port = await reserveRandomPort();
   const env = buildSidecarEnv(process.env, {
-    octopHome: launch.octopHome,
+    happyclawHome: launch.happyclawHome,
     portableDir: launch.kind === "onedir" ? launch.cwd : launch.portableDir,
     port,
     bindHost: "127.0.0.1",
@@ -966,7 +982,7 @@ async function startBackend(): Promise<boolean> {
   });
   supervisor = sidecar;
   // Cold starts of the bundled runtime have needed over four minutes; the
-  // budget is wide and ``OCTOP_READY_TIMEOUT_MS`` can widen it further.
+  // budget is wide and ``HAPPYCLAW_READY_TIMEOUT_MS`` can widen it further.
   const readyTimeoutMs = resolveHealthTimeoutMs();
   desktopLog().info(
     `starting sidecar on 127.0.0.1:${port} (ready timeout ${Math.round(readyTimeoutMs / 1000)}s)`,
@@ -1184,7 +1200,7 @@ async function continueInEarlyWindow(early: EarlyWindow, appOrigin: string): Pro
   });
   const settings = settingsStore.load();
   const chromeTheme = resolveWindowChromeTheme(settings.themeBackground);
-  if (!isOnboardingCompletedFor(settings, octopHomePath)) {
+  if (!isOnboardingCompletedFor(settings, happyclawHomePath)) {
     // After the Dashboard has painted, not over the splash. The guide is a
     // separate window, so the main UI is already usable behind it.
     win.webContents.once("did-finish-load", () => showOnboarding());
@@ -1239,8 +1255,8 @@ function revealAppWindow(): void {
 function showAboutDialog(version: string): void {
   const locale = app.getLocale();
   const stamp = resolveGitStamp(readGitStamp, {
-    commit: process.env.OCTOP_GIT_COMMIT,
-    date: process.env.OCTOP_GIT_DATE,
+    commit: process.env.HAPPYCLAW_GIT_COMMIT,
+    date: process.env.HAPPYCLAW_GIT_DATE,
   });
   void dialog.showMessageBox({
     type: "info",
@@ -1495,19 +1511,19 @@ async function boot(): Promise<void> {
   // macOS has a menu bar as soon as a window exists; add the Help entries now.
   installMacHelpMenu();
 
-  // Resolve OCTOP_HOME, reading the login shell on macOS/Linux (GUI apps don't
+  // Resolve HAPPYCLAW_HOME, reading the login shell on macOS/Linux (GUI apps don't
   // inherit it). The extraction dir and the child env must agree on one root.
   const loginShellEnv =
     process.platform === "win32" ? {} : await readLoginShellEnv(process.env.SHELL);
-  const octopHome = resolveOctopHome(process.env, loginShellEnv);
-  octopHomePath = octopHome;
-  installDesktopLog(octopHome);
-  desktopLog().info(`desktop ${appVersion} home=${octopHome}`);
+  const happyclawHome = resolveHappyClawHome(process.env, loginShellEnv);
+  happyclawHomePath = happyclawHome;
+  installDesktopLog(happyclawHome);
+  desktopLog().info(`desktop ${appVersion} home=${happyclawHome}`);
   // The guide used to be remembered only in Electron's userData. Stamp the data
-  // root that finished it, so another OCTOP_HOME replays the guide.
+  // root that finished it, so another HAPPYCLAW_HOME replays the guide.
   if (settings.onboardingCompleted && !settings.onboardingHome) {
     try {
-      settingsStore.save({ onboardingHome: octopHome });
+      settingsStore.save({ onboardingHome: happyclawHome });
     } catch (err) {
       desktopLog().warn(`onboarding home migration failed: ${errorMessageOf(err)}`);
     }
@@ -1518,7 +1534,7 @@ async function boot(): Promise<void> {
   // `pnpm dev:runtime` writes to .dev-runtime) and skip bundling/extraction.
   // Packaged Windows (NSIS → resources/sidecar) and macOS (expanded before
   // signing → resources/portable) already contain the tree; do not unzip again.
-  const devPortableDir = (process.env.OCTOP_PORTABLE_DIR ?? "").trim();
+  const devPortableDir = (process.env.HAPPYCLAW_PORTABLE_DIR ?? "").trim();
   let portableDir = devPortableDir;
   // Windows installer shape: one PyInstaller onedir backend under
   // resources/sidecar/backend. No Python, no extraction, nothing to compile.
@@ -1537,12 +1553,12 @@ async function boot(): Promise<void> {
   }
 
   // A package that still ships only the zip (not the Win/mac/Linux installers):
-  // version guard (§2.3) then atomic extract into OCTOP_HOME. Must run BEFORE spawning Python.
+  // version guard (§2.3) then atomic extract into HAPPYCLAW_HOME. Must run BEFORE spawning Python.
   if (!portableDir && !onedirDir) {
-    portableDir = join(octopHome, "portable");
+    portableDir = join(happyclawHome, "portable");
     try {
       const bundled = await readBundledPortable();
-      const local = await readLocalRuntime(octopHome);
+      const local = await readLocalRuntime(happyclawHome);
       const decision = classifyRuntime(bundled, local, compareVersions);
 
       desktopLog().info(
@@ -1568,7 +1584,7 @@ async function boot(): Promise<void> {
           return;
         }
         extractPortableZip(zip, portableDir);
-        await writeLocalVersion(octopHome, bundled.version);
+        await writeLocalVersion(happyclawHome, bundled.version);
       }
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
@@ -1584,9 +1600,9 @@ async function boot(): Promise<void> {
   if (onedirDir) {
     backend = {
       kind: "onedir",
-      executable: join(onedirDir, "octop.exe"),
+      executable: join(onedirDir, "happyclaw.exe"),
       cwd: onedirDir,
-      octopHome,
+      happyclawHome,
     };
   } else {
     const interpreter = join(
@@ -1599,7 +1615,7 @@ async function boot(): Promise<void> {
       interpreter,
       launchScript: join(portableDir, "launch.py"),
       cwd: portableDir,
-      octopHome,
+      happyclawHome,
       portableDir,
     };
   }
@@ -1608,7 +1624,7 @@ async function boot(): Promise<void> {
   // database it unlocks, and only the main process ever sees it.
   const cipher = safeStorageCipher();
   await warnIfKeychainUnavailable(cipher);
-  const credentialStore = new DeviceCredentialStore(octopHome, cipher);
+  const credentialStore = new DeviceCredentialStore(happyclawHome, cipher);
   try {
     // v1 could leave a plaintext credential behind; this is the only place that
     // adopts it — re-encrypting when a keychain exists, deleting it otherwise.
@@ -1680,7 +1696,7 @@ async function boot(): Promise<void> {
 }
 
 app.whenReady().then(boot).catch((err) => {
-  desktopLog().error(`octop-desktop boot failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
+  desktopLog().error(`happyclaw-desktop boot failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
   app.quit();
 });
 
@@ -1773,7 +1789,7 @@ app.on("before-quit", (event) => {
   })()
     .catch((err) =>
       desktopLog().error(
-        `octop-desktop quit failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
+        `happyclaw-desktop quit failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
       ),
     )
     .finally(() => app.quit());
@@ -1819,7 +1835,7 @@ async function shutdownFromSignal(signal: NodeJS.Signals): Promise<void> {
     await supervisor?.stop();
   } catch (err) {
     desktopLog().error(
-      `octop-desktop shutdown failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
+      `happyclaw-desktop shutdown failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
     );
   } finally {
     // `app.exit` skips `before-quit`/`will-quit`, so nothing can keep the

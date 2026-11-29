@@ -8,14 +8,14 @@
  * in a packaged build, and the dev runtime's `version.json` covers `pnpm dev`.
  *
  * The resolved value feeds three things, all of which break on a wrong number:
- * the update release selection (§6.1), the expected `Octop-portable-*.zip`
+ * the update release selection (§6.1), the expected `HappyClaw-portable-*.zip`
  * filename (§2.3), and the version shown on the update page.
  */
 
 export interface AppVersionSources {
   /** Version from the bundled `resources/portable/portable-version.json`. */
   readBundled: () => Promise<string | null>;
-  /** Version from the dev runtime's `version.json` (`OCTOP_PORTABLE_DIR`). */
+  /** Version from the dev runtime's `version.json` (`HAPPYCLAW_PORTABLE_DIR`). */
   readDevRuntime: () => Promise<string | null>;
   /** Last resort: `app.getVersion()` from `package.json`. */
   readPackage: () => string;

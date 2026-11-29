@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import markUrl from "./assets/octop-mark.svg";
+import markUrl from "./assets/happyclaw-mark.svg";
 import { decodeShellError } from "../../shared/shell-error";
 import { LinuxWindowControls } from "./linux-window-controls";
 import { mount } from "./mount";
@@ -67,7 +67,7 @@ function ErrorPage() {
   );
   const [copyState, setCopyState] = useState<CopyState>("idle");
   /** Absent when the page is opened outside the shell (no preload bridge). */
-  const canRetry = typeof window.octopShell?.restart === "function";
+  const canRetry = typeof window.happyclawShell?.restart === "function";
 
   useEffect(() => {
     if (copyState === "idle") return;
@@ -97,7 +97,7 @@ function ErrorPage() {
     void writeClipboard(text).then((ok) => setCopyState(ok ? "copied" : "failed"));
   };
 
-  const handleRetry = () => window.octopShell?.restart();
+  const handleRetry = () => window.happyclawShell?.restart();
 
   return (
     <main className={styles.result}>

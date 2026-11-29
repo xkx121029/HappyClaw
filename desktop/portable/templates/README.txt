@@ -1,7 +1,7 @@
-Octop green portable package
+HappyClaw green portable package
 ============================
 
-Extract this zip anywhere. It includes a portable CPython runtime and Octop
+Extract this zip anywhere. It includes a portable CPython runtime and HappyClaw
 dependencies. No system Python install is required.
 
 Start
@@ -10,19 +10,19 @@ Start
   Windows:        start.bat
 
 Listen address and port come from data/config.json (default
-http://127.0.0.1:8088). Data dir = ./data (OCTOP_HOME).
+http://127.0.0.1:8088). Data dir = ./data (HAPPYCLAW_HOME).
 
   ./start.sh --home /path/to/data
   ./start.sh --host 0.0.0.0 --port 8088
 
 --host and --port are saved back to config.json. Omit them to keep the file.
 
-First launch follows the normal Octop setup wizard (create admin password).
+First launch follows the normal HappyClaw setup wizard (create admin password).
 
 Layout
 ------
   runtime/     portable CPython
-  packages/    Octop + locked dependencies (site-packages)
+  packages/    HappyClaw + locked dependencies (site-packages)
   launch.py    entry bootstrap (loads packages/ + Windows pywin32 DLLs)
   start.sh / start.bat
   README.txt

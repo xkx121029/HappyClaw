@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { test } from "node:test";
 
-import { resolveOctopHome, expandHome } from "./shell-env";
+import { resolveHappyClawHome, expandHome } from "./shell-env";
 import { resolveDashboardFile, resolveStaticPath, isExternalLink } from "../protocol/static-handler";
 import { isApiPath, toBackendUrl, sanitizeForwardHeaders } from "../protocol/stream-proxy";
 
@@ -21,20 +23,27 @@ import { isApiPath, toBackendUrl, sanitizeForwardHeaders } from "../protocol/str
  */
 const DASHBOARD_ROOT = resolve(sep, "root", "dashboard");
 
-test("resolveOctopHome prefers inherited non-empty value", () => {
+test("resolveHappyClawHome prefers inherited non-empty value", () => {
   assert.equal(
-    resolveOctopHome({ OCTOP_HOME: " /data/octop " }, {}, "/home/u"),
-    "/data/octop",
+    resolveHappyClawHome({ HAPPYCLAW_HOME: " /data/happyclaw " }, {}, "/home/u"),
+    "/data/happyclaw",
   );
 });
 
-test("resolveOctopHome falls back to login shell then ~/.octop", () => {
-  assert.equal(resolveOctopHome({}, { OCTOP_HOME: "/from/shell" }, "/home/u"), "/from/shell");
-  assert.equal(resolveOctopHome({}, {}, "/home/u"), join("/home/u", ".octop"));
+test("resolveHappyClawHome falls back to login shell then ~/.happyclaw", () => {
+  assert.equal(resolveHappyClawHome({}, { HAPPYCLAW_HOME: "/from/shell" }, "/home/u"), "/from/shell");
+  assert.equal(resolveHappyClawHome({}, {}, "/home/u"), join("/home/u", ".happyclaw"));
+});
+
+test("resolveHappyClawHome honours the legacy OCTOP_HOME and ~/.octop", () => {
+  assert.equal(resolveHappyClawHome({ OCTOP_HOME: "/legacy/root" }, {}, "/home/u"), "/legacy/root");
+  const home = mkdtempSync(join(tmpdir(), "happyclaw-home-"));
+  mkdirSync(join(home, ".octop"));
+  assert.equal(resolveHappyClawHome({}, {}, home), join(home, ".octop"));
 });
 
 test("expandHome expands leading tilde", () => {
-  assert.equal(expandHome("~/octop", "/home/u"), join("/home/u", "octop"));
+  assert.equal(expandHome("~/happyclaw", "/home/u"), join("/home/u", "happyclaw"));
   assert.equal(expandHome("~", "/home/u"), "/home/u");
   assert.equal(expandHome("/abs/path", "/home/u"), "/abs/path");
 });
@@ -67,9 +76,9 @@ test("reload of a client route serves the dashboard shell", () => {
 });
 
 test("isExternalLink only allows real http(s) links", () => {
-  assert.equal(isExternalLink("https://octop.cloud/docs"), true);
+  assert.equal(isExternalLink("https://example.com/docs"), true);
   assert.equal(isExternalLink("http://127.0.0.1:1234/api"), false);
-  assert.equal(isExternalLink("octop://app/api/health"), false);
+  assert.equal(isExternalLink("happyclaw://app/api/health"), false);
 });
 
 test("api path + backend url mapping", () => {

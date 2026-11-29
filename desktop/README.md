@@ -1,6 +1,6 @@
 # HappyClaw desktop (green portable + Electron shell)
 
-All desktop-client code lives here. This is **not** `src/octop/infra/control/desktop`
+All desktop-client code lives here. This is **not** `src/happyclaw/infra/control/desktop`
 (remote desktop streaming).
 
 | Path | Role |
@@ -8,7 +8,7 @@ All desktop-client code lives here. This is **not** `src/octop/infra/control/des
 | [`src/`](src/) | Electron shell — owns the Python sidecar, not the business logic |
 | [`portable/`](portable/) | Green zip packaging |
 | [`docs/DESKTOP_ARCHITECTURE.zh.md`](docs/DESKTOP_ARCHITECTURE.zh.md) | Target architecture for the Electron shell |
-| [`docs/LOCAL_ACCOUNT_CLAIM.zh.md`](docs/LOCAL_ACCOUNT_CLAIM.zh.md) | Claim an existing local account when `OCTOP_HOME` already has users (not implemented) |
+| [`docs/LOCAL_ACCOUNT_CLAIM.zh.md`](docs/LOCAL_ACCOUNT_CLAIM.zh.md) | Claim an existing local account when `HAPPYCLAW_HOME` already has users (not implemented) |
 
 The Electron shell owns the whole desktop lifecycle: spawn HappyClaw on a random
 loopback port, own tray/window chrome, refuse self-updates. The green runtime
@@ -56,7 +56,7 @@ CI can do it explicitly with `npx install-electron`.
 Node is pinned to **24** by `src/mise.toml`, overriding the repo-root pin of
 20. That override is scoped to this directory and nowhere else: the Dashboard,
 `docker/Dockerfile` (`node:20-slim`), `release.yml`, `fnos-build-fpk.yml`,
-`octop-desktop.yml` and the server all stay on Node 20. The reason for the split
+`happyclaw-desktop.yml` and the server all stay on Node 20. The reason for the split
 is `pnpm test`, which uses `node --test --experimental-strip-types` and needs
 Node ≥22.6 (on Node 20 the runner dies with `bad option`), plus Node 20's April
 2026 EOL. This only affects build/test tooling: the shipped app runs on
@@ -130,12 +130,12 @@ package managers never share a `node_modules` tree.
 
 The shell has **no account, invite, user-switcher or team surface**: the only
 identity is the device credential below, and the only data root is
-`<OCTOP_HOME>`. A desktop launch goes straight to the Dashboard; the two-step
+`<HAPPYCLAW_HOME>`. A desktop launch goes straight to the Dashboard; the two-step
 guide (`renderer/onboarding.html`) explains the local data model and the system
 integration, can be skipped from its first screen, and reopens from
-Help → 首次引导 (or `window.octopDesktop.openOnboarding()`).
+Help → 首次引导 (or `window.happyclawDesktop.openOnboarding()`).
 
-Reaching a login page is still possible in two legacy cases: an `OCTOP_HOME`
+Reaching a login page is still possible in two legacy cases: an `HAPPYCLAW_HOME`
 with no users lands on the server's `/setup` wizard, and an existing home
 without a bound credential lands on `/login`. Both are Dashboard/backend
 decisions — the shell does not invent a password entry point. The claim flow is
@@ -144,7 +144,7 @@ and is still unimplemented.
 
 
 Desktop builds run without the account system. `buildSidecarEnv()` gives the
-sidecar `OCTOP_REQUIRE_SETUP_PASSWORD=0`, so the wizard skips its CLI password
+sidecar `HAPPYCLAW_REQUIRE_SETUP_PASSWORD=0`, so the wizard skips its CLI password
 and the first admin gets a server-minted password nobody ever types
 (`POST /api/setup/initial-admin` accepts a body without `password`). The JWT
 lifetime is left at the server default: the session is renewed, not lengthened.
@@ -152,8 +152,8 @@ lifetime is left at the server default: the session is renewed, not lengthened.
 The Dashboard is not desktop-specific: it reads `wizard_password_required`
 from `/api/setup/status` and hides the password step plus the Admin step's
 password fields. A web deployment keeps the default `true` and the same code
-renders them again. While the shell runs `OCTOP_REQUIRE_SETUP_PASSWORD` is
-shell-owned — the `~/.octop/env` file and `PUT /api/envs` cannot put the
+renders them again. While the shell runs `HAPPYCLAW_REQUIRE_SETUP_PASSWORD` is
+shell-owned — the `~/.happyclaw/env` file and `PUT /api/envs` cannot put the
 sign-in wall back.
 
 An unknown password would be a dead end the moment the JWT expired, so the
@@ -161,7 +161,7 @@ shell holds a **device credential** instead:
 
 - `main/session/device-credential.ts` mints a 32-byte secret on first use and
   stores it encrypted with `safeStorage` (Keychain / DPAPI / libsecret) at
-  `<OCTOP_HOME>/desktop-device.json`, mode `0600`. A host with **no usable
+  `<HAPPYCLAW_HOME>/desktop-device.json`, mode `0600`. A host with **no usable
   keychain** (headless Linux, WSL, CI) keeps the secret in memory for that launch
   and writes nothing: a plaintext file leaks through every backup or sync of the
   home directory, and a key stored beside its own ciphertext would be decoration.
@@ -187,25 +187,25 @@ So a desktop install keeps working across restarts and across JWT expiry without
 ever asking for a password. Sliding renewal still rotates the token during use.
 The one remaining dead end is deliberate: an admin who *deletes* the credential
 (or whose user row is removed) reaches the normal login page, and recovering
-from there is a server-side operation (`octop user passwd`), not something the
+from there is a server-side operation (`happyclaw user passwd`), not something the
 shell can do on its own.
 
-A different gap is also unsolved: an `OCTOP_HOME` that already has users (an
-older desktop install, or a local `octop run`) never registered a device
+A different gap is also unsolved: an `HAPPYCLAW_HOME` that already has users (an
+older desktop install, or a local `happyclaw run`) never registered a device
 credential, so the new shell lands on the login page. The claim flow for that
 case is specified in [`docs/LOCAL_ACCOUNT_CLAIM.zh.md`](docs/LOCAL_ACCOUNT_CLAIM.zh.md)
 and is not implemented yet.
 
 ## WebSocket relay (shell-owned)
 
-`octop://app` cannot carry a WebSocket handshake: the upgrade never reaches
+`happyclaw://app` cannot carry a WebSocket handshake: the upgrade never reaches
 `protocol.handle`, and `webRequest.onBeforeRequest` drops `redirectURL` for a
 `webSocket` request. So the shell runs a relay on `127.0.0.1`
 (`main/protocol/ws-relay.ts`) and the page dials
 `ws://127.0.0.1:<ephemeral>/<per-launch path segment>/api/<path>?<query>`,
-learning both from `window.octopDesktop.wsEndpoint()` — never the sidecar port,
+learning both from `window.happyclawDesktop.wsEndpoint()` — never the sidecar port,
 which the relay re-reads per connection. Requests without the exact path segment,
-or with any `Origin` other than `octop://app`, are refused with `403`; a sidecar
+or with any `Origin` other than `happyclaw://app`, are refused with `403`; a sidecar
 that is down gives `503` and an unreachable one `504`, while a backend refusal
 (401/404) is passed through instead of being turned into a tunnel. The JWT still
 travels in the query, exactly as it does in a browser — the relay injects
@@ -221,11 +221,11 @@ install failures stay on the shell's system dialog; download progress stays on
 the taskbar or Dock.
 
 1. `main/update/update-coordinator.ts` selects the release from the manifest
-   (stable/beta preference, never a downgrade, `https` + `download.octop.cloud`
-   only).
-2. `main/update/download.ts` streams the installer into `$TMPDIR/octop-update`
+   (stable/beta preference, never a downgrade, `https` + a configured download
+   origin only).
+2. `main/update/download.ts` streams the installer into `$TMPDIR/happyclaw-update`
    and reports progress to the taskbar/Dock.
-3. API admission closes (the `octop://app/api/*` proxy answers `503`), then
+3. API admission closes (the `happyclaw://app/api/*` proxy answers `503`), then
    `SidecarSupervisor.stop()` waits for Python to exit **by itself with code 0**.
    A forced kill or non-zero exit cancels the install instead of replacing files
    under a live backend.
@@ -237,7 +237,7 @@ the taskbar or Dock.
 
 The quit guard is implemented shell-side in `main/quit-guard.ts`: a user quit
 asks once when the Dashboard reports unsaved work
-(`window.octopDesktop.setUnsavedContent(true)`) or
+(`window.happyclawDesktop.setUnsavedContent(true)`) or
 `GET /api/runtime/activity` says the backend is busy. An 800 ms ceiling means a
 missing or hung endpoint can never block the exit, and update installs/signals
 skip the dialog. The backend endpoint itself is still pending, so today the
@@ -269,20 +269,20 @@ only the pinned-download-host rule is enforced.
   on a signal/forced kill. The next launch reopens that URL (skipping `/login`,
   `/setup` and `/invite`) instead of the home screen.
 - **Data folder** — Help → 打开数据目录 and the guide's "打开" button call
-  `shell.openPath(<OCTOP_HOME>)`; the path is also returned by
-  `window.octopDesktop.desktopInfo()`.
+  `shell.openPath(<HAPPYCLAW_HOME>)`; the path is also returned by
+  `window.happyclawDesktop.desktopInfo()`.
 
 ## Data directory
 
 Same as the HappyClaw CLI/server default:
 
-- `OCTOP_HOME` → `~/.octop` (or the existing `OCTOP_HOME` env)
+- `HAPPYCLAW_HOME` → `~/.happyclaw` (or the existing `HAPPYCLAW_HOME` env)
 - Green runtime → Windows `<install>\resources\sidecar`, macOS and Linux `Contents/Resources/portable` (Linux deb/rpm use the same `resources/portable` path under the install prefix)
-- Shell prefs → `~/.octop/desktop-settings.json`
+- Shell prefs → `~/.happyclaw/desktop-settings.json`
 - Shell session files → Electron `userData` (`desktop-window.json`, `desktop-session.json`)
 
-The shell points `OCTOP_GREEN_PACKAGES` at the extracted `packages/` directory, so
-`octop update` upgrades it through HappyClaw's existing `--target` logic. Newer
+The shell points `HAPPYCLAW_GREEN_PACKAGES` at the extracted `packages/` directory, so
+`happyclaw update` upgrades it through HappyClaw's existing `--target` logic. Newer
 extracted runtimes are never downgraded; PostgreSQL stays externally managed and
 is not copied by the shell.
 
@@ -294,25 +294,25 @@ From repo root:
 make -f desktop/portable/Makefile green
 ```
 
-CI: `.github/workflows/octop-desktop.yml` builds one package per native
+CI: `.github/workflows/happyclaw-desktop.yml` builds one package per native
 platform/arch (`darwin-arm64`, `darwin-amd64`, `linux-arm64`, `linux-amd64`,
 `windows-arm64`, `windows-amd64`). The green zip matches the published image
 and includes the `browser` extra only. Desktop, OCR, and local embedding stay
 on the Docker `:<version>-full` image. Pull requests, tags, and manual
 dispatch all build this one package. The workflow attaches
-`Octop-portable-<plat>-<version>.zip` to the GitHub Release, then mirrors it
+`HappyClaw-portable-<plat>-<version>.zip` to the GitHub Release, then mirrors it
 to COS. Each job bootstraps portable CPython, packages the zip, smoke-tests
 every frozen requirement, and bundles that exact zip plus the Dashboard into
 a native Electron installer. For macOS this produces DMG and ZIP, for Windows
 NSIS EXE, and for Linux deb and rpm. A deb install also places a desktop
 launcher for the account that ran `apt` (see
 `desktop/docs/DESKTOP_ARCHITECTURE.zh.md` §7.2). Installer files are named
-`Octop-desktop-<plat>-<version>.<ext>`. The portable manifest records the
+`HappyClaw-desktop-<plat>-<version>.<ext>`. The portable manifest records the
 original Python version and the bundled zip's SHA-256. Installers are
 unsigned and not notarized.
 
 A `v*` tag triggers building all six platform/architecture variants and attaches
 both portable and desktop assets to the same GitHub Release. For a trial build
-without publishing a release, dispatch `octop-desktop.yml` on the feature branch
+without publishing a release, dispatch `happyclaw-desktop.yml` on the feature branch
 with `platforms=all` and `attach_release=false`; download the artifacts from
 that workflow run. Do not dispatch on an older tag without the Electron source.

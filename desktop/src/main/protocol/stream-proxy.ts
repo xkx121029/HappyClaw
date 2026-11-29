@@ -1,5 +1,5 @@
 /**
- * Reverse-proxy the ``octop://app/api/*`` path to the loopback sidecar (§5.2).
+ * Reverse-proxy the ``happyclaw://app/api/*`` path to the loopback sidecar (§5.2).
  *
  * The renderer never learns the real port or any credential. The main process
  * strips hop-by-hop / connection-level headers and forwards the stream with
@@ -31,7 +31,7 @@ export function sanitizeForwardHeaders(headers: Headers): Record<string, string>
   return out;
 }
 
-/** Map ``octop://app/api/...`` to ``http://127.0.0.1:<port>/api/...``. */
+/** Map ``happyclaw://app/api/...`` to ``http://127.0.0.1:<port>/api/...``. */
 export function toBackendUrl(port: number, pathname: string, search: string): string {
   const rest = pathname.replace(/^\/api/, "");
   return `http://127.0.0.1:${port}/api${rest}${search}`;

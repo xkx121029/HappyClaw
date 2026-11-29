@@ -9,7 +9,7 @@ path (no system Python, no `PYTHONPATH=packages`).
 CI / `make -f desktop/portable/Makefile green` produces:
 
 ```
-desktop/portable/release/Octop-portable-<plat>-<version>.zip
+desktop/portable/release/HappyClaw-portable-<plat>-<version>.zip
 ```
 
 Platforms: `darwin-arm64` `darwin-amd64` `linux-amd64` `linux-arm64`
@@ -18,7 +18,7 @@ Platforms: `darwin-arm64` `darwin-amd64` `linux-amd64` `linux-arm64`
 Layout after extract (outside asar):
 
 ```
-Octop-<plat>/
+HappyClaw-<plat>/
   runtime/     portable CPython
   packages/    site-packages
   launch.py
@@ -36,13 +36,13 @@ Octop-<plat>/
      with `tar.exe` into `<install>\resources\sidecar\`.
 2. Keep the tree **outside** `app.asar`. First launch uses that tree and does
    not unzip.
-3. Set `OCTOP_HOME` to HappyClaw's default data dir (`~/.octop`, or `$OCTOP_HOME`
+3. Set `HAPPYCLAW_HOME` to HappyClaw's default data dir (`~/.happyclaw`, or `$HAPPYCLAW_HOME`
    if already set). Do **not** use the zip's `./data` folder when launching
    from the Electron shell (`desktop/src`). User data stays there. The runtime
    does not.
-4. Set `PYTHONPYCACHEPREFIX` to `<OCTOP_HOME>/pyc` so bytecode is not written
+4. Set `PYTHONPYCACHEPREFIX` to `<HAPPYCLAW_HOME>/pyc` so bytecode is not written
    into the app bundle or the install directory.
-5. Set `PYTHONNOUSERSITE=1` and `OCTOP_GREEN_PACKAGES=<extract>/packages`.
+5. Set `PYTHONNOUSERSITE=1` and `HAPPYCLAW_GREEN_PACKAGES=<extract>/packages`.
    **Do not set `PYTHONPATH`.**
 
 6. Spawn `launch.py run` **without** `--host` or `--port`. Those flags are
@@ -50,11 +50,11 @@ Octop-<plat>/
    `bind_host` on every start. Pass them only when the user asked to change
    the saved listen address. If `GET /api/health` on the preferred port is
    already HappyClaw (`ok`, `users_loaded`, and `agents_running`), do not spawn;
-   load that URL. Also check `OCTOP_HOME/desktop-port` when the preferred port
+   load that URL. Also check `HAPPYCLAW_HOME/desktop-port` when the preferred port
    is not HappyClaw: that file is the port a previous desktop start actually bound
    after a conflict, and a live health check there means attach instead of
    starting a second server. If the port is taken by something else, set
-   `OCTOP_PORT` to the next free port, then write that port to `desktop-port`.
+   `HAPPYCLAW_PORT` to the next free port, then write that port to `desktop-port`.
    The override applies to this process only and is not saved to `config.json`.
    Delete `desktop-port` when the process you started exits. A listen failure
    other than "address already in use" is reported immediately — do not scan
@@ -63,9 +63,9 @@ Octop-<plat>/
    - macOS / Linux: `<extract>/runtime/bin/python3 <extract>/launch.py run`
    - Windows: `<extract>/runtime/python.exe <extract>/launch.py run`
 
-7. Read `bind_host` and `port` from `OCTOP_HOME/config.json` (defaults
-   `127.0.0.1` and `8088` when the file or keys are absent; `OCTOP_BIND_HOST`
-   / `OCTOP_PORT` override the file for this process and are not saved).
+7. Read `bind_host` and `port` from `HAPPYCLAW_HOME/config.json` (defaults
+   `127.0.0.1` and `8088` when the file or keys are absent; `HAPPYCLAW_BIND_HOST`
+   / `HAPPYCLAW_PORT` override the file for this process and are not saved).
    When `bind_host` is `0.0.0.0` or `::`, poll and load
    `http://127.0.0.1:<port>/`. Otherwise use the configured host.
 8. First run uses the **normal HappyClaw setup wizard** (create admin). The

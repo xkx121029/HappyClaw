@@ -18,14 +18,14 @@ export function runtimeInterpreterRelative(platform: string): string {
   return join("runtime", platform === "win32" ? "python.exe" : "bin/python3");
 }
 
-/** Zip name the shell accepts: ``Octop-portable-<plat>-<version>.zip``. */
+/** Zip name the shell accepts: ``HappyClaw-portable-<plat>-<version>.zip``. */
 export function portableZipName(platformTag: string, version: string): string {
-  return `Octop-portable-${platformTag}-${version}.zip`;
+  return `HappyClaw-portable-${platformTag}-${version}.zip`;
 }
 
 /** Dashboard files inside the portable tree. The shell serves this copy. */
 export function bundledDashboardDir(portableDir: string): string {
-  return join(portableDir, "packages", "octop", "dashboard");
+  return join(portableDir, "packages", "happyclaw", "dashboard");
 }
 
 export function installedRuntimeDir(
@@ -43,7 +43,7 @@ export function installedRuntimeDir(
 
 /**
  * PyInstaller onedir backend installed beside the shell:
- * ``resources/sidecar/backend/octop.exe`` with ``_internal/`` next to it. The
+ * ``resources/sidecar/backend/happyclaw.exe`` with ``_internal/`` next to it. The
  * exe resolves ``_internal`` relative to itself, so the two cannot be split.
  * The artifact is Windows x64 only, hence the platform gate.
  */
@@ -54,18 +54,18 @@ export function installedOnedirBackendDir(
 ): string | null {
   if (platform !== "win32") return null;
   const dir = join(resourcesRoot, "sidecar", "backend");
-  return exists(join(dir, "octop.exe")) ? dir : null;
+  return exists(join(dir, "happyclaw.exe")) ? dir : null;
 }
 
 /** Dashboard static files carried inside the onedir backend. */
 export function onedirDashboardDir(backendDir: string): string {
-  return join(backendDir, "_internal", "octop", "dashboard");
+  return join(backendDir, "_internal", "happyclaw", "dashboard");
 }
 
 /**
  * Runtime extraction decision and safe atomic unzip for the portable Python
  * runtime (§2.2 / §2.3). The extracted runtime lives under
- * ``<OCTOP_HOME>/portable`` and is replaced atomically, never in place, so a
+ * ``<HAPPYCLAW_HOME>/portable`` and is replaced atomically, never in place, so a
  * failed extraction never leaves a half-written runtime that claims a version.
  */
 
@@ -81,7 +81,7 @@ export interface BundledPortable {
 }
 
 export interface LocalRuntime {
-  /** Parsed ``version`` from ``<OCTOP_HOME>/portable/version.json``. */
+  /** Parsed ``version`` from ``<HAPPYCLAW_HOME>/portable/version.json``. */
   version: string | null;
   /** True when the interpreter binary exists at the expected location. */
   interpreterExists: boolean;
@@ -177,7 +177,7 @@ function restoreSymlinks(zip: AdmZip, staging: string): void {
 
 /**
  * Extract the green portable zip into ``destDir`` atomically (§2.2).
- * The archive wraps everything in a single ``Octop-<plat>/`` folder, so that
+ * The archive wraps everything in a single ``HappyClaw-<plat>/`` folder, so that
  * wrapper is stripped before the swap.
  */
 export function extractPortableZip(zipPath: string, destDir: string): void {

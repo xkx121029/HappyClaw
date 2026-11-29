@@ -92,7 +92,7 @@ test("壳启动横版标与仪表盘是同一对图", () => {
 });
 
 test("启动页和错误页共用同一段主题脚本，且 CSP 哈希对得上", () => {
-  const script = /<script id="octop-shell-theme">([\s\S]*?)<\/script>/;
+  const script = /<script id="happyclaw-shell-theme">([\s\S]*?)<\/script>/;
   const splash = readFileSync(new URL("../splash.html", import.meta.url), "utf8");
   const error = readFileSync(new URL("../error.html", import.meta.url), "utf8");
   const splashBody = splash.match(script)?.[1];

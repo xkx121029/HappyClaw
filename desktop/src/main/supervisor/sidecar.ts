@@ -25,7 +25,7 @@ export interface SidecarExitNotice {
   output: string;
 }
 
-/** Recent sidecar stdout/stderr kept for a startup failure. Not a second octop.log. */
+/** Recent sidecar stdout/stderr kept for a startup failure. Not a second happyclaw.log. */
 const OUTPUT_TAIL_MAX = 64 * 1024;
 
 export interface SidecarExit {

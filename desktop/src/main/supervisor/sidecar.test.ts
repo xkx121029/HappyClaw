@@ -49,7 +49,7 @@ async function withSupervisor(
   handler: string,
   fn: (supervisor: SidecarSupervisor) => Promise<void>,
 ): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), "octop-sidecar-"));
+  const dir = await mkdtemp(join(tmpdir(), "happyclaw-sidecar-"));
   const marker = join(dir, "ready");
   // The marker file tells us the signal handler is installed before we signal.
   const script = [
@@ -97,7 +97,7 @@ test("stop() reports unclean when the child exits non-zero", posixOnly, async ()
 });
 
 test("start() on a non-executable interpreter fails without an uncaught exception", posixOnly, async () => {
-  const dir = await mkdtemp(join(tmpdir(), "octop-sidecar-"));
+  const dir = await mkdtemp(join(tmpdir(), "happyclaw-sidecar-"));
   const executable = join(dir, "python3");
   await writeFile(executable, "python3.12", { mode: 0o666 });
   const supervisor = new SidecarSupervisor({
@@ -133,7 +133,7 @@ test("stop() is a no-op when the sidecar was never started", async () => {
 });
 
 test("outputTail keeps the end of the child's stderr", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "octop-sidecar-"));
+  const dir = await mkdtemp(join(tmpdir(), "happyclaw-sidecar-"));
   const marker = join(dir, "ready");
   const script = [
     "const fs = require('node:fs');",
@@ -166,7 +166,7 @@ test("outputTail keeps the end of the child's stderr", async () => {
 });
 
 test("stop() is a no-op after the child already exited", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "octop-sidecar-"));
+  const dir = await mkdtemp(join(tmpdir(), "happyclaw-sidecar-"));
   const marker = join(dir, "ready");
   const supervisor = new SidecarSupervisor({
     executable: process.execPath,

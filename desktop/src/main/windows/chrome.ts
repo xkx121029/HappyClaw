@@ -87,10 +87,10 @@ export function windowBackground(mode: WindowChromeTheme["mode"]): string {
  * Query key read by the Dashboard boot script (`dashboard/index.html`).
  * The value is the preference (`system` | `light` | `dark`), not the resolved mode.
  */
-export const DASHBOARD_THEME_QUERY = "octopTheme";
+export const DASHBOARD_THEME_QUERY = "happyclawTheme";
 
 /** Packaged pages live on the privileged scheme. Local dev uses the Vite origin. */
-export const PACKAGED_APP_ORIGIN = "octop://app";
+export const PACKAGED_APP_ORIGIN = "happyclaw://app";
 
 export function dashboardEntryUrl(
   scheme: "system" | "light" | "dark",
