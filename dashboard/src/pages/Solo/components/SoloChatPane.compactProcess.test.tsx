@@ -4,7 +4,7 @@ import type { ChatMessage } from "../../Chat/hooks/useChat";
 import SoloChatPane from "./SoloChatPane";
 import { buildSoloActivity } from "./SoloActivityFeed";
 
-/** 捕获 MessageList 收到的参数，验证 SOLO 确实关掉了对话区过程步骤。 */
+/** 捕获 MessageList 收到的参数，验证 SOLO 与主对话一样展示过程步骤。 */
 let messageListProps: Record<string, unknown> | null = null;
 
 vi.mock("react-i18next", () => ({
@@ -117,19 +117,19 @@ function renderPane(messages: ChatMessage[]) {
   };
 }
 
-describe("SoloChatPane dedupe against the activity timeline", () => {
-  it("hides in-chat process steps for a multi-tool turn and keeps them in the timeline", () => {
+describe("SoloChatPane process steps", () => {
+  it("keeps in-chat process steps for a multi-tool turn", () => {
     renderPane(TOOL_MESSAGES);
 
     expect(screen.getByTestId("message-list")).toBeInTheDocument();
-    expect(messageListProps?.compactProcess).toBe(true);
+    expect(messageListProps?.compactProcess).toBeFalsy();
 
     // 右栏时间线拿到同一轮的两个工具动作，退出码也在。
-    const items = buildSoloActivity(
-      TOOL_MESSAGES,
-      "55AK5S",
-      { user: "你", expert: "专家", tool: "工具" },
-    );
+    const items = buildSoloActivity(TOOL_MESSAGES, "55AK5S", {
+      user: "你",
+      expert: "专家",
+      tool: "工具",
+    });
     const tools = items.filter((item) => item.kind === "tool");
     expect(tools).toHaveLength(2);
     expect(tools[0].title).toBe("read_file");

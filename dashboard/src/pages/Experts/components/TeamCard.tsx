@@ -24,7 +24,7 @@ import ChannelCatalogDrawer from "./ChannelCatalogDrawer";
 import MemoryCatalogDrawer from "./MemoryCatalogDrawer";
 import { teamsApi } from "../../../api/modules/teams";
 import { request } from "../../../api/request";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { useAgent } from "../../../context/AgentContext";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import { canReadAgentRuntimeStatus } from "../../../utils/sharedExpert";
@@ -81,8 +81,8 @@ const TRANSIENT = new Set(["starting", "stopping"]);
 const MAX_VISIBLE_MEMBERS = 6;
 
 export interface TeamCardProps {
-  agent: OctopAgent;
-  experts: OctopAgent[];
+  agent: HappyClawAgent;
+  experts: HappyClawAgent[];
   onEdit: (agentId: string) => void;
   onDeleted: (agentId: string) => void;
   onStateChange: (agentId: string, newState: string) => void;
@@ -98,7 +98,7 @@ interface MemberChip {
 
 function resolveMembers(
   memberIds: string[] | undefined,
-  experts: OctopAgent[],
+  experts: HappyClawAgent[],
 ): MemberChip[] {
   const byId = new Map(experts.map((item) => [item.agent_id, item]));
   const chips: MemberChip[] = [];
@@ -259,7 +259,7 @@ export const TeamCard = memo(function TeamCard({
 
   return (
     <>
-      <div className={cx(styles.agentCard2, styles.teamCard)}>
+      <div className={cx(styles.agentCard2, styles.teamCard, "fn-glass-surface")}>
         <div className={styles.agentCard2Header}>
           <SharedAvatarMark
             shared={agent.is_shared}

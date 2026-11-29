@@ -49,7 +49,10 @@ export interface NavItem {
   key: string;
   path: string;
   icon: ReactNode;
-  labelKey: string;
+  /** Built-in translation key; omitted for plugin items using {@link label}. */
+  labelKey?: string;
+  /** Literal label from a plugin manifest (already localized). */
+  label?: string;
   badge?: string;
 }
 
@@ -63,7 +66,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** Every nav item key the sidebar can show. Keep in sync with `SIDEBAR_NAV_KEYS` in `octop.infra.users.preferences`. */
+/** Every nav item key the sidebar can show. Keep in sync with `SIDEBAR_NAV_KEYS` in `happyclaw.infra.users.preferences`. */
 export const SIDEBAR_NAV_KEYS = [
   "chat",
   "experts",
@@ -90,6 +93,7 @@ export const SIDEBAR_NAV_KEYS = [
 
 export const BUILTIN_NAV_GROUP_IDS = [
   "mobile",
+  "resources",
   "settings",
   "control",
   "admin",
@@ -100,6 +104,7 @@ const BUILTIN_NAV_GROUP_LABEL_KEYS: Record<
   string
 > = {
   mobile: "nav.mobileSection",
+  resources: "nav.resourcesSection",
   settings: "nav.settings",
   control: "nav.control",
   admin: "nav.admin",
@@ -159,13 +164,10 @@ export function isGroupedNavKey(key: string): boolean {
 }
 
 /**
- * Two levels, not five groups.
+ * Two levels, with configuration grouped by function.
  *
- * The sidebar used to expose 23 destinations across five groups, so half of the
- * first level was configuration and administration — for a single-owner
- * workspace that buries the four daily destinations (home / chat / experts /
- * tasks). Everything configurable now lives under one collapsible 设置 group;
- * the routes are unchanged, so bookmarks and deep links still work.
+ * Daily destinations stay at the first level. Configurable surfaces are split
+ * into labelled groups so they are easier to scan without changing any routes.
  */
 export function buildNavSections(): NavSection[] {
   const topItems: NavItem[] = [
@@ -223,6 +225,40 @@ export function buildNavSections(): NavSection[] {
       labelKey: "nav.channels",
     },
     {
+      key: "models",
+      path: "/admin/models",
+      icon: <Cpu size={iconSize} strokeWidth={iconStroke} />,
+      labelKey: "nav.models",
+    },
+    {
+      key: "token-usage",
+      path: "/token-usage",
+      icon: <Activity size={iconSize} strokeWidth={iconStroke} />,
+      labelKey: "nav.tokenUsage",
+    },
+  ];
+  const mobileItems: NavItem[] = [
+    {
+      key: "mobile-sessions",
+      path: "/mobile/sessions",
+      icon: <MessagesSquare size={iconSize} strokeWidth={iconStroke} />,
+      labelKey: "nav.mobileSessions",
+    },
+    {
+      key: "mobile-control",
+      path: "/mobile/control",
+      icon: <Smartphone size={iconSize} strokeWidth={iconStroke} />,
+      labelKey: "nav.mobileControl",
+    },
+    {
+      key: "mobile-info",
+      path: "/mobile/info",
+      icon: <Info size={iconSize} strokeWidth={iconStroke} />,
+      labelKey: "nav.mobileInfo",
+    },
+  ];
+  const resourceItems: NavItem[] = [
+    {
       key: "connectors",
       path: "/connectors",
       icon: <Link2 size={iconSize} strokeWidth={iconStroke} />,
@@ -240,6 +276,8 @@ export function buildNavSections(): NavSection[] {
       icon: <Database size={iconSize} strokeWidth={iconStroke} />,
       labelKey: "nav.knowledgeBases",
     },
+  ];
+  const controlItems: NavItem[] = [
     {
       key: "bridge",
       path: "/bridge",
@@ -265,36 +303,8 @@ export function buildNavSections(): NavSection[] {
       icon: <Share2 size={iconSize} strokeWidth={iconStroke} />,
       labelKey: "nav.acp",
     },
-    {
-      key: "token-usage",
-      path: "/token-usage",
-      icon: <Activity size={iconSize} strokeWidth={iconStroke} />,
-      labelKey: "nav.tokenUsage",
-    },
-    {
-      key: "mobile-sessions",
-      path: "/mobile/sessions",
-      icon: <MessagesSquare size={iconSize} strokeWidth={iconStroke} />,
-      labelKey: "nav.mobileSessions",
-    },
-    {
-      key: "mobile-control",
-      path: "/mobile/control",
-      icon: <Smartphone size={iconSize} strokeWidth={iconStroke} />,
-      labelKey: "nav.mobileControl",
-    },
-    {
-      key: "mobile-info",
-      path: "/mobile/info",
-      icon: <Info size={iconSize} strokeWidth={iconStroke} />,
-      labelKey: "nav.mobileInfo",
-    },
-    {
-      key: "models",
-      path: "/admin/models",
-      icon: <Cpu size={iconSize} strokeWidth={iconStroke} />,
-      labelKey: "nav.models",
-    },
+  ];
+  const adminItems: NavItem[] = [
     {
       key: "admin-storage",
       path: "/admin/backend",
@@ -324,6 +334,26 @@ export function buildNavSections(): NavSection[] {
     id: "settings",
     groupKey: "nav.settings",
     items: settingsItems,
+  });
+  sections.push({
+    id: "mobile",
+    groupKey: "nav.mobileSection",
+    items: mobileItems,
+  });
+  sections.push({
+    id: "resources",
+    groupKey: "nav.resourcesSection",
+    items: resourceItems,
+  });
+  sections.push({
+    id: "control",
+    groupKey: "nav.control",
+    items: controlItems,
+  });
+  sections.push({
+    id: "admin",
+    groupKey: "nav.admin",
+    items: adminItems,
   });
   return sections;
 }

@@ -1,5 +1,5 @@
 /**
- * Remote Browser page — octop-browser sessions (same backend as chat).
+ * Remote Browser page — happyclaw-browser sessions (same backend as chat).
  *
  * UI matches the original Playwright page: install flow, address bar,
  * tab bar, canvas interaction, viewport / refresh controls.
@@ -42,7 +42,7 @@ import cx from "classnames";
 
 import StreamEdgeControls from "../../../components/StreamEdgeControls/StreamEdgeControls";
 import StreamSetupGuide from "../../../components/StreamSetupGuide/StreamSetupGuide";
-import { OctopEmptyMascot } from "../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState";
 import PageShell from "../../../layouts/PageShell";
 import PeerOnlyRemoteAlert from "../../../components/PeerOnlyRemoteAlert";
 import BrowserAiPanel from "../../../components/BrowserAiPanel";
@@ -121,15 +121,15 @@ type InstallPhase =
   | "install_success"
   | "install_failed";
 
-const REFRESH_STORAGE_KEY = "octop:remote-browser:refresh-interval";
-const PROFILE_STORAGE_KEY = "octop:remote-browser:harness-profile";
-const LEGACY_SESSION_STORAGE_KEY = "octop:remote-browser:session-id";
+const REFRESH_STORAGE_KEY = "happyclaw:remote-browser:refresh-interval";
+const PROFILE_STORAGE_KEY = "happyclaw:remote-browser:harness-profile";
+const LEGACY_SESSION_STORAGE_KEY = "happyclaw:remote-browser:session-id";
 /** Whether the user left the remote-browser stream open last time. */
-const STREAM_ACTIVE_KEY = "octop:remote-browser:stream-active";
+const STREAM_ACTIVE_KEY = "happyclaw:remote-browser:stream-active";
 const DEFAULT_REFRESH_INTERVAL = 500;
 const DEFAULT_START_URL = "https://cloud.tencent.com";
-const BROWSER_AI_PANEL_KEY = "octop:remote-browser:ai-panel-open";
-const BROWSER_AI_PLACEMENT_KEY = "octop:remote-browser:ai-placement";
+const BROWSER_AI_PANEL_KEY = "happyclaw:remote-browser:ai-panel-open";
+const BROWSER_AI_PLACEMENT_KEY = "happyclaw:remote-browser:ai-placement";
 
 function profileStorageKey(userId?: number): string {
   return userId == null
@@ -355,7 +355,7 @@ export default function RemoteBrowserPage({
     mode: viewportMode,
     setMode: setViewportMode,
     resolve: resolveViewport,
-  } = useViewportMode("octop:remote-browser:viewport", "auto");
+  } = useViewportMode("happyclaw:remote-browser:viewport", "auto");
 
   const viewportSelectOptions = useMemo(
     () =>
@@ -974,7 +974,7 @@ export default function RemoteBrowserPage({
                 icon={<Copy size={14} />}
                 onClick={() => void handleCopyInstallLog()}
               >
-                {t("common.copyErrorForOctop", "复制错误信息")}
+                {t("common.copyErrorForHappyClaw", "复制错误信息")}
               </Button>
             </div>
             {renderInstallLog(180, undefined, t("common.installLogEmpty"))}
@@ -987,7 +987,7 @@ export default function RemoteBrowserPage({
               }}
             >
               {t(
-                "common.askOctopHint",
+                "common.askHappyClawHint",
                 "若安装失败，可复制下方错误信息发给 HappyClaw 排查。",
               )}
             </div>
@@ -1013,7 +1013,7 @@ export default function RemoteBrowserPage({
     }
 
     if (!envStatus?.playwright) {
-      // octop-browser works without Playwright, so this is informational
+      // happyclaw-browser works without Playwright, so this is informational
       // rather than a blocking error
       if (envStatus?.harness_browser) {
         return (
@@ -1026,7 +1026,7 @@ export default function RemoteBrowserPage({
             )}
             description={t(
               "remoteBrowser.playwrightOptionalDesc",
-              "octop-browser (CDP) 已就绪，浏览器功能可用。如需 Playwright 备用模式，可安装 octop[browser] extras。",
+              "happyclaw-browser (CDP) 已就绪，浏览器功能可用。如需 Playwright 备用模式，可安装 happyclaw[browser] extras。",
             )}
           />
         );
@@ -1362,7 +1362,7 @@ export default function RemoteBrowserPage({
                 ) : (
                   <StreamSetupGuide
                     plain
-                    icon={<OctopEmptyMascot />}
+                    icon={<HappyClawEmptyMascot />}
                     title={
                       envReady
                         ? t("remoteBrowser.startBrowserTitle", "启动远程浏览器")

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>液态玻璃材质预览 · HappyClaw</title>
+    <style>
+      /* 独立入口不加载产品全局样式，这里只做最小重置。 */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      /* liquidGL 注入的整页画布与阴影层可能带来 1–2px 横向溢出，
+         这里在根节点裁掉，同时不产生滚动容器（sticky 工具条不受影响）。 */
+      html {
+        overflow-x: clip;
+      }
+
+      body {
+        background: var(--fn-bg-layout);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="glass-preview-root"></div>
+    <script type="module" src="/src/glass-preview/main.tsx"></script>
+  </body>
+</html>

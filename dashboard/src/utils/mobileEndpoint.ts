@@ -10,9 +10,9 @@
 export const MOBILE_BREAKPOINT = 768;
 /** Minimum server protocol this client understands (see /api/health). */
 export const MIN_API_PROTOCOL = 2;
-export const ACCESS_TOKEN_HEADER = "X-Octop-Token";
+export const ACCESS_TOKEN_HEADER = "X-HappyClaw-Token";
 
-const STORAGE_KEY = "octop:mobile-connection";
+const STORAGE_KEY = "happyclaw:mobile-connection";
 const PROBE_TIMEOUT_MS = 8000;
 const CREDENTIAL_TIMEOUT_MS = 10000;
 
@@ -128,7 +128,7 @@ export function clearConnection(): void {
 }
 
 /** Draft address shown on the connect screen after "switch server". */
-const CONNECT_DRAFT_KEY = "octop:mobile-connect-draft";
+const CONNECT_DRAFT_KEY = "happyclaw:mobile-connect-draft";
 
 export function writeConnectDraft(baseUrl: string): void {
   window.sessionStorage.setItem(CONNECT_DRAFT_KEY, baseUrl);

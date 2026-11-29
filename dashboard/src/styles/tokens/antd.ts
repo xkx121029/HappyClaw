@@ -129,7 +129,13 @@ export function antdThemeConfig({
         colorBgSpotlight: isDark ? "#262a3a" : "#111827",
         borderRadius: RADIUS.sm,
       },
-      Tag: { borderRadiusSM: RADIUS.sm },
+      Tag: {
+        borderRadiusSM: RADIUS.sm,
+        // 全局把 colorFillQuaternary 设成了 transparent，未指定 color 的 Tag
+        // 因此没有底色（深色主题下看起来是黑块）。这里给默认态一个真实底色。
+        defaultBg: colors.bgSecondary,
+        defaultColor: colors.textSecondary,
+      },
       Segmented: {
         itemSelectedBg: isDark ? "#262a3a" : colors.bgContainer,
       },

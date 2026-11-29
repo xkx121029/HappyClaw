@@ -19,7 +19,7 @@ import AuthGuard from "./components/AuthGuard";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import DesktopWindowDragBand from "./components/DesktopWindowDragBand";
 import WindowsAppMenu from "./components/WindowsAppMenu";
-import OctopSpinner from "./components/OctopSpinner";
+import HappyClawSpinner from "./components/HappyClawSpinner";
 import { AntdAppProvider } from "./components/AntdAppProvider";
 import { popupLayer } from "./utils/overlayLayers";
 import GlobalErrorBoundary from "./components/ErrorBoundary";
@@ -30,7 +30,9 @@ import { LayoutModeProvider } from "./context/LayoutModeContext";
 import { VoiceOutputProvider } from "./context/VoiceOutputContext";
 import { useIsMobile } from "./hooks/useIsMobile";
 import { antdThemeConfig } from "./styles/tokens/antd";
+import { GlassSettingsProvider } from "./components/GlassLens";
 import "./styles/theme-vars.css";
+import "./styles/glass.css";
 import "./styles/layout.css";
 import "./styles/form-override.css";
 import "./styles/spin-override.css";
@@ -89,10 +91,10 @@ function ThemedApp() {
   return (
     <ConfigProvider
       theme={themeConfig}
-      prefixCls="octop"
+      prefixCls="happyclaw"
       locale={antdLocale}
       getPopupContainer={popupLayer}
-      spin={{ indicator: <OctopSpinner /> }}
+      spin={{ indicator: <HappyClawSpinner /> }}
     >
       <AntdAppProvider>
         <DesktopChromeProvider value={desktopChrome}>
@@ -143,7 +145,10 @@ function App() {
         <GlobalStyle />
         <ThemeProvider>
           <MotionProvider>
-            <ThemedApp />
+            {/* 玻璃设置只影响视觉，包在最外层，弹层与预览页都能读到同一份参数。 */}
+            <GlassSettingsProvider>
+              <ThemedApp />
+            </GlassSettingsProvider>
           </MotionProvider>
         </ThemeProvider>
       </GlobalErrorBoundary>

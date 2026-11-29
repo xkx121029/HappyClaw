@@ -75,7 +75,7 @@ export function useNewIds(
 
 /**
  * 值变化时给一次「pop」脉冲，用于状态徽章 / 开关等就地变化。
- * 返回 true 的这段时间内给元素挂 octop-status-pop。
+ * 返回 true 的这段时间内给元素挂 happyclaw-status-pop。
  */
 export function useValuePulse<T>(value: T, durationMs?: number): boolean {
   const tokens = useMotionTokens();

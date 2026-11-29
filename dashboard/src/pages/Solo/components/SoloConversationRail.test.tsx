@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import type { Session } from "../../Chat/hooks/useSessions";
 import SoloConversationRail from "./SoloConversationRail";
 
@@ -21,7 +21,8 @@ vi.mock("react-i18next", () => ({
         "solo.noAgent": "未选择专家",
         "solo.expert": "专家",
       };
-      const fallback = typeof opts?.defaultValue === "string" ? opts.defaultValue : key;
+      const fallback =
+        typeof opts?.defaultValue === "string" ? opts.defaultValue : key;
       const template = templates[key] ?? fallback;
       return template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
         opts?.[name] === undefined ? match : String(opts[name]),
@@ -44,18 +45,20 @@ function makeSession(id: string, name: string): Session {
   };
 }
 
-function renderRail(props: {
-  sessions?: Session[];
-  sessionsLoading?: boolean;
-  activeThreadId?: string | null;
-  onNewChat?: () => void;
-  onOpenFiles?: () => void;
-} = {}) {
+function renderRail(
+  props: {
+    sessions?: Session[];
+    sessionsLoading?: boolean;
+    activeThreadId?: string | null;
+    onNewChat?: () => void;
+    onOpenFiles?: () => void;
+  } = {},
+) {
   const onNewChat = props.onNewChat ?? vi.fn();
   const onOpenFiles = props.onOpenFiles ?? vi.fn();
   render(
     <SoloConversationRail
-      agents={[] as OctopAgent[]}
+      agents={[] as HappyClawAgent[]}
       agentId="55AK5S"
       agentReady
       onSelectAgent={vi.fn()}
@@ -94,7 +97,10 @@ describe("SoloConversationRail", () => {
 
   it("filters sessions by title once the search box is open", () => {
     renderRail({
-      sessions: [makeSession("t1", "修复登录页"), makeSession("t2", "整理发布说明")],
+      sessions: [
+        makeSession("t1", "修复登录页"),
+        makeSession("t2", "整理发布说明"),
+      ],
     });
 
     expect(screen.getByText("修复登录页")).toBeInTheDocument();
@@ -124,6 +130,8 @@ describe("SoloConversationRail", () => {
   it("shows the empty state when there are no sessions", () => {
     renderRail();
 
-    expect(screen.getByText("还没有会话，输入内容即可开始")).toBeInTheDocument();
+    expect(
+      screen.getByText("还没有会话，输入内容即可开始"),
+    ).toBeInTheDocument();
   });
 });

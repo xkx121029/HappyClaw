@@ -8,7 +8,7 @@ import { providerApi } from "../../api/modules/provider";
 import { request } from "../../api/request";
 import type { ResolvedModel } from "../../api/types";
 import { useAgent } from "../../context/AgentContext";
-import type { OctopAgent } from "../../context/AgentContext";
+import type { HappyClawAgent } from "../../context/AgentContext";
 import { apiErrorMessage } from "../../utils/apiError";
 import { Mascot } from "../Mascot";
 import { useBao } from "./BaoContext";
@@ -28,7 +28,7 @@ type CheckState = "unknown" | "ok" | "todo";
 interface GuideStatus {
   backend: CheckState;
   models: ResolvedModel[] | null;
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   workspaceDir: string;
   agentRunning: boolean;
   checking: boolean;
@@ -37,7 +37,7 @@ interface GuideStatus {
   enableAgent: () => Promise<void>;
 }
 
-function pickExpert(agents: OctopAgent[]): OctopAgent | null {
+function pickExpert(agents: HappyClawAgent[]): HappyClawAgent | null {
   return (
     agents.find((item) => !item.bridge && item.kind !== "team") ??
     agents[0] ??
@@ -45,7 +45,7 @@ function pickExpert(agents: OctopAgent[]): OctopAgent | null {
   );
 }
 
-function workspaceOf(agent: OctopAgent | null): string {
+function workspaceOf(agent: HappyClawAgent | null): string {
   if (!agent) return "";
   const config = agent.config ?? {};
   const direct = typeof config.workspace_dir === "string" ? config.workspace_dir : "";

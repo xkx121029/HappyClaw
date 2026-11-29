@@ -71,11 +71,11 @@ import {
   type DesktopResolution,
 } from "../../../utils/desktopViewport";
 import { sendDesktopAction } from "./desktopShortcuts";
-import { OctopEmptyMascot } from "../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState";
 import styles from "./DesktopPanel.module.less";
 
-const RESOLUTION_STORAGE_KEY = "octop:remote-desktop:resolution";
-const FPS_STORAGE_KEY = "octop:remote-desktop:max-fps";
+const RESOLUTION_STORAGE_KEY = "happyclaw:remote-desktop:resolution";
+const FPS_STORAGE_KEY = "happyclaw:remote-desktop:max-fps";
 const DEFAULT_RESOLUTION: DesktopResolution = "1920x1080";
 const DEFAULT_MAX_FPS = 10;
 
@@ -845,7 +845,7 @@ export default function DesktopPanel({
                 icon={<Copy size={14} />}
                 onClick={() => void handleCopyInstallLog()}
               >
-                {t("common.copyErrorForOctop", "复制错误信息")}
+                {t("common.copyErrorForHappyClaw", "复制错误信息")}
               </Button>
             </div>
             {renderInstallLog(
@@ -862,7 +862,7 @@ export default function DesktopPanel({
               }}
             >
               {t(
-                "common.askOctopHint",
+                "common.askHappyClawHint",
                 "若安装失败，可复制下方错误信息发给 HappyClaw 排查。",
               )}
             </div>
@@ -1016,7 +1016,7 @@ export default function DesktopPanel({
     "pageShell.desktop.subtitle",
     "查看并操控 HappyClaw 主机操作系统桌面，远程完成桌面操作",
   );
-  const setupMascot = <OctopEmptyMascot />;
+  const setupMascot = <HappyClawEmptyMascot />;
 
   if (user === null) {
     const loading = (
@@ -1249,7 +1249,7 @@ export default function DesktopPanel({
                           ),
                           detail: t(
                             "remoteDesktop.macPermStep3Detail",
-                            "重启 HappyClaw（octop run），回到本页点击「重新检测」。",
+                            "重启 HappyClaw（happyclaw run），回到本页点击「重新检测」。",
                           ),
                         },
                       ]

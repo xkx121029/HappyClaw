@@ -86,6 +86,6 @@ void initI18n()
 // DEV clears stale production workers, then registers the notification worker.
 // The desktop shell serves its own packaged Dashboard and must never register a
 // Service Worker that could cache a stale frontend independently of the shell.
-if (typeof window !== "undefined" && !window.octopDesktop) {
+if (typeof window !== "undefined" && !window.happyclawDesktop) {
   void import("./sw-register").then(({ registerSW }) => registerSW());
 }

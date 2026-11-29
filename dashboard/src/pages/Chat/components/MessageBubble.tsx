@@ -65,7 +65,7 @@ import styles from "../index.module.less";
 import {
   builtinPluginHost,
   createPluginUiHost,
-  parseOctopToolOutput,
+  parseHappyClawToolOutput,
   resolvePluginUiData,
   resolveToolRenderer,
   useToolRendererVersion,
@@ -75,7 +75,7 @@ import {
 // Direct import (not the barrel): the toolRenderers barrel is part of the app
 // shell, and this module carries the full Chat stylesheet.
 import { DefaultToolRenderer } from "../../../plugins/toolRenderers/builtin/DefaultToolRenderer";
-import { BuiltinOctopUiFallback } from "../../../plugins/toolRenderers/builtin/BuiltinOctopUiFallback";
+import { BuiltinHappyClawUiFallback } from "../../../plugins/toolRenderers/builtin/BuiltinHappyClawUiFallback";
 import { ToolUiErrorBoundary } from "../../../plugins/toolRenderers/ToolUiErrorBoundary";
 import { remotePluginUiUnavailable } from "../../../plugins/toolRenderers/remotePluginUi";
 import {
@@ -375,7 +375,7 @@ function canDockToolUi(
   registration: ToolRendererRegistration | null,
   parsed: ParsedToolOutput,
 ): boolean {
-  if (parsed.octopUi) return true;
+  if (parsed.happyclawUi) return true;
   return (
     registration != null &&
     registration.id !== "default" &&
@@ -414,10 +414,10 @@ export function ToolDetailsInline({
   const rendererVersion = useToolRendererVersion();
   useToolPluginIndexVersion();
   const parsed = useMemo(
-    () => parseOctopToolOutput(toolData.output),
+    () => parseHappyClawToolOutput(toolData.output),
     [toolData.output],
   );
-  // Offloaded octop_ui payloads: explicit data wins; data_ref → artifact.
+  // Offloaded happyclaw_ui payloads: explicit data wins; data_ref → artifact.
   const resolvedData = useMemo(
     () => resolvePluginUiData(parsed, toolData.artifact, toolData.output),
     [parsed, toolData.artifact, toolData.output],
@@ -536,7 +536,7 @@ export function ToolDetailsInline({
     return (
       <div
         ref={wrapRef}
-        data-octop-tool-renderer=""
+        data-happyclaw-tool-renderer=""
         className={styles.toolUiRendererWrap}
       >
         <ToolUiErrorBoundary propsForFallback={props}>
@@ -548,19 +548,19 @@ export function ToolDetailsInline({
   }
 
   // Structured plugin envelope without a loaded custom renderer — still show a card.
-  if (parsed.octopUi) {
+  if (parsed.happyclawUi) {
     const annotateMissingPlugin = remotePluginUiUnavailable({
       agentId,
       toolName: toolData.name,
-      hasOctopUi: true,
+      hasHappyClawUi: true,
     });
     return (
       <div
         ref={wrapRef}
-        data-octop-tool-renderer=""
+        data-happyclaw-tool-renderer=""
         className={styles.toolUiRendererWrap}
       >
-        <BuiltinOctopUiFallback
+        <BuiltinHappyClawUiFallback
           {...props}
           annotateMissingPlugin={annotateMissingPlugin}
         />
@@ -570,7 +570,7 @@ export function ToolDetailsInline({
   }
 
   return (
-    <div data-octop-tool-renderer="">
+    <div data-happyclaw-tool-renderer="">
       <DefaultToolRenderer {...props} />
     </div>
   );

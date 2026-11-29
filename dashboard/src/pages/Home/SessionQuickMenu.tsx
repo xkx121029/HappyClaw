@@ -8,7 +8,7 @@ import {
   Sparkles,
   Square,
 } from "lucide-react";
-import { octopThreadsApi } from "../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../api/modules/happyclawThreads";
 import { providerApi } from "../../api/modules/provider";
 import type { ResolvedModel } from "../../api/types";
 import {
@@ -260,7 +260,7 @@ export default function SessionQuickMenu({
   const chooseModel = async (value: string) => {
     if (!agentId || !threadId) return;
     try {
-      await octopThreadsApi.patch(agentId, threadId, {
+      await happyclawThreadsApi.patch(agentId, threadId, {
         model_ref: value || null,
       });
       setCurrentModel(value);

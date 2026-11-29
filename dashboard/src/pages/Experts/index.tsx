@@ -2,12 +2,12 @@
  * Experts page — redesigned as Agents Management Centre.
  *
  * Tab A: user's experts, shown as a card grid with start/stop/edit/delete.
- * Tab B: octop.cloud expert market, plus templates published by users on this instance.
+ * Tab B: remote market expert market, plus templates published by users on this instance.
  *
  * API (all via request() which already prefixes /api):
  *   GET  /experts/default                 → blank expert seed
  *   GET  /experts/published               → templates published on this instance
- *   GET  /experts/hub                     → octop.cloud market cards (+ scenes)
+ *   GET  /experts/hub                     → remote market market cards (+ scenes)
  *   GET  /experts/hub/{slug}              → market detail + quick prompts
  *   POST /experts/hub/{slug}/install      → create agent from market
  *   GET  /agents                          → via AgentContext
@@ -48,7 +48,7 @@ import {
 import { useAgent } from "../../context/AgentContext";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useCardTableView } from "../../hooks/useCardTableView";
-import type { OctopAgent } from "../../context/AgentContext";
+import type { HappyClawAgent } from "../../context/AgentContext";
 import { AgentCard } from "./components/AgentCard";
 import type { ExpertSummary } from "./components/ExpertCard";
 import EditAgentDrawer from "./components/EditAgentDrawer";
@@ -60,7 +60,7 @@ import type { TeamRecord } from "../../api/modules/teams";
 import { TeamCard } from "./components/TeamCard";
 import AgentExpertsTable from "./components/AgentExpertsTable";
 import ExpertMarketTab from "./components/ExpertMarketTab";
-import { OctopEmptyMascot } from "../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../components/EmptyState";
 import { isOwnedExpert, ownedExperts } from "../../utils/sharedExpert";
 import {
   matchesExpertLocation,
@@ -80,7 +80,7 @@ function tabFromQuery(raw: string | null): TabKey | null {
 }
 
 type ViewMode = "card" | "table";
-const VIEW_STORAGE_KEY = "octop:experts-view";
+const VIEW_STORAGE_KEY = "happyclaw:experts-view";
 
 function loadViewMode(): ViewMode {
   const stored = localStorage.getItem(VIEW_STORAGE_KEY);
@@ -100,7 +100,7 @@ function textMatchesQuery(
 }
 
 function installedExpertIdsFromAgents(
-  agents: Pick<OctopAgent, "template_name" | "config">[],
+  agents: Pick<HappyClawAgent, "template_name" | "config">[],
 ): Set<string> {
   const ids = new Set<string>();
   for (const agent of agents) {
@@ -187,7 +187,7 @@ export default function ExpertsPage() {
     setRefreshing(true);
     try {
       const [agentList, publishedList] = await Promise.all([
-        request<OctopAgent[]>("/agents"),
+        request<HappyClawAgent[]>("/agents"),
         fetchPublishedExperts(),
       ]);
       setLocalAgents(agentList);
@@ -260,7 +260,7 @@ export default function ExpertsPage() {
 
   // ── Local agent state (extends AgentContext for optimistic updates) ──
   const ownedAgents = useMemo(() => ownedExperts(agents), [agents]);
-  const [localAgents, setLocalAgents] = useState<OctopAgent[]>(agents);
+  const [localAgents, setLocalAgents] = useState<HappyClawAgent[]>(agents);
   const expertAgents = useMemo(
     () => localAgents.filter((item) => item.kind !== "team"),
     [localAgents],
@@ -347,15 +347,15 @@ export default function ExpertsPage() {
   );
 
   // ── Edit Drawer ────────────────────────────────────────────────
-  const [editAgent, setEditAgent] = useState<OctopAgent | null>(null);
+  const [editAgent, setEditAgent] = useState<HappyClawAgent | null>(null);
   const [teamDrawer, setTeamDrawer] = useState<
-    { mode: "create" } | { mode: "edit"; team: OctopAgent } | null
+    { mode: "create" } | { mode: "edit"; team: HappyClawAgent } | null
   >(null);
 
   const handleEditSaved = useCallback(
     (
       updated: Pick<
-        OctopAgent,
+        HappyClawAgent,
         | "agent_id"
         | "name"
         | "description"
@@ -475,7 +475,7 @@ export default function ExpertsPage() {
             className={styles.emptyGuide}
             wide
             plain
-            icon={<OctopEmptyMascot />}
+            icon={<HappyClawEmptyMascot />}
             title={t("experts.emptyGuideTitle")}
             description={t("experts.emptyGuideDesc")}
             steps={[
@@ -686,7 +686,7 @@ export default function ExpertsPage() {
             className={styles.emptyGuide}
             wide
             plain
-            icon={<OctopEmptyMascot />}
+            icon={<HappyClawEmptyMascot />}
             title={t("experts.teams.emptyGuideTitle")}
             description={t("experts.teams.emptyGuideDesc")}
             steps={[

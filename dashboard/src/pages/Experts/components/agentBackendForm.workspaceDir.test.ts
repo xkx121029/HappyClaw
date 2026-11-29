@@ -51,7 +51,7 @@ describe("userWorkspaceDir", () => {
   it("keeps the prefilled default path tied to its id", () => {
     const id = newWorkspaceAgentId();
     expect(id).toMatch(/^[0-9A-HJKMNP-TV-Z]{6}$/);
-    const path = joinWorkspaceDir("/home/u/.octop/agents", id);
+    const path = joinWorkspaceDir("/home/u/.happyclaw/agents", id);
     expect(
       createWorkspaceSelection({
         backendChoice: "local_shell",

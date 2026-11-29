@@ -37,10 +37,10 @@ describe("isAgentChatReady", () => {
  */
 describe("shortAgentError", () => {
   it("shortens both model-config errors", () => {
-    expect(shortAgentError("octop:agent_errors.no_models_configured", t)).toBe(
+    expect(shortAgentError("happyclaw:agent_errors.no_models_configured", t)).toBe(
       "agent_errors.no_models_configured_short",
     );
-    expect(shortAgentError("octop:agent_errors.model_ref_unavailable", t)).toBe(
+    expect(shortAgentError("happyclaw:agent_errors.model_ref_unavailable", t)).toBe(
       "agent_errors.model_ref_unavailable_short",
     );
   });

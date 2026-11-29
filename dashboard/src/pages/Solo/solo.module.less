@@ -431,15 +431,6 @@
   overflow: auto;
 }
 
-.modelMenu {
-  top: auto;
-  left: auto;
-  right: 0;
-  bottom: 34px;
-  min-width: 210px;
-  max-height: 280px;
-}
-
 .tmi {
   height: 33px;
   display: flex;
@@ -1075,6 +1066,16 @@
     height: 26px;
   }
 
+  /* 模型 chip 带文字，不能套用上面的固定图标尺寸，否则会被压成 0 宽。 */
+  :global([class*="__modelChipBtn__"]) {
+    width: auto;
+    max-width: 150px;
+    height: 26px;
+    gap: 4px;
+    padding: 0 6px;
+    font-size: var(--fn-text-2xs);
+  }
+
   /* 发送键（参照稿 .send / .send.on） */
   :global([class*="__sendBtn__"]) {
     width: 28px;
@@ -1101,36 +1102,7 @@
   }
 }
 
-/* 模型切换：紧邻发送键左侧（12 右边距 + 28 发送键 + 8 间距）。 */
-.composerModel {
-  position: absolute;
-  right: 48px;
-  bottom: 12px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 190px;
-  padding: 3px 6px;
-  border-radius: 5px;
-  font-size: 12.5px;
-  color: var(--solo-tx2);
-  white-space: nowrap;
-  background: none;
-  border: 0;
-
-  &:hover {
-    background: var(--solo-hov);
-    color: var(--solo-tx);
-  }
-}
-
-.composerModelLabel {
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* 模型切换交给共享输入行的模型 chip，这里不再单独绝对定位。 */
 
 /* ─── 编辑器列 ─────────────────────────────────────────────── */
 

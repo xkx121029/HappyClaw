@@ -44,7 +44,7 @@ describe("useUpdateStatus", () => {
     vi.useRealTimers();
     clearStoredUpdateStatus();
     localStorage.clear();
-    delete window.octopDesktop;
+    delete window.happyclawDesktop;
   });
 
   it("probes on mount when cache is empty", async () => {
@@ -121,7 +121,7 @@ describe("useUpdateStatus", () => {
   });
 
   it("listens for the shared change event name", () => {
-    expect(UPDATE_STATUS_CHANGED_EVENT).toBe("octop:update-status-changed");
+    expect(UPDATE_STATUS_CHANGED_EVENT).toBe("happyclaw:update-status-changed");
   });
 
   it("probes the desktop shell and does not ask Python", async () => {
@@ -131,7 +131,7 @@ describe("useUpdateStatus", () => {
       latestVersion: "v1.0.4",
       error: null,
     });
-    window.octopDesktop = { checkForUpdates } as typeof window.octopDesktop;
+    window.happyclawDesktop = { checkForUpdates } as typeof window.happyclawDesktop;
     const { result } = renderHook(() => useUpdateStatus());
 
     await act(async () => {
@@ -143,7 +143,7 @@ describe("useUpdateStatus", () => {
     expect(result.current.hasUpdate).toBe(true);
     expect(result.current.status?.latest_version).toBe("v1.0.4");
     expect(result.current.status?.current_version).toBe("1.0.3b1");
-    delete window.octopDesktop;
+    delete window.happyclawDesktop;
   });
 
   it("shows the channel head when the shell has nothing to install", async () => {
@@ -153,7 +153,7 @@ describe("useUpdateStatus", () => {
       latestVersion: "v1.0.2",
       error: null,
     });
-    window.octopDesktop = { checkForUpdates } as typeof window.octopDesktop;
+    window.happyclawDesktop = { checkForUpdates } as typeof window.happyclawDesktop;
     const { result } = renderHook(() => useUpdateStatus());
 
     await act(async () => {
@@ -163,7 +163,7 @@ describe("useUpdateStatus", () => {
     expect(result.current.hasUpdate).toBe(false);
     expect(result.current.status?.latest_version).toBe("v1.0.2");
     expect(result.current.status?.current_version).toBe("1.0.3b1");
-    delete window.octopDesktop;
+    delete window.happyclawDesktop;
   });
 
   it("trusts server has_update for chrome reminders", async () => {

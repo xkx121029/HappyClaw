@@ -43,11 +43,17 @@ import {
   COLLAPSED_WIDTH,
   EXPANDED_WIDTH,
   buildNavSections,
+  isBuiltinNavGroupId,
   navSectionLabel,
   type NavItem,
   type NavSection,
 } from "./sidebarNav";
-import { sectionsFromLayout, type SidebarNavLayout } from "./sidebarNavLayout";
+import {
+  migrateSavedNavLayout,
+  sectionsFromLayout,
+  type SidebarNavLayout,
+} from "./sidebarNavLayout";
+import { usePluginNavSections } from "../plugins/nav/pluginNav";
 import SidebarNavCustomizer from "./SidebarNavCustomizer";
 import {
   chatThreadIdFromPath,
@@ -57,7 +63,7 @@ import {
 import styles from "./Sidebar.module.less";
 import { typeSize } from "../utils/mobileTypeScale";
 
-const NAV_GROUPS_STORAGE_KEY = "octop:sidebar-nav-groups";
+const NAV_GROUPS_STORAGE_KEY = "happyclaw:sidebar-nav-groups";
 const LEGACY_COLLAPSED_GROUP_IDS: Record<string, string> = {
   "nav.settings": "settings",
   "nav.control": "control",
@@ -183,6 +189,7 @@ function NavItemButton({
   return (
     <div
       className={styles.navItemRow}
+      data-active={active ? "true" : undefined}
       style={{
         background: active ? "var(--fn-sidebar-item-active-bg)" : "transparent",
       }}
@@ -202,6 +209,7 @@ function NavItemButton({
       <button
         type="button"
         className={styles.navItemMain}
+        data-glass-plain
         onClick={() => onNavigate(item.path)}
         style={{
           color: active
@@ -235,7 +243,7 @@ function NavItemButton({
             minWidth: 0,
           }}
         >
-          {t(item.labelKey)}
+          {item.label ?? (item.labelKey ? t(item.labelKey) : item.key)}
           {item.key === "admin-advanced" && hasUpdate ? (
             <span className={styles.navUpdateBadge}>
               {t("nav.newVersionBadge", "有新版本")}
@@ -265,6 +273,7 @@ function NavItemButton({
         <button
           type="button"
           className={styles.chatRailExpandBtn}
+          data-glass-plain
           onClick={(e) => {
             e.stopPropagation();
             onToggleChatRail?.();
@@ -372,6 +381,7 @@ function NavList({
             <button
               type="button"
               className={styles.navGroupHeader}
+              data-glass-plain
               onClick={() => toggleGroup(section.id!)}
               aria-expanded={!groupCollapsed}
             >
@@ -422,7 +432,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const drawerSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const { name: baoName, tasks: baoTasks, appearance: baoLook } = useBao();
   const { isDark } = useTheme();
@@ -451,7 +461,7 @@ export default function Sidebar({
         .filter((section) => section.items.length > 0),
     [catalog],
   );
-  const navSections = useMemo(() => {
+  const baseNavSections = useMemo(() => {
     const pinnedKeys = ["home", "quick-chat"];
     const allItems = catalog.flatMap((section) => section.items);
     const pinned = pinnedKeys
@@ -478,6 +488,19 @@ export default function Sidebar({
     }
     return [{ items: pinned }, ...sections];
   }, [catalog, savedLayout]);
+  // Plugin sections are injected after layout resolution and never enter the
+  // customizer catalog, so a saved layout cannot hide them (or persist them).
+  const pluginSections = usePluginNavSections(i18n.language || "zh");
+  const navSections = useMemo(() => {
+    if (pluginSections.length === 0) return baseNavSections;
+    const head = baseNavSections.filter(
+      (section) => !section.id || !isBuiltinNavGroupId(section.id),
+    );
+    const builtin = baseNavSections.filter(
+      (section) => section.id && isBuiltinNavGroupId(section.id),
+    );
+    return [...head, ...pluginSections, ...builtin];
+  }, [baseNavSections, pluginSections]);
   const quickThreadActive = useQuickChatActive(
     chatThreadIdFromPath(location.pathname),
   );
@@ -492,12 +515,21 @@ export default function Sidebar({
     navSelectedKey,
   );
 
+  const handleNavLayoutSaved = useCallback(
+    (layout: SidebarNavLayout | null) => {
+      setSavedLayout(migrateSavedNavLayout(layout));
+    },
+    [],
+  );
+
   useEffect(() => {
     let cancelled = false;
     void preferencesApi
       .get()
       .then((prefs) => {
-        if (!cancelled) setSavedLayout(prefs.sidebar_nav ?? null);
+        if (!cancelled) {
+          setSavedLayout(migrateSavedNavLayout(prefs.sidebar_nav ?? null));
+        }
       })
       .catch(() => {
         /* keep the default nav */
@@ -629,7 +661,10 @@ export default function Sidebar({
   const baoEntry = (
     <button
       type="button"
-      className={cx(styles.soloEntry, isRailCollapsed && styles.soloEntryCollapsed)}
+      className={cx(
+        styles.soloEntry,
+        isRailCollapsed && styles.soloEntryCollapsed,
+      )}
       onClick={openGlobalBao}
       onMouseEnter={() => prefetchRoute("/bao")}
       onFocus={() => prefetchRoute("/bao")}
@@ -651,7 +686,10 @@ export default function Sidebar({
         </span>
       ) : null}
       {baoRunning > 0 ? (
-        <span className={styles.baoBadge} aria-label={t("bao.entry.running", { count: baoRunning })}>
+        <span
+          className={styles.baoBadge}
+          aria-label={t("bao.entry.running", { count: baoRunning })}
+        >
           {baoRunning}
         </span>
       ) : null}
@@ -687,17 +725,25 @@ export default function Sidebar({
       catalog={customizerCatalog}
       layout={savedLayout}
       onClose={() => setCustomizerOpen(false)}
-      onSaved={setSavedLayout}
+      onSaved={handleNavLayoutSaved}
     />
   );
 
-  const primaryItems = navSections.find((section) => !section.id)?.items ?? [];
   const namedSections = navSections.filter((section) => section.id);
-  const firstNamed = namedSections[0];
-  const settingsPaneLabel = firstNamed ? navSectionLabel(firstNamed, t) : null;
-  const groupedItems = namedSections.flatMap((section) =>
-    section.id && isGroupCollapsed(section.id) ? [] : section.items,
-  );
+  const settingsSection =
+    namedSections.find((section) => section.id === "settings") ??
+    namedSections[0];
+  const settingsPaneLabel = settingsSection
+    ? navSectionLabel(settingsSection, t)
+    : null;
+  const visibleSections = navSections
+    .map((section) => ({
+      ...section,
+      items: isGroupCollapsed(section.id ?? "") ? [] : section.items,
+    }))
+    .filter((section) => section.items.length > 0);
+  const primarySections = visibleSections.filter((section) => !section.id);
+  const groupedSections = visibleSections.filter((section) => section.id);
 
   useEffect(() => {
     if (isMinimal && !settingsPaneLabel && minimalPane === "settings") {
@@ -726,12 +772,7 @@ export default function Sidebar({
 
   const classicNavBody = isRailCollapsed ? (
     <SidebarCollapsedIconNav
-      items={navSections.flatMap((section) => {
-        if (section.id && isGroupCollapsed(section.id)) {
-          return [];
-        }
-        return section.items;
-      })}
+      sections={visibleSections}
       selectedKey={navSelectedKey}
       onNavigate={handleNavigate}
       hasUpdate={hasUpdate}
@@ -756,7 +797,7 @@ export default function Sidebar({
       {isRailCollapsed ? (
         <div style={{ flexShrink: 0 }}>
           <SidebarCollapsedIconNav
-            items={primaryItems}
+            sections={primarySections}
             selectedKey={navSelectedKey}
             onNavigate={handleNavigate}
             hasUpdate={hasUpdate}
@@ -765,7 +806,7 @@ export default function Sidebar({
           {paneToggle}
           {minimalPane === "settings" ? (
             <SidebarCollapsedIconNav
-              items={groupedItems}
+              sections={groupedSections}
               selectedKey={navSelectedKey}
               onNavigate={handleNavigate}
               hasUpdate={hasUpdate}
@@ -799,9 +840,6 @@ export default function Sidebar({
               isGroupCollapsed={isGroupCollapsed}
               toggleGroup={toggleGroup}
               sectionFilter="grouped"
-              hideHeaderIds={
-                firstNamed?.id ? new Set([firstNamed.id]) : undefined
-              }
             />
           </div>
         </>
@@ -826,7 +864,7 @@ export default function Sidebar({
   if (isMobile) {
     return (
       <div
-        className={styles.mobileDrawer}
+        className={cx(styles.mobileDrawer, styles.glassPanel)}
         style={{
           position: "fixed",
           top: 0,
@@ -836,7 +874,6 @@ export default function Sidebar({
           width: "min(86vw, 320px)",
           boxSizing: "border-box",
           paddingLeft: "env(safe-area-inset-left, 0px)",
-          background: "var(--fn-sidebar-bg)",
           borderRight: "1px solid var(--fn-sidebar-border)",
           zIndex: 100,
           display: "flex",
@@ -945,7 +982,7 @@ export default function Sidebar({
   return (
     <div className={styles.navRailHost}>
       <div
-        className={styles.navRail}
+        className={cx(styles.navRail, styles.glassPanel)}
         style={{
           width: isRailCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH,
           // On macOS the collapsed rail is the traffic-light column.
@@ -954,7 +991,6 @@ export default function Sidebar({
           minWidth: `max(${
             isRailCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH
           }px, var(--window-controls-inset-start, 0px))`,
-          background: "var(--fn-sidebar-bg)",
           borderRight: "none",
           transition:
             "width 0.25s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
@@ -991,9 +1027,7 @@ export default function Sidebar({
           <button
             type="button"
             className={styles.paletteEntry}
-            onClick={() =>
-              window.dispatchEvent(new Event(SHELL_PALETTE_EVENT))
-            }
+            onClick={() => window.dispatchEvent(new Event(SHELL_PALETTE_EVENT))}
             aria-label={t("palette.open", "搜索页面与操作")}
             title={t("palette.open", "搜索页面与操作")}
           >

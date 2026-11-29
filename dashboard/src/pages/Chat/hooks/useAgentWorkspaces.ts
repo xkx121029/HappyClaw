@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { request } from "@/api/request";
-import type { OctopAgent } from "@/context/AgentContext";
+import type { HappyClawAgent } from "@/context/AgentContext";
 
 export interface AgentWorkspaceInfo {
   agentId: string;
@@ -53,7 +53,7 @@ export function isDefaultWorkspacePath(
  * folder the backend cannot honour. Fetched lazily and cached per agent.
  */
 export function useAgentWorkspaces(
-  agents: OctopAgent[],
+  agents: HappyClawAgent[],
   enabled: boolean,
 ): {
   byAgent: Record<string, AgentWorkspaceInfo>;

@@ -1,0 +1,903 @@
+/* 液态玻璃材质预览页（开发用，不进入产品导航） */
+
+.page {
+  min-height: 100vh;
+  background: var(--fn-bg-layout);
+  color: var(--fn-text-primary);
+  font-family: var(--fn-font-sans);
+  font-size: var(--fn-text-sm);
+  line-height: var(--fn-leading-normal);
+}
+
+/* ---------- 顶部工具条（普通实色，不参与玻璃） ---------- */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-md);
+  padding: var(--fn-space-sm) var(--fn-space-lg);
+  background: var(--fn-bg-container);
+  border-bottom: 1px solid var(--fn-border-primary);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.brandTitle {
+  font-size: var(--fn-text-md);
+  font-weight: var(--fn-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.brandSub {
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+}
+
+.metrics {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fn-space-2xs);
+  height: var(--fn-control-height-sm);
+  padding: 0 var(--fn-space-xs);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-sm);
+  font-family: var(--fn-font-mono);
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-secondary);
+  white-space: nowrap;
+}
+
+.badgeAccent {
+  border-color: var(--fn-color-brand);
+  color: var(--fn-text-brand);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fn-space-2xs);
+  height: var(--fn-control-height-sm);
+  padding: 0 var(--fn-space-sm);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-sm);
+  background: var(--fn-bg-container);
+  color: var(--fn-text-secondary);
+  font-size: var(--fn-text-2xs);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--fn-transition-fast), color var(--fn-transition-fast);
+
+  &:hover {
+    border-color: var(--fn-border-strong);
+    color: var(--fn-text-primary);
+  }
+}
+
+.buttonOn {
+  border-color: var(--fn-color-brand);
+  color: var(--fn-text-brand);
+  background: var(--fn-bg-selected);
+}
+
+/* ---------- 舞台：背景内容走正常文档流，玻璃样本绝对叠在上面 ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  align-items: start;
+  gap: var(--fn-space-lg);
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: var(--fn-space-xl) var(--fn-space-xl) var(--fn-space-3xl);
+}
+
+.stage {
+  position: relative;
+  min-height: 1560px;
+  /* 右侧样本的标签可能比面板宽，裁掉横向溢出，避免整页出现横向滚动条。 */
+  overflow-x: clip;
+}
+
+.bg {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fn-space-lg);
+}
+
+.bgHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fn-space-lg);
+}
+
+.bgTitle {
+  margin: 0;
+  font-size: var(--fn-text-2xl);
+  font-weight: var(--fn-weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.bgText {
+  margin: var(--fn-space-2xs) 0 0;
+  max-width: 520px;
+  font-size: var(--fn-text-xs);
+  color: var(--fn-text-tertiary);
+}
+
+.statRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fn-space-sm);
+  max-width: 720px;
+}
+
+.stat {
+  padding: var(--fn-space-sm) var(--fn-space-md);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-lg);
+  background: var(--fn-bg-container);
+}
+
+.statLabel {
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+}
+
+.statValue {
+  margin-top: 2px;
+  font-size: var(--fn-text-xl);
+  font-weight: var(--fn-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 720px;
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-lg);
+  background: var(--fn-bg-container);
+  overflow: hidden;
+}
+
+.feedItem {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-sm);
+  padding: var(--fn-space-sm) var(--fn-space-md);
+  border-bottom: 1px solid var(--fn-border-secondary);
+  font-size: var(--fn-text-xs);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.feedDot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--fn-radius-full);
+  background: var(--fn-bg-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fn-text-tertiary);
+}
+
+.feedMain {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feedTime {
+  flex: none;
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-quaternary);
+  font-family: var(--fn-font-mono);
+}
+
+/* 折射底图区：只有装饰色块与字标，不放可读正文，
+   避免玻璃下面出现两套文字、看不清是谁在穿透 */
+.hero {
+  position: relative;
+  height: 1120px;
+  margin-bottom: var(--fn-space-2xl);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-2xl);
+  overflow: visible;
+  background:
+    radial-gradient(
+      420px 420px at 14% 26%,
+      var(--fn-color-brand),
+      transparent 70%
+    ),
+    radial-gradient(
+      460px 460px at 78% 62%,
+      var(--fn-color-info),
+      transparent 72%
+    ),
+    radial-gradient(
+      320px 320px at 52% 88%,
+      var(--fn-color-success),
+      transparent 72%
+    ),
+    var(--fn-bg-container);
+  /* 不要加 isolation / transform / opacity / z-index：
+     一旦这里成为层叠上下文，liquidGL 的画布（body 下 z 19）会被整块底图压住。 */
+}
+
+.heroArt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* 高频细节：用来检查磨砂与折射是否真的吃掉背景内容 */
+.heroLines {
+  position: absolute;
+  top: 116px;
+  left: 44px;
+  width: 356px;
+  height: 140px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--fn-text-primary) 0 6px,
+    transparent 6px 22px
+  );
+  opacity: 0.22;
+  border-radius: var(--fn-radius-sm);
+}
+
+.heroWord {
+  position: absolute;
+  right: 44px;
+  bottom: 18px;
+  font-size: 72px;
+  font-weight: var(--fn-weight-semibold);
+  letter-spacing: -0.04em;
+  color: var(--fn-text-primary);
+  opacity: 0.9;
+}
+
+.heroLogo {
+  position: absolute;
+  left: 46%;
+  top: 58%;
+  width: 108px;
+  height: 108px;
+}
+
+.blobA {
+  position: absolute;
+  top: -70px;
+  left: 300px;
+  width: 380px;
+  height: 380px;
+  border-radius: var(--fn-radius-full);
+  background: radial-gradient(circle, var(--fn-color-brand), transparent 68%);
+  opacity: 0.42;
+}
+
+.blobB {
+  position: absolute;
+  top: 300px;
+  left: 150px;
+  width: 480px;
+  height: 480px;
+  border-radius: var(--fn-radius-full);
+  background: linear-gradient(
+    140deg,
+    var(--fn-color-info),
+    var(--fn-color-success)
+  );
+  opacity: 0.28;
+  filter: blur(10px);
+}
+
+/* ---------- 玻璃样本 ---------- */
+.sampleWrap {
+  position: absolute;
+}
+
+.sampleTag {
+  position: absolute;
+  top: -22px;
+  left: 2px;
+  z-index: 21;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--fn-space-2xs);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--fn-font-mono);
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+  pointer-events: none;
+}
+
+.sampleTagName {
+  color: var(--fn-text-brand);
+  font-family: var(--fn-font-sans);
+  font-size: var(--fn-text-2xs);
+  font-weight: var(--fn-weight-medium);
+}
+
+.panel {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--fn-radius-xl);
+  border: 1px solid var(--fn-border-primary);
+  overflow: hidden;
+}
+
+.panelPill {
+  border-radius: var(--fn-radius-full);
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--fn-space-md);
+}
+
+/* 弹层切片 */
+.modalHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+  font-size: var(--fn-text-sm);
+  font-weight: var(--fn-weight-semibold);
+}
+
+.modalText {
+  margin: var(--fn-space-2xs) 0 0;
+  font-size: var(--fn-text-xs);
+  color: var(--fn-text-secondary);
+  line-height: var(--fn-leading-normal);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--fn-space-xs);
+  margin-top: auto;
+}
+
+.ghostBtn,
+.solidBtn {
+  height: var(--fn-control-height-sm);
+  padding: 0 var(--fn-space-sm);
+  border-radius: var(--fn-radius-sm);
+  font-size: var(--fn-text-2xs);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ghostBtn {
+  border: 1px solid var(--fn-border-primary);
+  background: transparent;
+  color: var(--fn-text-secondary);
+}
+
+.solidBtn {
+  border: 1px solid var(--fn-color-danger);
+  background: var(--fn-color-danger);
+  color: #ffffff;
+}
+
+/* 抽屉切片 */
+.drawerHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+  padding-bottom: var(--fn-space-xs);
+  margin-bottom: var(--fn-space-2xs);
+  border-bottom: 1px solid var(--fn-border-secondary);
+  font-size: var(--fn-text-sm);
+  font-weight: var(--fn-weight-semibold);
+}
+
+.rowList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fn-space-2xs);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+  padding: var(--fn-space-2xs) var(--fn-space-xs);
+  border-radius: var(--fn-radius-md);
+  background: var(--fn-fill-hover);
+  font-size: var(--fn-text-2xs);
+}
+
+.rowMain {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  flex: none;
+  color: var(--fn-text-quaternary);
+  font-family: var(--fn-font-mono);
+  font-size: var(--fn-text-2xs);
+}
+
+/* 卡片切片 */
+.cardTitle {
+  font-size: var(--fn-text-sm);
+  font-weight: var(--fn-weight-semibold);
+}
+
+.cardText {
+  margin: var(--fn-space-2xs) 0 0;
+  font-size: var(--fn-text-xs);
+  color: var(--fn-text-secondary);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+  margin-top: auto;
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--fn-space-xs);
+  border-radius: var(--fn-radius-full);
+  background: var(--fn-bg-selected);
+  color: var(--fn-text-brand);
+  font-size: var(--fn-text-2xs);
+}
+
+/* 输入栏切片 */
+.composerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+  height: 100%;
+  padding: 0 var(--fn-space-sm);
+}
+
+.composerInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fn-text-primary);
+  font-family: inherit;
+  font-size: var(--fn-text-sm);
+
+  &::placeholder {
+    color: var(--fn-text-placeholder);
+  }
+
+  /* 抑制了原生 outline，键盘聚焦时必须自己画环（纯 input 不在全局兜底范围内）。 */
+  &:focus-visible {
+    outline: var(--fn-focus-ring-width) solid var(--fn-focus-ring-color);
+    outline-offset: var(--fn-focus-ring-offset);
+    border-radius: var(--fn-radius-xs);
+  }
+}
+
+.roundBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fn-control-height-md);
+  height: var(--fn-control-height-md);
+  border: none;
+  border-radius: var(--fn-radius-full);
+  background: var(--fn-color-brand);
+  color: var(--fn-color-on-brand);
+  cursor: pointer;
+}
+
+/* 工具条切片 */
+.toolRow {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-2xs);
+  height: 100%;
+  padding: 0 var(--fn-space-xs);
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--fn-radius-md);
+  background: transparent;
+  color: var(--fn-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fn-fill-hover);
+    color: var(--fn-text-primary);
+  }
+}
+
+.toolSep {
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--fn-space-2xs);
+  background: var(--fn-border-primary);
+}
+
+.toolLabel {
+  padding-left: var(--fn-space-2xs);
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+  white-space: nowrap;
+}
+
+/* 提示切片 */
+.toastRow {
+  display: flex;
+  align-items: center;
+  gap: var(--fn-space-xs);
+  height: 100%;
+  padding: 0 var(--fn-space-md);
+  font-size: var(--fn-text-xs);
+}
+
+.toastText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 右侧调参面板（普通文档流，不参与折射） ---------- */
+.tune {
+  position: sticky;
+  top: 72px;
+  z-index: 700;
+  width: 100%;
+  padding: var(--fn-space-md);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-lg);
+  background: var(--fn-bg-elevated);
+  box-shadow: var(--fn-shadow-lg);
+}
+
+.tuneTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--fn-space-xs);
+  font-size: var(--fn-text-xs);
+  font-weight: var(--fn-weight-semibold);
+}
+
+.tuneSelect {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fn-space-2xs);
+  margin-bottom: var(--fn-space-sm);
+}
+
+.tuneTab {
+  height: 26px;
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-sm);
+  background: transparent;
+  color: var(--fn-text-secondary);
+  font-family: inherit;
+  font-size: var(--fn-text-2xs);
+  cursor: pointer;
+}
+
+.tuneTabOn {
+  border-color: var(--fn-color-brand);
+  background: var(--fn-bg-selected);
+  color: var(--fn-text-brand);
+}
+
+.tuneRow {
+  display: grid;
+  grid-template-columns: 72px 1fr 44px;
+  align-items: center;
+  gap: var(--fn-space-2xs);
+  margin-bottom: var(--fn-space-2xs);
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+}
+
+.tuneValue {
+  text-align: right;
+  font-family: var(--fn-font-mono);
+  color: var(--fn-text-secondary);
+}
+
+.range {
+  width: 100%;
+  accent-color: var(--fn-color-brand);
+}
+
+.tuneRationale {
+  margin: var(--fn-space-xs) 0 0;
+  font-size: var(--fn-text-2xs);
+  line-height: var(--fn-leading-normal);
+  color: var(--fn-text-quaternary);
+}
+
+.tuneDivider {
+  height: 1px;
+  margin: var(--fn-space-sm) 0;
+  background: var(--fn-border-secondary);
+}
+
+/* ---------- 二期新增样本 ---------- */
+.panelSheet {
+  border-radius: var(--fn-radius-xl) var(--fn-radius-xl) 0 0;
+}
+
+/* 底部弹层切片 */
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 6px var(--fn-space-md) var(--fn-space-md);
+}
+
+.sheetHandle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fn-border-primary);
+}
+
+.sheetTitle {
+  font-size: var(--fn-text-sm);
+  font-weight: var(--fn-weight-semibold);
+}
+
+.sheetActions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.sheetAction {
+  flex: 1;
+  height: 30px;
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-sm);
+  background: transparent;
+  color: var(--fn-text-secondary);
+  font-family: inherit;
+  font-size: var(--fn-text-2xs);
+  cursor: pointer;
+}
+
+/* 输入内胆切片 */
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 var(--fn-space-sm);
+  color: var(--fn-text-tertiary);
+}
+
+.fieldInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fn-text-primary);
+  font-family: inherit;
+  font-size: var(--fn-text-sm);
+
+  &::placeholder {
+    color: var(--fn-text-placeholder);
+  }
+
+  /* 同上：输入内胆也需要自己的键盘聚焦环。 */
+  &:focus-visible {
+    outline: var(--fn-focus-ring-width) solid var(--fn-focus-ring-color);
+    outline-offset: var(--fn-focus-ring-offset);
+    border-radius: var(--fn-radius-xs);
+  }
+}
+
+/* 发送键三层：底色 → 圆盘 → 图标盘 */
+.sendKey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #fff;
+}
+
+.sendKeyRaise {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+}
+
+.sendKeyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.sendDemo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 var(--fn-space-sm);
+}
+
+.sendDemoText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sendDemoTitle {
+  font-size: var(--fn-text-2xs);
+  font-weight: var(--fn-weight-semibold);
+}
+
+.sendDemoSub {
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+}
+
+/* 选中态 chip */
+.chipRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 var(--fn-space-sm);
+}
+
+.chipIdle {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--fn-border-primary);
+  border-radius: 999px;
+  color: var(--fn-text-tertiary);
+  font-size: var(--fn-text-2xs);
+}
+
+.chipActive {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--fn-text-brand);
+  font-size: var(--fn-text-2xs);
+  font-weight: var(--fn-weight-semibold);
+}
+
+/* 顶栏切片 */
+.headerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 var(--fn-space-xs);
+}
+
+.headerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--fn-radius-md);
+  background: transparent;
+  color: var(--fn-text-secondary);
+  cursor: pointer;
+}
+
+.headerTitle {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fn-text-sm);
+  font-weight: var(--fn-weight-semibold);
+}
+
+/* 侧栏切片 */
+.sidebarDemo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: var(--fn-space-xs);
+}
+
+.sidebarRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--fn-radius-md);
+  color: var(--fn-text-secondary);
+  font-size: var(--fn-text-2xs);
+}
+
+.sidebarRowOn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--fn-radius-md);
+  color: var(--fn-text-brand);
+  font-size: var(--fn-text-2xs);
+  font-weight: var(--fn-weight-semibold);
+}
+
+@media (max-width: 1200px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tune {
+    position: static;
+  }
+}

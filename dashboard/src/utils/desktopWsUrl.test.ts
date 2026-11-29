@@ -10,15 +10,15 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 async function loadModule(bridge: unknown) {
   vi.resetModules();
   if (bridge === undefined) {
-    delete (window as unknown as Record<string, unknown>).octopDesktop;
+    delete (window as unknown as Record<string, unknown>).happyclawDesktop;
   } else {
-    (window as unknown as Record<string, unknown>).octopDesktop = bridge;
+    (window as unknown as Record<string, unknown>).happyclawDesktop = bridge;
   }
   return import("./desktopWsUrl");
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).octopDesktop;
+  delete (window as unknown as Record<string, unknown>).happyclawDesktop;
 });
 
 describe("resolveWsUrl", () => {

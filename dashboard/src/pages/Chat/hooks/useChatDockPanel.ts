@@ -11,13 +11,13 @@ import { dockKnowledgeTabId } from "../utils/dockKnowledgeTabId";
 import { dockToolUiTabId } from "../utils/dockToolUiTabId";
 import { usePanelResize, type PanelSizes } from "./usePanelResize";
 
-const PANEL_MODE_KEY = "octop:chat-dock:mode";
-const PANEL_SIZE_KEY = "octop:chat-dock:size";
+const PANEL_MODE_KEY = "happyclaw:chat-dock:mode";
+const PANEL_SIZE_KEY = "happyclaw:chat-dock:size";
 /** Legacy keys — read once for migration. */
-const LEGACY_FILE_MODE_KEY = "octop:file-panel:mode";
-const LEGACY_BROWSER_MODE_KEY = "octop:browser-panel:mode";
-const LEGACY_FILE_SIZE_KEY = "octop:file-panel:size";
-const LEGACY_BROWSER_SIZE_KEY = "octop:browser-panel:size";
+const LEGACY_FILE_MODE_KEY = "happyclaw:file-panel:mode";
+const LEGACY_BROWSER_MODE_KEY = "happyclaw:browser-panel:mode";
+const LEGACY_FILE_SIZE_KEY = "happyclaw:file-panel:size";
+const LEGACY_BROWSER_SIZE_KEY = "happyclaw:browser-panel:size";
 
 export type DockTab =
   | { id: "files"; kind: "files" }
@@ -199,9 +199,9 @@ export function useChatDockPanel(
       }
       const ownerId = (fileAgentId || agentId || "").trim() || null;
       const hostAbs = normalizeDockFilePath(path);
-      // Keep host-absolute tool paths. Collapsing ``~/.octop/agents/<id>/…`` to a
+      // Keep host-absolute tool paths. Collapsing ``~/.happyclaw/agents/<id>/…`` to a
       // relative key breaks virtual ``root_dir`` nests (bytes live under
-      // ``{root}/Users/…/.octop/agents/<id>/…``, not the real agent home).
+      // ``{root}/Users/…/.happyclaw/agents/<id>/…``, not the real agent home).
       const tabPath = isHostAbsolutePath(hostAbs)
         ? hostAbs
         : canonicalizeDockFilePath(path, ownerId);

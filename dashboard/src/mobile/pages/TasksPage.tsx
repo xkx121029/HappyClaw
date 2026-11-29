@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { octopCronApi } from "../../api/modules/cronjob";
-import type { OctopCronRow, OctopCronRun } from "../../api/types";
+import { happyclawCronApi } from "../../api/modules/cronjob";
+import type { HappyClawCronRow, HappyClawCronRun } from "../../api/types";
 import { useAgent } from "../../context/AgentContext";
 import { MobileChip } from "../components/MobileChip";
 import { MobileEmpty } from "../components/MobileEmpty";
@@ -50,11 +50,11 @@ function formatDuration(ms: number | null): string {
 export function TasksPage() {
   const { t } = useTranslation();
   const { activeAgentId, activeAgent, loading: agentsLoading } = useAgent();
-  const [rows, setRows] = useState<OctopCronRow[]>([]);
+  const [rows, setRows] = useState<HappyClawCronRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [runsTarget, setRunsTarget] = useState<OctopCronRow | null>(null);
-  const [runs, setRuns] = useState<OctopCronRun[]>([]);
+  const [runsTarget, setRunsTarget] = useState<HappyClawCronRow | null>(null);
+  const [runs, setRuns] = useState<HappyClawCronRun[]>([]);
   const [runsLoading, setRunsLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -76,7 +76,7 @@ export function TasksPage() {
       return;
     }
     try {
-      const list = await octopCronApi.list(activeAgentId);
+      const list = await happyclawCronApi.list(activeAgentId);
       setRows(list);
       setFailed(false);
     } catch {
@@ -91,7 +91,7 @@ export function TasksPage() {
     void load();
   }, [load]);
 
-  const toggle = async (row: OctopCronRow) => {
+  const toggle = async (row: HappyClawCronRow) => {
     if (!activeAgentId) return;
     const next = !row.enabled;
     setRows((prev) =>
@@ -100,7 +100,7 @@ export function TasksPage() {
       ),
     );
     try {
-      await octopCronApi.patch(activeAgentId, row.id, { enabled: next });
+      await happyclawCronApi.patch(activeAgentId, row.id, { enabled: next });
     } catch {
       setRows((prev) =>
         prev.map((item) =>
@@ -111,11 +111,11 @@ export function TasksPage() {
     }
   };
 
-  const runNow = async (row: OctopCronRow) => {
+  const runNow = async (row: HappyClawCronRow) => {
     if (!activeAgentId || busyId) return;
     setBusyId(row.id);
     try {
-      await octopCronApi.runNow(activeAgentId, row.id);
+      await happyclawCronApi.runNow(activeAgentId, row.id);
       showMobileToast(t("mobile.tasks.triggered", "已触发运行"));
       window.setTimeout(() => void load(), 800);
     } catch {
@@ -125,13 +125,13 @@ export function TasksPage() {
     }
   };
 
-  const openRuns = async (row: OctopCronRow) => {
+  const openRuns = async (row: HappyClawCronRow) => {
     if (!activeAgentId) return;
     setRunsTarget(row);
     setRuns([]);
     setRunsLoading(true);
     try {
-      setRuns(await octopCronApi.runs(activeAgentId, row.id, 20));
+      setRuns(await happyclawCronApi.runs(activeAgentId, row.id, 20));
     } catch {
       showMobileToast(t("mobile.tasks.runsFailed", "运行记录加载失败"));
     } finally {

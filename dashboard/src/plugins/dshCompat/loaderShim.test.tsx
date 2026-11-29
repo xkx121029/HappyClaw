@@ -1,4 +1,4 @@
-﻿﻿// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 /**
  * Loader-shim tests.
  *
@@ -12,10 +12,10 @@ import { readFileSync } from "node:fs";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { OctopPluginUIHost } from "../toolRenderers/types";
-import { DshSlotSurface, mapDshSlot, mountDshClient } from "./loaderShim";
+import type { HappyClawPluginUIHost } from "../toolRenderers/types";
+import { DshPageView, DshSlotSurface, mapDshSlot, mountDshClient } from "./loaderShim";
 
-function fakeHost(): OctopPluginUIHost {
+function fakeHost(): HappyClawPluginUIHost {
   return {
     apiVersion: 1,
     registerRenderer() {},
@@ -43,8 +43,22 @@ function fakeHost(): OctopPluginUIHost {
       on: () => () => {},
     },
     context: { locale: "zh", theme: "light" },
-  } as unknown as OctopPluginUIHost;
+  } as unknown as HappyClawPluginUIHost;
 }
+
+describe("react 全局别名", () => {
+  it("新旧全局名指向同一个 React，已构建插件仍能加载", async () => {
+    const result = await mountDshClient({
+      pluginId: "dsh:legacy-globals",
+      host: fakeHost(),
+      source: `window.__ModuleLoader__.load({ id: "@demo/legacy", factory: () => ({ inject: [], apply: () => {} }) });`,
+      sourceUrl: "inline",
+    });
+    expect(window.__OCTOP_REACT__).toBe(window.__HAPPYCLAW_REACT__);
+    expect(window.__OCTOP_REACT_DOM__).toBe(window.__HAPPYCLAW_REACT_DOM__);
+    result.dispose();
+  });
+});
 
 function tinyBundle(pluginId: string, slot: string): string {
   return `window.__ModuleLoader__.load({ id: ${JSON.stringify(pluginId)}, factory: (require) => {
@@ -90,6 +104,11 @@ describe("mapDshSlot", () => {
       "conversation.input.overlay",
     );
     expect(mapDshSlot("conversation.view")?.slot).toBe("conversation.view");
+    expect(mapDshSlot("settings.plugins.tab")?.slot).toBe("settings.plugins.tab");
+    expect(mapDshSlot("plugins.detail.section")?.slot).toBe("plugins.detail.section");
+    expect(mapDshSlot("main")?.slot).toBe("main");
+    expect(mapDshSlot("main.conversation")?.slot).toBe("main.conversation");
+    expect(mapDshSlot("main.conversation.header")?.slot).toBe("main.conversation");
     expect(mapDshSlot("composer.toolbar.custom")).toBeNull();
   });
 });
@@ -120,7 +139,12 @@ describe("mountDshClient", () => {
       exports.inject = ["slots", "jobs", "webServer"];
       exports.apply = (ctx) => {
         ctx.get("jobs").register({ id: "tick" });
-        ctx.get("webServer").tapIndex("<html></html>");
+        globalThis.__tapResult = ctx.get("webServer").tapIndex((html) =>
+          String(html).replace(
+            "</head>",
+            '<meta name="x-dsh-tap" content="1"></head>',
+          ),
+        );
         ctx.slots.inject("sidebar.footer.action", () => {});
       };
       return exports;
@@ -134,9 +158,12 @@ describe("mountDshClient", () => {
     expect(result.unsupportedMembers).toContain(
       "service:jobs:HOST_JOBS_UNSUPPORTED",
     );
-    expect(result.unsupportedMembers).toContain(
-      "service:webServer:HOST_SERVER_HOOK_UNSUPPORTED",
+    // tapIndex is reproduced on the client instead of refused.
+    expect((globalThis as any).__tapResult?.code).toBe("CLIENT_INJECTED");
+    expect(result.clientInjected).toContain(
+      "webServer.tapIndex:CLIENT_INJECTED",
     );
+    expect(document.head.querySelector('meta[name="x-dsh-tap"]')).toBeTruthy();
     result.dispose();
   });
 
@@ -200,6 +227,39 @@ describe("mountDshClient", () => {
     });
     expect(result.entries).toHaveLength(0);
     expect(result.unsupportedSlots).toContain("composer.toolbar.custom");
+    result.dispose();
+  });
+
+  it("renders whole-page entries through DshPageView", async () => {
+    const source = `window.__ModuleLoader__.load({ id: "@demo/pages", factory: (require) => {
+      const React = require("react");
+      const exports = {};
+      exports.apply = (ctx) => {
+        ctx.slots.register({
+          name: "main",
+          component: () => React.createElement("div", null, "temptask page"),
+        });
+        ctx.slots.register({
+          name: "main.conversation",
+          component: () => React.createElement("div", null, "duel page"),
+        });
+      };
+      return exports;
+    } });`;
+    const result = await mountDshClient({
+      pluginId: "dsh:pages",
+      host: fakeHost(),
+      source,
+      sourceUrl: "inline",
+    });
+    const main = render(
+      <DshPageView result={result} slot="main" host={fakeHost()} />,
+    );
+    expect(main.container.textContent).toContain("temptask page");
+    const conversation = render(
+      <DshPageView result={result} slot="main.conversation" host={fakeHost()} />,
+    );
+    expect(conversation.container.textContent).toContain("duel page");
     result.dispose();
   });
 });

@@ -1,8 +1,11 @@
+import { createElement } from "react";
+
 import { request } from "../../api/request";
 import i18n from "../../i18n";
+import LazyMarkdown from "../../components/Markdown/LazyMarkdown";
 import {
   mergePatchedToolOutput,
-  parseOctopToolOutput,
+  parseHappyClawToolOutput,
 } from "./parseToolOutput";
 import { registerToolRenderer } from "./registry";
 import { PLUGIN_UI_API_VERSION, isSurfaceSlot } from "../surfaces/types";
@@ -15,8 +18,9 @@ import {
   subscribePluginData,
   subscribePluginEvent,
 } from "../surfaces/data";
+import { registerPluginPage } from "../pages/registry";
 import type {
-  OctopPluginUIHost,
+  HappyClawPluginUIHost,
   ToolRenderContext,
   ToolRendererRegistration,
 } from "./types";
@@ -51,8 +55,8 @@ function readTheme(): "light" | "dark" {
   return "light";
 }
 
-function createHost(defaultPluginId: string): OctopPluginUIHost {
-  const host: OctopPluginUIHost = {
+function createHost(defaultPluginId: string): HappyClawPluginUIHost {
+  const host: HappyClawPluginUIHost = {
     apiVersion: PLUGIN_UI_API_VERSION,
     registerRenderer(reg) {
       const pluginId = reg.pluginId ?? defaultPluginId;
@@ -111,6 +115,16 @@ function createHost(defaultPluginId: string): OctopPluginUIHost {
         return subscribePluginEvent<T>(event, cb);
       },
     },
+    pages: {
+      register(reg) {
+        return registerPluginPage(defaultPluginId, reg, host);
+      },
+    },
+    ui: {
+      markdown(content: string) {
+        return createElement(LazyMarkdown, { content });
+      },
+    },
     get context() {
       return {
         locale: contextOverride.locale ?? i18n.language ?? "en",
@@ -122,11 +136,11 @@ function createHost(defaultPluginId: string): OctopPluginUIHost {
 }
 
 /** Host bound to ``builtin`` for first-party renderers. */
-export const builtinPluginHost: OctopPluginUIHost = createHost("builtin");
+export const builtinPluginHost: HappyClawPluginUIHost = createHost("builtin");
 
 /** Build a host scoped to an installed plugin id (for dynamic UI modules). */
-export function createPluginUiHost(pluginId: string): OctopPluginUIHost {
+export function createPluginUiHost(pluginId: string): HappyClawPluginUIHost {
   return createHost(pluginId);
 }
 
-export { parseOctopToolOutput, mergePatchedToolOutput };
+export { parseHappyClawToolOutput, mergePatchedToolOutput };

@@ -36,7 +36,7 @@ import styles from "./Home.module.less";
 /** Live activity is a side block now; the inbox owns the main column. */
 const SIDE_FEED_LIMIT = 16;
 /** Local preference: keep the decorative background layer or not. */
-const CORE_STORAGE_KEY = "octop.home.core";
+const CORE_STORAGE_KEY = "happyclaw.home.core";
 const TONE_WINDOW_MS = 6_000;
 
 const KIND_ICONS: Record<HomeEventKind, LucideIcon> = {
@@ -404,7 +404,11 @@ export default function HomePage() {
 
         <div className={styles.stats}>
           {stats.map((stat) => (
-            <div key={stat.key} className={styles.stat} data-danger={stat.danger}>
+            <div
+              key={stat.key}
+              className={`${styles.stat} fn-glass-surface`}
+              data-danger={stat.danger}
+            >
               <span className={styles.statValue}>{stat.value}</span>
               <span className={styles.statLabel}>{stat.label}</span>
             </div>

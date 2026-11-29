@@ -1,0 +1,67 @@
+/* CSS 叠层玻璃：参数全部来自 GlassSettingsContext 写入的内联变量。 */
+
+.layer {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  color: inherit;
+  background: var(--hc-layer-tint, var(--fn-bg-glass));
+  /* 深色主题下加一层极淡白膜，否则「玻璃」和深色底完全同色。 */
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  backdrop-filter: blur(var(--hc-layer-blur, 12px))
+    saturate(var(--hc-layer-sat, 1.3));
+  -webkit-backdrop-filter: blur(var(--hc-layer-blur, 12px))
+    saturate(var(--hc-layer-sat, 1.3));
+  /* 三层描边：顶部高光、外沿暗边（浅色主题下的边界）、玻璃自身的白边。 */
+  box-shadow:
+    inset 0 1px 0 var(--hc-layer-sheen, rgba(255, 255, 255, 0.22)),
+    inset 0 0 0 1px var(--hc-layer-edge, rgba(15, 17, 23, 0.06)),
+    0 0 0 1px var(--hc-layer-border, rgba(255, 255, 255, 0.18)),
+    var(--hc-layer-shadow, none);
+}
+
+/* 抬升圆盘：更淡、更糊，顶部高光更强，用来把「上层玻璃」和底色分开。
+   这一层不再叠 backdrop-filter：它采到的已经是第一层糊过的底，再糊一次
+   肉眼几乎无差别，却要多一次全屏 backdrop 采样；改用渐变高光表达厚度。 */
+.raise {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-image: linear-gradient(
+    160deg,
+    var(--hc-sheen-strong, rgba(255, 255, 255, 0.24)) 0%,
+    var(--hc-sheen-soft, rgba(255, 255, 255, 0.06)) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 var(--hc-layer-sheen, rgba(255, 255, 255, 0.28)),
+    inset 0 -1px 0 rgba(15, 17, 23, 0.05),
+    0 0 0 1px var(--hc-layer-border, rgba(255, 255, 255, 0.2)),
+    var(--hc-layer-shadow, none);
+}
+
+/* 图标盘：只保留环形高光与径向亮斑，避免小圆点上出现生硬的投影。 */
+.icon {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-image: radial-gradient(
+    circle at 34% 26%,
+    var(--hc-sheen-strong, rgba(255, 255, 255, 0.34)) 0%,
+    var(--hc-sheen-soft, rgba(255, 255, 255, 0.08)) 58%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--hc-layer-sheen, rgba(255, 255, 255, 0.3)),
+    0 0 0 1px var(--hc-layer-border, rgba(255, 255, 255, 0.2));
+}
+
+/* 关闭玻璃或系统要求减少透明度：回退到实色，不留半透明空壳。 */
+.off {
+  background: var(--fn-bg-elevated);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--fn-border-primary);
+}

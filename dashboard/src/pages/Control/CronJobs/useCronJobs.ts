@@ -1,14 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { Dayjs } from "dayjs";
 import { useTranslation } from "react-i18next";
-import { octopCronApi } from "../../../api/modules/cronjob";
+import { happyclawCronApi } from "../../../api/modules/cronjob";
 import { useAgent } from "../../../context/AgentContext";
 import type {
   CronJobSpecOutput,
-  OctopCronRow,
-  OctopCronRun,
+  HappyClawCronRow,
+  HappyClawCronRun,
 } from "../../../api/types";
-import { channelFromSessionKey } from "./cronDisplay";
+import { channelFromSessionKey, cronMetaValue } from "./cronDisplay";
 import { presetToCron, cronToPreset } from "./components/constants";
 import {
   isOnceTrigger,
@@ -29,12 +29,12 @@ async function waitForRun(
   agentId: string,
   cronId: string,
   runId: string,
-): Promise<OctopCronRun | null> {
+): Promise<HappyClawCronRun | null> {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     try {
-      const runs = await octopCronApi.runs(agentId, cronId, 10);
+      const runs = await happyclawCronApi.runs(agentId, cronId, 10);
       const run = runs.find((item) => item.run_id === runId);
       if (run && run.status !== "running") return run;
     } catch {
@@ -44,7 +44,7 @@ async function waitForRun(
   return null;
 }
 
-/** Octop-aligned form values for create / edit drawer. */
+/** HappyClaw-aligned form values for create / edit drawer. */
 export interface CronJobFormValues {
   id?: string;
   name: string;
@@ -76,7 +76,7 @@ function promptLabel(prompt: string, id: string): string {
   return text.length > 40 ? `${text.slice(0, 40)}…` : text;
 }
 
-function fromOctop(row: OctopCronRow, timezone: string): CronJob {
+export function fromHappyClaw(row: HappyClawCronRow, timezone: string): CronJob {
   const cron = scheduleFieldFromTrigger(row.trigger);
   const channel = channelFromSessionKey(row.session_key);
   const jobTimezone = row.timezone?.trim() || timezone;
@@ -110,21 +110,21 @@ function fromOctop(row: OctopCronRow, timezone: string): CronJob {
       mode: "final",
     },
     meta: {
-      orca_agent_id: row.agent_id,
-      octop_fresh_thread: row.fresh_thread,
-      octop_session_key: row.session_key,
-      octop_model: row.model,
-      octop_task_type: row.task_type,
-      octop_mcp_servers: row.mcp_servers ?? [],
-      octop_last_run_at: row.last_run_at,
-      octop_last_status: row.last_status,
-      octop_last_error: row.last_error,
-      octop_timezone: jobTimezone,
-      octop_next_run_at: row.next_run_at ?? null,
-      octop_max_retries: row.max_retries ?? 0,
-      octop_retry_backoff_seconds: row.retry_backoff_seconds ?? 60,
-      octop_catch_up_misses: row.catch_up_misses ?? 0,
-      octop_consecutive_failures: row.consecutive_failures ?? 0,
+      happyclaw_agent_id: row.agent_id,
+      happyclaw_fresh_thread: row.fresh_thread,
+      happyclaw_session_key: row.session_key,
+      happyclaw_model: row.model,
+      happyclaw_task_type: row.task_type,
+      happyclaw_mcp_servers: row.mcp_servers ?? [],
+      happyclaw_last_run_at: row.last_run_at,
+      happyclaw_last_status: row.last_status,
+      happyclaw_last_error: row.last_error,
+      happyclaw_timezone: jobTimezone,
+      happyclaw_next_run_at: row.next_run_at ?? null,
+      happyclaw_max_retries: row.max_retries ?? 0,
+      happyclaw_retry_backoff_seconds: row.retry_backoff_seconds ?? 60,
+      happyclaw_catch_up_misses: row.catch_up_misses ?? 0,
+      happyclaw_consecutive_failures: row.consecutive_failures ?? 0,
     },
   };
 }
@@ -148,6 +148,13 @@ export function jobToFormValues(
   const mail = rawTrigger.startsWith("agently:");
   const cronExpr = once || mail ? "" : rawTrigger;
   const matchedPreset = cronToPreset(cronExpr);
+  const timezoneMeta = cronMetaValue(meta, "timezone");
+  const modelMeta = cronMetaValue(meta, "model");
+  const sessionKeyMeta = cronMetaValue(meta, "session_key");
+  const mcpServersMeta = cronMetaValue(meta, "mcp_servers");
+  const maxRetriesMeta = cronMetaValue(meta, "max_retries");
+  const retryBackoffMeta = cronMetaValue(meta, "retry_backoff_seconds");
+  const catchUpMissesMeta = cronMetaValue(meta, "catch_up_misses");
   return {
     id: job.id,
     name: job.name || "",
@@ -156,35 +163,24 @@ export function jobToFormValues(
       type: "cron",
       cron: cronExpr,
       timezone:
-        typeof meta.octop_timezone === "string" && meta.octop_timezone
-          ? meta.octop_timezone
-          : timezone,
+        typeof timezoneMeta === "string" && timezoneMeta ? timezoneMeta : timezone,
     },
     run_at: once ? onceRunAtFromTrigger(rawTrigger) : undefined,
     prompt,
     task_type: job.task_type === "text" ? "text" : "agent",
     model: defaultModelToForm(
-      job.model ??
-        (typeof meta.octop_model === "string" ? meta.octop_model : undefined),
+      job.model ?? (typeof modelMeta === "string" ? modelMeta : undefined),
     ),
-    fresh_thread: Boolean(meta.octop_fresh_thread),
-    session_key:
-      typeof meta.octop_session_key === "string"
-        ? meta.octop_session_key
-        : null,
-    mcp_servers: Array.isArray(meta.octop_mcp_servers)
-      ? (meta.octop_mcp_servers as string[])
+    fresh_thread: Boolean(cronMetaValue(meta, "fresh_thread")),
+    session_key: typeof sessionKeyMeta === "string" ? sessionKeyMeta : null,
+    mcp_servers: Array.isArray(mcpServersMeta)
+      ? (mcpServersMeta as string[])
       : [],
-    max_retries:
-      typeof meta.octop_max_retries === "number" ? meta.octop_max_retries : 0,
+    max_retries: typeof maxRetriesMeta === "number" ? maxRetriesMeta : 0,
     retry_backoff_seconds:
-      typeof meta.octop_retry_backoff_seconds === "number"
-        ? meta.octop_retry_backoff_seconds
-        : 60,
+      typeof retryBackoffMeta === "number" ? retryBackoffMeta : 60,
     catch_up_misses:
-      typeof meta.octop_catch_up_misses === "number"
-        ? meta.octop_catch_up_misses
-        : 0,
+      typeof catchUpMissesMeta === "number" ? catchUpMissesMeta : 0,
     _scheduleMode: once
       ? "once"
       : mail
@@ -221,7 +217,7 @@ function resolveCronExpression(values: CronJobFormValues): string {
   return /^(cron|interval|date|agently):/.test(cron) ? cron : `cron:${cron}`;
 }
 
-function toOctopCreateBody(values: CronJobFormValues) {
+function toHappyClawCreateBody(values: CronJobFormValues) {
   return {
     name: (values.name || "").trim(),
     trigger: resolveCronExpression(values),
@@ -239,9 +235,9 @@ function toOctopCreateBody(values: CronJobFormValues) {
   };
 }
 
-function toOctopPatchBody(values: CronJobFormValues) {
+function toHappyClawPatchBody(values: CronJobFormValues) {
   return {
-    ...toOctopCreateBody(values),
+    ...toHappyClawCreateBody(values),
     enabled: Boolean(values.enabled),
   };
 }
@@ -305,7 +301,7 @@ export function useCronJobs() {
 
   useEffect(() => {
     let cancelled = false;
-    void octopCronApi
+    void happyclawCronApi
       .settings()
       .then((s) => {
         if (!cancelled) setCronTimezone(s.timezone || "UTC");
@@ -327,7 +323,7 @@ export function useCronJobs() {
       const next = prev.map((job) => {
         // Jobs that already carry their own persisted zone must not be re-pinned
         // to the server default when the settings response arrives late.
-        if (job.meta?.octop_timezone) return job;
+        if (job.meta?.happyclaw_timezone) return job;
         if (job.schedule.timezone === cronTimezone) return job;
         changed = true;
         return {
@@ -380,10 +376,10 @@ export function useCronJobs() {
       }
 
       try {
-        const data = await octopCronApi.list(agentId);
+        const data = await happyclawCronApi.list(agentId);
         if (gen !== fetchGenRef.current) return;
         const mapped = (data || []).map((row) =>
-          fromOctop(row, timezoneRef.current),
+          fromHappyClaw(row, timezoneRef.current),
         );
         writeJobs(agentId, mapped);
       } catch (error) {
@@ -413,11 +409,11 @@ export function useCronJobs() {
   const createJob = async (values: CronJobFormValues) => {
     if (!activeAgentId) return false;
     try {
-      const created = await octopCronApi.create(
+      const created = await happyclawCronApi.create(
         activeAgentId,
-        toOctopCreateBody(values),
+        toHappyClawCreateBody(values),
       );
-      const row = fromOctop(created, cronTimezone);
+      const row = fromHappyClaw(created, cronTimezone);
       patchJobs(activeAgentId, (prev) => [row, ...prev]);
       if (values.enabled && !row.enabled && isOnceTrigger(row.schedule?.cron)) {
         message.warning(t("cronJobs.oneShotEnableBlocked"));
@@ -435,7 +431,7 @@ export function useCronJobs() {
   const updateJob = async (jobId: string, values: CronJobFormValues) => {
     if (!activeAgentId) return false;
     const original = jobs.find((j) => j.id === jobId);
-    const body = toOctopPatchBody(values);
+    const body = toHappyClawPatchBody(values);
     const optimistic = {
       ...original,
       name: (values.name || "").trim(),
@@ -453,9 +449,9 @@ export function useCronJobs() {
       },
       meta: {
         ...(original?.meta as object),
-        octop_fresh_thread: values.fresh_thread,
-        octop_session_key: values.session_key,
-        octop_model: values.model,
+        happyclaw_fresh_thread: values.fresh_thread,
+        happyclaw_session_key: values.session_key,
+        happyclaw_model: values.model,
       },
     } as CronJob;
     patchJobs(activeAgentId, (prev) =>
@@ -463,8 +459,8 @@ export function useCronJobs() {
     );
 
     try {
-      const updated = await octopCronApi.patch(activeAgentId, jobId, body);
-      const row = fromOctop(updated, cronTimezone);
+      const updated = await happyclawCronApi.patch(activeAgentId, jobId, body);
+      const row = fromHappyClaw(updated, cronTimezone);
       patchJobs(activeAgentId, (prev) =>
         prev.map((j) => (j.id === jobId ? row : j)),
       );
@@ -492,7 +488,7 @@ export function useCronJobs() {
     patchJobs(activeAgentId, (prev) => prev.filter((j) => j.id !== jobId));
 
     try {
-      await octopCronApi.delete(activeAgentId, jobId);
+      await happyclawCronApi.delete(activeAgentId, jobId);
       message.success(t("cronJobs.deletedSuccess"));
       return true;
     } catch (error) {
@@ -514,10 +510,10 @@ export function useCronJobs() {
     );
 
     try {
-      const returned = await octopCronApi.patch(activeAgentId, job.id, {
+      const returned = await happyclawCronApi.patch(activeAgentId, job.id, {
         enabled: nextEnabled,
       });
-      const row = fromOctop(returned, cronTimezone);
+      const row = fromHappyClaw(returned, cronTimezone);
       patchJobs(activeAgentId, (prev) =>
         prev.map((j) => (j.id === job.id ? row : j)),
       );
@@ -543,7 +539,7 @@ export function useCronJobs() {
     if (!activeAgentId) return false;
     const agentId = activeAgentId;
     try {
-      const { run_id: runId } = await octopCronApi.runNow(agentId, jobId);
+      const { run_id: runId } = await happyclawCronApi.runNow(agentId, jobId);
       message.success(t("cronJobs.triggeredSuccess"));
       await fetchJobs({ soft: true });
       // Follow the run record the backend just created instead of assuming the

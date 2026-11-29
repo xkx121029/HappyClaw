@@ -30,7 +30,7 @@ export interface FilesystemDefaults {
    */
   browse_roots?: string[];
   /**
-   * ``{OCTOP_HOME}/agents``. Create forms append the new expert id so the
+   * ``{HAPPYCLAW_HOME}/agents``. Create forms append the new expert id so the
    * field shows the path the server would assign.
    */
   default_workspace_dir?: string;
@@ -40,7 +40,7 @@ export interface FilesystemDefaults {
    * the UI must not promise a sandbox.
    */
   jail_enforced?: boolean;
-  /** True when the Octop server process runs inside a container. */
+  /** True when the HappyClaw server process runs inside a container. */
   in_container?: boolean;
 }
 
@@ -109,7 +109,7 @@ export function isHostRootDir(rootDir?: string | null): boolean {
 }
 
 /**
- * Mirror of Octop ``_backend_supports_host_skill_packages`` for local UI gates.
+ * Mirror of HappyClaw ``_backend_supports_host_skill_packages`` for local UI gates.
  *
  * Host root ``/`` or ``root_dir`` equal to the agent workspace root may mount
  * packages; scoped project roots and non-local backends may not.
@@ -157,7 +157,7 @@ export function supportsHostSkillPackagesFromConfig(
  * Scoped ``root_dir`` enables the Linux bwrap jail. Host root ``/`` and the
  * agent workspace root are not treated as a jail (Windows defaults to the
  * workspace). Non-local backends count as locked for that UI. The per-agent
- * ``acp_runner`` tool toggle and inbound ``octop acp`` are unaffected.
+ * ``acp_runner`` tool toggle and inbound ``happyclaw acp`` are unaffected.
  */
 export function blocksAcpOutbound(options: {
   backendChoice: string;
@@ -245,7 +245,7 @@ export function userWorkspaceDir(options: {
 /**
  * Create payload for a host-root workspace.
  *
- * The prefilled default is ``{OCTOP_HOME}/agents/<id>``. Sending that path
+ * The prefilled default is ``{HAPPYCLAW_HOME}/agents/<id>``. Sending that path
  * together with the same id keeps the folder the server would have chosen.
  */
 export function createWorkspaceSelection(options: {

@@ -187,6 +187,8 @@ interface ChatInputActionsRowProps {
   onFileSelect: () => void;
   onFolderSelect: () => void;
   onNewChat: () => void;
+  /** SOLO 已经提供了新建入口，这里可以隐藏输入行上的新建按钮。 */
+  showNewChatButton?: boolean;
   onPolish: () => void;
   onToggleVoice: () => void;
   onCancel: () => void;
@@ -248,6 +250,7 @@ export default function ChatInputActionsRow({
   onFileSelect,
   onFolderSelect,
   onNewChat,
+  showNewChatButton = true,
   onPolish,
   onToggleVoice,
   onCancel,
@@ -1218,18 +1221,7 @@ export default function ChatInputActionsRow({
         />
         {/* Desktop: dedicated newChatBtn; mobile: replace polish with new-chat */}
         {useCompactControls ? (
-          <Tooltip title={t("chatWelcome.newChat")} mouseEnterDelay={0.4}>
-            <button
-              className={styles.newChatBtn}
-              aria-label={t("chatWelcome.newChat")}
-              onClick={onNewChat}
-              type="button"
-            >
-              <MessageSquarePlus size={16} strokeWidth={1.75} />
-            </button>
-          </Tooltip>
-        ) : (
-          <>
+          showNewChatButton ? (
             <Tooltip title={t("chatWelcome.newChat")} mouseEnterDelay={0.4}>
               <button
                 className={styles.newChatBtn}
@@ -1240,6 +1232,21 @@ export default function ChatInputActionsRow({
                 <MessageSquarePlus size={16} strokeWidth={1.75} />
               </button>
             </Tooltip>
+          ) : null
+        ) : (
+          <>
+            {showNewChatButton ? (
+              <Tooltip title={t("chatWelcome.newChat")} mouseEnterDelay={0.4}>
+                <button
+                  className={styles.newChatBtn}
+                  aria-label={t("chatWelcome.newChat")}
+                  onClick={onNewChat}
+                  type="button"
+                >
+                  <MessageSquarePlus size={16} strokeWidth={1.75} />
+                </button>
+              </Tooltip>
+            ) : null}
             <Tooltip title={t("chat.polish.tooltip")} mouseEnterDelay={0.4}>
               <button
                 className={styles.secondaryBtn}
@@ -1288,8 +1295,8 @@ export default function ChatInputActionsRow({
               recording
                 ? t("voice.stopRecording", "停止录音")
                 : transcribing
-                  ? t("voice.transcribing", "识别中…")
-                  : t("voice.startRecording", "语音输入")
+                ? t("voice.transcribing", "识别中…")
+                : t("voice.startRecording", "语音输入")
             }
             // Dictation only fills the composer, so it stays available while a
             // reply is still streaming.

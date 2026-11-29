@@ -5,6 +5,7 @@ import {
   deleteGroup,
   editorFromCatalog,
   layoutFromEditor,
+  migrateSavedNavLayout,
   placeItem,
   sectionsFromLayout,
   visibleEditorGroups,
@@ -20,8 +21,8 @@ describe("sidebarNavLayout", () => {
     const sections = catalog();
     expect(sectionsFromLayout(sections, null)).toBe(sections);
     const editor = editorFromCatalog(sections, null);
-    // Two-level nav: daily destinations are ungrouped, everything configurable
-    // sits in the single 设置 group.
+    // Daily destinations are ungrouped; configurable surfaces are grouped by
+    // function so the settings area is easier to scan.
     expect(editor.ungrouped).toEqual([
       "home",
       "chat",
@@ -29,7 +30,13 @@ describe("sidebarNavLayout", () => {
       "experts",
       "tasks",
     ]);
-    expect(editor.groups.map((group) => group.id)).toEqual(["settings"]);
+    expect(editor.groups.map((group) => group.id)).toEqual([
+      "settings",
+      "mobile",
+      "resources",
+      "control",
+      "admin",
+    ]);
     expect(editor.hidden).toEqual([]);
   });
 
@@ -82,7 +89,12 @@ describe("sidebarNavLayout", () => {
   it("moves a deleted group's items to the front of the ungrouped list", () => {
     const editor = editorFromCatalog(catalog(), null);
     const next = deleteGroup(editor, "settings");
-    expect(next.groups.map((group) => group.id)).toEqual([]);
+    expect(next.groups.map((group) => group.id)).toEqual([
+      "mobile",
+      "resources",
+      "control",
+      "admin",
+    ]);
     expect(next.ungrouped.slice(0, 2)).toEqual(["personalization", "channels"]);
     expect(next.ungrouped).toContain("chat");
   });
@@ -103,10 +115,7 @@ describe("sidebarNavLayout", () => {
   it("drops keys that are not in the local catalog", () => {
     const sections = catalog();
     const editor = editorFromCatalog(sections, {
-      groups: [
-        { id: "settings" },
-        { id: "c_aabbccdd", name: "常用" },
-      ],
+      groups: [{ id: "settings" }, { id: "c_aabbccdd", name: "常用" }],
       items: [
         { key: "chat" },
         { key: "admin-users", group: "settings" },
@@ -126,6 +135,37 @@ describe("sidebarNavLayout", () => {
     expect(
       visibleEditorGroups(editor, sections).map((group) => group.id),
     ).toEqual(["settings", "c_aabbccdd"]);
+  });
+
+  it("migrates legacy settings placements into the new groups", () => {
+    const migrated = migrateSavedNavLayout({
+      groups: [{ id: "settings" }],
+      items: [
+        { key: "chat" },
+        { key: "personalization", group: "settings" },
+        { key: "mobile-control", group: "settings" },
+        { key: "connectors", group: "settings" },
+        { key: "workbench", group: "settings" },
+        { key: "admin-security", group: "settings" },
+        { key: "token-usage", hidden: true },
+      ],
+    });
+    expect(migrated?.items).toMatchObject([
+      { key: "chat" },
+      { key: "personalization", group: "settings" },
+      { key: "mobile-control", group: "mobile" },
+      { key: "connectors", group: "resources" },
+      { key: "workbench", group: "control" },
+      { key: "admin-security", group: "admin" },
+      { key: "token-usage", hidden: true },
+    ]);
+    expect(migrated?.groups.map((group) => group.id)).toEqual([
+      "settings",
+      "mobile",
+      "resources",
+      "control",
+      "admin",
+    ]);
   });
 
   it("keeps a new empty group only in the editor", () => {

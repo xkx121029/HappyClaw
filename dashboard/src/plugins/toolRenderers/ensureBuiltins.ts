@@ -8,16 +8,19 @@ let builtinsRegistered = false;
 
 declare global {
   interface Window {
+    __HAPPYCLAW_REACT__?: typeof React;
+    __HAPPYCLAW_JSX__?: typeof ReactJSX;
+    /** 品牌改名前的旧全局名，保留给已构建的第三方插件。 */
     __OCTOP_REACT__?: typeof React;
-    __OCTOP_JSX__?: typeof ReactJSX;
   }
 }
 
 /** Expose React for plugin ESM blobs (no bundler import map). */
 function exposeReactGlobals(): void {
   if (typeof window === "undefined") return;
+  window.__HAPPYCLAW_REACT__ = React;
+  window.__HAPPYCLAW_JSX__ = ReactJSX;
   window.__OCTOP_REACT__ = React;
-  window.__OCTOP_JSX__ = ReactJSX;
 }
 
 /**

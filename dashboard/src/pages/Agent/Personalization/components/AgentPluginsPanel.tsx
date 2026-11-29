@@ -24,6 +24,7 @@ import {
 } from "../../../../api/modules/plugins";
 import { PluginIconView } from "../../../Admin/Plugins/PluginIconView";
 import { PluginGroupTag } from "../../../Admin/Plugins/PluginGroupTag";
+import { PluginSurfaceSlot } from "../../../../plugins/surfaces/PluginSurfaceSlot";
 import {
   PLUGIN_GROUP_ORDER,
   isKnownPluginGroup,
@@ -253,6 +254,8 @@ export default function AgentPluginsPanel({ agentId }: AgentPluginsPanelProps) {
         <Info size={15} className={styles.hintIcon} />
         <span>{t("plugins.agentPluginHint")}</span>
       </div>
+      {/* DSH bundles contribute tabs to the plugin settings page here. */}
+      <PluginSurfaceSlot slot="settings.plugins.tab" context={{ agentId }} />
       {groupOptions.length > 1 ? (
         <div className={pluginStyles.groupTabsWrap}>
           <Segmented
@@ -342,6 +345,11 @@ export default function AgentPluginsPanel({ agentId }: AgentPluginsPanelProps) {
             <p className={styles.detailDescription}>
               {detail.description || t("plugins.noDescription")}
             </p>
+            {/* DSH bundles add sections to the matching plugin detail page. */}
+            <PluginSurfaceSlot
+              slot="plugins.detail.section"
+              context={{ agentId, pluginId: detail.id }}
+            />
             <div className={styles.pluginSwitch}>
               <span>{t("plugins.agentEnabled")}</span>
               <Switch

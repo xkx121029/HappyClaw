@@ -328,11 +328,11 @@ export default function MBTISelector({
           lang === "zh"
             ? `我刚刚把你的 MBTI 人格设定为了 ${selectedType.code}（${name}），快用你的新性格跟我打个招呼吧！`
             : `I just set your MBTI personality to ${selectedType.code} (${name}). Say hi with your new character!`;
-        localStorage.setItem("octop.pendingChatMessage", pendingMsg);
+        localStorage.setItem("happyclaw.pendingChatMessage", pendingMsg);
         navigate("/chat");
         setTimeout(
           () =>
-            window.dispatchEvent(new CustomEvent("octop:pending-chat-message")),
+            window.dispatchEvent(new CustomEvent("happyclaw:pending-chat-message")),
           100,
         );
       }

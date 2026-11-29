@@ -25,7 +25,7 @@ import MbtiCatalogDrawer from "./MbtiCatalogDrawer";
 import ToolCatalogDrawer from "./ToolCatalogDrawer";
 import PluginCatalogDrawer from "./PluginCatalogDrawer";
 import { request } from "../../../api/request";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { useAgent } from "../../../context/AgentContext";
 import MbtiPersonaTag from "../../../components/MbtiPersonaTag";
 import BackendFlag from "./BackendFlag";
@@ -88,7 +88,7 @@ function getStateMeta(state: string, isDark: boolean) {
 const TRANSIENT = new Set(["starting", "stopping"]);
 
 export interface AgentCardProps {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   iconName?: string | null;
   iconUrl?: string | null;
   accentColor?: string | null;
@@ -327,7 +327,7 @@ export const AgentCard = memo(function AgentCard({
   return (
     <>
       <div
-        className={styles.agentCard2}
+        className={`${styles.agentCard2} fn-glass-surface`}
         style={{ "--agent-accent": accent } as React.CSSProperties}
       >
         {/* Accent top bar */}

@@ -9,7 +9,7 @@ export interface PhoneAccessStatus {
   urls: string[];
   /** Changes are written to config.json but only apply after a restart. */
   restart_required: boolean;
-  /** ``OCTOP_BIND_HOST`` / ``OCTOP_ACCESS_TOKEN`` override the file. */
+  /** ``HAPPYCLAW_BIND_HOST`` / ``HAPPYCLAW_ACCESS_TOKEN`` override the file. */
   managed_by_env: boolean;
   config_path: string;
 }

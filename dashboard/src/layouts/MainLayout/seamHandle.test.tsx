@@ -74,7 +74,7 @@ vi.mock("../../pages/Chat/hooks/useChatSidebarState", () => ({
 }));
 
 vi.mock("../../pages/Chat/chatRailEvents", () => ({
-  EXPAND_CHAT_RAIL_EVENT: "octop:expand-chat-rail",
+  EXPAND_CHAT_RAIL_EVENT: "happyclaw:expand-chat-rail",
 }));
 
 vi.mock("../../hooks/useIsMobile", () => ({ useIsMobile: () => false }));

@@ -1,5 +1,5 @@
-import type { ComponentType } from "react";
-import type { OctopPluginUIHost } from "../toolRenderers/types";
+import type { ComponentType, ReactNode } from "react";
+import type { HappyClawPluginUIHost } from "../toolRenderers/types";
 
 /**
  * Plugin UI surface contract v1.
@@ -16,6 +16,10 @@ export const SURFACE_SLOTS = [
   "conversation.input.left",
   "conversation.input.overlay",
   "settings.section",
+  "settings.plugins.tab",
+  "plugins.detail.section",
+  "main",
+  "main.conversation",
 ] as const;
 export type SurfaceSlot = (typeof SURFACE_SLOTS)[number];
 
@@ -40,10 +44,12 @@ export interface SurfaceContext {
   agentId?: string | null;
   threadId?: string | null;
   message?: SurfaceMessage;
+  /** Set on detail-page slots so a plugin only renders its own sections. */
+  pluginId?: string | null;
 }
 
 export interface SurfaceProps {
-  host: OctopPluginUIHost;
+  host: HappyClawPluginUIHost;
   pluginId: string;
   surfaceId: string;
   title: string;
@@ -56,6 +62,10 @@ export interface SurfaceRegistration {
   title?: string;
   /** Ascending; defaults to 100. */
   order?: number;
+  /** Optional grouping label rendered by ``settings.section``-style slots. */
+  group?: string;
+  /** Optional icon rendered next to the group heading / card. */
+  icon?: ReactNode;
   component: ComponentType<SurfaceProps>;
 }
 
@@ -63,7 +73,7 @@ export interface RegisteredSurface extends SurfaceRegistration {
   pluginId: string;
   title: string;
   order: number;
-  host: OctopPluginUIHost;
+  host: HappyClawPluginUIHost;
 }
 
 export type DataDomain =

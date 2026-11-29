@@ -304,6 +304,14 @@
   padding: 2px 0 8px;
 }
 
+.collapsedNavDivider {
+  width: 24px;
+  height: 1px;
+  flex-shrink: 0;
+  margin: 4px 0;
+  background: var(--fn-sidebar-border);
+}
+
 .collapsedNavBtn {
   position: relative;
   display: flex;
@@ -536,3 +544,98 @@
   border-radius: var(--fn-radius-xs);
 }
 
+/* 侧栏玻璃：桌面导轨与移动抽屉共用。
+   关闭玻璃时保持原来的 --fn-sidebar-bg 实色，视觉与改动前一致。 */
+.glassPanel {
+  background: var(--fn-sidebar-bg);
+}
+
+:global(html[data-glass="on"]) .glassPanel {
+  background: var(--hc-g-sidebar-tint, var(--fn-sidebar-bg));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  backdrop-filter: blur(var(--hc-g-sidebar-blur, 0px))
+    saturate(var(--hc-g-sidebar-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-sidebar-blur, 0px))
+    saturate(var(--hc-g-sidebar-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-sidebar-sheen, transparent),
+    inset -1px 0 0 var(--hc-g-sidebar-edge, transparent);
+}
+
+/* ---------- 侧栏选择器样式 ----------
+   整列读起来像一枚分段选择器：未选中项是扁平轨道，选中项是一枚随行的
+   玻璃滑块（pill）。导航行本身用 data-glass-plain 排除了全局按钮玻璃，
+   否则滑块里会再套一层按钮底色。 */
+:global(html[data-glass="on"]) .navItemRow {
+  border-radius: 999px;
+  transition:
+    background var(--fn-transition-fast),
+    box-shadow var(--fn-transition-fast);
+}
+
+:global(html[data-glass="on"]) .navItemRow[data-active="true"] {
+  /* 中性玻璃滑块：白色膜而不是品牌色，避免整条变成粉色色带。
+     浅色用较实的白压在侧栏玻璃上，深色用 10% 白膜提亮。 */
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 72%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-toolbar-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-toolbar-border, transparent),
+    0 2px 8px rgba(15, 17, 23, 0.08);
+}
+
+:global(html[data-theme="dark"][data-glass="on"])
+  .navItemRow[data-active="true"] {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+:global(html[data-glass="on"]) .navItemMain,
+:global(html[data-glass="on"]) .chatRailExpandBtn {
+  border-radius: 999px;
+}
+
+/* 折叠导轨：同一枚滑块，只是收成圆形，选中项才浮现。 */
+:global(html[data-glass="on"]) .collapsedNavBtn {
+  border-radius: 50%;
+}
+
+:global(html[data-glass="on"]) .collapsedNavBtnActive,
+:global(html[data-glass="on"]) .collapsedNavBtnActive:hover {
+  background-color: rgba(255, 255, 255, 0.72);
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-toolbar-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-toolbar-border, transparent);
+}
+
+:global(html[data-theme="dark"][data-glass="on"]) .collapsedNavBtnActive,
+:global(html[data-theme="dark"][data-glass="on"]) .collapsedNavBtnActive:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}

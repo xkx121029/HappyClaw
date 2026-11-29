@@ -16,7 +16,7 @@ import * as React from "react";
 import * as ReactDOM from "react-dom";
 import { createPortal } from "react-dom";
 
-import type { OctopPluginUIHost } from "../toolRenderers/types";
+import type { HappyClawPluginUIHost } from "../toolRenderers/types";
 import type { SurfaceContext, SurfaceSlot } from "../surfaces/types";
 import { dshPrimitives } from "./primitivesShim";
 import { SurfaceBoundary } from "../surfaces/SurfaceBoundary";
@@ -27,9 +27,12 @@ declare global {
     __ModuleLoader__?: {
       load: (registration: { id?: string; factory: (require: (spec: string) => any) => any }) => void;
     };
+    __HAPPYCLAW_REACT__?: typeof React;
+    __HAPPYCLAW_REACT_DOM__?: typeof ReactDOM;
+    /** 品牌改名前的旧全局名：已构建的第三方插件仍直接读它，保留别名不破坏兼容。 */
     __OCTOP_REACT__?: typeof React;
     __OCTOP_REACT_DOM__?: typeof ReactDOM;
-    __OCTOP_DSH_REGISTRATIONS__?: Array<{
+    __HAPPYCLAW_DSH_REGISTRATIONS__?: Array<{
       id?: string;
       factory: (require: (spec: string) => any) => any;
     }>;
@@ -53,6 +56,8 @@ export interface DshMountResult {
   entries: DshSlotEntry[];
   unsupportedSlots: string[];
   unsupportedMembers: string[];
+  /** Host hooks reproduced on the client (``webServer.tapIndex`` etc.). */
+  clientInjected?: string[];
   exportKeys: string[];
   /** Shell-level props every DSH slot render receives (hooks, wide flag). */
   shellProps: Record<string, unknown>;
@@ -70,6 +75,20 @@ interface SlotTarget {
 export function mapDshSlot(dshSlot: string): SlotTarget | null {
   const slot = (dshSlot || "").trim();
   if (!slot) return null;
+  // Whole-page / settings-page slots first: ``main.conversation`` must win over
+  // the generic ``main`` prefix.
+  if (slot === "main.conversation" || slot.startsWith("main.conversation.")) {
+    return { slot: "main.conversation", overlay: false };
+  }
+  if (slot === "main" || slot.startsWith("main.")) {
+    return { slot: "main", overlay: false };
+  }
+  if (slot === "settings.plugins.tab" || slot.startsWith("settings.plugins.")) {
+    return { slot: "settings.plugins.tab", overlay: false };
+  }
+  if (slot === "plugins.detail.section" || slot.startsWith("plugins.detail.")) {
+    return { slot: "plugins.detail.section", overlay: false };
+  }
   // Composer slots must be matched before the generic ``conversation.*``
   // prefixes below, otherwise a left-slot widget would land at the top of the
   // message list.
@@ -104,15 +123,19 @@ export function mapDshSlot(dshSlot: string): SlotTarget | null {
 
 function installModuleLoader(): void {
   if (typeof window === "undefined") return;
-  if (!window.__OCTOP_DSH_REGISTRATIONS__) {
-    window.__OCTOP_DSH_REGISTRATIONS__ = [];
+  if (!window.__HAPPYCLAW_DSH_REGISTRATIONS__) {
+    window.__HAPPYCLAW_DSH_REGISTRATIONS__ = [];
     window.__ModuleLoader__ = {
       load(registration) {
         if (registration && typeof registration.factory === "function") {
-          window.__OCTOP_DSH_REGISTRATIONS__!.push(registration);
+          window.__HAPPYCLAW_DSH_REGISTRATIONS__!.push(registration);
         }
       },
     };
+    window.__HAPPYCLAW_REACT__ = React;
+    window.__HAPPYCLAW_REACT_DOM__ = ReactDOM;
+    // 旧全局名别名：改名后已构建的插件（如 task-progress-monitor）仍读
+    // `window.__OCTOP_REACT__`，缺了它插件会拿不到 React 而加载失败。
     window.__OCTOP_REACT__ = React;
     window.__OCTOP_REACT_DOM__ = ReactDOM;
   }
@@ -134,9 +157,9 @@ const jsxRuntime = {
 function requireFrom(unsupported: Set<string>) {
   return (spec: string): any => {
     const normalized = String(spec || "");
-    if (normalized === "react") return window.__OCTOP_REACT__ ?? React;
-    if (normalized === "react-dom") return window.__OCTOP_REACT_DOM__ ?? ReactDOM;
-    if (normalized === "react-dom/client") return (window.__OCTOP_REACT_DOM__ ?? ReactDOM) as any;
+    if (normalized === "react") return window.__HAPPYCLAW_REACT__ ?? React;
+    if (normalized === "react-dom") return window.__HAPPYCLAW_REACT_DOM__ ?? ReactDOM;
+    if (normalized === "react-dom/client") return (window.__HAPPYCLAW_REACT_DOM__ ?? ReactDOM) as any;
     if (normalized === "react/jsx-runtime") return jsxRuntime;
     if (normalized === "react/jsx-dev-runtime") return jsxRuntime;
     if (normalized === "@deepseek-ai/dsh-client-ui-primitives") return dshPrimitives;
@@ -153,7 +176,7 @@ interface SnapshotStore<T> {
 }
 
 function createStore<T>(
-  host: OctopPluginUIHost,
+  host: HappyClawPluginUIHost,
   initial: T,
   map: (sessions: any[]) => T,
 ): SnapshotStore<T> & { refresh: () => Promise<void>; dispose: () => void } {
@@ -198,7 +221,7 @@ function createStore<T>(
 
 interface MountOptions {
   pluginId: string;
-  host: OctopPluginUIHost;
+  host: HappyClawPluginUIHost;
   source: string;
   sourceUrl: string;
   /** Test seam: import this URL instead of building a Blob/data URL. */
@@ -222,7 +245,7 @@ async function importSourceModule(
     typeof process !== "undefined" && Boolean((process as any).versions?.node);
   if (inNode) {
     // eslint-disable-next-line no-new-func
-    new Function(`${source}\n//# sourceURL=octop-dsh:${pluginId}.js`)();
+    new Function(`${source}\n//# sourceURL=happyclaw-dsh:${pluginId}.js`)();
     return;
   }
   if (typeof Blob !== "undefined" && typeof URL?.createObjectURL === "function") {
@@ -242,7 +265,7 @@ async function importSourceModule(
 
 export async function mountDshClient({ pluginId, host, source, sourceUrl, moduleUrl }: MountOptions): Promise<DshMountResult> {
   installModuleLoader();
-  const registrations = window.__OCTOP_DSH_REGISTRATIONS__!;
+  const registrations = window.__HAPPYCLAW_DSH_REGISTRATIONS__!;
   const before = registrations.length;
 
   await importSourceModule(source, pluginId, moduleUrl);
@@ -254,6 +277,7 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   const entries: DshSlotEntry[] = [];
   const unsupportedSlots = new Set<string>();
   const unsupportedMembers = new Set<string>();
+  const clientInjected: string[] = [];
   const disposers: Array<() => void> = [];
 
   const sessionList = createStore<{ byId: Record<string, any>; phase: string }>(host, { byId: {}, phase: "ready" }, (sessions) => {
@@ -325,7 +349,10 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     },
     register(meta: any, renderer: any) {
       const actualMeta = typeof meta === "string" ? { name: meta } : meta || {};
-      const actualRender = typeof meta === "function" ? meta : renderer;
+      const actualRender =
+        typeof meta === "function"
+          ? meta
+          : renderer || actualMeta.component || actualMeta.render;
       const dshSlot = String(actualMeta.name || actualMeta.slot || "");
       const target = mapDshSlot(dshSlot);
       if (!target) {
@@ -388,7 +415,7 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     document.body.dataset.dshTheme = id;
     if (typeof localStorage !== "undefined") {
       try {
-        localStorage.setItem("octop.dsh.theme", id);
+        localStorage.setItem("happyclaw.dsh.theme", id);
       } catch {
         /* private mode */
       }
@@ -438,7 +465,7 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   // DSH's ``theme`` service is a light/dark preference switch plus font
   // metrics; it is not the theme *registry* (``uiTheme``). Bundles call
   // ``setTheme("dark")`` and read ``getTheme().fontSizes``.
-  const THEME_MODE_KEY = "octop.dsh.themeMode";
+  const THEME_MODE_KEY = "happyclaw.dsh.themeMode";
   const DSH_FONT_DEFAULTS: Record<string, number> = { text: 14, code: 11, terminal: 13 };
   const fontSizes: Record<string, number> = { ...DSH_FONT_DEFAULTS };
   const fontFamilies: Record<string, string> = { text: "", code: "", terminal: "" };
@@ -528,6 +555,25 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     touchedVars.clear();
   });
 
+  /** Cached host list; an offline host yields ``[]`` instead of throwing. */
+  const cachedLists = new Map<string, { at: number; value: any[] }>();
+  async function hostList(path: string, key: string): Promise<any[]> {
+    const cached = cachedLists.get(path);
+    if (cached && Date.now() - cached.at < 30_000) return cached.value;
+    try {
+      const payload = await host.request<any>(path);
+      const value = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.[key])
+          ? payload[key]
+          : [];
+      cachedLists.set(path, { at: Date.now(), value });
+      return value;
+    } catch {
+      return [];
+    }
+  }
+
   const remote = {
     $on(event: string, callback: (payload: any) => void) {
       const mapped = String(event).includes("session") ? "session.updated" : "session.updated";
@@ -543,6 +589,14 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     directoryPicker: () => undefined,
     call: () => undefined,
     query: () => undefined,
+    /** ``remote.pluginManager``: real plugin rows from the host API. */
+    pluginManager: {
+      list: () => hostList("/plugins", "plugins"),
+      get: async (id: string) =>
+        (await hostList("/plugins", "plugins")).find(
+          (row: any) => String(row?.id ?? "") === String(id),
+        ) ?? null,
+    },
   };
 
   const logger = {
@@ -584,16 +638,57 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
 
   const webServerReasonCode = "HOST_SERVER_HOOK_UNSUPPORTED";
   const webServerReason =
-    "v1 插件是客户端 ESM，宿主不向插件开放服务端 index.html 注入";
+    "服务端 index.html 由预构建 SPA 提供；tapIndex 在浏览器半边做等价注入";
   const webServerRefusal = () =>
     unsupportedFailure("webServer", webServerReasonCode, webServerReason);
+  /**
+   * Client-side equivalent of DSH's server index tap: run the callback against
+   * the rendered document and merge any head nodes it produces. Server-side
+   * pre-JS rewriting is not reproducible, so the semantics are recorded as
+   * ``CLIENT_INJECTED`` instead of being claimed as server support.
+   */
+  const TAP_SELECTOR = "style,script,link[rel=stylesheet],link[rel=icon],meta[name],meta[property]";
+  function applyTapHook(fn: (html: string) => unknown) {
+    try {
+      const result = fn(document.documentElement.outerHTML);
+      if (typeof result !== "string") {
+        unsupportedMembers.add("webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED");
+        return;
+      }
+      const parsed = new DOMParser().parseFromString(result, "text/html");
+      for (const node of Array.from(parsed.head.querySelectorAll(TAP_SELECTOR))) {
+        if (node.hasAttribute("data-dsh-tap")) continue;
+        const clone = node.cloneNode(true) as Element;
+        clone.setAttribute("data-dsh-tap", pluginId);
+        document.head.appendChild(clone);
+      }
+      clientInjected.push("webServer.tapIndex:CLIENT_INJECTED");
+    } catch {
+      unsupportedMembers.add("webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED");
+    }
+  }
   const webServer = {
-    supported: false,
-    available: false,
-    reasonCode: webServerReasonCode,
+    supported: true,
+    available: true,
+    reasonCode: "",
     reason: webServerReason,
-    tapIndex: webServerRefusal,
-    tap: webServerRefusal,
+    tapIndex(fn: unknown) {
+      if (typeof fn !== "function") return webServerRefusal();
+      if ((fn as (...args: any[]) => unknown).length === 0) {
+        try {
+          (fn as () => unknown)();
+          clientInjected.push("webServer.tapIndex:CLIENT_INJECTED");
+        } catch {
+          unsupportedMembers.add("webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED");
+        }
+        return { ok: true as const, code: "CLIENT_INJECTED" };
+      }
+      applyTapHook(fn as (html: string) => unknown);
+      return { ok: true as const, code: "CLIENT_INJECTED" };
+    },
+    tap(fn: unknown) {
+      return (webServer as any).tapIndex(fn);
+    },
     addMiddleware: webServerRefusal,
     registerRoute: webServerRefusal,
   };
@@ -692,7 +787,6 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   /** Services that resolve but cannot honour the request. */
   const serviceGaps: Record<string, { code: string; reason: string }> = {
     jobs: { code: jobsReasonCode, reason: jobsReason },
-    webServer: { code: webServerReasonCode, reason: webServerReason },
   };
   const accessedServices = new Set<string>();
 
@@ -726,10 +820,32 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     logger,
     uiTheme,
     theme: themeService,
+    // Workspaces map onto host agents; directories onto the host model list.
+    // An empty list means "host had no rows", not a fabricated workspace.
+    workspaces: {
+      list: () => hostList("/agents", "agents"),
+      get: async (id: string) =>
+        (await hostList("/agents", "agents")).find(
+          (row: any) => String(row?.id ?? row?.agent_id ?? "") === String(id),
+        ) ?? null,
+      current: () => null,
+      subscribe: () => () => {},
+    },
+    modelDirectories: {
+      list: () => hostList("/models", "models"),
+      get: async (id: string) =>
+        (await hostList("/models", "models")).find(
+          (row: any) => String(row?.id ?? "") === String(id),
+        ) ?? null,
+    },
+    cordisInspect: {
+      inspect: () => ({ services: {}, plugins: {} }),
+      services: () => [] as string[],
+    },
     config: {},
     configForms: (() => {
       const scopes = new Map<string, any>();
-      const storageKey = (namespace: string) => `octop.dsh.config.${namespace}`;
+      const storageKey = (namespace: string) => `happyclaw.dsh.config.${namespace}`;
       const readStored = (namespace: string): Record<string, unknown> => {
         try {
           const raw = window.localStorage.getItem(storageKey(namespace));
@@ -960,6 +1076,7 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     entries,
     unsupportedSlots: [...unsupportedSlots],
     unsupportedMembers: [...unsupportedMembers],
+    clientInjected: [...clientInjected],
     exportKeys: exportsList,
     shellProps,
     translate: locale.bind,
@@ -1093,72 +1210,123 @@ const composerActions = {
   focus: () => Boolean(composerTextarea()?.focus()),
 };
 
+function renderEntry(
+  result: DshMountResult,
+  entry: DshSlotEntry,
+  slot: SurfaceSlot,
+  host: HappyClawPluginUIHost,
+  context?: SurfaceContext,
+): React.ReactNode {
+  const target = mapDshSlot(entry.dshSlot)!;
+  let injected: Record<string, unknown> = {};
+  if (entry.inject) {
+    try {
+      injected = entry.inject() || {};
+    } catch (error) {
+      console.warn(`[dsh-compat] ${result.pluginId}:${entry.id} inject() failed:`, error);
+    }
+  }
+  const message = context?.message;
+  const props = {
+    ...result.shellProps,
+    ...injected,
+    ...dshHookProps(entry, injected.hooks as Record<string, any> | undefined),
+    ctx: null,
+    host,
+    pluginId: result.pluginId,
+    // Keyed settings cards read ``namespace``/``t`` straight off props.
+    namespace: entry.meta?.key ?? null,
+    t: result.translate?.(entry.meta?.locale) ?? ((key: string) => key),
+    session: context?.threadId ? { id: context.threadId } : null,
+    ...(slot === "conversation.input.left" || slot === "conversation.input.overlay"
+      ? { inputActions: composerActions }
+      : {}),
+    // ``conversation.view`` decorates one message; other slots get null so
+    // a bundle can branch on it.
+    message: message
+      ? {
+          id: message.id,
+          role: message.role,
+          content: message.content,
+          createdAt: message.createdAt ?? null,
+        }
+      : null,
+    threadId: context?.threadId ?? null,
+    agentId: context?.agentId ?? null,
+    entry,
+  };
+  const node = (
+    <SurfaceBoundary pluginId={result.pluginId} surfaceId={`${slot}:${entry.id}`}>
+      <DshEntryRenderer entry={entry} props={props} />
+    </SurfaceBoundary>
+  );
+  if (!target.overlay) return <React.Fragment key={entry.id}>{node}</React.Fragment>;
+  // Overlays float above the page, so they mount on <body> instead of
+  // inheriting the sidebar/messages layout box.
+  return createPortal(node, document.body, entry.id);
+}
+
 /** React surface that renders every entry mapped onto one host slot. */
 export function DshSlotSurface({
   result,
   slot,
   host,
   context,
+  entryId,
 }: {
   result: DshMountResult;
   slot: SurfaceSlot;
-  host: OctopPluginUIHost;
+  host: HappyClawPluginUIHost;
   context?: SurfaceContext;
+  /** When set, render exactly this entry (one surface per registration). */
+  entryId?: string;
 }) {
-  const visible = result.entries.filter((entry) => mapDshSlot(entry.dshSlot)?.slot === slot);
+  // A plugin-detail section must only render for the plugin whose detail page
+  // is open; otherwise every DSH plugin would inject into every drawer.
+  if (
+    slot === "plugins.detail.section" &&
+    context?.pluginId &&
+    context.pluginId !== result.pluginId
+  ) {
+    return null;
+  }
+  const visible = result.entries.filter(
+    (entry) =>
+      mapDshSlot(entry.dshSlot)?.slot === slot && (!entryId || entry.id === entryId),
+  );
+  if (visible.length === 0) return null;
+  return <>{visible.map((entry) => renderEntry(result, entry, slot, host, context))}</>;
+}
+
+/**
+ * Whole-page host for ``main`` / ``main.conversation`` entries.
+ *
+ * HappyClaw has no "main content" region owned by plugins, so these DSH slots
+ * are hosted on a generated plugin page (``/plugins/<id>/main``) instead of
+ * being mapped onto an unrelated visible surface.
+ */
+export function DshPageView({
+  result,
+  slot,
+  host,
+  context,
+  entryId,
+}: {
+  result: DshMountResult;
+  slot: "main" | "main.conversation";
+  host: HappyClawPluginUIHost;
+  context?: SurfaceContext;
+  entryId?: string;
+}) {
+  const visible = result.entries.filter(
+    (entry) =>
+      mapDshSlot(entry.dshSlot)?.slot === slot && (!entryId || entry.id === entryId),
+  );
   if (visible.length === 0) return null;
   return (
-    <>
-      {visible.map((entry) => {
-        const target = mapDshSlot(entry.dshSlot)!;
-        let injected: Record<string, unknown> = {};
-        if (entry.inject) {
-          try {
-            injected = entry.inject() || {};
-          } catch (error) {
-            console.warn(`[dsh-compat] ${result.pluginId}:${entry.id} inject() failed:`, error);
-          }
-        }
-        const message = context?.message;
-        const props = {
-          ...result.shellProps,
-          ...injected,
-          ...dshHookProps(entry, injected.hooks as Record<string, any> | undefined),
-          ctx: null,
-          host,
-          pluginId: result.pluginId,
-          // Keyed settings cards read ``namespace``/``t`` straight off props.
-          namespace: entry.meta?.key ?? null,
-          t: result.translate?.(entry.meta?.locale) ?? ((key: string) => key),
-          session: context?.threadId ? { id: context.threadId } : null,
-          ...(slot === "conversation.input.left" || slot === "conversation.input.overlay"
-            ? { inputActions: composerActions }
-            : {}),
-          // ``conversation.view`` decorates one message; other slots get null so
-          // a bundle can branch on it.
-          message: message
-            ? {
-                id: message.id,
-                role: message.role,
-                content: message.content,
-                createdAt: message.createdAt ?? null,
-              }
-            : null,
-          threadId: context?.threadId ?? null,
-          agentId: context?.agentId ?? null,
-          entry,
-        };
-        const node = (
-          <SurfaceBoundary pluginId={result.pluginId} surfaceId={`${slot}:${entry.id}`}>
-            <DshEntryRenderer entry={entry} props={props} />
-          </SurfaceBoundary>
-        );
-        if (!target.overlay) return <React.Fragment key={entry.id}>{node}</React.Fragment>;
-        // Overlays float above the page, so they mount on <body> instead of
-        // inheriting the sidebar/messages layout box.
-        return createPortal(node, document.body, entry.id);
-      })}
-    </>
+    <div className="dsh-plugin-page" data-dsh-plugin-page={`${result.pluginId}:${slot}`}>
+      {visible.map((entry) => renderEntry(result, entry, slot, host, context))}
+    </div>
   );
 }
 

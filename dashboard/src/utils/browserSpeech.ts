@@ -28,16 +28,16 @@ interface SpeechRuntime {
 }
 
 function runtime(): SpeechRuntime {
-  const w = window as Window & { __octopSpeech?: SpeechRuntime };
-  if (!w.__octopSpeech) {
-    w.__octopSpeech = {
+  const w = window as Window & { __happyclawSpeech?: SpeechRuntime };
+  if (!w.__happyclawSpeech) {
+    w.__happyclawSpeech = {
       session: 0,
       pendingTimer: null,
       keepAliveTimer: null,
       needsSpeakDelay: false,
     };
   }
-  return w.__octopSpeech;
+  return w.__happyclawSpeech;
 }
 
 function clearTimer(id: number | null): void {

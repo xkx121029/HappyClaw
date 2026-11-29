@@ -35,6 +35,11 @@
     min-width: 0;
     border: 0;
     outline: none;
+
+    &:focus-visible {
+      outline: var(--fn-focus-ring-width) solid var(--fn-focus-ring-color);
+      outline-offset: var(--fn-focus-ring-offset);
+    }
     background: transparent;
     color: var(--fn-text-primary);
     font-size: var(--fn-text-sm);

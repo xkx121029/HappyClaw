@@ -25,7 +25,7 @@ export const DEFAULT_MASCOT_APPEARANCE: MascotAppearance = {
   followTheme: false,
 };
 
-const STORAGE_KEY = "octop.bao.appearance.v1";
+const STORAGE_KEY = "happyclaw.bao.appearance.v1";
 
 function readStoredAppearance(): MascotAppearance {
   if (typeof window === "undefined") return DEFAULT_MASCOT_APPEARANCE;

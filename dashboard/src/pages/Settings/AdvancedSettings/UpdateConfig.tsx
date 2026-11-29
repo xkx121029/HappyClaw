@@ -31,17 +31,17 @@ import styles from "./UpdateConfig.module.less";
 
 /** Shell snippets shown in the manual upgrade guide (commands are locale-agnostic). */
 const UPGRADE_GUIDE_CODE = {
-  installerUnix: `curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash`,
-  installerWin: `irm https://download.octop.cloud/octop/scripts/install.ps1 | iex`,
-  cli: `octop update
+  installerUnix: `curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh | bash`,
+  installerWin: `irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 | iex`,
+  cli: `happyclaw update
 # or non-interactive:
-octop update --yes
+happyclaw update --yes
 # pre-release (beta) requires --allow-prerelease:
-# octop update --allow-prerelease --yes`,
-  pip: `pip install -U octop
+# happyclaw update --allow-prerelease --yes`,
+  pip: `pip install -U happyclaw
 # optional extras, e.g. browser automation:
-# pip install -U "octop[browser]"`,
-  source: `cd Octop
+# pip install -U "happyclaw[browser]"`,
+  source: `cd HappyClaw
 git pull
 make build-frontend
 # or: cd dashboard && npm ci && npm run build && cd ..
@@ -53,16 +53,16 @@ docker compose -f docker/docker-compose.yml up -d --build
 # or rebuild the image then run with a persistent data volume
 bash docker/docker_build.sh
 docker run -d \\
-  --name octop \\
+  --name happyclaw \\
   -p 8088:8088 \\
-  -v octop-data:/data/.octop \\
+  -v happyclaw-data:/data/.happyclaw \\
   -e HOME=/data \\
-  octop:latest`,
+  happyclaw:latest`,
   restart: `# system service (systemd / launchd / Windows service)
-octop service restart
+happyclaw service restart
 
 # foreground process — stop the old process, then:
-octop run`,
+happyclaw run`,
 } as const;
 
 type GuideMethodKey =
@@ -557,9 +557,9 @@ function ServerUpdateConfig() {
                         <div>
                           <p>{t("advancedSettings.update.restartHint")}</p>
                           <div className={styles.commandBlock}>
-                            <code>octop service restart</code>
+                            <code>happyclaw service restart</code>
                             <span className={styles.commandSep}>/</span>
-                            <code>octop run</code>
+                            <code>happyclaw run</code>
                           </div>
                         </div>
                       </div>

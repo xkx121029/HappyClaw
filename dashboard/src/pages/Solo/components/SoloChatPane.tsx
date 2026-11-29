@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Spin } from "antd";
-import { Link, useNavigate } from "react-router-dom";
-import { Check, ChevronDown, CircleAlert, Cpu, Sparkles } from "lucide-react";
-import type { OctopAgent } from "../../../context/AgentContext";
+import { Link } from "react-router-dom";
+import { Check, CircleAlert, Sparkles } from "lucide-react";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { message } from "@/utils/antdMessage";
 import { useSkills } from "../../Agent/Skills/useSkills";
 import { useChat } from "../../Chat/hooks/useChat";
@@ -27,17 +27,11 @@ import MessageList from "../../Chat/components/MessageList";
 import ChatInput from "../../Chat/components/ChatInput";
 import AskQuestionCard from "../../Chat/components/AskQuestionCard";
 import type { ChatAttachment } from "../../Chat/hooks/useChat";
-import {
-  modelOptionLabel,
-  modelOptionValue,
-  modelRefLabel,
-} from "../../../utils/modelOptions";
-import SoloMenu from "./SoloMenu";
 import styles from "../solo.module.less";
 
 interface SoloChatPaneProps {
   agentId: string | null;
-  activeAgent: OctopAgent | null;
+  activeAgent: HappyClawAgent | null;
   agentReady: boolean;
   threadId: string | null;
   onSelectThread: (threadId: string | null) => void;
@@ -66,8 +60,6 @@ export default function SoloChatPane({
   composer,
 }: SoloChatPaneProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const {
     messages,
     isStreaming,
@@ -248,33 +240,6 @@ export default function SoloChatPane({
   const showHistoryLoading =
     Boolean(threadId) && messages.length === 0 && chat.historyLoading;
 
-  // 模型入口是页面上唯一的模型切换点，宽度再窄也要能打开。
-  const selectedLabel =
-    modelRefLabel(composer.selectedModel ?? "", composer.availableModels) ||
-    t("solo.autoModel");
-  const modelMenuItems = [
-    { key: "", label: t("solo.autoModel") },
-    ...composer.availableModels.map((m) => ({
-      key: modelOptionValue(m),
-      label: modelOptionLabel(m),
-    })),
-    ...(composer.availableModels.length === 0
-      ? [
-          { type: "separator" as const },
-          { key: "__config", label: t("solo.configureModels") },
-        ]
-      : []),
-  ];
-
-  const handleModelSelect = (key: string) => {
-    setModelMenuOpen(false);
-    if (key === "__config") {
-      navigate("/admin/models");
-      return;
-    }
-    composer.setSelectedModel(key || null);
-  };
-
   return (
     <section className={styles.chatPane}>
       {composerDisabledReason ? (
@@ -325,7 +290,6 @@ export default function SoloChatPane({
             thinkingStartedAt={thinkingStartedAt}
             liveSpeakers={liveSpeakers}
             sessionKey={threadId ?? undefined}
-            compactProcess
             onHitlDecision={handleHitlDecision}
             onAcpPermissionSelect={(permissionMessage) =>
               handleSend(permissionMessage)
@@ -363,11 +327,13 @@ export default function SoloChatPane({
           onSend={handleSend}
           onCancel={cancelStream}
           onNewChat={() => onSelectThread(null)}
+          showNewChatButton={false}
           isStreaming={isStreaming}
           disabled={Boolean(composerDisabledReason) || creatingThread}
           availableModels={composer.availableModels}
           selectedModel={composer.selectedModel}
           onModelChange={composer.setSelectedModel}
+          showModelChip
           reasoningMode={composer.reasoningMode}
           reasoningEffort={composer.reasoningEffort}
           onReasoningChange={composer.handleReasoningChange}
@@ -384,27 +350,6 @@ export default function SoloChatPane({
           availableSkills={skills}
           defaultModel={activeAgent?.default_model ?? null}
         />
-        <div className={styles.menuAnchor}>
-          <button
-            type="button"
-            className={styles.composerModel}
-            data-testid="composer-model-chip"
-            title={t("solo.pickModel")}
-            onClick={() => setModelMenuOpen((v) => !v)}
-          >
-            <Cpu size={12} />
-            <span className={styles.composerModelLabel}>{selectedLabel}</span>
-            <ChevronDown size={10} />
-          </button>
-          {modelMenuOpen ? (
-            <SoloMenu
-              className={styles.modelMenu}
-              items={modelMenuItems}
-              onSelect={handleModelSelect}
-              onClose={() => setModelMenuOpen(false)}
-            />
-          ) : null}
-        </div>
       </div>
     </section>
   );

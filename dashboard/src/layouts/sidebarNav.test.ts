@@ -52,11 +52,17 @@ describe("sidebarNav", () => {
     // Two levels only: the four daily destinations plus one 设置 group. Every
     // configurable surface lives under it so the first level stays scannable.
     const grouped = buildNavSections().filter((section) => section.id);
-    expect(grouped.map((section) => section.id)).toEqual(["settings"]);
+    expect(grouped.map((section) => section.id)).toEqual([
+      "settings",
+      "mobile",
+      "resources",
+      "control",
+      "admin",
+    ]);
   });
 
   it("keeps daily destinations outside the settings group", () => {
-    const [primary, settings] = buildNavSections();
+    const [primary, ...configSections] = buildNavSections();
     expect(primary.id).toBeUndefined();
     expect(primary.items.map((item) => item.key)).toEqual([
       "home",
@@ -65,8 +71,39 @@ describe("sidebarNav", () => {
       "experts",
       "tasks",
     ]);
-    expect(settings.id).toBe("settings");
     expect(primary.items.length).toBeLessThanOrEqual(5);
+
+    const byId = new Map(
+      configSections.map((section) => [section.id, section]),
+    );
+    expect(byId.get("settings")?.items.map((item) => item.key)).toEqual([
+      "personalization",
+      "channels",
+      "models",
+      "token-usage",
+    ]);
+    expect(byId.get("mobile")?.items.map((item) => item.key)).toEqual([
+      "mobile-sessions",
+      "mobile-control",
+      "mobile-info",
+    ]);
+    expect(byId.get("resources")?.items.map((item) => item.key)).toEqual([
+      "connectors",
+      "skill-packages",
+      "knowledge-bases",
+    ]);
+    expect(byId.get("control")?.items.map((item) => item.key)).toEqual([
+      "bridge",
+      "workbench",
+      "remote-desktop",
+      "acp",
+    ]);
+    expect(byId.get("admin")?.items.map((item) => item.key)).toEqual([
+      "admin-storage",
+      "admin-plugins",
+      "admin-security",
+      "admin-advanced",
+    ]);
   });
 
   it("no longer exposes user or team management entries", () => {

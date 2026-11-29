@@ -2,7 +2,7 @@
   margin-top: 8px;
   padding: 10px 12px;
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.06));
-  border-radius: 10px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.02));
 }
 
@@ -34,7 +34,7 @@
 
 .todoListSummary {
   color: var(--fn-text-tertiary);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   white-space: nowrap;
 }
 
@@ -74,20 +74,20 @@
 
 .todoListStatus {
   color: var(--fn-text-tertiary);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   white-space: nowrap;
 }
 
 .todoStatusPending {
-  color: #8c8c8c;
+  color: var(--fn-text-quaternary);
 }
 
 .todoStatusInProgress {
-  color: #1677ff;
+  color: var(--fn-color-info);
 }
 
 .todoStatusInProgressSpin {
-  color: #1677ff;
+  color: var(--fn-color-info);
   animation: todoSpin 1s linear infinite;
 }
 
@@ -101,9 +101,9 @@
 }
 
 .todoStatusCompleted {
-  color: #52c41a;
+  color: var(--fn-color-success);
 }
 
 .todoStatusCancelled {
-  color: #ff4d4f;
+  color: var(--fn-color-danger);
 }

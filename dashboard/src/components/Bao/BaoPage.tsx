@@ -123,8 +123,8 @@ export default function BaoPage() {
 
   useEffect(() => {
     const focus = () => composerRef.current?.focus();
-    window.addEventListener("octop:bao:focus-composer", focus);
-    return () => window.removeEventListener("octop:bao:focus-composer", focus);
+    window.addEventListener("happyclaw:bao:focus-composer", focus);
+    return () => window.removeEventListener("happyclaw:bao:focus-composer", focus);
   }, []);
 
   const activeProject = findProject(overview, projectKey);

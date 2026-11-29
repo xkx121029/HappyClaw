@@ -28,7 +28,7 @@ import { useBaoSettings, useBaoTasks } from "./useBaoData";
 const BaoNamingDialog = lazy(() => import("./BaoNamingDialog"));
 const BaoOnboarding = lazy(() => import("./BaoOnboarding"));
 
-const NAME_KEY = "octop.bao.name.v1";
+const NAME_KEY = "happyclaw.bao.name.v1";
 
 function readStoredName(): string | null {
   try {
@@ -233,7 +233,7 @@ export function BaoProvider({ children }: { children: ReactNode }) {
   }, [update]);
 
   const focusComposer = useCallback(() => {
-    window.dispatchEvent(new CustomEvent("octop:bao:focus-composer"));
+    window.dispatchEvent(new CustomEvent("happyclaw:bao:focus-composer"));
   }, []);
 
   useEffect(() => {

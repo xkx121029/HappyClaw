@@ -19,6 +19,7 @@ import {
 } from "../../../Agent/Channels/components/constants";
 import {
   channelFromSessionKey,
+  cronMetaValue,
   extractPromptFromJob,
   formatCronTimestamp,
 } from "../cronDisplay";
@@ -54,8 +55,8 @@ export function CronJobCard({
 }: CronJobCardProps) {
   const { t } = useTranslation();
   const meta = (job.meta as Record<string, unknown> | undefined) ?? {};
-  const sessionKey =
-    typeof meta.octop_session_key === "string" ? meta.octop_session_key : "";
+  const sessionKeyMeta = cronMetaValue(meta, "session_key");
+  const sessionKey = typeof sessionKeyMeta === "string" ? sessionKeyMeta : "";
   const channel = sessionKey
     ? channelFromSessionKey(sessionKey)
     : Array.isArray(job.dispatch?.channel)
@@ -67,12 +68,12 @@ export function CronJobCard({
     : channel;
   const prompt = extractPromptFromJob(job);
 
-  const lastStatus =
-    typeof meta.octop_last_status === "string" ? meta.octop_last_status : null;
-  const lastError =
-    typeof meta.octop_last_error === "string" ? meta.octop_last_error : null;
-  const lastRunAt =
-    typeof meta.octop_last_run_at === "number" ? meta.octop_last_run_at : null;
+  const lastStatusMeta = cronMetaValue(meta, "last_status");
+  const lastErrorMeta = cronMetaValue(meta, "last_error");
+  const lastRunAtMeta = cronMetaValue(meta, "last_run_at");
+  const lastStatus = typeof lastStatusMeta === "string" ? lastStatusMeta : null;
+  const lastError = typeof lastErrorMeta === "string" ? lastErrorMeta : null;
+  const lastRunAt = typeof lastRunAtMeta === "number" ? lastRunAtMeta : null;
 
   const accent = job.enabled ? ENABLED_ACCENT : DISABLED_ACCENT;
   const phase = oneShotPhase(
@@ -120,7 +121,7 @@ export function CronJobCard({
 
   return (
     <div
-      className={styles.cronCard}
+      className={`${styles.cronCard} fn-glass-surface`}
       style={{ "--cron-accent": accent } as React.CSSProperties}
     >
       {/* Header */}
@@ -151,7 +152,7 @@ export function CronJobCard({
             <div
               className={cx(
                 styles.cronCardStatus,
-                statusPulse && "octop-status-pop",
+                statusPulse && "happyclaw-status-pop",
               )}
               style={{
                 color: pillColor,

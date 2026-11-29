@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import type { OctopAgent } from "../context/AgentContext";
+import type { HappyClawAgent } from "../context/AgentContext";
 
 const state = {
-  agents: [] as OctopAgent[],
+  agents: [] as HappyClawAgent[],
   activeAgentId: "writer" as string | null,
   loading: false,
 };
@@ -30,8 +30,8 @@ vi.mock("../context/AgentContext", () => ({
 import AgentSelector from "./AgentSelector";
 
 function fakeAgent(
-  partial: Pick<OctopAgent, "agent_id" | "name"> & Partial<OctopAgent>,
-): OctopAgent {
+  partial: Pick<HappyClawAgent, "agent_id" | "name"> & Partial<HappyClawAgent>,
+): HappyClawAgent {
   return {
     id: 1,
     description: null,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const STORAGE_KEY = "octop.bao.appearance.v1";
+const STORAGE_KEY = "happyclaw.bao.appearance.v1";
 
 /** Fresh module state per test: the store snapshots localStorage at import. */
 async function loadModule() {

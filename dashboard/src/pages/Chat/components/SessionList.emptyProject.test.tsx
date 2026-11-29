@@ -2,10 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { OctopAgent } from "../../../context/AgentContext";
-import type { OctopThread } from "../../../api/modules/octopThreads";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
-import { octopSettingsApi } from "../../../api/modules/settings";
+import type { HappyClawAgent } from "../../../context/AgentContext";
+import type { HappyClawThread } from "../../../api/modules/happyclawThreads";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
+import { happyclawSettingsApi } from "../../../api/modules/settings";
 import SessionList from "./SessionList";
 import MinimalAgentSessionNav from "./MinimalAgentSessionNav";
 
@@ -41,7 +41,7 @@ vi.mock("@/api/request", () => ({
   }),
 }));
 
-function agent(agentId: string, name: string): OctopAgent {
+function agent(agentId: string, name: string): HappyClawAgent {
   return {
     agent_id: agentId,
     name,
@@ -57,10 +57,10 @@ function agent(agentId: string, name: string): OctopAgent {
     icon_url: null,
     color: null,
     config: {},
-  } as OctopAgent;
+  } as HappyClawAgent;
 }
 
-function projectThread(): OctopThread {
+function projectThread(): HappyClawThread {
   return {
     thread_id: "project-thread",
     title: "项目里的会话",
@@ -70,7 +70,7 @@ function projectThread(): OctopThread {
     created_at: Math.floor(Date.now() / 1000),
     has_messages: true,
     agent_id: "project-expert",
-  } as OctopThread;
+  } as HappyClawThread;
 }
 
 const AGENTS = [agent("main", "主专家"), agent("project-expert", "项目专家")];
@@ -121,13 +121,13 @@ function renderMinimal(onNewChat: (agentId: string) => void) {
 
 describe("空项目的新会话入口", () => {
   beforeAll(() => {
-    vi.spyOn(octopSettingsApi, "timezone").mockRejectedValue(
+    vi.spyOn(happyclawSettingsApi, "timezone").mockRejectedValue(
       new Error("no backend in unit test"),
     );
   });
 
   it("经典侧栏：点击空项目分组改为在该项目里开新会话", async () => {
-    vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
+    vi.spyOn(happyclawThreadsApi, "list").mockResolvedValue([]);
     const user = userEvent.setup();
     const onNewChat = vi.fn();
     renderList(onNewChat);
@@ -146,7 +146,7 @@ describe("空项目的新会话入口", () => {
   });
 
   it("极简侧栏：点击空项目分组改为在该项目里开新会话", async () => {
-    vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
+    vi.spyOn(happyclawThreadsApi, "list").mockResolvedValue([]);
     const user = userEvent.setup();
     const onNewChat = vi.fn();
     renderMinimal(onNewChat);
@@ -165,7 +165,7 @@ describe("空项目的新会话入口", () => {
   });
 
   it("非空项目分组仍只展开/收起，不新建会话", async () => {
-    vi.spyOn(octopThreadsApi, "list").mockImplementation(
+    vi.spyOn(happyclawThreadsApi, "list").mockImplementation(
       async (agentId: string) =>
         agentId === "project-expert" ? [projectThread()] : [],
     );

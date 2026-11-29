@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import cx from "classnames";
 import { envsApi } from "../../../api/modules/env";
 import {
-  octopSettingsApi,
+  happyclawSettingsApi,
   type SearchSourceSettings,
   type SearchSourceValue,
   type SearchStatus,
@@ -356,13 +356,13 @@ export default function SearchConfigPage() {
 
   const fetchSourceState = useCallback(async () => {
     try {
-      setSourceState(await octopSettingsApi.searchSource());
+      setSourceState(await happyclawSettingsApi.searchSource());
     } catch (err) {
       console.error("Failed to load search source:", err);
       return;
     }
     try {
-      setStatus(await octopSettingsApi.searchStatus());
+      setStatus(await happyclawSettingsApi.searchStatus());
     } catch (err) {
       console.error("Failed to load search runtime status:", err);
     }
@@ -392,7 +392,7 @@ export default function SearchConfigPage() {
   const handleSourceChange = async (value: SearchSourceValue) => {
     setSourceSaving(true);
     try {
-      const next = await octopSettingsApi.putSearchSource({ source: value });
+      const next = await happyclawSettingsApi.putSearchSource({ source: value });
       setSourceState(next);
       if (next.applied) {
         message.success(t("advancedSettings.search.sourceSaveSuccess"));

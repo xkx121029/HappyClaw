@@ -4,6 +4,7 @@ import type { InstalledPlugin } from "../../api/modules/plugins";
 import { createPluginUiHost } from "./host";
 import { unregisterPluginRenderers } from "./registry";
 import { unregisterPluginSurfaces } from "../surfaces/registry";
+import { unregisterPluginPages } from "../pages/registry";
 import type { PluginUiModule } from "./types";
 
 const loadedPlugins = new Set<string>();
@@ -61,6 +62,8 @@ export async function loadInstalledPluginUis(
 ): Promise<void> {
   for (const plugin of plugins) {
     if (plugin.error || !plugin.ui?.entry) continue;
+    // Disabled plugins must not own nav sections, pages or surfaces.
+    if (plugin.enabled === false) continue;
     if (loadedPlugins.has(plugin.id)) continue;
     try {
       const mod = await importPluginEsm(plugin.id, plugin.ui.entry);
@@ -70,6 +73,7 @@ export async function loadInstalledPluginUis(
     } catch (err) {
       // A setup that throws halfway may have registered a surface already.
       unregisterPluginSurfaces(plugin.id);
+      unregisterPluginPages(plugin.id);
       console.warn(`[plugin-ui] failed to load ${plugin.id}:`, err);
     }
   }
@@ -100,6 +104,7 @@ export function resetPluginUiLoader(): void {
   for (const id of loadedPlugins) {
     unregisterPluginRenderers(id);
     unregisterPluginSurfaces(id);
+    unregisterPluginPages(id);
   }
   cleanups.clear();
   loadedPlugins.clear();

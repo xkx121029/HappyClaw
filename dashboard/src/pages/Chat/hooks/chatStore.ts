@@ -10,7 +10,7 @@
 import { getApiUrl } from "../../../api/config";
 import { getAuthToken } from "../../../api/request";
 import type { TokenUsage } from "../../../api/types";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
 import { buildDashboardChatWsUrl } from "../../../api/modules/wsChat";
 import { rewritePeerSpeakerId } from "../../../utils/remoteExpert";
 import { generateId } from "../../../utils/messageParser";
@@ -417,7 +417,7 @@ function settleGeneratedTitle(agentId: string, threadId: string): void {
     for (const delay of TITLE_SETTLE_DELAYS_MS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
       try {
-        const rows = await octopThreadsApi.list(agentId, 50);
+        const rows = await happyclawThreadsApi.list(agentId, 50);
         const title = rows
           .find((row) => row.thread_id === threadId)
           ?.title?.trim();
@@ -2330,7 +2330,7 @@ function extractToolResultOutput(messages: unknown[]): string {
       continue;
     }
 
-    // Already-parsed JSON object (e.g. octop_ui envelope) — must not drop.
+    // Already-parsed JSON object (e.g. happyclaw_ui envelope) — must not drop.
     if (content && typeof content === "object") {
       return JSON.stringify(content);
     }
@@ -2464,7 +2464,7 @@ function closeToolCall(
 
 /**
  * L2 interactive update: rewrite the tool bubble ``output`` for ``callId``
- * (merges into ``octop_ui`` JSON ``data`` when present). Searches the focused
+ * (merges into ``happyclaw_ui`` JSON ``data`` when present). Searches the focused
  * session first, then any live session that owns the call id.
  */
 export function patchToolResultData(callId: string, nextData: unknown): void {

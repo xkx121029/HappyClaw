@@ -9,11 +9,11 @@ import {
   bootNativeWindowChrome,
 } from "./nativeWindowChrome";
 
-type BridgeHost = Window & { octopDesktop?: unknown };
+type BridgeHost = Window & { happyclawDesktop?: unknown };
 
 function stubBridge(): ReturnType<typeof vi.fn> {
   const setWindowChrome = vi.fn();
-  Object.defineProperty(window, "octopDesktop", {
+  Object.defineProperty(window, "happyclawDesktop", {
     configurable: true,
     value: { setWindowChrome },
   });
@@ -21,7 +21,7 @@ function stubBridge(): ReturnType<typeof vi.fn> {
 }
 
 afterEach(() => {
-  delete (window as BridgeHost).octopDesktop;
+  delete (window as BridgeHost).happyclawDesktop;
   loadAppearanceOnBoot.mockReset();
 });
 

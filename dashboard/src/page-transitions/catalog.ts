@@ -166,7 +166,7 @@ export const DEFAULT_ROUTE_SPECS: RouteSpec[] = [
     stage: "admin-security",
   },
   {
-    path: "/octop/cron",
+    path: "/happyclaw/cron",
     module: "control",
     depth: 0,
     kind: "list",
@@ -347,6 +347,13 @@ export const DEFAULT_ROUTE_SPECS: RouteSpec[] = [
     kind: "detail",
     stage: "admin-plugins",
   },
+  // 插件扩展页面：/plugins/{pluginId}/{pageId}（pageId 可省略 → 插件首页）
+  {
+    path: "/plugins/:pluginId/:pageId?",
+    module: "settings",
+    depth: 1,
+    kind: "detail",
+  },
   {
     path: "/admin/advanced",
     module: "settings",
@@ -397,7 +404,7 @@ export const DEFAULT_ROUTE_SPECS: RouteSpec[] = [
     stage: "admin-security",
   },
   {
-    path: "/octop/admin/audit",
+    path: "/happyclaw/admin/audit",
     module: "settings",
     depth: 1,
     kind: "detail",
@@ -420,7 +427,7 @@ export const DEFAULT_ROUTE_SPECS: RouteSpec[] = [
     stage: "chat",
   },
   {
-    path: "/octop/admin/users",
+    path: "/happyclaw/admin/users",
     module: "chat",
     depth: 0,
     kind: "list",
@@ -442,7 +449,7 @@ export const DEFAULT_ROUTE_SPECS: RouteSpec[] = [
     stage: "models",
   },
   {
-    path: "/octop/channels",
+    path: "/happyclaw/channels",
     module: "agent",
     depth: 0,
     kind: "tab",
@@ -459,12 +466,15 @@ export const DEFAULT_ROUTE_SPECS: RouteSpec[] = [
 function patternToRegExp(pattern: string): RegExp {
   const source = pattern
     .split("/")
-    .map((segment) =>
-      segment.startsWith(":")
-        ? "[^/]+"
-        : segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-    )
-    .join("/");
+    .filter((segment) => segment !== "")
+    .map((segment) => {
+      if (segment.startsWith(":")) {
+        // 末尾带 `?` 的动态段与 React Router 一致：整段可省略。
+        return segment.endsWith("?") ? "(?:/[^/]+)?" : "/[^/]+";
+      }
+      return `/${segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`;
+    })
+    .join("");
   return new RegExp(`^${source}$`);
 }
 

@@ -264,7 +264,7 @@ export function PhoneAccessPanel() {
           showIcon
           message={t(
             "advancedSettings.phone.envManaged",
-            "当前由环境变量管理（OCTOP_BIND_HOST / OCTOP_ACCESS_TOKEN），此处修改不会覆盖。",
+            "当前由环境变量管理（HAPPYCLAW_BIND_HOST / HAPPYCLAW_ACCESS_TOKEN），此处修改不会覆盖。",
           )}
         />
       )}
@@ -298,9 +298,9 @@ export function PhoneAccessPanel() {
                 <Button
                   size="small"
                   type="text"
-                  onClick={() => void copy("octop restart")}
+                  onClick={() => void copy("happyclaw restart")}
                 >
-                  octop restart
+                  happyclaw restart
                 </Button>
               </span>
               <span className={styles.configPath}>{status.config_path}</span>

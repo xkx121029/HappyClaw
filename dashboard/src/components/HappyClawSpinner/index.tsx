@@ -1,8 +1,8 @@
 import cx from "classnames";
 
-import styles from "./OctopSpinner.module.less";
+import styles from "./HappyClawSpinner.module.less";
 
-interface OctopSpinnerProps {
+interface HappyClawSpinnerProps {
   /** antd appends `${prefixCls}-dot` when this is the ConfigProvider indicator. */
   className?: string;
 }
@@ -12,7 +12,7 @@ interface OctopSpinnerProps {
  * track with a short brand arc and an empty center. The logo splash stays
  * on the first-paint boot screen in index.html.
  */
-export default function OctopSpinner({ className }: OctopSpinnerProps) {
+export default function HappyClawSpinner({ className }: HappyClawSpinnerProps) {
   return (
     <span className={cx(styles.host, className)}>
       <span className={styles.track} />

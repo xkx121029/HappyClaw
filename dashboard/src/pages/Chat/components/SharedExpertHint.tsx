@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import {
   SharedAvatarMark,
   SharedResourceBadge,
@@ -13,7 +13,7 @@ export default function SharedExpertHint({
   className,
   children,
 }: {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   className?: string;
   children: ReactNode;
 }) {
@@ -35,7 +35,7 @@ export default function SharedExpertHint({
 }
 
 /** “已共享” pill beside an expert title the current user owns and has shared. */
-export function ExpertOwnerShareFlag({ agent }: { agent: OctopAgent }) {
+export function ExpertOwnerShareFlag({ agent }: { agent: HappyClawAgent }) {
   return (
     <SharedResourceBadge
       shared={agent.is_shared === true && agent.is_owner !== false}

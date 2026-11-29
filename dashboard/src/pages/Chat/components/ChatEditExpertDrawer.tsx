@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { useAgent, type OctopAgent } from "../../../context/AgentContext";
+import { useAgent, type HappyClawAgent } from "../../../context/AgentContext";
 import { isOwnedExpert } from "../../../utils/sharedExpert";
 import { isTeamAgent } from "../../../utils/teamAgent";
 import EditAgentDrawer from "../../Experts/components/EditAgentDrawer";
 import TeamDrawer from "../../Experts/components/TeamDrawer";
 
 /** Local experts and teams the current user can edit. Remote agents stay read-only. */
-export function canEditExpertFromChat(agent: OctopAgent): boolean {
+export function canEditExpertFromChat(agent: HappyClawAgent): boolean {
   return isOwnedExpert(agent) && !agent.bridge;
 }
 
@@ -14,7 +14,7 @@ export default function ChatEditExpertDrawer({
   agent,
   onClose,
 }: {
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   onClose: () => void;
 }) {
   const { agents, refresh } = useAgent();

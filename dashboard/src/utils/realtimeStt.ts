@@ -1,5 +1,5 @@
 /**
- * Browser client for Octop's realtime STT WebSocket (`/api/voice/stt-stream`).
+ * Browser client for HappyClaw's realtime STT WebSocket (`/api/voice/stt-stream`).
  *
  * The ASR provider refines a sentence (`interim`) before confirming it
  * (`final`), so the client tracks confirmed sentences by id and reports the

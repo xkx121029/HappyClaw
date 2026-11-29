@@ -1,4 +1,4 @@
-﻿/* ────────────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────────────
    Mobile shell design system. Everything is namespaced ``m-`` and scoped to
    the mobile tree, so the desktop stylesheet is never involved.
    ──────────────────────────────────────────────────────────────────────── */
@@ -765,6 +765,8 @@
 
 .m-tabbar {
   flex: none;
+  position: relative;
+  isolation: isolate;
   display: grid;
   height: calc(var(--m-nav-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
@@ -815,6 +817,36 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
+}
+
+/* ── Tab switcher ──────────────────────────────────────────────────────── */
+/* 一枚随行的滑块：位置来自 --m-tab-index，切换时靠弹性曲线滑过去，同时短暂
+   压扁一下，读起来像液体而不是硬切。开启玻璃后换成玻璃材质（见文末段）。 */
+.m-tab-thumb {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: calc(100% / var(--m-tab-count, 6));
+  height: calc(var(--m-nav-h) - 10px);
+  transform: translateX(calc(var(--m-tab-index, 0) * 100%));
+  transition: transform 420ms cubic-bezier(0.32, 1.42, 0.58, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.m-tab-thumb-glass {
+  position: absolute;
+  inset: 0 8px;
+  border-radius: var(--m-radius-pill);
+  background: var(--m-surface);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  transform-origin: center;
+  transition: transform 240ms var(--m-ease);
+}
+.m-tabbar.is-moving .m-tab-thumb-glass {
+  transform: scaleX(1.1) scaleY(0.9);
+}
+.m-tab {
+  z-index: 1;
 }
 
 /* ── Composer ──────────────────────────────────────────────────────────── */
@@ -1497,4 +1529,384 @@
   .m-toast {
     animation-duration: 1ms;
   }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   Liquid glass（手机端全量）
+   全部规则都以 html[data-glass="on"] 为前提：关闭玻璃时一条都不匹配，
+   移动端保持改动前的实色样式。
+   参数只有一个来源——GlassSettings 把每个档位写成
+   --hc-g-<preset>-{tint,blur,sat,sheen,border,edge,shadow}，用户在设置里
+   调透明度/磨砂，这里立刻跟着变。
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* 1. 环境光：玻璃需要有东西可折射。纯色底上无论怎么调参数都看不出液态感，
+      所以壳层铺一层固定的品牌色氛围光，内容滚动时玻璃才会「透」出来。 */
+html[data-glass="on"] .m-app {
+  background: radial-gradient(
+      115% 78% at 8% -8%,
+      color-mix(in srgb, var(--m-accent) 26%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 62% at 96% 2%,
+      rgba(96, 132, 255, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      120% 80% at 50% 104%,
+      rgba(45, 200, 168, 0.16),
+      transparent 64%
+    ),
+    var(--m-bg);
+}
+
+/* 2. 导航类：顶栏、聊天头、标签栏、输入栏、底部弹层。
+      高度、safe-area、层级都不动，只换材质。 */
+html[data-glass="on"] .m-topbar,
+html[data-glass="on"] .m-chat-head {
+  background-color: var(--hc-g-header-tint, var(--m-surface));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  border-bottom-color: var(--hc-g-header-border, var(--m-line));
+  box-shadow: inset 0 1px 0 var(--hc-g-header-sheen, transparent);
+}
+html[data-glass="on"] .m-topbar:not(.is-scrolled) {
+  border-bottom-color: transparent;
+}
+
+html[data-glass="on"] .m-tabbar {
+  background-color: var(--hc-g-header-tint, var(--m-surface));
+  background-image: linear-gradient(
+    0deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  border-top-color: var(--hc-g-header-border, var(--m-line));
+  box-shadow: inset 0 1px 0 var(--hc-g-header-sheen, transparent);
+}
+
+/* 选中态由一枚随行的玻璃滑块（.m-tab-thumb）表示，见文件末尾的切换器。
+   材质对齐演示程序的 chipRow：未选中是纯文字，选中项是 chip 档玻璃胶囊。 */
+html[data-glass="on"] .m-tab-thumb-glass {
+  background-color: var(--hc-g-chip-tint, var(--m-accent-weak));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  backdrop-filter: blur(var(--hc-g-chip-blur, 0px))
+    saturate(var(--hc-g-chip-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-chip-blur, 0px))
+    saturate(var(--hc-g-chip-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-chip-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-chip-border, transparent),
+    0 2px 8px rgba(15, 23, 42, 0.1);
+}
+
+html[data-glass="on"] .m-sheet-backdrop {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+html[data-glass="on"] .m-sheet {
+  background-color: var(--hc-g-sheet-tint, var(--m-surface));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  backdrop-filter: blur(var(--hc-g-sheet-blur, 0px))
+    saturate(var(--hc-g-sheet-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-sheet-blur, 0px))
+    saturate(var(--hc-g-sheet-sat, 1));
+  border-top: 1px solid var(--hc-g-sheet-border, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-sheet-sheen, transparent),
+    0 -12px 40px rgba(15, 23, 42, 0.2);
+}
+html[data-glass="on"] .m-sheet-grab::after {
+  background: color-mix(in srgb, var(--m-text-3) 55%, transparent);
+}
+
+/* 3. 内容类：卡片、分组、快捷卡、统计块、任务卡、提示条、悬浮按钮。
+      行本身保持透明，只把分组容器变成一块玻璃，避免「每行一块砖」。 */
+html[data-glass="on"]
+  :is(
+    .m-card,
+    .m-group,
+    .m-quicklink,
+    .m-stat,
+    .m-task-mini,
+    .m-prompt,
+    .m-jump-bottom
+  ) {
+  background-color: var(--hc-g-card-tint, var(--m-surface));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  border-color: var(--hc-g-card-border, var(--m-line));
+  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-card-sheen, transparent),
+    var(--hc-g-card-shadow, 0 0 0 0 transparent);
+}
+
+/* 强调卡与首页快捷卡保留品牌光晕，只是底子换成玻璃。 */
+html[data-glass="on"] .m-card--accent,
+html[data-glass="on"] .m-quick-card {
+  background-color: var(--hc-g-card-tint, var(--m-surface));
+  background-image: radial-gradient(
+      130% 160% at 100% 0%,
+      color-mix(in srgb, var(--m-accent) 30%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+      rgba(255, 255, 255, 0) 70%
+    );
+  border-color: var(--hc-g-card-border, transparent);
+  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-card-sheen, transparent),
+    var(--hc-g-card-shadow, 0 0 0 0 transparent);
+}
+
+/* 行内分隔线在半透明底上要更细一档，否则会像实色描边。 */
+html[data-glass="on"] .m-row + .m-row,
+html[data-glass="on"] .m-field + .m-field,
+html[data-glass="on"] .m-sheet-action + .m-sheet-action {
+  border-top-color: color-mix(in srgb, var(--m-line) 62%, transparent);
+}
+
+/* 行本身不挂玻璃：分组容器已经是玻璃，行再叠一层就成了一叠灰条。 */
+html[data-glass="on"] .m-row:not(:active) {
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-glass="on"] .m-row:active,
+html[data-glass="on"] .m-sheet-action:active {
+  background: var(--m-accent-weak);
+}
+
+/* 气泡：回答侧是玻璃，用户侧是品牌玻璃；都保留原有的圆角缺口。 */
+html[data-glass="on"] .m-msg--assistant .m-bubble,
+html[data-glass="on"] .m-bao-msg--bao {
+  background-color: var(--hc-g-card-tint, var(--m-surface));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  border-color: var(--hc-g-card-border, var(--m-line));
+  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  box-shadow: inset 0 1px 0 var(--hc-g-card-sheen, transparent);
+}
+html[data-glass="on"] .m-msg--user .m-bubble,
+html[data-glass="on"] .m-bao-msg--user {
+  background-color: var(--hc-g-send-tint, var(--m-accent));
+  backdrop-filter: blur(var(--hc-g-send-blur, 0px))
+    saturate(var(--hc-g-send-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-send-blur, 0px))
+    saturate(var(--hc-g-send-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-send-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-send-border, transparent);
+}
+
+/* 系统消息 / 思考过程 / 工具行 / 附件：内胆级玻璃，不抢正文。 */
+html[data-glass="on"]
+  :is(
+    .m-msg--system,
+    .m-think-body,
+    .m-tool-line,
+    .m-chat-status,
+    .m-msg--assistant .m-msg-attachment
+  ) {
+  background: var(--hc-g-field-tint, var(--m-surface-2));
+  backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  box-shadow: inset 0 1px 0 var(--hc-g-field-sheen, transparent);
+}
+
+/* 4. 控件类：输入栏、发送键、分段、搜索、胶囊、按钮、chip。 */
+html[data-glass="on"] .m-composer-wrap {
+  background-color: var(--hc-g-header-tint, var(--m-surface));
+  background-image: linear-gradient(
+    0deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  border-top-color: var(--hc-g-header-border, var(--m-line));
+  box-shadow: inset 0 1px 0 var(--hc-g-header-sheen, transparent);
+}
+
+html[data-glass="on"] .m-composer {
+  background-color: var(--hc-g-composer-tint, var(--m-surface));
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  border-color: var(--hc-g-composer-border, var(--m-line));
+  backdrop-filter: blur(var(--hc-g-composer-blur, 0px))
+    saturate(var(--hc-g-composer-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-composer-blur, 0px))
+    saturate(var(--hc-g-composer-sat, 1));
+  box-shadow: inset 0 1px 0 var(--hc-g-composer-sheen, transparent);
+}
+html[data-glass="on"] .m-composer:focus-within {
+  border-color: color-mix(
+    in srgb,
+    var(--m-accent) 55%,
+    var(--hc-g-composer-border, var(--m-line))
+  );
+}
+
+html[data-glass="on"] .m-composer-send {
+  background-color: var(--hc-g-send-tint, var(--m-accent));
+  backdrop-filter: blur(var(--hc-g-send-blur, 0px))
+    saturate(var(--hc-g-send-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-send-blur, 0px))
+    saturate(var(--hc-g-send-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-send-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-send-border, transparent);
+}
+html[data-glass="on"] .m-composer-send.is-stop {
+  background-color: var(--hc-g-card-tint, var(--m-surface-2));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-card-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-card-border, transparent);
+}
+
+html[data-glass="on"] .m-seg,
+html[data-glass="on"] .m-search {
+  background: var(--hc-g-field-tint, var(--m-surface-2));
+  border: 1px solid var(--hc-g-field-border, transparent);
+  backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  box-shadow: inset 0 1px 0 var(--hc-g-field-sheen, transparent);
+}
+html[data-glass="on"] .m-seg-item.is-active {
+  background: var(--hc-g-card-tint, var(--m-surface));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-card-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-card-border, transparent),
+    0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+html[data-glass="on"]
+  .m-chip:not(.m-chip--accent):not(.m-chip--warn):not(.m-chip--ok):not(
+    .m-chip--danger
+  ),
+html[data-glass="on"] .m-pill:not(.is-active) {
+  background: var(--hc-g-field-tint, var(--m-surface-2));
+  backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  box-shadow: inset 0 1px 0 var(--hc-g-field-sheen, transparent);
+}
+html[data-glass="on"] .m-pill.is-active {
+  background-color: var(--hc-g-send-tint, var(--m-accent));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-send-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-send-border, transparent);
+}
+
+html[data-glass="on"] .m-btn {
+  background-color: var(--hc-g-toolbar-tint, var(--m-surface-2));
+  backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-toolbar-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-toolbar-border, transparent);
+}
+html[data-glass="on"] .m-btn--primary {
+  background-color: var(--hc-g-send-tint, var(--m-accent));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-send-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-send-border, transparent);
+}
+html[data-glass="on"] .m-btn--ghost {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+html[data-glass="on"] .m-iconbtn:active {
+  background: var(--m-accent-weak);
+}
+
+/* toast 本来就是深色墨底：加一层模糊与内高光，别改成浅色玻璃。 */
+html[data-glass="on"] .m-toast {
+  background: color-mix(in srgb, rgba(17, 24, 39, 0.9) 84%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px rgba(15, 23, 42, 0.28);
+}
+
+/* 5. 深色：氛围光要压暗，浅色玻璃膜换成深色膜，文字才不会发灰。 */
+html[data-theme="dark"][data-glass="on"] .m-app {
+  background: radial-gradient(
+      115% 78% at 8% -8%,
+      color-mix(in srgb, var(--m-accent) 20%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 62% at 96% 2%,
+      rgba(88, 120, 240, 0.16),
+      transparent 58%
+    ),
+    radial-gradient(
+      120% 80% at 50% 104%,
+      rgba(36, 160, 140, 0.12),
+      transparent 62%
+    ),
+    var(--m-bg);
+}
+html[data-theme="dark"][data-glass="on"] .m-toast {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--m-text);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.4);
 }

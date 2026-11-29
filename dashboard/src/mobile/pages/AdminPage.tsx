@@ -6,9 +6,9 @@ import { pluginsApi, type InstalledPlugin } from "../../api/modules/plugins";
 import { providerApi } from "../../api/modules/provider";
 import { securityApi, type SecurityPolicy } from "../../api/modules/security";
 import {
-  octopSettingsApi,
-  type OctopTimezoneSettings,
-  type OctopUploadSettings,
+  happyclawSettingsApi,
+  type HappyClawTimezoneSettings,
+  type HappyClawUploadSettings,
   type SearchSourceSettings,
 } from "../../api/modules/settings";
 import type { ResolvedModel } from "../../api/types";
@@ -268,8 +268,8 @@ function SecuritySection() {
 
 function AdvancedSection() {
   const { t } = useTranslation();
-  const [timezone, setTimezone] = useState<OctopTimezoneSettings | null>(null);
-  const [upload, setUpload] = useState<OctopUploadSettings | null>(null);
+  const [timezone, setTimezone] = useState<HappyClawTimezoneSettings | null>(null);
+  const [upload, setUpload] = useState<HappyClawUploadSettings | null>(null);
   const [search, setSearch] = useState<SearchSourceSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -286,9 +286,9 @@ function AdvancedSection() {
   const load = useCallback(async () => {
     setLoading(true);
     const [tz, up, src] = await Promise.allSettled([
-      octopSettingsApi.timezone(),
-      octopSettingsApi.upload(),
-      octopSettingsApi.searchSource(),
+      happyclawSettingsApi.timezone(),
+      happyclawSettingsApi.upload(),
+      happyclawSettingsApi.searchSource(),
     ]);
     setTimezone(tz.status === "fulfilled" ? tz.value : null);
     setUpload(up.status === "fulfilled" ? up.value : null);
@@ -435,7 +435,7 @@ function AdminOverview() {
     const [activeModel, policy, tz, plugins] = [
       providerApi.getActiveModel(activeAgentId),
       securityApi.getPolicy(),
-      octopSettingsApi.timezone(),
+      happyclawSettingsApi.timezone(),
       pluginsApi.list(),
     ];
     void Promise.allSettled([activeModel, policy, tz, plugins]).then(

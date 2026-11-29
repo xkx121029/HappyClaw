@@ -7,7 +7,7 @@ vi.mock("./downloadLink", () => ({
   shareDownloadLink: vi.fn(),
 }));
 
-type BridgeHost = Window & { octopDesktop?: unknown };
+type BridgeHost = Window & { happyclawDesktop?: unknown };
 
 /** Intercept the synthetic <a download> click the helper appends to <body>. */
 function stubDownloadAnchor(): ReturnType<typeof vi.fn> {
@@ -29,14 +29,14 @@ function stubDownloadAnchor(): ReturnType<typeof vi.fn> {
 }
 
 afterEach(() => {
-  delete (window as BridgeHost).octopDesktop;
+  delete (window as BridgeHost).happyclawDesktop;
   vi.mocked(shareDownloadLink).mockReset();
   vi.restoreAllMocks();
 });
 
 describe("saveBlobAsFile", () => {
   it("uses a download anchor in the desktop shell", async () => {
-    Object.defineProperty(window, "octopDesktop", {
+    Object.defineProperty(window, "happyclawDesktop", {
       configurable: true,
       value: {},
     });

@@ -36,14 +36,14 @@ export function MotionEnter({
   return (
     <div
       {...rest}
-      className={cx(animate && "octop-enter", className)}
+      className={cx(animate && "happyclaw-enter", className)}
       data-motion={kind}
       data-motion-duration={duration}
       style={
         animate
           ? ({
               ...style,
-              "--octop-enter-index": Math.min(index, 6),
+              "--happyclaw-enter-index": Math.min(index, 6),
             } as CSSProperties)
           : style
       }

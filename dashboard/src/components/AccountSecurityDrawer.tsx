@@ -16,7 +16,7 @@ import {
   authApi,
   type MfaPasskeyInfo,
   type MfaStatus,
-  type OctopUser,
+  type HappyClawUser,
 } from "../api/modules/auth";
 import { apiErrorMessage, isNotFoundApiError } from "../utils/apiError";
 import {
@@ -230,7 +230,7 @@ export default function AccountSecurityDrawer({
   const timeZone = useServerTimezone();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<MfaStatus | null>(null);
-  const [profile, setProfile] = useState<OctopUser | null>(null);
+  const [profile, setProfile] = useState<HappyClawUser | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -847,7 +847,7 @@ export default function AccountSecurityDrawer({
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = "octop-recovery-codes.txt";
+                a.download = "happyclaw-recovery-codes.txt";
                 a.click();
                 URL.revokeObjectURL(url);
               }}

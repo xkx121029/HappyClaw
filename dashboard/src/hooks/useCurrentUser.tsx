@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { OctopUser } from "../api/modules/auth";
+import type { HappyClawUser } from "../api/modules/auth";
 
 /**
  * 单人本机模式：控制台不再有「当前登录用户」这个概念。
@@ -8,7 +8,7 @@ import type { OctopUser } from "../api/modules/auth";
  * 不请求 ``/auth/me``、不持有角色、不做权限判断。组件里历史遗留的
  * ``useCurrentUser()`` 调用统一读这份本机画像，保持类型兼容。
  */
-const LOCAL_PROFILE_KEY = "octop:local-profile:v1";
+const LOCAL_PROFILE_KEY = "happyclaw:local-profile:v1";
 
 interface LocalProfilePrefs {
   display_name: string;
@@ -44,10 +44,10 @@ function readPrefs(): LocalProfilePrefs {
 }
 
 let prefs = readPrefs();
-let snapshot: OctopUser = buildSnapshot();
+let snapshot: HappyClawUser = buildSnapshot();
 const listeners = new Set<() => void>();
 
-function buildSnapshot(): OctopUser {
+function buildSnapshot(): HappyClawUser {
   return {
     // ``id`` 仅用于历史组件里的归属比较；本机只有一个使用者。
     id: 1,
@@ -73,7 +73,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** 本机偏好画像（静态快照，不触发网络请求）。 */
-export function useCurrentUser(): OctopUser {
+export function useCurrentUser(): HappyClawUser {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
 }
 
@@ -93,7 +93,7 @@ export function updateLocalProfile(patch: Partial<LocalProfilePrefs>): void {
  * 这些页面已经不再挂到路由上。
  */
 export function useSetCurrentUser() {
-  return (next: OctopUser | null | ((prev: OctopUser | null) => OctopUser | null)) => {
+  return (next: HappyClawUser | null | ((prev: HappyClawUser | null) => HappyClawUser | null)) => {
     const value = typeof next === "function" ? next(snapshot) : next;
     if (!value) return;
     updateLocalProfile({

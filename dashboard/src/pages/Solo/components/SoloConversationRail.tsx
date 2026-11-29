@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, FileText, Plus, Search } from "lucide-react";
 import cx from "classnames";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { useServerTimezone } from "../../../hooks/useServerTimezone";
 import type { Session } from "../../Chat/hooks/useSessions";
 import {
@@ -13,7 +13,7 @@ import SoloMenu from "./SoloMenu";
 import styles from "../solo.module.less";
 
 interface SoloConversationRailProps {
-  agents: OctopAgent[];
+  agents: HappyClawAgent[];
   agentId: string | null;
   agentReady: boolean;
   onSelectAgent: (agentId: string) => void;
@@ -103,10 +103,7 @@ export default function SoloConversationRail({
           )}
           aria-hidden
         />
-        <div
-          className={styles.menuAnchor}
-          style={{ flex: 1, minWidth: 0 }}
-        >
+        <div className={styles.menuAnchor} style={{ flex: 1, minWidth: 0 }}>
           <button
             type="button"
             className={styles.sideAgentButton}

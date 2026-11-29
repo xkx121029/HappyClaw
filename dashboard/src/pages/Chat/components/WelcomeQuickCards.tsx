@@ -41,7 +41,7 @@ export default function WelcomeQuickCards({
             <button
               key={`${card.expertName ?? ""}-${card.title}-${i}`}
               type="button"
-              className={styles.quickCard}
+              className={`${styles.quickCard} fn-glass-surface`}
               style={{ animationDelay: `${i * 40}ms` }}
               onClick={() =>
                 onPromptClick(

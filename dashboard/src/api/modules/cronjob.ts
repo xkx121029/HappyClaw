@@ -1,12 +1,12 @@
 import { request } from "../request";
 import type {
-  OctopCronRow,
-  OctopCronRun,
-  OctopCronCreateBody,
-  OctopCronPatchBody,
+  HappyClawCronRow,
+  HappyClawCronRun,
+  HappyClawCronCreateBody,
+  HappyClawCronPatchBody,
 } from "../types";
 
-export interface OctopCronSettings {
+export interface HappyClawCronSettings {
   timezone: string;
 }
 
@@ -15,22 +15,22 @@ export interface CronTaskExamples {
   en?: string[];
 }
 
-export const octopCronApi = {
-  settings: () => request<OctopCronSettings>("/cron/settings"),
+export const happyclawCronApi = {
+  settings: () => request<HappyClawCronSettings>("/cron/settings"),
 
-  list: (agentId: string) => request<OctopCronRow[]>(`/agents/${agentId}/cron`),
+  list: (agentId: string) => request<HappyClawCronRow[]>(`/agents/${agentId}/cron`),
 
-  create: (agentId: string, body: OctopCronCreateBody) =>
-    request<OctopCronRow>(`/agents/${agentId}/cron`, {
+  create: (agentId: string, body: HappyClawCronCreateBody) =>
+    request<HappyClawCronRow>(`/agents/${agentId}/cron`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
 
   get: (agentId: string, cronId: string) =>
-    request<OctopCronRow>(`/agents/${agentId}/cron/${cronId}`),
+    request<HappyClawCronRow>(`/agents/${agentId}/cron/${cronId}`),
 
-  patch: (agentId: string, cronId: string, body: OctopCronPatchBody) =>
-    request<OctopCronRow>(`/agents/${agentId}/cron/${cronId}`, {
+  patch: (agentId: string, cronId: string, body: HappyClawCronPatchBody) =>
+    request<HappyClawCronRow>(`/agents/${agentId}/cron/${cronId}`, {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
@@ -39,7 +39,7 @@ export const octopCronApi = {
     request<void>(`/agents/${agentId}/cron/${cronId}`, { method: "DELETE" }),
 
   runs: (agentId: string, cronId: string, limit = 20) =>
-    request<OctopCronRun[]>(
+    request<HappyClawCronRun[]>(
       `/agents/${agentId}/cron/${cronId}/runs?limit=${limit}`,
     ),
 

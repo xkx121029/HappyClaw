@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import cx from "classnames";
-import { useAgent, type OctopAgent } from "../context/AgentContext";
+import { useAgent, type HappyClawAgent } from "../context/AgentContext";
 import { ownedSoloExperts, ownedTeamAgents } from "../utils/sharedExpert";
 import {
   labelSelectorGroups,
@@ -38,7 +38,7 @@ interface AgentSelectorProps {
   onChange?: (agentId: string) => void;
 }
 
-function agentAccent(agent: OctopAgent): string {
+function agentAccent(agent: HappyClawAgent): string {
   const cfg = agent.config ?? {};
   const fromConfig = typeof cfg.color === "string" ? cfg.color : null;
   return agent.color || fromConfig || "#2563eb";
@@ -50,7 +50,7 @@ function AgentIcon({
   className,
   style,
 }: {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   size: number;
   className?: string;
   style?: React.CSSProperties;
@@ -99,7 +99,7 @@ function AgentChip({
   measure,
   groupKey,
 }: {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   active: boolean;
   onSelect: (id: string) => void;
   measure?: boolean;
@@ -135,7 +135,7 @@ function AgentChip({
   );
 }
 
-function moreItemLabel(agent: OctopAgent, disconnectedLabel: string) {
+function moreItemLabel(agent: HappyClawAgent, disconnectedLabel: string) {
   const accent = agentAccent(agent);
   const disconnected = Boolean(agent.bridge_disconnected);
   return (
@@ -459,7 +459,7 @@ export default function AgentSelector({
   );
 }
 
-function selectOption(agent: OctopAgent, disconnectedLabel: string) {
+function selectOption(agent: HappyClawAgent, disconnectedLabel: string) {
   const accent = agentAccent(agent);
   const disconnected = Boolean(agent.bridge_disconnected);
   return {

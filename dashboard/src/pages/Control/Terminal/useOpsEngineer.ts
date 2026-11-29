@@ -9,7 +9,7 @@ import {
   terminalAiApi,
   type CreatedOpsEngineer,
 } from "../../../api/modules/terminalAi";
-import { useAgent, type OctopAgent } from "../../../context/AgentContext";
+import { useAgent, type HappyClawAgent } from "../../../context/AgentContext";
 import { apiErrorMessage, isNotFoundApiError } from "../../../utils/apiError";
 
 /** 创建失败时给用户看的句子，不带接口原始 JSON。 */
@@ -19,19 +19,19 @@ export function formatOpsEnsureError(error: string, t: TFunction): string {
   return apiErrorMessage(wrapped, t("terminal.ai.gateCreateFailed"), t);
 }
 
-function expertIdOf(agent: OctopAgent): string {
+function expertIdOf(agent: HappyClawAgent): string {
   const configured = (agent.config as { expert_id?: string } | undefined)
     ?.expert_id;
   return agent.template_name || configured || "";
 }
 
-export function findOpsEngineer(agents: OctopAgent[]): OctopAgent | null {
+export function findOpsEngineer(agents: HappyClawAgent[]): HappyClawAgent | null {
   return (
     agents.find((agent) => expertIdOf(agent) === OPS_ENGINEER_EXPERT_ID) ?? null
   );
 }
 
-function agentFromCreate(result: CreatedOpsEngineer): OctopAgent {
+function agentFromCreate(result: CreatedOpsEngineer): HappyClawAgent {
   return {
     id: result.id,
     agent_id: result.agent_id,
@@ -53,7 +53,7 @@ function agentFromCreate(result: CreatedOpsEngineer): OctopAgent {
 
 export function useOpsEngineer(enabled: boolean) {
   const { agents, loading, refresh } = useAgent();
-  const [agent, setAgent] = useState<OctopAgent | null>(null);
+  const [agent, setAgent] = useState<HappyClawAgent | null>(null);
   const [ensuring, setEnsuring] = useState(false);
   const [ensureError, setEnsureError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

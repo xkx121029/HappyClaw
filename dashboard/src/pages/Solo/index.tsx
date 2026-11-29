@@ -51,12 +51,12 @@ import {
 } from "./hooks/useSoloLayout";
 import styles from "./solo.module.less";
 
-/** SOLO 的专家选中状态单独存放，和主模式（octop:active-agent）完全隔离。 */
-const SOLO_AGENT_KEY = "octop:solo:active-agent";
+/** SOLO 的专家选中状态单独存放，和主模式（happyclaw:active-agent）完全隔离。 */
+const SOLO_AGENT_KEY = "happyclaw:solo:active-agent";
 /** 每个专家最后一次停留的会话，刷新后据此恢复时间线历史。 */
-const SOLO_THREAD_KEY_PREFIX = "octop:solo:last-thread:";
+const SOLO_THREAD_KEY_PREFIX = "happyclaw:solo:last-thread:";
 /** 新会话还没写进后端时，先按专家记住上次选的模型。 */
-const SOLO_MODEL_KEY_PREFIX = "octop:solo:model:";
+const SOLO_MODEL_KEY_PREFIX = "happyclaw:solo:model:";
 
 /** 双击分栏条复位到参照稿的默认宽度。 */
 const DEFAULT_SIDE_WIDTH = 215;
@@ -211,9 +211,11 @@ export default function SoloPage() {
     [soloAgentId],
   );
 
-  const { sessions, loading: sessionsLoading, createSession } = useSessions(
-    soloAgentId,
-  );
+  const {
+    sessions,
+    loading: sessionsLoading,
+    createSession,
+  } = useSessions(soloAgentId);
   const chat = useChat(threadId, soloAgentId, false);
 
   // 会话的模型 / 推理设置由后端会话记录提供，主对话与 SOLO 因此看到同一个模型。
@@ -296,10 +298,7 @@ export default function SoloPage() {
   /** 拖拽上限：留给编辑器至少 EDITOR_MIN_WIDTH，分栏条按 1px 计。 */
   const editorBudget = useCallback(
     (extra: number) =>
-      workspaceWidth -
-      extra -
-      splitterCount * SPLITTER_GAP -
-      EDITOR_MIN_WIDTH,
+      workspaceWidth - extra - splitterCount * SPLITTER_GAP - EDITOR_MIN_WIDTH,
     [splitterCount, workspaceWidth],
   );
 
@@ -311,7 +310,11 @@ export default function SoloPage() {
       );
       setPaneWidth(
         "side",
-        clamp(sideWidth + delta, SIDE_MIN_WIDTH, Math.max(SIDE_MIN_WIDTH, maxSide)),
+        clamp(
+          sideWidth + delta,
+          SIDE_MIN_WIDTH,
+          Math.max(SIDE_MIN_WIDTH, maxSide),
+        ),
       );
     },
     [agentWidth, editorBudget, setPaneWidth, sideWidth, treeWidth],
@@ -343,7 +346,11 @@ export default function SoloPage() {
       );
       setPaneWidth(
         "tree",
-        clamp(treeWidth - delta, TREE_MIN_WIDTH, Math.max(TREE_MIN_WIDTH, maxTree)),
+        clamp(
+          treeWidth - delta,
+          TREE_MIN_WIDTH,
+          Math.max(TREE_MIN_WIDTH, maxTree),
+        ),
       );
     },
     [agentWidth, editorBudget, setPaneWidth, sideWidth, treeWidth],
@@ -388,8 +395,7 @@ export default function SoloPage() {
       setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", handleChange);
     handleChange();
-    return () =>
-      document.removeEventListener("fullscreenchange", handleChange);
+    return () => document.removeEventListener("fullscreenchange", handleChange);
   }, []);
 
   useEffect(() => {
@@ -476,8 +482,16 @@ export default function SoloPage() {
           { key: "cmd:newTask", label: t("solo.newTask"), hint: "Ctrl+Alt+N" },
           { key: "cmd:browser", label: t("solo.browserTab") },
           { key: "cmd:toggleTree", label: t("solo.toggleTree") },
-          { key: "cmd:collapseSide", label: t("solo.collapseSide"), hint: "Ctrl+B" },
-          { key: "cmd:toggleAgent", label: t("solo.toggleAgent"), hint: "Ctrl+J" },
+          {
+            key: "cmd:collapseSide",
+            label: t("solo.collapseSide"),
+            hint: "Ctrl+B",
+          },
+          {
+            key: "cmd:toggleAgent",
+            label: t("solo.toggleAgent"),
+            hint: "Ctrl+J",
+          },
           { key: "cmd:toggleTheme", label: t("solo.toggleTheme") },
         ],
       },

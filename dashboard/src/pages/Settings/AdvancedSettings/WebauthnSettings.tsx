@@ -4,7 +4,7 @@ import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { message } from "@/utils/antdMessage";
 import {
-  octopSettingsApi,
+  happyclawSettingsApi,
   type WebauthnSettings,
 } from "../../../api/modules/settings";
 import { apiErrorMessage } from "../../../utils/apiError";
@@ -41,7 +41,7 @@ export default function WebauthnSettingsPanel() {
 
   const load = useCallback(async () => {
     try {
-      applyView(await octopSettingsApi.webauthn());
+      applyView(await happyclawSettingsApi.webauthn());
     } catch (err) {
       message.error(
         apiErrorMessage(err, t("advancedSettings.webauthn.loadFailed"), t),
@@ -59,7 +59,7 @@ export default function WebauthnSettingsPanel() {
     setPasswordlessLogin(checked);
     setSavingLogin(true);
     try {
-      const saved = await octopSettingsApi.putWebauthn({
+      const saved = await happyclawSettingsApi.putWebauthn({
         passwordless_login: checked,
       });
       setPasswordlessLogin(saved.passwordless_login === true);
@@ -77,7 +77,7 @@ export default function WebauthnSettingsPanel() {
   const onSave = async () => {
     setSaving(true);
     try {
-      const saved = await octopSettingsApi.putWebauthn({
+      const saved = await happyclawSettingsApi.putWebauthn({
         rp_id: rpId.trim() || null,
         origins: textToOrigins(originsText),
         passwordless_login: passwordlessLogin,

@@ -83,7 +83,7 @@ export interface WeixinConfig extends BaseChannelConfig {
   accounts: WeixinAccountConfig[];
 }
 
-export interface OctopBotConfig extends BaseChannelConfig {
+export interface octopbotConfig extends BaseChannelConfig {
   api_key: string;
   api_keys: string[];
   api_base_url: string;
@@ -102,7 +102,7 @@ export interface ChannelConfig {
   dashboard: DashboardConfig;
   wecom: WeComConfig;
   weixin: WeixinConfig;
-  octopbot: OctopBotConfig;
+  octopbot: octopbotConfig;
 }
 
 export type SingleChannelConfig =
@@ -114,4 +114,4 @@ export type SingleChannelConfig =
   | DashboardConfig
   | WeComConfig
   | WeixinConfig
-  | OctopBotConfig;
+  | octopbotConfig;

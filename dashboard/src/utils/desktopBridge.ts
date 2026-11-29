@@ -1,6 +1,6 @@
 /**
  * Typed access to the Electron shell bridge injected by the desktop preload as
- * ``window.octopDesktop``. In a browser (server mode) this is absent, so the
+ * ``window.happyclawDesktop``. In a browser (server mode) this is absent, so the
  * Dashboard falls back to its existing Python self-update flow.
  */
 
@@ -70,7 +70,7 @@ export interface DesktopSessionBridge {
   revoke(accessToken: string): Promise<boolean>;
 }
 
-export interface OctopDesktopBridge {
+export interface HappyClawDesktopBridge {
   session?: DesktopSessionBridge;
   /**
    * Where to dial WebSockets (§5.2). Absent on an older shell, and null when the
@@ -134,13 +134,13 @@ export interface OctopDesktopBridge {
 
 declare global {
   interface Window {
-    octopDesktop?: OctopDesktopBridge;
+    happyclawDesktop?: HappyClawDesktopBridge;
   }
 }
 
 export function isDesktopShell(): boolean {
   return (
-    typeof window !== "undefined" && typeof window.octopDesktop !== "undefined"
+    typeof window !== "undefined" && typeof window.happyclawDesktop !== "undefined"
   );
 }
 
@@ -156,6 +156,6 @@ export function isLinuxDesktopShell(
   );
 }
 
-export function getDesktopBridge(): OctopDesktopBridge | null {
-  return isDesktopShell() ? window.octopDesktop! : null;
+export function getDesktopBridge(): HappyClawDesktopBridge | null {
+  return isDesktopShell() ? window.happyclawDesktop! : null;
 }

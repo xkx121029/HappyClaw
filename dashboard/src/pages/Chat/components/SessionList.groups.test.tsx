@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import type { Session } from "../hooks/useSessions";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
-import { octopSettingsApi } from "../../../api/modules/settings";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
+import { happyclawSettingsApi } from "../../../api/modules/settings";
 import SessionList from "./SessionList";
 
 // 会话列表时间分组：最近排序时出现「置顶/今天/昨天/更早」标题，
@@ -15,7 +15,7 @@ vi.mock("./ChatEditExpertDrawer", () => ({
   canEditExpertFromChat: () => false,
 }));
 
-function makeAgent(): OctopAgent {
+function makeAgent(): HappyClawAgent {
   return {
     agent_id: "expert-0",
     name: "专家 000",
@@ -31,7 +31,7 @@ function makeAgent(): OctopAgent {
     icon_url: null,
     color: null,
     config: {},
-  } as OctopAgent;
+  } as HappyClawAgent;
 }
 
 function makeSession(overrides: {
@@ -101,8 +101,8 @@ describe("SessionList recency groups", () => {
   // navScope 改造后有异步 setState（未包 act），隔离 localStorage 草稿避免用例间串扰。
   beforeEach(() => localStorage.clear());
   beforeAll(() => {
-    vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
-    vi.spyOn(octopSettingsApi, "timezone").mockRejectedValue(
+    vi.spyOn(happyclawThreadsApi, "list").mockResolvedValue([]);
+    vi.spyOn(happyclawSettingsApi, "timezone").mockRejectedValue(
       new Error("no backend in unit test"),
     );
   });

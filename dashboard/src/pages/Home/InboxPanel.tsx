@@ -122,7 +122,7 @@ export default function InboxPanel({
   ];
 
   return (
-    <section className={styles.inbox}>
+    <section className={`${styles.inbox} fn-glass-surface`}>
       <header className={styles.inboxHead}>
         <div className={styles.inboxTitleRow}>
           <span className={styles.inboxMark}>

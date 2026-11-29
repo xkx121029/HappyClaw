@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { message } from "antd";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import AgentNotReadyScreen from "./AgentNotReadyScreen";
 
-function agentWith(overrides: Partial<OctopAgent>): OctopAgent {
+function agentWith(overrides: Partial<HappyClawAgent>): HappyClawAgent {
   return {
     id: 1,
     agent_id: "a1",
@@ -26,7 +26,7 @@ function agentWith(overrides: Partial<OctopAgent>): OctopAgent {
 }
 
 function renderScreen(
-  agent: OctopAgent,
+  agent: HappyClawAgent,
   canConfigureModels?: boolean,
   hasUsableModels?: boolean,
 ) {
@@ -50,7 +50,7 @@ function renderScreen(
 describe("AgentNotReadyScreen", () => {
   it("answers a missing model with the setup prompt, not a failure", () => {
     renderScreen(
-      agentWith({ last_error: "octop:agent_errors.no_models_configured" }),
+      agentWith({ last_error: "happyclaw:agent_errors.no_models_configured" }),
     );
 
     expect(screen.getByText("modelConfig.promptTitle")).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("AgentNotReadyScreen", () => {
 
   it("offers no settings button to someone who cannot configure models", () => {
     renderScreen(
-      agentWith({ last_error: "octop:agent_errors.no_models_configured" }),
+      agentWith({ last_error: "happyclaw:agent_errors.no_models_configured" }),
       false,
     );
 
@@ -84,7 +84,7 @@ describe("AgentNotReadyScreen", () => {
   it("keeps a disconnected bridge ahead of the model error", () => {
     renderScreen(
       agentWith({
-        last_error: "octop:agent_errors.no_models_configured",
+        last_error: "happyclaw:agent_errors.no_models_configured",
         bridge: true,
         bridge_disconnected: true,
       }),

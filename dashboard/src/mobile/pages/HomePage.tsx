@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { octopCronApi } from "../../api/modules/cronjob";
+import { happyclawCronApi } from "../../api/modules/cronjob";
 import {
-  octopThreadsApi,
-  type OctopThread,
-} from "../../api/modules/octopThreads";
-import type { OctopCronRow } from "../../api/types";
+  happyclawThreadsApi,
+  type HappyClawThread,
+} from "../../api/modules/happyclawThreads";
+import type { HappyClawCronRow } from "../../api/types";
 import { useAgent } from "../../context/AgentContext";
 import { MobileAvatar } from "../components/MobileAvatar";
 import { MobileCard } from "../components/MobileCard";
@@ -92,8 +92,8 @@ export function HomePage() {
     loading,
     refresh,
   } = useAgent();
-  const [threads, setThreads] = useState<OctopThread[]>([]);
-  const [tasks, setTasks] = useState<OctopCronRow[]>([]);
+  const [threads, setThreads] = useState<HappyClawThread[]>([]);
+  const [tasks, setTasks] = useState<HappyClawCronRow[]>([]);
   const [fetching, setFetching] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -108,8 +108,8 @@ export function HomePage() {
     }
     try {
       const [rows, cron] = await Promise.all([
-        octopThreadsApi.list(activeAgentId, 8),
-        octopCronApi.list(activeAgentId).catch(() => [] as OctopCronRow[]),
+        happyclawThreadsApi.list(activeAgentId, 8),
+        happyclawCronApi.list(activeAgentId).catch(() => [] as HappyClawCronRow[]),
       ]);
       setThreads(rows);
       setTasks(cron);

@@ -12,7 +12,7 @@ export type ComposerDraft = {
   attachments: ChatAttachment[];
 };
 
-export const COMPOSER_DRAFT_PREFIX = "octop:chat-draft:";
+export const COMPOSER_DRAFT_PREFIX = "happyclaw:chat-draft:";
 const DRAFT_VERSION = 2;
 /** 单会话最多落盘的附件数量，避免 localStorage 被异常数据撑大。 */
 const MAX_PERSISTED_ATTACHMENTS = 20;

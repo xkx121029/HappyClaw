@@ -42,7 +42,7 @@ import {
 import { useTranslation } from "react-i18next";
 import cx from "classnames";
 
-import { authApi, type OctopUser } from "../../api/modules/auth";
+import { authApi, type HappyClawUser } from "../../api/modules/auth";
 import { skillPackagesApi } from "../../api/modules/skillPackages";
 import type {
   SkillPackage,
@@ -57,7 +57,7 @@ import {
 } from "../../components/AvatarPicker";
 import { CardSkeleton } from "../../components/Skeleton";
 import { CopyableResourceId } from "../../components/CopyableResourceId";
-import { OctopEmptyMascot } from "../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../components/EmptyState";
 import StreamSetupGuide from "../../components/StreamSetupGuide/StreamSetupGuide";
 import { TextAssistBar } from "../../components/TextAssistBar";
 import { useCardTableView } from "../../hooks/useCardTableView";
@@ -120,7 +120,7 @@ const SKILL_URL_PREFIXES = [
 
 function canMutatePackage(
   item: Pick<SkillPackage, "created_by" | "can_write">,
-  user: OctopUser | null,
+  user: HappyClawUser | null,
 ): boolean {
   if (typeof item.can_write === "boolean") {
     return item.can_write;
@@ -132,7 +132,7 @@ function canMutatePackage(
 
 function isPackageOwner(
   item: Pick<SkillPackage, "created_by">,
-  user: OctopUser | null,
+  user: HappyClawUser | null,
 ): boolean {
   return Boolean(user && item.created_by === String(user.id));
 }
@@ -156,7 +156,7 @@ export default function SkillPackagesPage() {
   const [selected, setSelected] = useState<SkillPackageDetail | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobilePane, setMobilePane] = useState<"list" | "detail">("list");
-  const [user, setUser] = useState<OctopUser | null>(null);
+  const [user, setUser] = useState<HappyClawUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -189,10 +189,10 @@ export default function SkillPackagesPage() {
     min: 200,
     max: 480,
     defaultSize: 280,
-    storageKey: "octop:skill-packages:sidebar-width",
+    storageKey: "happyclaw:skill-packages:sidebar-width",
   });
   const { collapsed: listPanelCollapsed, toggle: toggleListPanel } =
-    useListPanelCollapsed("octop:skill-packages:list-collapsed");
+    useListPanelCollapsed("happyclaw:skill-packages:list-collapsed");
 
   const loadPackages = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -592,7 +592,7 @@ export default function SkillPackagesPage() {
         className={styles.emptyGuide}
         wide
         plain
-        icon={<OctopEmptyMascot />}
+        icon={<HappyClawEmptyMascot />}
         title={t("skillPackages.emptySkillsTitle")}
         description={t("skillPackages.emptySkillsDesc")}
         steps={[
@@ -677,7 +677,7 @@ export default function SkillPackagesPage() {
             className={styles.emptyGuide}
             wide
             plain
-            icon={<OctopEmptyMascot />}
+            icon={<HappyClawEmptyMascot />}
             title={t("skillPackages.emptyGuideTitle")}
             description={t("skillPackages.emptyGuideDesc")}
             steps={[
@@ -920,7 +920,7 @@ export default function SkillPackagesPage() {
                     className={styles.emptyGuide}
                     wide
                     plain
-                    icon={<OctopEmptyMascot />}
+                    icon={<HappyClawEmptyMascot />}
                     title={t("skillPackages.selectPackageTitle")}
                     description={t("skillPackages.selectPackageDesc")}
                     steps={[

@@ -15,12 +15,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { MessageSquare } from "lucide-react";
-import type { CronJobSpecOutput, OctopCronRun } from "../../../../api/types";
-import { octopCronApi } from "../../../../api/modules/cronjob";
+import type { CronJobSpecOutput, HappyClawCronRun } from "../../../../api/types";
+import { happyclawCronApi } from "../../../../api/modules/cronjob";
 import { setPendingPrefillText } from "../../../Chat/hooks/chatStore";
 import {
   channelFromSessionKey,
   classifyCronRunError,
+  cronAgentIdFromMeta,
+  cronMetaValue,
   extractPromptFromJob,
   formatCronTimestamp,
 } from "../cronDisplay";
@@ -63,16 +65,15 @@ export function JobDetailDrawer({
   onClose,
 }: JobDetailDrawerProps) {
   const { t } = useTranslation();
-  const localizedRunError = (run: OctopCronRun): string | null => {
+  const localizedRunError = (run: HappyClawCronRun): string | null => {
     if (!run.error) return null;
     const kind = classifyCronRunError(run);
     return kind === "unknown" ? run.error : t(`cronJobs.runError.${kind}`);
   };
   const navigate = useNavigate();
   const jobMeta = (job?.meta as Record<string, unknown> | undefined) ?? {};
-  const detailAgentId =
-    typeof jobMeta.orca_agent_id === "string" ? jobMeta.orca_agent_id : "";
-  const [runs, setRuns] = useState<OctopCronRun[]>([]);
+  const detailAgentId = cronAgentIdFromMeta(jobMeta);
+  const [runs, setRuns] = useState<HappyClawCronRun[]>([]);
   const [runsLoading, setRunsLoading] = useState(false);
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function JobDetailDrawer({
     }
     let cancelled = false;
     setRunsLoading(true);
-    octopCronApi
+    happyclawCronApi
       .runs(detailAgentId, job.id, 20)
       .then((items) => {
         if (!cancelled) setRuns(items);
@@ -102,14 +103,14 @@ export function JobDetailDrawer({
   if (!job) return null;
 
   const meta = jobMeta;
-  const sessionKey =
-    typeof meta.octop_session_key === "string" ? meta.octop_session_key : "";
+  const sessionKeyMeta = cronMetaValue(meta, "session_key");
+  const sessionKey = typeof sessionKeyMeta === "string" ? sessionKeyMeta : "";
   const channel = sessionKey
     ? channelFromSessionKey(sessionKey)
     : String(job.dispatch?.channel || "—");
   const agentPrompt = extractPromptFromJob(job) || null;
-  const lastStatus =
-    typeof meta.octop_last_status === "string" ? meta.octop_last_status : "";
+  const lastStatusMeta = cronMetaValue(meta, "last_status");
+  const lastStatus = typeof lastStatusMeta === "string" ? lastStatusMeta : "";
   const phase = oneShotPhase(
     job.schedule?.cron,
     Boolean(job.enabled),
@@ -120,10 +121,18 @@ export function JobDetailDrawer({
     mail: t("cronJobs.form.agentlyNewMail"),
     once: t("cronJobs.form.scheduleModeOnce"),
   });
+  const lastErrorMeta = cronMetaValue(meta, "last_error");
   const lastError =
-    typeof meta.octop_last_error === "string" && meta.octop_last_error.trim()
-      ? meta.octop_last_error
+    typeof lastErrorMeta === "string" && lastErrorMeta.trim()
+      ? lastErrorMeta
       : null;
+  const nextRunAtMeta = cronMetaValue(meta, "next_run_at");
+  const lastRunAtMeta = cronMetaValue(meta, "last_run_at");
+  const maxRetriesMeta = cronMetaValue(meta, "max_retries");
+  const retryBackoffMeta = cronMetaValue(meta, "retry_backoff_seconds");
+  const catchUpMissesMeta = cronMetaValue(meta, "catch_up_misses");
+  const modelMeta = cronMetaValue(meta, "model");
+  const freshThread = Boolean(cronMetaValue(meta, "fresh_thread"));
   const lastErrorKind = lastError
     ? classifyCronRunError({ status: lastStatus ?? "", error: lastError })
     : "unknown";
@@ -237,17 +246,13 @@ export function JobDetailDrawer({
         </Descriptions.Item>
         <Descriptions.Item label={t("cronJobs.col.nextRunAt")}>
           {formatCronTimestamp(
-            typeof meta.octop_next_run_at === "number"
-              ? meta.octop_next_run_at
-              : null,
+            typeof nextRunAtMeta === "number" ? nextRunAtMeta : null,
             timeZone,
           )}
         </Descriptions.Item>
         <Descriptions.Item label={t("cronJobs.col.lastRunAt")}>
           {formatCronTimestamp(
-            typeof meta.octop_last_run_at === "number"
-              ? meta.octop_last_run_at
-              : null,
+            typeof lastRunAtMeta === "number" ? lastRunAtMeta : null,
             timeZone,
           )}
         </Descriptions.Item>
@@ -261,12 +266,12 @@ export function JobDetailDrawer({
           )}
         </Descriptions.Item>
         <Descriptions.Item label={t("cronJobs.form.maxRetries")}>
-          {`${meta.octop_max_retries ?? 0} · ${t("cronJobs.form.retryBackoff")} ${
-            meta.octop_retry_backoff_seconds ?? 60
-          }s`}
+          {`${typeof maxRetriesMeta === "number" ? maxRetriesMeta : 0} · ${t(
+            "cronJobs.form.retryBackoff",
+          )} ${typeof retryBackoffMeta === "number" ? retryBackoffMeta : 60}s`}
         </Descriptions.Item>
         <Descriptions.Item label={t("cronJobs.form.catchUpMisses")}>
-          {String(meta.octop_catch_up_misses ?? 0)}
+          {String(typeof catchUpMissesMeta === "number" ? catchUpMissesMeta : 0)}
         </Descriptions.Item>
         {lastError && (
           <Descriptions.Item label={t("cronJobs.col.lastError")}>
@@ -407,13 +412,13 @@ export function JobDetailDrawer({
             </Text>
           </Descriptions.Item>
         )}
-        {job.model || meta.octop_model ? (
+        {job.model || typeof modelMeta === "string" ? (
           <Descriptions.Item label={t("cronJobs.form.model")}>
-            {String(job.model || meta.octop_model)}
+            {String(job.model || modelMeta)}
           </Descriptions.Item>
         ) : null}
         <Descriptions.Item label={t("cronJobs.col.freshThread")}>
-          {meta.octop_fresh_thread
+          {freshThread
             ? t("cronJobs.col.freshThreadOn")
             : t("cronJobs.col.freshThreadOff")}
         </Descriptions.Item>

@@ -24,7 +24,7 @@ import PageShell from "../../../layouts/PageShell";
 import PillScroller from "../../../components/PillScroller";
 import TabBar, { type TabBarItem } from "../../../components/TabLabel/TabBar";
 import StreamSetupGuide from "../../../components/StreamSetupGuide/StreamSetupGuide";
-import { OctopEmptyMascot } from "../../../components/EmptyState/OctopEmptyMascot";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState/HappyClawEmptyMascot";
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
@@ -531,7 +531,7 @@ function ConnectorConfigDrawer({
   const openAuthPopupPlaceholder = (): Window | null => {
     const popup = tryOpenAuthPopup(
       "about:blank",
-      "octop-connector-auth",
+      "happyclaw-connector-auth",
       "width=720,height=800",
     );
     if (popup) {
@@ -911,7 +911,7 @@ function ConnectorConfigDrawer({
 
   const handleOAuth = async () => {
     if (!entry || authorizing) return;
-    const popup = tryOpenAuthPopup("", "octop-oauth", "width=520,height=720");
+    const popup = tryOpenAuthPopup("", "happyclaw-oauth", "width=520,height=720");
     if (isAuthPopupBlocked(popup)) {
       message.error(
         t(
@@ -1023,7 +1023,7 @@ function ConnectorConfigDrawer({
 
     const onMessage = (ev: MessageEvent) => {
       if (ev.origin !== window.location.origin) return;
-      if (ev.data?.type !== "octop:connector-oauth") return;
+      if (ev.data?.type !== "happyclaw:connector-oauth") return;
       if (ev.data.state_id !== stateId) return;
       void claimPending();
     };
@@ -2565,7 +2565,7 @@ export default function ConnectorsPage() {
                   className={styles.emptyGuide}
                   wide
                   plain
-                  icon={<OctopEmptyMascot />}
+                  icon={<HappyClawEmptyMascot />}
                   title={t("connectors.emptyGuideTitle")}
                   description={t("connectors.emptyGuideDesc")}
                   steps={[

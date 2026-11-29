@@ -178,7 +178,12 @@ function PageShell({
         className={DESKTOP_NO_DRAG_CLASS}
         style={{
           flex: 1,
-          background: "var(--fn-bg-container, var(--fn-bg-elevated))",
+          // 玻璃开启时走 --hc-surface-page（card 档位），关闭时回落实色。
+          background:
+            "var(--hc-surface-page, var(--fn-bg-container, var(--fn-bg-elevated)))",
+          backdropFilter: "var(--hc-surface-page-filter, none)",
+          WebkitBackdropFilter: "var(--hc-surface-page-filter, none)",
+          boxShadow: "inset 0 0 0 1px var(--hc-surface-page-border, transparent)",
           borderRadius: "var(--fn-radius-md)",
           padding: contentPad,
           paddingBottom: pinBody

@@ -525,7 +525,7 @@
   border-radius: 16px 16px 6px 16px;
   /* Plugin (DSH) font variables win when a plugin sets them; otherwise the
      host's own reading preferences apply. */
-  font-size: var(--dsh-font-size-text, var(--octop-message-font-size, 14px));
+  font-size: var(--dsh-font-size-text, var(--happyclaw-message-font-size, 14px));
   font-family: var(--dsh-font-family-text, inherit);
   line-height: 1.55;
   white-space: pre-wrap;
@@ -533,7 +533,7 @@
 
   @media (max-width: 767px) {
     font-size: calc(
-      var(--dsh-font-size-text, var(--octop-message-font-size, 14px)) + 1px
+      var(--dsh-font-size-text, var(--happyclaw-message-font-size, 14px)) + 1px
     );
   }
 }
@@ -552,7 +552,7 @@
   padding: 10px 14px;
   border-radius: 14px;
   border: none;
-  font-size: var(--dsh-font-size-text, var(--octop-reading-font-size, 15px));
+  font-size: var(--dsh-font-size-text, var(--happyclaw-reading-font-size, 15px));
   font-family: var(--dsh-font-family-text, inherit);
   line-height: 1.7;
   color: var(--fn-text-primary);
@@ -563,7 +563,7 @@
 
   @media (max-width: 767px) {
     font-size: calc(
-      var(--dsh-font-size-text, var(--octop-reading-font-size, 15px)) + 1px
+      var(--dsh-font-size-text, var(--happyclaw-reading-font-size, 15px)) + 1px
     );
   }
 
@@ -946,7 +946,7 @@
   border: none;
   background: none;
   color: var(--fn-text-secondary);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   line-height: 1.6;
   cursor: pointer;
 
@@ -997,7 +997,7 @@
 
 .inlineToolSectionLabel {
   color: var(--fn-text-tertiary);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1009,7 +1009,7 @@
   border-radius: 6px;
   background: var(--fn-bg-quaternary, rgba(0, 0, 0, 0.03));
   color: var(--fn-text-primary);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-all;
@@ -1313,7 +1313,7 @@
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.08));
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.03));
   color: var(--fn-text-tertiary);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   line-height: 1.6;
   letter-spacing: 0.02em;
 }

@@ -33,7 +33,7 @@ export interface ServerCardState {
   oauthClientOpen: boolean;
 }
 
-export const PROBE_ON_SAVE_KEY = "octop.customMcp.probeOnSave";
+export const PROBE_ON_SAVE_KEY = "happyclaw.customMcp.probeOnSave";
 
 export const EXAMPLE_JSON = `{
   "deepwiki": {
@@ -301,7 +301,7 @@ export function newCard(
 }
 
 /** Notify chat composer to refresh connector list after custom MCP save. */
-export const CONNECTORS_CHANGED_EVENT = "octop:connectors-changed";
+export const CONNECTORS_CHANGED_EVENT = "happyclaw:connectors-changed";
 
 export function notifyConnectorsChanged(): void {
   window.dispatchEvent(new CustomEvent(CONNECTORS_CHANGED_EVENT));

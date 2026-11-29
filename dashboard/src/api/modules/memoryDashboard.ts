@@ -1,9 +1,9 @@
 /**
- * memoryDashboard — talks to the per-agent octop-memory dashboard
- * surface mounted at ``/api/agents/{aid}/memory/*`` (octop router).
+ * memoryDashboard — talks to the per-agent happyclaw-memory dashboard
+ * surface mounted at ``/api/agents/{aid}/memory/*`` (happyclaw router).
  *
  * Each function maps one-to-one to a backend endpoint. Type defs
- * mirror the wire shape the octop-memory bridge handlers emit
+ * mirror the wire shape the happyclaw-memory bridge handlers emit
  * (see ``harness_memory.application.dashboard_data``); we deliberately
  * keep the shapes loose / partial and rely on the BE to never break
  * field names, so this client doesn't need to round-trip every CI run.
@@ -104,7 +104,7 @@ export interface ListRawEventsBody {
 export type ExtractTriggerMode = "idle" | "interval";
 
 export interface ExtractConfig {
-  /** Missing on older Octop API processes; absence keeps the historical enabled default. */
+  /** Missing on older HappyClaw API processes; absence keeps the historical enabled default. */
   memory_enabled?: boolean;
   extract_on_session_end: boolean;
   extract_trigger_mode: ExtractTriggerMode;

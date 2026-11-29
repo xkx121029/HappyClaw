@@ -23,7 +23,7 @@ self.addEventListener("notificationclick", (event) => {
         );
         if (client) {
           await client.focus();
-          client.postMessage({ type: "octop-notify-open", path });
+          client.postMessage({ type: "happyclaw-notify-open", path });
           return;
         }
         if (self.clients.openWindow) await self.clients.openWindow(target);

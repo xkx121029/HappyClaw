@@ -4,7 +4,7 @@ import cx from "classnames";
 import SessionList from "./SessionList";
 import MinimalAgentSessionNav from "./MinimalAgentSessionNav";
 import type { Session } from "../hooks/useSessions";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import RailEdgeControl from "../../../components/RailEdgeControl";
 import { EXPAND_CHAT_RAIL_EVENT } from "../chatRailEvents";
 import {
@@ -20,7 +20,7 @@ interface ChatSidebarPanelProps {
   sidebarWidth: number;
   isSidebarResizing?: boolean;
   sidebarElRef?: RefObject<HTMLDivElement>;
-  agents: OctopAgent[];
+  agents: HappyClawAgent[];
   /** Owned experts that cannot chat yet — see ``SessionList.unreadyExperts``. */
   unreadyExperts?: number;
   sessions: Session[];

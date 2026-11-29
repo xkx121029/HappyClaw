@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   color: var(--fn-text-quaternary);
   user-select: none;
   flex-shrink: 0;
@@ -145,6 +145,8 @@
 
 .inputWrapper {
   position: relative;
+  /* 建立层叠上下文，让玻璃底（z-index:-1）落在背景之上、内容之下。 */
+  z-index: 0;
   max-width: var(--chat-column-max, 960px);
   min-width: 280px;
   margin: 0 auto;
@@ -166,6 +168,32 @@
   @media (max-width: 767px) {
     padding: 8px 8px 6px 14px;
   }
+}
+
+/* 液态玻璃底：由 GlassSettings 写入的 composer 档位变量驱动。
+   关闭玻璃时变量不存在，整层保持透明，不影响原有观感。 */
+.glassBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--hc-g-composer-tint, transparent);
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film, rgba(255, 255, 255, 0)) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  backdrop-filter: blur(var(--hc-g-composer-blur, 0px))
+    saturate(var(--hc-g-composer-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-composer-blur, 0px))
+    saturate(var(--hc-g-composer-sat, 1));
+  box-shadow: inset 0 1px 0 var(--hc-g-composer-sheen, transparent);
+}
+
+/* 玻璃开启时，容器自身底色让位，避免把玻璃底压成实色。 */
+:global(html[data-glass="on"]) .inputWrapper {
+  background: transparent;
 }
 
 .inputRow {
@@ -422,7 +450,7 @@
   height: 15px;
   padding: 0 4px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 600;
   line-height: 15px;
   text-align: center;
@@ -506,17 +534,17 @@
   padding: 0;
 }
 
-/* App uses ConfigProvider prefixCls="octop"; keep ant-* as fallback. */
+/* App uses ConfigProvider prefixCls="happyclaw"; keep ant-* as fallback. */
 .contextUsagePopover {
   :global(.ant-popover-inner),
-  :global(.octop-popover-inner) {
+  :global(.happyclaw-popover-inner) {
     padding: 0;
     border-radius: 12px;
     background: var(--fn-bg-elevated, #1f1f1f);
   }
 
   :global(.ant-popover-arrow)::before,
-  :global(.octop-popover-arrow)::before {
+  :global(.happyclaw-popover-arrow)::before {
     background: var(--fn-bg-elevated, #1f1f1f);
   }
 }
@@ -545,7 +573,7 @@
 }
 
 .contextUsageHint {
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   line-height: 1.4;
   color: var(--fn-text-quaternary, var(--fn-text-tertiary));
   margin-bottom: 12px;
@@ -659,6 +687,7 @@
 }
 
 .sendBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -693,6 +722,54 @@
     outline: 2px solid var(--fn-color-brand);
     outline-offset: 2px;
   }
+}
+
+/* 液态玻璃发送键：底色玻璃（::before）→ 抬升圆盘玻璃（::after）→ 图标（svg）。
+   按钮本体刻意不设 backdrop-filter：一旦设了就会成为后代的 backdrop root，
+   两层玻璃会互相看不到对方的底，层次会塌成一层。 */
+:global(html[data-glass="on"]) .sendBtn {
+  z-index: 0;
+  background: transparent;
+}
+
+:global(html[data-glass="on"]) .sendBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--hc-g-send-tint, var(--fn-color-brand));
+  backdrop-filter: blur(var(--hc-g-send-blur, 12px))
+    saturate(var(--hc-g-send-sat, 1.6));
+  -webkit-backdrop-filter: blur(var(--hc-g-send-blur, 12px))
+    saturate(var(--hc-g-send-sat, 1.6));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-send-sheen, rgba(255, 255, 255, 0.3)),
+    0 0 0 1px var(--hc-g-send-border, rgba(255, 255, 255, 0.18));
+}
+
+:global(html[data-glass="on"]) .sendBtn::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* 第二层用渐变高光而不是再叠一层 backdrop-filter：它采样到的已经是
+     第一层糊过的底，再糊一次看不出差别，却会多一次全屏采样。 */
+  background-image: linear-gradient(
+    160deg,
+    var(--hc-sheen-strong, rgba(255, 255, 255, 0.26)) 0%,
+    var(--hc-sheen-soft, rgba(255, 255, 255, 0.08)) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border: 1px solid var(--hc-sheen-border, rgba(255, 255, 255, 0.24));
+}
+
+:global(html[data-glass="on"]) .sendBtn > svg {
+  position: relative;
+  z-index: 2;
 }
 
 /* ---------- Queued messages: composer header strip ---------- */
@@ -737,7 +814,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 600;
   color: var(--fn-text-tertiary);
   background: var(--fn-bg-elevated, #fff);
@@ -772,7 +849,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   color: var(--fn-text-tertiary);
 }
 

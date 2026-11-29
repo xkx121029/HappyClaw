@@ -11,7 +11,7 @@ import { ChevronLeft } from "lucide-react";
 import cx from "classnames";
 import { request } from "../api/request";
 import { withFromWorkspace } from "../utils/fromWorkspace";
-import type { OctopAgent } from "../context/AgentContext";
+import type { HappyClawAgent } from "../context/AgentContext";
 import { useAgent } from "../context/AgentContext";
 import { isAgentChatReady } from "../utils/agentError";
 import { isTeamAgent } from "../utils/teamAgent";
@@ -101,7 +101,7 @@ function ProfileEntityCard({
 
 interface AgentProfileDrawerProps {
   open: boolean;
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   isMobile?: boolean;
   onClose: () => void;
 }

@@ -1,4 +1,4 @@
-import type { OctopPluginUIHost } from "../toolRenderers/types";
+import type { HappyClawPluginUIHost } from "../toolRenderers/types";
 import {
   isSurfaceSlot,
   type RegisteredSurface,
@@ -36,7 +36,7 @@ export function getSurfaceVersion(): number {
 export function registerPluginSurface(
   pluginId: string,
   reg: SurfaceRegistration,
-  host: OctopPluginUIHost,
+  host: HappyClawPluginUIHost,
 ): () => void {
   if (!pluginId || !reg?.id || typeof reg.component !== "function") {
     throw new Error("SURFACE_REGISTER_FAILED");
@@ -102,11 +102,12 @@ export function listPluginSurfaces(slot: SurfaceSlot): RegisteredSurface[] {
 
 export function listPluginSurfaceInfo(
   slot: SurfaceSlot,
-): Array<{ id: string; title: string; order: number }> {
+): Array<{ id: string; title: string; order: number; group?: string }> {
   return listPluginSurfaces(slot).map((item) => ({
     id: item.id,
     title: item.title,
     order: item.order,
+    group: item.group,
   }));
 }
 

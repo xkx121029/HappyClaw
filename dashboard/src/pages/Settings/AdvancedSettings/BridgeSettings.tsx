@@ -53,7 +53,7 @@ import {
   isUploadedAvatarUrl,
   ResourceAvatarPicker,
 } from "../../../components/AvatarPicker";
-import { OctopEmptyMascot } from "../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState";
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
@@ -781,7 +781,7 @@ function AutoReconnectControl({
 }
 
 function formatBridgeLastError(error: string, t: TFunction): string {
-  const prefix = "octop:";
+  const prefix = "happyclaw:";
   if (error.startsWith(prefix)) {
     const body = error.slice(prefix.length);
     const queryAt = body.indexOf("?");
@@ -1703,7 +1703,7 @@ export default function BridgeSettingsPanel({
           className={styles.emptyGuide}
           wide
           plain
-          icon={<OctopEmptyMascot />}
+          icon={<HappyClawEmptyMascot />}
           title={t("advancedSettings.bridge.emptyTitle")}
           description={t("advancedSettings.bridge.emptyDesc")}
           steps={[

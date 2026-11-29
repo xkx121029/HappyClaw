@@ -333,7 +333,7 @@ export default function AssistantTurnView({
       if (!block.message.toolData) return null;
       return (
         <div key={block.id} className={styles.turnInset}>
-          <div className={styles.pinnedToolResults} data-octop-pinned-tools="">
+          <div className={styles.pinnedToolResults} data-happyclaw-pinned-tools="">
             <div className={styles.pinnedToolResultItem}>
               <ToolDetailsInline
                 toolData={block.message.toolData}

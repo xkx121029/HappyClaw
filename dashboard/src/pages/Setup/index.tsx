@@ -262,6 +262,7 @@ export default function SetupPage() {
         className={cx(
           styles.wizardCard,
           isModelStep ? styles.wizardCardWide : styles.wizardCardNarrow,
+          "fn-glass-surface",
         )}
       >
         <div className={styles.wizardHeader}>

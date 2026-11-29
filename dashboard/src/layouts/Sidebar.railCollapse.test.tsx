@@ -85,7 +85,7 @@ describe("nav rail leaves folding to the seam", () => {
 describe("对话行上的会话开关", () => {
   beforeEach(() => {
     localStorage.removeItem(LAYOUT_MODE_KEY);
-    localStorage.setItem("octop:chat-sidebar:open", "false");
+    localStorage.setItem("happyclaw:chat-sidebar:open", "false");
   });
 
   it("用左右箭头按钮展开或收起对话历史", async () => {

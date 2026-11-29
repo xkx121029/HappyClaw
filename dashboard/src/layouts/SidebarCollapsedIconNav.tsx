@@ -1,18 +1,20 @@
 import type { TFunction } from "i18next";
 import { Tooltip } from "antd";
 import cx from "classnames";
+import { Fragment } from "react";
 import { prefetchRoute } from "../routes/prefetch";
-import type { NavItem } from "./sidebarNav";
+import type { NavSection } from "./sidebarNav";
+import { navSectionLabel } from "./sidebarNav";
 import styles from "./Sidebar.module.less";
 
 export default function SidebarCollapsedIconNav({
-  items,
+  sections,
   selectedKey,
   onNavigate,
   hasUpdate,
   t,
 }: {
-  items: NavItem[];
+  sections: NavSection[];
   selectedKey: string;
   onNavigate: (path: string) => void;
   hasUpdate: boolean;
@@ -20,55 +22,75 @@ export default function SidebarCollapsedIconNav({
 }) {
   return (
     <div className={styles.collapsedNav}>
-      {items.map((item) => {
-        const active = selectedKey === item.key;
-        const showUpdateBadge = item.key === "admin-advanced" && hasUpdate;
+      {sections.map((section, sectionIndex) => {
+        const groupLabel = navSectionLabel(section, t);
+        const showDivider = Boolean(section.id) && sectionIndex > 0;
         return (
-          <Tooltip
-            key={item.key}
-            title={`${t(item.labelKey)}${
-              showUpdateBadge
-                ? ` (${t("nav.newVersionBadge", "有新版本")})`
-                : item.badge
-                ? ` (${item.badge})`
-                : ""
-            }`}
-            placement="right"
-            mouseEnterDelay={0.2}
-          >
-            <button
-              type="button"
-              className={
-                active
-                  ? `${styles.collapsedNavBtn} ${styles.collapsedNavBtnActive}`
-                  : styles.collapsedNavBtn
-              }
-              onClick={() => onNavigate(item.path)}
-              onMouseEnter={() => prefetchRoute(item.path)}
-              onFocus={() => prefetchRoute(item.path)}
-              aria-label={t(item.labelKey)}
-              aria-current={active ? "page" : undefined}
-            >
-              {item.icon}
-              {showUpdateBadge ? (
-                <span
-                  className={cx(
-                    styles.navUpdateBadge,
-                    styles.navUpdateBadgeCollapsed,
-                  )}
+          <Fragment key={section.id ?? `ungrouped-${sectionIndex}`}>
+            {showDivider ? (
+              <div
+                className={styles.collapsedNavDivider}
+                role="separator"
+                aria-label={groupLabel}
+              />
+            ) : null}
+            {section.items.map((item) => {
+              const active = selectedKey === item.key;
+              const showUpdateBadge =
+                item.key === "admin-advanced" && hasUpdate;
+              const label =
+                item.label ?? (item.labelKey ? t(item.labelKey) : item.key);
+              const tooltip = `${groupLabel ? `${groupLabel} / ` : ""}${label}${
+                showUpdateBadge
+                  ? ` (${t("nav.newVersionBadge", "有新版本")})`
+                  : item.badge
+                  ? ` (${item.badge})`
+                  : ""
+              }`;
+              return (
+                <Tooltip
+                  key={item.key}
+                  title={tooltip}
+                  placement="right"
+                  mouseEnterDelay={0.2}
                 >
-                  {t("nav.newVersionBadgeShort", "新")}
-                </span>
-              ) : null}
-              {item.badge && (
-                <span
-                  className={`nav-badge-new nav-badge-new--collapsed ${styles.collapsedNavBadge}`}
-                >
-                  {item.badge.charAt(0).toUpperCase()}
-                </span>
-              )}
-            </button>
-          </Tooltip>
+                  <button
+                    type="button"
+                    data-glass-plain
+                    className={
+                      active
+                        ? `${styles.collapsedNavBtn} ${styles.collapsedNavBtnActive}`
+                        : styles.collapsedNavBtn
+                    }
+                    onClick={() => onNavigate(item.path)}
+                    onMouseEnter={() => prefetchRoute(item.path)}
+                    onFocus={() => prefetchRoute(item.path)}
+                    aria-label={tooltip}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {item.icon}
+                    {showUpdateBadge ? (
+                      <span
+                        className={cx(
+                          styles.navUpdateBadge,
+                          styles.navUpdateBadgeCollapsed,
+                        )}
+                      >
+                        {t("nav.newVersionBadgeShort", "新")}
+                      </span>
+                    ) : null}
+                    {item.badge && (
+                      <span
+                        className={`nav-badge-new nav-badge-new--collapsed ${styles.collapsedNavBadge}`}
+                      >
+                        {item.badge.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </button>
+                </Tooltip>
+              );
+            })}
+          </Fragment>
         );
       })}
     </div>

@@ -1,4 +1,5 @@
 import { request, requestUpload } from "../request";
+import { getApiUrl } from "../config";
 
 export interface PluginConfigField {
   name: string;
@@ -31,6 +32,10 @@ export interface InstalledPlugin {
     entry: string;
     manifest: string;
     surfaces?: PluginUiSurfaceDeclaration[];
+    /** v1.1: full pages rendered by the plugin ESM inside this sidebar section. */
+    pages?: PluginUiPageDeclaration[];
+    nav?: PluginUiNavDeclaration | null;
+    invoke?: PluginUiInvokeDeclaration | null;
   } | null;
   tools?: {
     name: string;
@@ -47,6 +52,41 @@ export interface PluginUiSurfaceDeclaration {
   reason_code: string | null;
 }
 
+export interface PluginUiPageDeclaration {
+  id: string;
+  path: string;
+  /** Default title (``titles`` holds every locale). */
+  title: string;
+  titles?: Record<string, string>;
+  supported: boolean;
+  reason_code: string | null;
+}
+
+export interface PluginUiNavDeclaration {
+  id: string;
+  title: string;
+  titles?: Record<string, string>;
+  icon?: string | null;
+  order: number;
+  supported: boolean;
+  reason_code: string | null;
+}
+
+export interface PluginUiInvokeDeclaration {
+  tools: string[];
+  timeout_seconds: number;
+}
+
+/** Envelope returned by ``POST /plugins/{id}/tools/{tool}``. */
+export interface PluginToolInvokeResult<T = unknown> {
+  ok: boolean;
+  data?: T;
+  duration_ms?: number;
+  code?: string;
+  message?: string;
+  details?: unknown;
+}
+
 export interface PluginUiCapabilities {
   api_version: number;
   trust: {
@@ -59,6 +99,19 @@ export interface PluginUiCapabilities {
   events: { name: string; description: string }[];
   data_domains: string[];
   event_names: string[];
+  pages?: {
+    api_version: number;
+    max_pages: number;
+    route: string;
+    description: string;
+  };
+  invoke?: {
+    endpoint: string;
+    content_types: string[];
+    max_timeout_seconds: number;
+    file_fields: string;
+    data_endpoint: string;
+  };
 }
 
 export interface AgentPluginTool {
@@ -566,5 +619,40 @@ export const pluginsApi = {  list(): Promise<InstalledPlugin[]> {
       method: "PATCH",
       body: JSON.stringify({ plugins }),
     });
+  },
+
+  /** Call a tool listed in the plugin's ``ui.invoke.tools`` allow-list. */
+  invokeTool<T = unknown>(
+    pluginId: string,
+    toolName: string,
+    args?: Record<string, unknown>,
+  ): Promise<PluginToolInvokeResult<T>> {
+    return request<PluginToolInvokeResult<T>>(
+      `/plugins/${encodeURIComponent(pluginId)}/tools/${encodeURIComponent(toolName)}`,
+      { method: "POST", body: JSON.stringify(args ?? {}) },
+    );
+  },
+
+  /** Same as {@link invokeTool} but with file parts (``<field>_path`` on the server). */
+  invokeToolUpload<T = unknown>(
+    pluginId: string,
+    toolName: string,
+    form: FormData,
+    onProgress?: (percent: number) => void,
+  ): Promise<PluginToolInvokeResult<T>> {
+    return requestUpload<PluginToolInvokeResult<T>>(
+      `/plugins/${encodeURIComponent(pluginId)}/tools/${encodeURIComponent(toolName)}`,
+      form,
+      { method: "POST" },
+      onProgress,
+    );
+  },
+
+  /** Authenticated URL for a read-only plugin data file (reports, exports). */
+  dataUrl(pluginId: string, path: string): string {
+    const clean = path.replace(/^\/+/, "");
+    return getApiUrl(
+      `/plugins/${encodeURIComponent(pluginId)}/data/${clean}`,
+    );
   },
 };

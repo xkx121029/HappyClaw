@@ -84,6 +84,8 @@ interface ChatInputProps {
   onSteerQueued?: (id: string) => void;
   onCancel: () => void;
   onNewChat: () => void;
+  /** 页面已在别处提供新建入口时，隐藏输入行上的新建对话按钮。 */
+  showNewChatButton?: boolean;
   onUserInput?: () => void;
   browserRecording?: boolean;
   browserReplayBusy?: boolean;
@@ -169,6 +171,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       onSteerQueued,
       onCancel,
       onNewChat,
+      showNewChatButton = true,
       onUserInput,
       browserRecording,
       browserReplayBusy,
@@ -915,9 +918,9 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     return (
       <div
         ref={shellRef}
-        id="octop-chat-file-drop"
+        id="happyclaw-chat-file-drop"
         data-file-drop-target=""
-        data-octop-chat-drop="1"
+        data-happyclaw-chat-drop="1"
         className={cx(styles.chatInput, showDrop && styles.dropActive)}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -925,6 +928,9 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         onDrop={handleDrop}
       >
         <div className={styles.inputWrapper}>
+          {/* 玻璃底：绝对定位、不吃点击、不参与布局；参数来自 --hc-g-composer-*。
+              关闭玻璃时整层透明，外观与改动前一致。 */}
+          <span className={styles.glassBackdrop} aria-hidden />
           {showDrop && (
             <div className={styles.dropOverlay} data-testid="chat-drop-overlay">
               {t("upload.dropHint", "Drop files or a folder to upload")}
@@ -956,9 +962,13 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           {pasteFolded && (
             <div className={styles.longPasteNotice}>
               <span>
-                {t("chat.longPasteFolded", "长文本已折叠（{{count}} 字），发送时仍为完整内容", {
-                  count: text.length,
-                })}
+                {t(
+                  "chat.longPasteFolded",
+                  "长文本已折叠（{{count}} 字），发送时仍为完整内容",
+                  {
+                    count: text.length,
+                  },
+                )}
               </span>
               <button
                 type="button"
@@ -976,7 +986,10 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             />
             <textarea
               ref={textareaRef}
-              className={cx(styles.textarea, pasteFolded && styles.textareaFolded)}
+              className={cx(
+                styles.textarea,
+                pasteFolded && styles.textareaFolded,
+              )}
               value={text}
               onChange={(e) => {
                 userHasEditedRef.current = true;
@@ -1004,7 +1017,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               enterKeyHint={isMobile ? "enter" : undefined}
             />
             {/*
-            Slash badge (plan §14.5): octop's HarnessProcessor handles slash
+            Slash badge (plan §14.5): happyclaw's HarnessProcessor handles slash
             commands server-side. The composer doesn't intercept them — it
             just surfaces a small inline pill so the user sees they're
             issuing a command, not a regular message.
@@ -1151,6 +1164,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             onFileSelect={handleFileSelect}
             onFolderSelect={handleFolderSelect}
             onNewChat={onNewChat}
+            showNewChatButton={showNewChatButton}
             onPolish={() => void handlePolish()}
             onToggleVoice={() => toggleVoice()}
             onCancel={onCancel}

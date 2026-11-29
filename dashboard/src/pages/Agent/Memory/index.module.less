@@ -26,14 +26,14 @@
   display: flex;
   flex-direction: column;
 
-  /* App uses ConfigProvider prefixCls="octop"; keep ant-* as fallback. */
-  :global(.octop-tabs-nav),
+  /* App uses ConfigProvider prefixCls="happyclaw"; keep ant-* as fallback. */
+  :global(.happyclaw-tabs-nav),
   :global(.ant-tabs-nav) {
     margin-bottom: 12px;
     flex-shrink: 0;
   }
 
-  :global(.octop-tabs-content-holder),
+  :global(.happyclaw-tabs-content-holder),
   :global(.ant-tabs-content-holder) {
     flex: 1;
     min-height: 0;
@@ -41,12 +41,12 @@
   }
 
   /* Ant Design forces display:block; height:100% is required for fill. */
-  :global(.octop-tabs-content),
+  :global(.happyclaw-tabs-content),
   :global(.ant-tabs-content) {
     height: 100% !important;
   }
 
-  :global(.octop-tabs-tabpane),
+  :global(.happyclaw-tabs-tabpane),
   :global(.ant-tabs-tabpane) {
     height: 100% !important;
   }
@@ -54,11 +54,11 @@
   @media (max-width: 767px) {
     height: auto;
 
-    :global(.octop-tabs-content-holder),
+    :global(.happyclaw-tabs-content-holder),
     :global(.ant-tabs-content-holder),
-    :global(.octop-tabs-content),
+    :global(.happyclaw-tabs-content),
     :global(.ant-tabs-content),
-    :global(.octop-tabs-tabpane),
+    :global(.happyclaw-tabs-tabpane),
     :global(.ant-tabs-tabpane) {
       height: auto !important;
       overflow: visible;
@@ -73,7 +73,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-weight: 600;
   color: #fff;
   background: #ff4d4f;
@@ -103,7 +103,7 @@
   height: 100% !important;
 
   :global {
-    .octop-card-body,
+    .happyclaw-card-body,
     .agentscope-runtime-webui-card-body {
       height: 100%;
       display: flex;
@@ -281,7 +281,7 @@
   height: 100%;
 
   :global {
-    .octop-card-body,
+    .happyclaw-card-body,
     .agentscope-runtime-webui-card-body {
       height: 100%;
       display: flex;
@@ -305,7 +305,7 @@
   height: 100%;
 
   :global {
-    .octop-card-body,
+    .happyclaw-card-body,
     .agentscope-runtime-webui-card-body {
       height: 100%;
       display: flex;
@@ -412,7 +412,7 @@
 }
 
 .dailyMeta {
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   color: var(--fn-text-tertiary);
 }
 
@@ -428,7 +428,7 @@
 .readOnlyBadge {
   display: inline-block;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-weight: 500;
   color: var(--fn-text-tertiary);
   background: var(--fn-bg-tertiary);
@@ -463,13 +463,13 @@
 
 .conversationTableCard {
   :global(.ant-card-body),
-  :global(.octop-card-body) {
+  :global(.happyclaw-card-body) {
     padding: 20px 24px 8px;
   }
 
   :global {
     .ant-table-thead th,
-    .octop-ant-table-thead th {
+    .happyclaw-ant-table-thead th {
       white-space: nowrap;
     }
   }
@@ -490,7 +490,7 @@
 
 .conversationThreadId {
   display: block;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -499,7 +499,7 @@
 
 .conversationSessionKey {
   display: block;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -611,7 +611,7 @@
 
 .conversationCardThreadId {
   display: block;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   max-width: 100%;
   margin-bottom: 10px;
   overflow: hidden;
@@ -644,7 +644,7 @@
   gap: 8px;
 
   :global(.ant-btn),
-  :global(.octop-btn) {
+  :global(.happyclaw-btn) {
     flex: 1;
   }
 }
@@ -661,7 +661,7 @@
 
 .channelTag {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   line-height: 18px;
 }
 
@@ -687,7 +687,7 @@
 
 .conversationDrawerMetaLabel {
   display: block;
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -697,7 +697,7 @@
 
 .conversationDrawerThreadId {
   display: block;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   word-break: break-all;
 }
@@ -748,7 +748,7 @@
 }
 
 .conversationMessageRole {
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -757,7 +757,7 @@
 
 .conversationMessageTime {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   color: var(--fn-text-tertiary);
   font-variant-numeric: tabular-nums;
 }

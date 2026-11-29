@@ -55,7 +55,7 @@ function installBridge(renewedToken: string | null): Bridge {
       ),
     revoke: vi.fn().mockResolvedValue(true),
   };
-  (globalThis as unknown as { octopDesktop: unknown }).octopDesktop = {
+  (globalThis as unknown as { happyclawDesktop: unknown }).happyclawDesktop = {
     session,
   };
   return session;
@@ -71,7 +71,7 @@ describe("desktop device session", () => {
     localStorage.clear();
     sessionStorage.clear();
     replace.mockClear();
-    delete (globalThis as unknown as { octopDesktop?: unknown }).octopDesktop;
+    delete (globalThis as unknown as { happyclawDesktop?: unknown }).happyclawDesktop;
     Object.defineProperty(window, "location", {
       configurable: true,
       value: { pathname: "/chat", replace },

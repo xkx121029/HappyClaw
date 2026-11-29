@@ -342,7 +342,9 @@ function ItemList({
               <GripVertical size={14} />
             </span>
             <span className={styles.itemIcon}>{item.icon}</span>
-            <span className={styles.itemLabel}>{t(item.labelKey)}</span>
+            <span className={styles.itemLabel}>
+              {item.label ?? (item.labelKey ? t(item.labelKey) : item.key)}
+            </span>
             <Button
               type="text"
               size="small"

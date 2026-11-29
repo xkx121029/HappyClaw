@@ -453,9 +453,10 @@
 
 /* 会话列表时间分组标题（置顶/今天/昨天/过去 7 天/…）。 */
 .sessionGroupLabel {
-  padding: 10px 8px 2px;
+  padding: 12px 8px 3px;
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
+  font-weight: 500;
   line-height: 16px;
   user-select: none;
 }
@@ -472,7 +473,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--fn-color-brand) 10%, transparent);
   color: var(--fn-color-brand);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   line-height: 16px;
   white-space: nowrap;
 }
@@ -491,7 +492,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 8px 6px;
+  padding: 2px 4px 8px 8px;
   flex-shrink: 0;
 }
 
@@ -506,7 +507,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
+  height: 24px;
+  padding: 0 8px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -526,17 +528,25 @@
   }
 }
 
+/* One project = header + an indented session list sharing a tree guide. */
+.sessionProjectGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .sessionProjectHeader {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 7px 8px;
+  min-height: 32px;
+  padding: 6px 8px;
   border: none;
   border-radius: 8px;
   background: transparent;
   color: var(--fn-text-secondary);
-  font-size: var(--fn-text-2xs);
+  font-size: var(--fn-text-xs);
   line-height: 16px;
   text-align: left;
   cursor: pointer;
@@ -544,6 +554,10 @@
   &:hover {
     background: var(--fn-sidebar-item-hover);
     color: var(--fn-text-primary);
+
+    .sessionProjectChevron {
+      color: var(--fn-text-secondary);
+    }
   }
 
   &:focus-visible {
@@ -552,10 +566,30 @@
   }
 }
 
+/* The conversation currently open in the chat area belongs to this project. */
+.sessionProjectHeaderActive {
+  background: color-mix(in srgb, var(--fn-color-brand) 7%, transparent);
+  color: var(--fn-text-primary);
+
+  .sessionProjectChevron {
+    color: var(--fn-color-brand);
+  }
+
+  .sessionProjectTitle {
+    color: var(--fn-text-primary);
+  }
+
+  .sessionProjectCount {
+    color: var(--fn-text-tertiary);
+  }
+}
+
 .sessionProjectChevron {
   flex-shrink: 0;
   color: var(--fn-text-quaternary);
-  transition: transform var(--fn-transition-fast);
+  transition:
+    transform var(--fn-transition-fast),
+    color var(--fn-transition-fast);
 }
 
 .sessionProjectChevronOpen {
@@ -567,22 +601,62 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--fn-text-secondary);
 }
 
 .sessionProjectCount {
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--fn-text-quaternary);
-  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fn-text-primary) 6%, transparent);
+  color: var(--fn-text-tertiary);
+  font-size: var(--fn-text-2xs);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Expanded content is indented under a hairline guide starting at the
+   chevron, so project → session hierarchy reads at a glance. */
+.sessionProjectBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 2px 13px;
+  padding: 1px 0 1px 8px;
+  border-left: 1px solid
+    color-mix(in srgb, var(--fn-text-primary) 9%, transparent);
+
+  /* Rows inside a project sit one level in from the project header. */
+  .sessionRow {
+    padding-left: 8px;
+  }
+
+  /* Minimal pane pulls the status icon into the gutter; inside a project the
+     row owns its own indent, so pin the icon inside the row instead. */
+  .sessionRowCompact {
+    padding-left: 22px;
+  }
+
+  .sessionRowLead {
+    left: 4px;
+  }
+}
+
+/* Projects are a flat first-level list, so drop the expert-list indent. */
+.minimalAgentSessions.sessionProjectList,
+.sessionItems.sessionProjectList {
+  padding-left: 4px;
 }
 
 .sessionProjectEmpty {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px 10px 26px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 6px 8px 8px;
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
   line-height: 16px;
@@ -601,20 +675,21 @@
 .sessionScopeTab {
   flex: 1;
   min-width: 0;
-  height: 28px;
+  height: 30px;
   padding: 0 6px;
   border: none;
   border-radius: 8px;
   background: transparent;
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
-  line-height: 28px;
+  line-height: 30px;
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  &:hover {
+  &:not(.sessionScopeTabActive):hover {
+    background: color-mix(in srgb, var(--fn-text-primary) 5%, transparent);
     color: var(--fn-text-primary);
   }
 
@@ -667,7 +742,8 @@
 .sessionCloudEntryCount {
   margin-left: auto;
   color: var(--fn-text-quaternary);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .sessionSearchIcon {
@@ -682,15 +758,22 @@
 .sessionSearchInput {
   width: 100%;
   box-sizing: border-box;
-  height: 36px;
+  height: 34px;
   padding: 0 12px 0 34px;
-  border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.06));
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: var(--fn-bg-elevated, #fff);
+  background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
   color: var(--fn-text-primary);
   font-size: var(--fn-text-xs);
   outline: none;
+
+  &:focus-visible {
+    outline: var(--fn-focus-ring-width) solid var(--fn-focus-ring-color);
+    outline-offset: var(--fn-focus-ring-offset);
+  }
+
   transition:
+    background-color 0.15s,
     border-color 0.15s,
     box-shadow 0.15s;
 
@@ -699,6 +782,7 @@
   }
 
   &:focus {
+    background: var(--fn-bg-elevated, #fff);
     border-color: color-mix(
       in srgb,
       var(--fn-color-brand) 40%,
@@ -858,7 +942,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   line-height: 1.2;
   color: var(--fn-text-tertiary);
 }

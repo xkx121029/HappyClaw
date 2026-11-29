@@ -58,14 +58,14 @@ export type CronJobSpecOutputLegacy = Record<string, unknown>;
 export type CronJobViewLegacy = Record<string, unknown>;
 
 // ---------------------------------------------------------------------------
-// Octop-native flat cron row — returned by /api/agents/:id/cron endpoints
+// HappyClaw-native flat cron row — returned by /api/agents/:id/cron endpoints
 // ---------------------------------------------------------------------------
 
 /**
- * Wire-shape returned by octop's per-agent cron endpoints.
+ * Wire-shape returned by happyclaw's per-agent cron endpoints.
  * Matches the Python ``_row_to_dict`` serializer in ``api/routers/cron.py``.
  */
-export interface OctopCronRow {
+export interface HappyClawCronRow {
   id: string;
   name: string;
   agent_id: string;
@@ -91,7 +91,7 @@ export interface OctopCronRow {
 }
 
 /** One row from GET /api/agents/:id/cron/:cron_id/runs */
-export interface OctopCronRun {
+export interface HappyClawCronRun {
   run_id: string;
   cron_id: string;
   trigger_kind: "schedule" | "manual" | "mail" | "catchup";
@@ -106,7 +106,7 @@ export interface OctopCronRun {
 }
 
 /** Body sent to POST /api/agents/:id/cron */
-export interface OctopCronCreateBody {
+export interface HappyClawCronCreateBody {
   name?: string | null;
   trigger: string;
   prompt: string;
@@ -123,7 +123,7 @@ export interface OctopCronCreateBody {
 }
 
 /** Body sent to PATCH /api/agents/:id/cron/:cron_id */
-export interface OctopCronPatchBody {
+export interface HappyClawCronPatchBody {
   name?: string | null;
   trigger?: string;
   prompt?: string;

@@ -6,15 +6,15 @@ import dashboardIcon from "../../../../assets/channels/dashboard.svg";
 import yuanbaoIcon from "../../../../assets/channels/yuanbao.svg";
 import wecomIcon from "../../../../assets/channels/wecom.svg";
 import weixinIcon from "../../../../assets/channels/weixin.svg";
-import octopIcon from "../../../../assets/channels/octop.svg";
+import happyclawIcon from "../../../../assets/channels/happyclaw.svg";
 import consoleIcon from "../../../../assets/channels/console.svg";
 import telegramIcon from "../../../../assets/channels/telegram.svg";
 import mqttIcon from "../../../../assets/channels/mqtt.png";
 import xiaoyiIcon from "../../../../assets/channels/xiaoyi.png";
 
 /**
- * Catalogue of channel kinds the octop backend's ``ChannelFactory`` knows
- * how to build. Source of truth: ``octop/channels/factory.py``.
+ * Catalogue of channel kinds the happyclaw backend's ``ChannelFactory`` knows
+ * how to build. Source of truth: ``happyclaw/channels/factory.py``.
  */
 export type ChannelKey =
   | "feishu"
@@ -32,7 +32,7 @@ export type ChannelKey =
   | "octopbot";
 
 /**
- * Channel kinds backed by Octop ``ChannelKind`` / octop-gateway ``BUILTIN_CHANNELS``.
+ * Channel kinds backed by HappyClaw ``ChannelKind`` / happyclaw-gateway ``BUILTIN_CHANNELS``.
  * ``dashboard`` / ``agentchat`` are intentionally omitted until implemented.
  */
 export const CHANNEL_KEYS: ChannelKey[] = [
@@ -106,7 +106,7 @@ export const CHANNEL_LABELS: Record<ChannelKey, string> = {
   telegram: "Telegram",
   dashboard: "控制台",
   agentchat: "AgentChat",
-  octopbot: "OctopBot",
+  octopbot: "octopbot",
 };
 
 export const CHANNEL_ICONS: Record<ChannelKey, string> = {
@@ -122,7 +122,7 @@ export const CHANNEL_ICONS: Record<ChannelKey, string> = {
   telegram: telegramIcon,
   dashboard: dashboardIcon,
   agentchat: consoleIcon,
-  octopbot: octopIcon,
+  octopbot: happyclawIcon,
 };
 
 /** Brand accent per channel — used for cron task card stripes, badges, etc. */
@@ -158,7 +158,7 @@ export const CHANNEL_URLS: Partial<Record<ChannelKey, string>> = {
   yuanbao: "https://yuanbao.tencent.com/bot",
   wecom: "https://work.weixin.qq.com/wework_admin/frame#/aiHelper/create",
   telegram: "https://t.me/BotFather",
-  octopbot: "https://octop.cloud.tencent.com",
+  octopbot: "https://github.com/xkx121029/HappyClaw.tencent.com",
 };
 
 /** A single field of a channel's config form. */
@@ -271,7 +271,7 @@ export function normalizeQqGroupContextConfig(
 /**
  * Per-kind config field schema. Drives ``ChannelDrawer``'s manual config
  * form. Kinds not listed here fall back to a JSON textarea so any
- * octop-gateway channel still works without UI changes.
+ * happyclaw-gateway channel still works without UI changes.
  */
 export const CHANNEL_FIELDS: Partial<Record<ChannelKey, ChannelField[]>> = {
   feishu: [
@@ -423,7 +423,7 @@ export const CHANNEL_DISPLAY_CONFIG_KEYS = [
   "c2c_streaming",
 ] as const;
 
-/** Default per-channel display settings (octop-gateway ChannelConfig). */
+/** Default per-channel display settings (happyclaw-gateway ChannelConfig). */
 export const DEFAULT_CHANNEL_DISPLAY_CONFIG = {
   response_mode: "stream" as const,
   show_thinking: false,

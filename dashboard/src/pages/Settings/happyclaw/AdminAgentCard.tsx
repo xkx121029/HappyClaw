@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import cx from "classnames";
 import { request } from "../../../api/request";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import MbtiPersonaTag from "../../../components/MbtiPersonaTag";
 import { formatAgentError } from "../../../utils/agentError";
 import { iconForName } from "../../Experts/components/iconForName";
@@ -36,9 +36,9 @@ const STATE_COLORS: Record<string, string> = {
 const STARTABLE = new Set(["stopped", "created", "error", "failed"]);
 
 interface AdminAgentCardProps {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   onRefresh: () => void;
-  onOpenDetail?: (agent: OctopAgent) => void;
+  onOpenDetail?: (agent: HappyClawAgent) => void;
 }
 
 export const AdminAgentCard = memo(function AdminAgentCard({

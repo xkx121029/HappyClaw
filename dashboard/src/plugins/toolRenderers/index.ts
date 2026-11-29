@@ -15,7 +15,7 @@ export {
   isPluginUiLoaded,
 } from "./loader";
 export {
-  parseOctopToolOutput,
+  parseHappyClawToolOutput,
   mergePatchedToolOutput,
   resolvePluginUiData,
 } from "./parseToolOutput";
@@ -32,7 +32,7 @@ export { ensureBuiltinToolRenderers } from "./ensureBuiltins";
 export { usePluginToolUis } from "./usePluginToolUis";
 export { useToolRendererVersion } from "./useToolRendererVersion";
 export type {
-  OctopPluginUIHost,
+  HappyClawPluginUIHost,
   ParsedToolOutput,
   PluginUiModule,
   ToolRenderProps,

@@ -13,7 +13,7 @@ import { SquareTerminal, Send, Square } from "lucide-react";
 import AssistantFrame, {
   type AssistantPlacement,
 } from "../../../../components/AssistantFrame/AssistantFrame";
-import type { OctopAgent } from "../../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../../context/AgentContext";
 import { terminalAiApi } from "../../../../api/modules/terminalAi";
 import { providerApi } from "../../../../api/modules/provider";
 import {
@@ -35,7 +35,7 @@ export type AiPanelMode = "assist" | "autopilot";
 
 export interface AiPanelProps {
   /** 运维工程师。终端进程和这段对话都用它。 */
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   /** 当前会话；终端上下文跟随该会话的项目/临时目录。 */
   threadId?: string | null;
   ensuring?: boolean;
@@ -187,7 +187,7 @@ export default function AiPanel({
   } = useAgentThreadChat(agent?.agent_id ?? null, {
     // v2 was saved while this panel still followed the sidebar expert, so it
     // reopened that expert's conversation. This pin belongs only to ops-engineer.
-    pinKey: "octop:terminal-ai-thread:ops-engineer:v1",
+    pinKey: "happyclaw:terminal-ai-thread:ops-engineer:v1",
   });
   const modelBlocked = needsModel || isAgentModelConfigError(bootError);
 
@@ -318,11 +318,11 @@ export default function AiPanel({
     <AssistantFrame
       placement={placement}
       onPlacementChange={onPlacementChange}
-      placementKey="octop:terminal-ai-layout-v2"
-      storageKey="octop:terminal-ai"
+      placementKey="happyclaw:terminal-ai-layout-v2"
+      storageKey="happyclaw:terminal-ai"
       legacySize={{
-        widthKey: "octop:terminal-ai-width",
-        heightKey: "octop:terminal-ai-height",
+        widthKey: "happyclaw:terminal-ai-width",
+        heightKey: "happyclaw:terminal-ai-height",
       }}
       dock="inline"
       defaultDockWidth={400}

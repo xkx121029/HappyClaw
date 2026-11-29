@@ -178,7 +178,7 @@ function renderMessageGroup(
   const groupKey = group.messages[0]?.id ?? `g-${groupIndex}`;
   const enterProps = ctx.freshGroupKeys.has(groupKey)
     ? ({
-        className: "octop-enter",
+        className: "happyclaw-enter",
         "data-motion": "rise",
         "data-motion-duration": "fast",
       } as const)

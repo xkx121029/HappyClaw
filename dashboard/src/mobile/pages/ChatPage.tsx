@@ -8,8 +8,8 @@ import {
 import cx from "classnames";
 import { useTranslation } from "react-i18next";
 
-import { octopThreadsApi } from "../../api/modules/octopThreads";
-import { useAgent, type OctopAgent } from "../../context/AgentContext";
+import { happyclawThreadsApi } from "../../api/modules/happyclawThreads";
+import { useAgent, type HappyClawAgent } from "../../context/AgentContext";
 import { useChat } from "../../pages/Chat/hooks/useChat";
 import { useSessions, type Session } from "../../pages/Chat/hooks/useSessions";
 import type { ChatMessage } from "../../pages/Chat/hooks/sseHelpers";
@@ -159,7 +159,7 @@ function Welcome({
   onPrompt,
   prompts,
 }: {
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   quick: boolean;
   onPrompt: (text: string) => void;
   prompts: string[];
@@ -222,7 +222,7 @@ function Welcome({
 
 interface ChatSurfaceProps {
   agentId: string;
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   threadId: string | null;
   mode: "chat" | "quick";
   onOpenThread: (threadId: string) => void;
@@ -765,7 +765,7 @@ export function ChatPage() {
 
   const handleNewThread = async () => {
     if (!agentId) return;
-    const created = octopThreadsApi.create(agentId);
+    const created = happyclawThreadsApi.create(agentId);
     try {
       const result = await created;
       navigate(`/m/chat/${agentId}/${result.thread_id}`);
@@ -812,7 +812,7 @@ export function ChatPage() {
       }
       onNewThread={() => void handleNewThread()}
       onCreateAndSend={async (text) => {
-        const created = await octopThreadsApi.create(agentId);
+        const created = await happyclawThreadsApi.create(agentId);
         navigate(`/m/chat/${agentId}/${created.thread_id}`, {
           state: { pendingText: text },
         });
@@ -876,7 +876,7 @@ export function QuickChatPage() {
       return;
     }
     creatingRef.current = true;
-    void octopThreadsApi
+    void happyclawThreadsApi
       .createQuick(agentId)
       .then((created) => {
         setThreadId(created.thread_id);
@@ -895,7 +895,7 @@ export function QuickChatPage() {
   const handleNewThread = async () => {
     if (!agentId) return;
     try {
-      const created = await octopThreadsApi.createQuick(agentId);
+      const created = await happyclawThreadsApi.createQuick(agentId);
       setThreadId(created.thread_id);
       setSearchParams({ thread: created.thread_id }, { replace: true });
     } catch {
@@ -941,7 +941,7 @@ export function QuickChatPage() {
       }}
       onNewThread={() => void handleNewThread()}
       onCreateAndSend={async (text) => {
-        const created = await octopThreadsApi.createQuick(agentId);
+        const created = await happyclawThreadsApi.createQuick(agentId);
         navigate(`/m/quick?thread=${created.thread_id}`, {
           replace: true,
           state: { pendingText: text },

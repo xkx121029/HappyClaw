@@ -10,6 +10,7 @@ import {
 } from "../../../Agent/Channels/components/constants";
 import {
   channelFromSessionKey,
+  cronMetaValue,
   extractPromptFromJob,
   formatCronTimestamp,
   truncatePromptPreview,
@@ -56,10 +57,9 @@ export const createColumns = (
       onHeaderCell: () => ({ style: { paddingLeft: 28 } }),
       render: (id: string, record: CronJob) => {
         const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
+        const sessionKeyMeta = cronMetaValue(meta, "session_key");
         const sessionKey =
-          typeof meta.octop_session_key === "string"
-            ? meta.octop_session_key
-            : "";
+          typeof sessionKeyMeta === "string" ? sessionKeyMeta : "";
         const channel = sessionKey
           ? channelFromSessionKey(sessionKey)
           : Array.isArray(record.dispatch?.channel)
@@ -154,10 +154,9 @@ export const createColumns = (
       width: 120,
       render: (enabled: boolean, record: CronJob) => {
         const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
+        const lastStatusMeta = cronMetaValue(meta, "last_status");
         const lastStatus =
-          typeof meta.octop_last_status === "string"
-            ? meta.octop_last_status
-            : null;
+          typeof lastStatusMeta === "string" ? lastStatusMeta : null;
         const phase = oneShotPhase(record.schedule?.cron, enabled, lastStatus);
         const label = phase
           ? handlers.t(oneShotPhaseLabelKey(phase))
@@ -249,7 +248,7 @@ export const createColumns = (
       width: 168,
       render: (_: unknown, record: CronJob) => {
         const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
-        const ts = meta.octop_last_run_at;
+        const ts = cronMetaValue(meta, "last_run_at");
         return (
           <span style={{ fontSize: 12, color: "var(--fn-text-secondary)" }}>
             {formatCronTimestamp(
@@ -266,8 +265,8 @@ export const createColumns = (
       width: 180,
       render: (_: unknown, record: CronJob) => {
         const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
-        const ts = meta.octop_next_run_at;
-        const failures = meta.octop_consecutive_failures;
+        const ts = cronMetaValue(meta, "next_run_at");
+        const failures = cronMetaValue(meta, "consecutive_failures");
         const failing =
           typeof failures === "number" && failures > 0 ? failures : 0;
         return (
@@ -305,11 +304,10 @@ export const createColumns = (
       width: 100,
       render: (_: unknown, record: CronJob) => {
         const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
-        const status = meta.octop_last_status;
+        const status = cronMetaValue(meta, "last_status");
+        const lastErrorMeta = cronMetaValue(meta, "last_error");
         const lastError =
-          typeof meta.octop_last_error === "string"
-            ? meta.octop_last_error
-            : null;
+          typeof lastErrorMeta === "string" ? lastErrorMeta : null;
         if (typeof status !== "string" || !status) {
           return <span style={{ color: "var(--fn-text-tertiary)" }}>—</span>;
         }
@@ -331,7 +329,7 @@ export const createColumns = (
       width: 96,
       render: (_: unknown, record: CronJob) => {
         const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
-        const fresh = Boolean(meta.octop_fresh_thread);
+        const fresh = Boolean(cronMetaValue(meta, "fresh_thread"));
         return (
           <Tag style={{ fontSize: "var(--fn-text-2xs)" }}>
             {fresh

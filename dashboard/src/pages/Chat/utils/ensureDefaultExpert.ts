@@ -1,10 +1,10 @@
 import { request } from "@/api/request";
-import type { OctopAgent } from "@/context/AgentContext";
+import type { HappyClawAgent } from "@/context/AgentContext";
 
 export const HAPPYCLAW_EXPERT_ID = "happyclaw";
 
 /** True when the built-in default expert is already present. */
-export function hasHappyClawAgent(agents: OctopAgent[]): boolean {
+export function hasHappyClawAgent(agents: HappyClawAgent[]): boolean {
   return agents.some(
     (agent) =>
       agent.agent_id === HAPPYCLAW_EXPERT_ID ||

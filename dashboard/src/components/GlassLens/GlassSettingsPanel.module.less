@@ -1,0 +1,89 @@
+/* 玻璃材质设置面板（嵌在设置抽屉里，跟着抽屉的排版走） */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.headRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headText {
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--fn-text-sm);
+  font-weight: var(--fn-weight-semibold);
+  color: var(--fn-text-primary);
+}
+
+.hint {
+  margin: 4px 0 0;
+  font-size: var(--fn-text-2xs);
+  line-height: 1.5;
+  color: var(--fn-text-tertiary);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-secondary);
+}
+
+.value {
+  flex: none;
+  font-family: var(--fn-font-mono);
+  color: var(--fn-text-tertiary);
+}
+
+.sub {
+  font-size: var(--fn-text-2xs);
+  line-height: 1.4;
+  color: var(--fn-text-quaternary);
+}
+
+/* antd Slider 自带上下留白，这里压掉，避免和行间距叠加。 */
+.slider {
+  margin: 4px 2px 0;
+}
+
+.presetRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.select {
+  min-width: 132px;
+}
+
+.selectFull {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.footerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-quaternary);
+}

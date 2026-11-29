@@ -1,6 +1,8 @@
 import type { NavItem, NavSection } from "./sidebarNav";
 import {
+  BUILTIN_NAV_GROUP_IDS,
   SIDEBAR_NAV_KEYS,
+  buildNavSections,
   builtinNavGroupLabelKey,
   isBuiltinNavGroupId,
 } from "./sidebarNav";
@@ -35,6 +37,8 @@ export type SidebarNavItemZone =
   | { kind: "group"; groupId: string };
 
 const BUILTIN_ID_BY_LABEL: Record<string, string> = {
+  "nav.mobileSection": "mobile",
+  "nav.resourcesSection": "resources",
   "nav.settings": "settings",
   "nav.control": "control",
   "nav.admin": "admin",
@@ -177,6 +181,37 @@ export function layoutFromEditor(
     }),
     items,
   };
+}
+
+/** Split legacy settings placements into the current built-in groups. */
+export function migrateSavedNavLayout(
+  layout: SidebarNavLayout | null,
+): SidebarNavLayout | null {
+  if (!layout) return null;
+  const defaultGroupIdByKey = new Map<string, string>();
+  for (const section of buildNavSections()) {
+    if (!section.id) continue;
+    for (const item of section.items)
+      defaultGroupIdByKey.set(item.key, section.id);
+  }
+
+  const groups = [...layout.groups];
+  const hasSettingsGroup = groups.some(
+    (group) => group.id === "settings" && !group.name?.trim(),
+  );
+  const items = layout.items.map((item) => {
+    if (!hasSettingsGroup || item.hidden || item.group !== "settings") {
+      return item;
+    }
+    const target = defaultGroupIdByKey.get(item.key);
+    if (!target || target === "settings") return item;
+    return { ...item, group: target };
+  });
+
+  for (const id of BUILTIN_NAV_GROUP_IDS) {
+    if (!groups.some((group) => group.id === id)) groups.push({ id });
+  }
+  return { groups, items };
 }
 
 function sectionForGroup(

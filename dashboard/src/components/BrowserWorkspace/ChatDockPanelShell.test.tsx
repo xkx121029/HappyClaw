@@ -136,7 +136,7 @@ describe("ChatDockPanelShell chrome inset", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0",
     );
-    Object.defineProperty(window, "octopDesktop", {
+    Object.defineProperty(window, "happyclawDesktop", {
       configurable: true,
       value: {},
     });
@@ -149,7 +149,7 @@ describe("ChatDockPanelShell chrome inset", () => {
         DOCK_WINDOW_CONTROLS_PAD_PX
       }px`,
     );
-    delete (window as Window & { octopDesktop?: unknown }).octopDesktop;
+    delete (window as Window & { happyclawDesktop?: unknown }).happyclawDesktop;
     vi.restoreAllMocks();
   });
 });

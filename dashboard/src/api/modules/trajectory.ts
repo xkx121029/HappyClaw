@@ -107,7 +107,7 @@ export const trajectoryApi = {
     // EventSource cannot set headers; a connected phone passes its credential
     // in the query string instead.
     const credential = mobileCredentialToken();
-    if (credential) search.set("octop_token", credential);
+    if (credential) search.set("happyclaw_token", credential);
     const qs = search.toString();
     return getApiUrl(
       `${trajectoryBase(agentId, threadId)}/stream${qs ? `?${qs}` : ""}`,

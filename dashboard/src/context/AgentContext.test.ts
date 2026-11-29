@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OctopAgent } from "./AgentContext";
+import type { HappyClawAgent } from "./AgentContext";
 import {
   agentsSnapshotEqual,
   mapBridgeAgent,
@@ -9,9 +9,9 @@ import {
 
 function agent(
   agent_id: string,
-  state: OctopAgent["state"],
-  overrides: Partial<OctopAgent> = {},
-): OctopAgent {
+  state: HappyClawAgent["state"],
+  overrides: Partial<HappyClawAgent> = {},
+): HappyClawAgent {
   return {
     id: 0,
     agent_id,
@@ -116,7 +116,7 @@ describe("selectEnabledExperts", () => {
 });
 
 describe("projectChatAgentOption", () => {
-  it("projects the full OctopAgent down to ChatAgentOption shape", () => {
+  it("projects the full HappyClawAgent down to ChatAgentOption shape", () => {
     const projected = projectChatAgentOption(
       agent("S1", "running", {
         icon_name: "cpu",

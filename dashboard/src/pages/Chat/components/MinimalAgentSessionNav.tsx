@@ -16,9 +16,9 @@ import {
   Trash2,
 } from "lucide-react";
 import cx from "classnames";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { ExpertIcon } from "../../Experts/components/iconForName";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
 import {
   confirmDeleteConversation,
   deleteConversation,
@@ -89,14 +89,14 @@ async function fetchAgentPreview(
   agentId: string,
   limit: number,
 ): Promise<{ sessions: Session[]; hasMore: boolean }> {
-  const rows = await octopThreadsApi.list(agentId, limit + 1);
+  const rows = await happyclawThreadsApi.list(agentId, limit + 1);
   return {
     sessions: sortSessions(rows.slice(0, limit).map(toSession)),
     hasMore: rows.length > limit,
   };
 }
 
-const FOLDER_COLLAPSED_KEY = "octop:minimal-agent-folders-collapsed";
+const FOLDER_COLLAPSED_KEY = "happyclaw:minimal-agent-folders-collapsed";
 
 /** Sessions without a workspace, and default-home experts, share this project. */
 const DEFAULT_PROJECT_KEY = "default";
@@ -124,7 +124,7 @@ function saveCollapsedFolders(collapsed: Set<string>) {
 }
 
 interface MinimalAgentSessionNavProps {
-  agents: OctopAgent[];
+  agents: HappyClawAgent[];
   activeId: string | null;
   activeAgentId: string | null;
   /** Live sessions for the currently active agent (keeps nav in sync). */
@@ -165,7 +165,7 @@ const PreviewSessionRow = memo(function PreviewSessionRow({
 }: {
   session: Session;
   /** Set in the flat "sessions" list: shows which expert owns this thread. */
-  agent?: OctopAgent;
+  agent?: HappyClawAgent;
   isActive: boolean;
   workStatus: SessionWorkStatus;
   onSelect: (id: string) => void;
@@ -408,7 +408,7 @@ export default function MinimalAgentSessionNav({
   );
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [editAgent, setEditAgent] = useState<OctopAgent | null>(null);
+  const [editAgent, setEditAgent] = useState<HappyClawAgent | null>(null);
   const [showingHidden, setShowingHidden] = useState(false);
   const [navScope, setNavScope] = useState<ChatNavScope>(initialChatNavScope);
   // "projects" groups by the workspace each expert already runs in, so
@@ -468,7 +468,7 @@ export default function MinimalAgentSessionNav({
   }, [hiddenAgents, searchQuery, searching, showingHidden, visibleAgents]);
   const navBlocks = useMemo(() => {
     const blocks: Array<
-      | { kind: "agent"; agent: OctopAgent; key: string }
+      | { kind: "agent"; agent: HappyClawAgent; key: string }
       | { kind: "toggle"; key: string }
     > = visibleAgents.map((agent) => ({
       kind: "agent",
@@ -491,7 +491,7 @@ export default function MinimalAgentSessionNav({
 
   /** Sessions already loaded for one expert (live store wins for the active one). */
   const previewFor = useCallback(
-    (agent: OctopAgent): Session[] =>
+    (agent: HappyClawAgent): Session[] =>
       agent.agent_id === activeAgentId && activeSessions.length > 0
         ? activeSessions
         : byAgent[agent.agent_id] ?? [],
@@ -505,7 +505,7 @@ export default function MinimalAgentSessionNav({
   const flatEntries = useMemo(() => {
     if (navScope !== "sessions") return [];
     const q = searchQuery.trim().toLowerCase();
-    const rows: Array<{ session: Session; agent: OctopAgent }> = [];
+    const rows: Array<{ session: Session; agent: HappyClawAgent }> = [];
     for (const agent of visibleAgents) {
       const agentMatches = q.length > 0 && agent.name.toLowerCase().includes(q);
       for (const session of previewFor(agent)) {
@@ -538,7 +538,7 @@ export default function MinimalAgentSessionNav({
         agentId: string;
         /** ``projects`` table id; null for legacy workspace_dir groups. */
         projectId: string | null;
-        entries: Array<{ session: Session; agent: OctopAgent }>;
+        entries: Array<{ session: Session; agent: HappyClawAgent }>;
       }
     >();
     for (const agent of visibleAgents) {
@@ -894,7 +894,7 @@ export default function MinimalAgentSessionNav({
       if (agentId === activeAgentId) {
         onRenameActive(sessionId, next);
       } else {
-        void octopThreadsApi.rename(agentId, sessionId, next).catch(() => {});
+        void happyclawThreadsApi.rename(agentId, sessionId, next).catch(() => {});
       }
       patchLocal(agentId, (prev) =>
         prev.map((s) => (s.id === sessionId ? { ...s, name: next } : s)),
@@ -908,7 +908,7 @@ export default function MinimalAgentSessionNav({
       if (agentId === activeAgentId) {
         onPinActive(sessionId, pinned);
       } else {
-        void octopThreadsApi
+        void happyclawThreadsApi
           .patch(agentId, sessionId, { pinned })
           .catch(() => {});
       }
@@ -939,7 +939,7 @@ export default function MinimalAgentSessionNav({
   );
 
   /** Flat rows (sessions / projects) share this wiring. */
-  const renderPreviewRow = (session: Session, agent: OctopAgent) => (
+  const renderPreviewRow = (session: Session, agent: HappyClawAgent) => (
     <PreviewSessionRow
       key={`${agent.agent_id}:${session.id}`}
       session={session}
@@ -1063,10 +1063,15 @@ export default function MinimalAgentSessionNav({
           )}
         </div>
       ) : navScope === "projects" ? (
-        <div className={styles.minimalAgentSessions}>
+        <div
+          className={cx(styles.minimalAgentSessions, styles.sessionProjectList)}
+        >
           <div className={styles.sessionProjectToolbar}>
             <span className={styles.sessionProjectToolbarLabel}>
-              {t("chat.navScopeProjects", "项目")}
+              {t("chat.projectCount", {
+                count: projectGroups.length,
+                defaultValue: "{{count}} 个项目",
+              })}
             </span>
             {onNewProject ? (
               <button
@@ -1094,11 +1099,17 @@ export default function MinimalAgentSessionNav({
               const limit =
                 projectLimits[group.key] ?? MINIMAL_AGENT_SESSION_PREVIEW;
               const shown = group.entries.slice(0, limit);
+              const hasActive = group.entries.some(
+                (entry) => entry.session.id === activeId,
+              );
               return (
-                <div key={group.key}>
+                <div key={group.key} className={styles.sessionProjectGroup}>
                   <button
                     type="button"
-                    className={styles.sessionProjectHeader}
+                    className={cx(
+                      styles.sessionProjectHeader,
+                      hasActive && styles.sessionProjectHeaderActive,
+                    )}
                     aria-expanded={open}
                     onClick={() => {
                       // 空项目没有可打开的会话：直接在该项目里开一个新会话，
@@ -1136,37 +1147,41 @@ export default function MinimalAgentSessionNav({
                     </span>
                   </button>
                   {open ? (
-                    group.entries.length === 0 ? (
-                      <div className={styles.sessionProjectEmpty}>
-                        <span>
-                          {t("chat.projectEmptyHint", "这个项目下还没有会话")}
-                        </span>
-                        <button
-                          type="button"
-                          className={styles.sessionEmptyAgentsLink}
-                          onClick={() =>
-                            onNewChat(group.agentId, group.projectId)
-                          }
-                        >
-                          {t("chat.palette.newChat", "新建会话")}
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        {shown.map(({ session, agent }) =>
-                          renderPreviewRow(session, agent),
-                        )}
-                        {group.entries.length > shown.length ? (
+                    <div className={styles.sessionProjectBody}>
+                      {group.entries.length === 0 ? (
+                        <div className={styles.sessionProjectEmpty}>
+                          <span>
+                            {t("chat.projectEmptyHint", "这个项目下还没有会话")}
+                          </span>
                           <button
                             type="button"
-                            className={styles.sessionLoadMore}
-                            onClick={() => revealMoreProjectSessions(group.key)}
+                            className={styles.sessionEmptyAgentsLink}
+                            onClick={() =>
+                              onNewChat(group.agentId, group.projectId)
+                            }
                           >
-                            {t("chat.expandMore", "展开更多")}
+                            {t("chat.palette.newChat", "新建会话")}
                           </button>
-                        ) : null}
-                      </>
-                    )
+                        </div>
+                      ) : (
+                        <>
+                          {shown.map(({ session, agent }) =>
+                            renderPreviewRow(session, agent),
+                          )}
+                          {group.entries.length > shown.length ? (
+                            <button
+                              type="button"
+                              className={styles.sessionLoadMore}
+                              onClick={() =>
+                                revealMoreProjectSessions(group.key)
+                              }
+                            >
+                              {t("chat.expandMore", "展开更多")}
+                            </button>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
                   ) : null}
                 </div>
               );

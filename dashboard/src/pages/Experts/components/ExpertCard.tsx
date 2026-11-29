@@ -48,7 +48,7 @@ export const ExpertCard = memo(function ExpertCard({
 
   return (
     <div
-      className={styles.expertTemplateCard}
+      className={`${styles.expertTemplateCard} fn-glass-surface`}
       onClick={() => onCreate(expert)}
       role="button"
       tabIndex={0}

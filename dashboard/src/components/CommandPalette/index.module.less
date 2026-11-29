@@ -28,12 +28,24 @@
   padding: 14px 16px;
   border-bottom: 1px solid var(--fn-border-secondary);
   color: var(--fn-text-secondary);
+  /* 玻璃开启时，搜索行是一层独立内胆玻璃（参数来自 --hc-g-field-*），
+     与弹层本体的 modal 档位分开；关闭玻璃时变量缺失会回落到透明。 */
+  background: var(--hc-g-field-tint, transparent);
+  backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
 
   input {
     flex: 1;
     min-width: 0;
     border: 0;
     outline: none;
+
+    &:focus-visible {
+      outline: var(--fn-focus-ring-width) solid var(--fn-focus-ring-color);
+      outline-offset: var(--fn-focus-ring-offset);
+    }
     background: transparent;
     color: var(--fn-text-primary);
     font-size: var(--fn-text-sm);

@@ -54,12 +54,6 @@ import {
 } from "./formatUsageCount";
 import styles from "./index.module.less";
 
-interface UsageUserOption {
-  id: number;
-  username: string;
-  display_name: string | null;
-}
-
 interface UsageBucket {
   key: string;
   label: string;
@@ -870,8 +864,6 @@ export default function TokenUsagePage() {
   );
   const [view, setView] = useState<ViewMode>("summary");
   const [agentFilter, setAgentFilter] = useState<string | "all">("all");
-  const [userFilter, setUserFilter] = useState<number | "all">("all");
-  const [users, setUsers] = useState<UsageUserOption[]>([]);
   const [exporting, setExporting] = useState(false);
 
   const [totals, setTotals] = useState<UsageSummary | null>(null);
@@ -893,7 +885,8 @@ export default function TokenUsagePage() {
   }, [agents]);
 
   // Admin-only: null while role unknown so we don't hit /admin before ready.
-  const adminUserFilter: number | "all" | null = isAdmin ? userFilter : null;
+  // 单用户模式下没有可选的账号，管理员始终看全局总量。
+  const adminUserFilter: number | "all" | null = isAdmin ? "all" : null;
 
   const windowKey = useMemo(() => rangeToWindowKey(dateRange), [dateRange]);
 
@@ -939,17 +932,6 @@ export default function TokenUsagePage() {
     [t],
   );
 
-  const userOptions = useMemo(
-    () => [
-      { value: "all" as const, label: t("tokenUsage.allUsers") },
-      ...users.map((u) => ({
-        value: u.id,
-        label: u.display_name?.trim() || u.username,
-      })),
-    ],
-    [users, t],
-  );
-
   const agentOptions = useMemo(
     () => [
       { value: "all", label: t("tokenUsage.allExperts") },
@@ -967,24 +949,6 @@ export default function TokenUsagePage() {
     ],
     [t],
   );
-
-  useEffect(() => {
-    if (!isAdmin) {
-      setUsers([]);
-      return;
-    }
-    let cancelled = false;
-    void request<UsageUserOption[]>("/users")
-      .then((rows) => {
-        if (!cancelled) setUsers(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setUsers([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isAdmin]);
 
   const refresh = useCallback(async () => {
     // Wait for role resolution before the first admin-scoped fetch so we
@@ -1076,17 +1040,6 @@ export default function TokenUsagePage() {
             />
           </div>
           <div className={styles.toolbarFilters}>
-            {isAdmin && (
-              <Select
-                value={userFilter}
-                onChange={(v) => setUserFilter(v)}
-                className={styles.toolbarFilterSelect}
-                style={{ width: isMobile ? undefined : 160 }}
-                options={userOptions}
-                showSearch
-                optionFilterProp="label"
-              />
-            )}
             <RangePicker
               value={dateRange}
               onChange={(values) => {

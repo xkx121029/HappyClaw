@@ -26,7 +26,7 @@ const settingsMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../api/modules/settings", () => ({
-  octopSettingsApi: settingsMocks,
+  happyclawSettingsApi: settingsMocks,
 }));
 
 import { envsApi } from "../../../api/modules/env";

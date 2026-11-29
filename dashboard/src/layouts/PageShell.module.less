@@ -48,7 +48,9 @@
   min-width: 0;
   margin-bottom: var(--fn-space-sm);
   padding: var(--fn-space-xs) var(--fn-space-md);
-  background: var(--fn-bg-container, var(--fn-bg-elevated));
+  background: var(--hc-surface-bar, var(--fn-bg-container, var(--fn-bg-elevated)));
+  backdrop-filter: var(--hc-surface-bar-filter, none);
+  -webkit-backdrop-filter: var(--hc-surface-bar-filter, none);
   border: 1px solid var(--fn-border-secondary);
   border-radius: var(--fn-radius-md);
   box-shadow: var(--fn-shadow-xs);
@@ -78,7 +80,7 @@
   width: 100%;
 
   :global(.ant-segmented-item-label),
-  :global(.octop-segmented-item-label) {
+  :global(.happyclaw-segmented-item-label) {
     font-size: var(--fn-text-xs);
     white-space: nowrap;
   }
@@ -95,8 +97,8 @@
   flex-direction: column;
   overflow: hidden;
 
-  /* App uses ConfigProvider prefixCls="octop"; keep ant-* as fallback. */
-  :global(.octop-tabs),
+  /* App uses ConfigProvider prefixCls="happyclaw"; keep ant-* as fallback. */
+  :global(.happyclaw-tabs),
   :global(.ant-tabs) {
     flex: 1;
     min-height: 0;
@@ -104,13 +106,13 @@
     flex-direction: column;
   }
 
-  :global(.octop-tabs-nav),
+  :global(.happyclaw-tabs-nav),
   :global(.ant-tabs-nav) {
     margin-bottom: 12px;
     flex-shrink: 0;
   }
 
-  :global(.octop-tabs-content-holder),
+  :global(.happyclaw-tabs-content-holder),
   :global(.ant-tabs-content-holder) {
     flex: 1;
     min-height: 0;
@@ -119,12 +121,12 @@
     padding-right: 12px;
   }
 
-  :global(.octop-tabs-content),
+  :global(.happyclaw-tabs-content),
   :global(.ant-tabs-content) {
     height: 100% !important;
   }
 
-  :global(.octop-tabs-tabpane),
+  :global(.happyclaw-tabs-tabpane),
   :global(.ant-tabs-tabpane) {
     height: 100% !important;
   }
@@ -134,11 +136,11 @@
     overflow-x: hidden;
     overflow-y: visible;
 
-    :global(.octop-tabs-content-holder),
+    :global(.happyclaw-tabs-content-holder),
     :global(.ant-tabs-content-holder),
-    :global(.octop-tabs-content),
+    :global(.happyclaw-tabs-content),
     :global(.ant-tabs-content),
-    :global(.octop-tabs-tabpane),
+    :global(.happyclaw-tabs-tabpane),
     :global(.ant-tabs-tabpane) {
       height: auto !important;
       max-width: 100%;

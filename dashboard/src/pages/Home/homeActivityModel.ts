@@ -1,5 +1,5 @@
-import type { OctopAgent } from "../../context/AgentContext";
-import type { OctopThread } from "../../api/modules/octopThreads";
+import type { HappyClawAgent } from "../../context/AgentContext";
+import type { HappyClawThread } from "../../api/modules/happyclawThreads";
 import { parseToolExecutionFeedback } from "../../utils/toolMediaBlocks";
 
 /** Which slice of the agent runtime an activity event belongs to. */
@@ -151,8 +151,8 @@ export function normalizeTimestamp(value: number | null | undefined): number {
 
 /** Flatten per-agent thread lists into the Home session window. */
 export function mergeSessions(
-  agents: readonly OctopAgent[],
-  threadsByAgent: ReadonlyMap<string, readonly OctopThread[]>,
+  agents: readonly HappyClawAgent[],
+  threadsByAgent: ReadonlyMap<string, readonly HappyClawThread[]>,
   limit = HOME_SESSION_LIMIT,
 ): HomeSession[] {
   const rows: HomeSession[] = [];
@@ -411,7 +411,7 @@ export function extractToolResultOutput(
       if (text) return text;
     }
     if (typeof content === "string" && content.trim()) return content;
-    // Already-parsed JSON payloads (e.g. octop_ui envelopes) must not drop.
+    // Already-parsed JSON payloads (e.g. happyclaw_ui envelopes) must not drop.
     if (content && typeof content === "object") return JSON.stringify(content);
     if (typeof obj.text === "string" && obj.text.trim()) return obj.text;
     for (const key of ["output", "artifact", "result"] as const) {

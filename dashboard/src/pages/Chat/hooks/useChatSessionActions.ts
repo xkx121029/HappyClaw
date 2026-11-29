@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
 import * as chatStore from "./chatStore";
 import { EMPTY_CHAT_SESSION_KEY } from "../constants";
 import {
@@ -72,7 +72,7 @@ export function useChatSessionActions({
       }
       markInitialNavDone(agentId);
       if (projectId) {
-        void octopThreadsApi
+        void happyclawThreadsApi
           .create(agentId, { projectId })
           .then((created) => navigate(`/chat/${agentId}/${created.thread_id}`))
           // 建不出来就退回空对话，至少还能继续聊
@@ -115,7 +115,7 @@ export function useChatSessionActions({
       chatStore.clearMessages(EMPTY_CHAT_SESSION_KEY);
       if (isMobile) setSidebarOpen(false);
       try {
-        const created = await octopThreadsApi.createQuick(agentId);
+        const created = await happyclawThreadsApi.createQuick(agentId);
         markPendingThread(created.thread_id);
         // Keep ``quick=1`` on the thread URL so the quick identity survives
         // reloads and the sidebar keeps 快速对话 selected.
@@ -149,7 +149,7 @@ export function useChatSessionActions({
       if (!agent) return;
       if (id === activeThreadId) return;
       setSelectedModel(null);
-      void octopThreadsApi.rebind(agent, id).catch(() => {});
+      void happyclawThreadsApi.rebind(agent, id).catch(() => {});
       navigate(`/chat/${agent}/${id}${quick ? "?quick=1" : ""}`);
       if (isMobile) setSidebarOpen(false);
     },
@@ -176,11 +176,11 @@ export function useChatSessionActions({
 
       void (async () => {
         try {
-          const rows = await octopThreadsApi.list(agentId);
+          const rows = await happyclawThreadsApi.list(agentId);
           const preferred = pickPreferredSession(rows.map(toSession));
           if (preferred) {
             markInitialNavDone(agentId);
-            void octopThreadsApi.rebind(agentId, preferred.id).catch(() => {});
+            void happyclawThreadsApi.rebind(agentId, preferred.id).catch(() => {});
             navigate(`/chat/${agentId}/${preferred.id}`, { replace: true });
           } else {
             markInitialNavDone(agentId);

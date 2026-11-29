@@ -25,7 +25,7 @@ export interface BaoTaskRecord {
   evalStatus?: string | null;
 }
 
-const LEGACY_STORAGE_KEY = "octop:bao:tasks:v1";
+const LEGACY_STORAGE_KEY = "happyclaw:bao:tasks:v1";
 
 export function fromServerTask(row: BaoTask): BaoTaskRecord {
   return {

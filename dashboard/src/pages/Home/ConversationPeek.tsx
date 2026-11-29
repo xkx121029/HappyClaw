@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, X } from "lucide-react";
-import { octopThreadsApi } from "../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../api/modules/happyclawThreads";
 import type { HomeSession } from "./homeActivityModel";
 import styles from "./Home.module.less";
 
@@ -73,7 +73,7 @@ export default function ConversationPeek({
     if (!agentId || !threadId) return;
     setLoading(true);
     try {
-      const history = await octopThreadsApi.history(agentId, threadId, {
+      const history = await happyclawThreadsApi.history(agentId, threadId, {
         limit: PEEK_LIMIT,
       });
       const next: PeekMessage[] = [];
@@ -131,7 +131,7 @@ export default function ConversationPeek({
   return (
     <div
       ref={panelRef}
-      className={styles.peek}
+      className={`${styles.peek} fn-glass-surface`}
       role="dialog"
       aria-label={t("home.peek.title")}
       tabIndex={-1}

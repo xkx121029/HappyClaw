@@ -6,9 +6,9 @@ import {
   registerPluginSurface,
   unregisterPluginSurfaces,
 } from "./registry";
-import type { OctopPluginUIHost } from "../toolRenderers/types";
+import type { HappyClawPluginUIHost } from "../toolRenderers/types";
 
-const host = {} as OctopPluginUIHost;
+const host = {} as HappyClawPluginUIHost;
 const Component = () => null;
 
 afterEach(() => {

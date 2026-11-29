@@ -16,17 +16,17 @@ import {
   type HomeEvent,
   type HomeSession,
 } from "./homeActivityModel";
-import type { OctopAgent } from "../../context/AgentContext";
-import type { OctopThread } from "../../api/modules/octopThreads";
+import type { HappyClawAgent } from "../../context/AgentContext";
+import type { HappyClawThread } from "../../api/modules/happyclawThreads";
 
-function agent(id: string, name = id): OctopAgent {
-  return { agent_id: id, name } as OctopAgent;
+function agent(id: string, name = id): HappyClawAgent {
+  return { agent_id: id, name } as HappyClawAgent;
 }
 
 function thread(
   id: string,
-  patch: Partial<OctopThread> = {},
-): OctopThread {
+  patch: Partial<HappyClawThread> = {},
+): HappyClawThread {
   return {
     thread_id: id,
     title: id,
@@ -86,7 +86,7 @@ describe("normalizeTimestamp / mergeSessions", () => {
   });
 
   it("puts active sessions first and caps the window", () => {
-    const threads = new Map<string, OctopThread[]>([
+    const threads = new Map<string, HappyClawThread[]>([
       [
         "a",
         [

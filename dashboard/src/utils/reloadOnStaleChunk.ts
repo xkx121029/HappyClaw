@@ -3,7 +3,7 @@
  * sessionStorage guards against infinite reload loops.
  */
 
-const RELOAD_FLAG_KEY = "octop:chunk-reload";
+const RELOAD_FLAG_KEY = "happyclaw:chunk-reload";
 
 // A stale hashed chunk can also surface as a MIME rejection: the SPA fallback
 // answers the deleted `/assets/*.js` with `index.html`, and the browser refuses

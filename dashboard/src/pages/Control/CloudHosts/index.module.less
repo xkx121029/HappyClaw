@@ -1,5 +1,5 @@
 .page {
-  /* 与 Octop 云服务器原型对齐的语义色板；颜色一律取自全局令牌，
+  /* 与 HappyClaw 云服务器原型对齐的语义色板；颜色一律取自全局令牌，
      这里只保留 CloudHosts 内部使用的短别名。 */
   --sc-accent: var(--fn-color-brand);
   --sc-accent-soft: color-mix(in srgb, var(--fn-color-brand) 8%, transparent);
@@ -82,7 +82,7 @@
   align-items: center;
   padding: 3px 10px;
   font-family: var(--sc-mono);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-variant-numeric: tabular-nums;
   color: inherit;
   cursor: pointer;
@@ -165,7 +165,7 @@
 
 .overviewLabel {
   font-family: var(--sc-mono);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.5;
@@ -180,7 +180,7 @@
 }
 
 .overviewHint {
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   opacity: 0.45;
 }
 
@@ -199,7 +199,7 @@
   flex: 0 0 auto;
   gap: 4px;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   color: var(--fn-text-quaternary);
 }
 
@@ -235,7 +235,7 @@
 .sidebarTitle {
   flex: 1;
   font-family: var(--sc-mono);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.45;
@@ -243,7 +243,7 @@
 
 .sidebarCount {
   font-family: var(--sc-mono);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-variant-numeric: tabular-nums;
   opacity: 0.55;
 }
@@ -355,7 +355,7 @@
 .nodeMeta {
   overflow: hidden;
   font-family: var(--sc-mono);
-  font-size: 10.5px;
+  font-size: var(--fn-text-2xs);
   opacity: 0.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -363,7 +363,7 @@
 
 .nodeEmpty {
   padding: 16px 4px;
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   opacity: 0.45;
   text-align: center;
 }
@@ -403,7 +403,7 @@
 
 .miniValue {
   font-family: var(--sc-mono);
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
@@ -417,7 +417,7 @@
   min-height: 0;
 }
 
-.content :global(.octop-tabs-nav) {
+.content :global(.happyclaw-tabs-nav) {
   margin-bottom: 0;
 }
 
@@ -429,7 +429,7 @@
   align-items: center;
 }
 
-.contentHead :global(.octop-tabs) {
+.contentHead :global(.happyclaw-tabs) {
   flex: 1;
   min-width: 0;
 }
@@ -507,7 +507,7 @@
   font-size: var(--fn-text-2xs);
 }
 
-.tableWrap :global(.octop-table-cell) {
+.tableWrap :global(.happyclaw-table-cell) {
   white-space: nowrap;
 }
 
@@ -608,7 +608,7 @@
 
 .kpiLabel {
   font-family: var(--sc-mono);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   opacity: 0.5;
@@ -635,7 +635,7 @@
 
 .blockTitle {
   font-family: var(--sc-mono);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   opacity: 0.5;
@@ -649,13 +649,13 @@
 }
 
 /* ---- Terminal-flavoured table ---- */
-.page :global(.octop-table) {
+.page :global(.happyclaw-table) {
   font-size: 12.5px;
 }
 
-.page :global(.octop-table-thead > tr > th) {
+.page :global(.happyclaw-table-thead > tr > th) {
   font-family: var(--sc-mono);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -663,14 +663,14 @@
   opacity: 0.6;
 }
 
-.page :global(.octop-table-tbody > tr > td) {
+.page :global(.happyclaw-table-tbody > tr > td) {
   border-bottom-color: var(--fn-border-secondary);
 }
 
-.page :global(.octop-tag) {
+.page :global(.happyclaw-tag) {
   margin: 0;
   font-family: var(--sc-mono);
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   letter-spacing: 0.06em;
   border-radius: 3px;
 }

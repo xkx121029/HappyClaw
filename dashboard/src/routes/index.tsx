@@ -43,6 +43,11 @@ const AgentConfigPage = lazy(() => import("../pages/Agent/Config"));
 const PwaDebugPage = lazy(() => import("../pages/PwaDebug"));
 const MotionPreviewPage = lazy(() => import("../pages/MotionPreview"));
 const NotFoundPage = lazy(() => import("../components/NotFoundPage"));
+const PluginPageHost = lazy(() =>
+  import("../plugins/pages/PluginPageHost").then((mod) => ({
+    default: mod.PluginPageHost,
+  })),
+);
 
 function RedirectPreserveSearch({ to }: { to: string }) {
   const location = useLocation();
@@ -155,6 +160,14 @@ export function resolveSelectedKey(pathname: string): string {
   if (pathname.startsWith("/workbench/")) return "workbench";
   if (pathname.startsWith("/remote-desktop/")) return "remote-desktop";
   if (pathname.startsWith("/personalization/")) return "personalization";
+  // ``/plugins/{pluginId}/{pageId}`` → ``plugin:{pluginId}:{pageId}``
+  if (pathname.startsWith("/plugins/")) {
+    const [pluginId, pageId] = pathname
+      .slice("/plugins/".length)
+      .split("/")
+      .filter(Boolean);
+    if (pluginId) return `plugin:${decodeURIComponent(pluginId)}:${pageId ?? ""}`;
+  }
   return "";
 }
 
@@ -294,14 +307,14 @@ export const routeConfigs: RouteConfig[] = [
     path: "/orca/admin/audit",
     element: <Navigate to="/admin/security?tab=audit" replace />,
   },
-  { path: "/octop/cron", element: <Navigate to="/tasks" replace /> },
-  { path: "/octop/channels", element: <Navigate to="/channels" replace /> },
+  { path: "/happyclaw/cron", element: <Navigate to="/tasks" replace /> },
+  { path: "/happyclaw/channels", element: <Navigate to="/channels" replace /> },
   {
-    path: "/octop/admin/users",
+    path: "/happyclaw/admin/users",
     element: <Navigate to="/chat" replace />,
   },
   {
-    path: "/octop/admin/audit",
+    path: "/happyclaw/admin/audit",
     element: <Navigate to="/admin/security?tab=audit" replace />,
   },
   {
@@ -323,6 +336,8 @@ export const routeConfigs: RouteConfig[] = [
 
   // Misc
   { path: "/pwa-debug", element: <PwaDebugPage /> },
+  // Plugin pages: ``/plugins/{pluginId}/{pageId}`` (page id optional → first page).
+  { path: "/plugins/:pluginId/:pageId?", element: <PluginPageHost /> },
   // 动效样例：不进入主导航，直接从地址访问，供设计走查使用。
   { path: "/motion-preview", element: <MotionPreviewPage /> },
   { path: "/", element: <Navigate to="/home" replace /> },

@@ -7,7 +7,7 @@ const installUpdate = vi.fn(() => Promise.resolve());
 
 beforeEach(() => {
   installUpdate.mockClear();
-  window.octopDesktop = {
+  window.happyclawDesktop = {
     getPlatformInfo: vi.fn(),
     openDirectoryPicker: vi.fn(),
     openFilePicker: vi.fn(),
@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.octopDesktop;
+  delete window.happyclawDesktop;
 });
 
 describe("<DesktopUpdatePanel />", () => {

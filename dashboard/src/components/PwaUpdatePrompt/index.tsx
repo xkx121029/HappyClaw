@@ -23,7 +23,7 @@ export const PWA_UPDATE_DISMISSED_KEY = "pwa:update-dismissed";
  * new frontend.
  * Restarting the backend service still requires the ``update`` permission.
  *
- * When the process is running as a system service (OCTOP_SERVICE_MODE is
+ * When the process is running as a system service (HAPPYCLAW_SERVICE_MODE is
  * set) and the user may update, clicking the action also restarts the backend
  * so the new Python package takes effect alongside the new frontend bundle.
  */

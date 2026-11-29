@@ -35,6 +35,7 @@ import {
   ResourceAvatarPicker,
   USER_AVATAR_PRESETS,
 } from "./AvatarPicker";
+import { GlassSettingsPanel } from "./GlassLens/GlassSettingsPanel";
 import styles from "./AvatarDropdown.module.less";
 
 // The curve editor only appears inside the settings drawer, so keep it out of
@@ -42,7 +43,7 @@ import styles from "./AvatarDropdown.module.less";
 const MotionCurveEditor = lazy(() => import("./MotionCurveEditor"));
 
 const GITHUB_URL = "https://github.com/xkx121029/HappyClaw";
-const HELP_FEEDBACK_URL = "https://octop.cloud";
+const HELP_FEEDBACK_URL = "https://github.com/xkx121029/HappyClaw/issues";
 const LOCAL_PROFILE_NAME_MAX = 32;
 
 interface AvatarDropdownProps {
@@ -98,9 +99,9 @@ export default function AvatarDropdown({
   // 全局快捷键 Ctrl/Cmd + , 由聊天页广播，本组件始终挂载在侧边栏。
   useEffect(() => {
     const onOpenSettings = () => openSettings();
-    window.addEventListener("octop:open-settings", onOpenSettings);
+    window.addEventListener("happyclaw:open-settings", onOpenSettings);
     return () =>
-      window.removeEventListener("octop:open-settings", onOpenSettings);
+      window.removeEventListener("happyclaw:open-settings", onOpenSettings);
     // 设置入口只依赖稳定的表单实例与 prop，挂载一次即可。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -438,6 +439,12 @@ export default function AvatarDropdown({
         <Suspense fallback={null}>
           <MotionCurveEditor />
         </Suspense>
+      </section>
+
+      <div className={styles.settingsDivider} />
+
+      <section className={styles.settingsSection}>
+        <GlassSettingsPanel />
       </section>
 
       <div className={styles.settingsDivider} />

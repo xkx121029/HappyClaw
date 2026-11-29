@@ -195,6 +195,7 @@ export default function MobileMoreSheet({
         className={cx(
           styles.panel,
           drag.current.active && styles.panelDragging,
+          "fn-glass-surface",
         )}
         style={{ transform: `translateY(${dragY}px)` }}
         role="dialog"
@@ -291,6 +292,7 @@ export default function MobileMoreSheet({
                   <button
                     key={key}
                     type="button"
+                    data-glass-plain
                     className={cx(
                       styles.segmentBtn,
                       active && styles.segmentActive,
@@ -315,6 +317,7 @@ export default function MobileMoreSheet({
                   <button
                     key={key}
                     type="button"
+                    data-glass-plain
                     className={cx(
                       styles.segmentBtn,
                       active && styles.segmentActive,
@@ -348,6 +351,7 @@ export default function MobileMoreSheet({
                       <button
                         key={item.key}
                         type="button"
+                        data-glass-plain
                         className={cx(styles.item, active && styles.itemActive)}
                         aria-current={active ? "page" : undefined}
                         onClick={() => {
@@ -359,7 +363,8 @@ export default function MobileMoreSheet({
                           {item.icon}
                         </span>
                         <span className={styles.itemLabel}>
-                          {t(item.labelKey)}
+                          {item.label ??
+                            (item.labelKey ? t(item.labelKey) : item.key)}
                         </span>
                         {active ? (
                           <Check

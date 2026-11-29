@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import type { Session } from "../hooks/useSessions";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
 import SessionList from "./SessionList";
 
 // 侧栏渲染基线：几百条专家 / 会话时单次挂载的耗时。
@@ -15,7 +15,7 @@ vi.mock("./ChatEditExpertDrawer", () => ({
   canEditExpertFromChat: () => false,
 }));
 
-function makeAgents(count: number): OctopAgent[] {
+function makeAgents(count: number): HappyClawAgent[] {
   return Array.from({ length: count }, (_, index) => ({
     agent_id: `expert-${index}`,
     name: `专家 ${String(index).padStart(3, "0")}`,
@@ -47,7 +47,7 @@ function makeSessions(agentId: string, count: number): Session[] {
   }));
 }
 
-function renderList(agents: OctopAgent[], sessions: Session[]) {
+function renderList(agents: HappyClawAgent[], sessions: Session[]) {
   render(
     <MemoryRouter>
       <SessionList
@@ -73,7 +73,7 @@ function renderList(agents: OctopAgent[], sessions: Session[]) {
 
 describe("SessionList render baseline", () => {
   beforeAll(() => {
-    vi.spyOn(octopThreadsApi, "list").mockResolvedValue([]);
+    vi.spyOn(happyclawThreadsApi, "list").mockResolvedValue([]);
   });
 
   it("renders 300 experts", async () => {

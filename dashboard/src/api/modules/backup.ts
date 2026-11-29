@@ -49,7 +49,7 @@ export interface BackupVerifyResponse {
   errors: string[];
   manifest_version?: number;
   schema_version?: number;
-  octop_version?: string;
+  happyclaw_version?: string;
   created_at?: string;
   database_driver?: string;
   includes_chats?: boolean;

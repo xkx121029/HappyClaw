@@ -22,7 +22,7 @@ describe("projectsApi", () => {
     });
   });
 
-  it("omits root_dir when creating an Octop-home project", () => {
+  it("omits root_dir when creating an HappyClaw-home project", () => {
     projectsApi.create({ name: "Beta" });
 
     expect(request).toHaveBeenCalledWith("/projects", {

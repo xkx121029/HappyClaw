@@ -1,0 +1,366 @@
+/* ================================================================
+   液态玻璃：全局表面（antd 弹层 + 产品内固定位置）
+   ----------------------------------------------------------------
+   参数只有一个来源：GlassSettingsContext 把每个档位写成
+   --hc-g-<preset>-tint / -blur / -sat / -highlight / -sheen /
+   -border / -edge / -shadow。
+   这里只消费变量，不再计算；html[data-glass="off"] 时全部回退实色。
+   ================================================================ */
+
+:root {
+  /* 深色主题的「玻璃膜」：液体玻璃的 tint 只能压暗，深色背景下会完全隐形，
+     所以叠层与弹层额外加一层极淡的白色膜，让玻璃有厚度。 */
+  --hc-glass-film: rgba(255, 255, 255, 0);
+
+  /* 叠层高光：浅色主题用较亮的白，深色主题必须压暗，
+     否则小面积玻璃（发送键圆盘、图标盘）会变成一块发灰的亮斑。 */
+  --hc-sheen-strong: rgba(255, 255, 255, 0.24);
+  --hc-sheen-soft: rgba(255, 255, 255, 0.06);
+  --hc-sheen-border: rgba(255, 255, 255, 0.24);
+
+  /* 首帧兜底（JS 尚未写入时也不至于出现全透明空壳） */
+  --hc-g-modal-tint: rgba(250, 250, 252, 0.55);
+  --hc-g-modal-blur: 24px;
+  --hc-g-modal-sat: 1.5;
+  --hc-g-modal-sheen: rgba(255, 255, 255, 0.28);
+  --hc-g-modal-border: rgba(255, 255, 255, 0.16);
+  --hc-g-modal-edge: rgba(15, 17, 23, 0.1);
+  --hc-g-modal-shadow: 0 12px 32px rgba(15, 17, 23, 0.1);
+
+  --hc-g-drawer-tint: rgba(250, 250, 252, 0.6);
+  --hc-g-drawer-blur: 26px;
+  --hc-g-drawer-sat: 1.45;
+  --hc-g-drawer-sheen: rgba(255, 255, 255, 0.25);
+  --hc-g-drawer-border: rgba(255, 255, 255, 0.14);
+  --hc-g-drawer-edge: rgba(15, 17, 23, 0.08);
+  --hc-g-drawer-shadow: 0 12px 32px rgba(15, 17, 23, 0.1);
+
+  --hc-g-sheet-tint: rgba(250, 250, 252, 0.48);
+  --hc-g-sheet-blur: 22px;
+  --hc-g-sheet-sat: 1.5;
+  --hc-g-sheet-sheen: rgba(255, 255, 255, 0.25);
+  --hc-g-sheet-border: rgba(255, 255, 255, 0.14);
+  --hc-g-sheet-edge: rgba(15, 17, 23, 0.08);
+  --hc-g-sheet-shadow: 0 12px 32px rgba(15, 17, 23, 0.1);
+
+  --hc-g-toast-tint: rgba(250, 250, 252, 0.5);
+  --hc-g-toast-blur: 22px;
+  --hc-g-toast-sat: 1.5;
+  --hc-g-toast-sheen: rgba(255, 255, 255, 0.33);
+  --hc-g-toast-border: rgba(255, 255, 255, 0.16);
+  --hc-g-toast-edge: rgba(15, 17, 23, 0.1);
+  --hc-g-toast-shadow: 0 12px 32px rgba(15, 17, 23, 0.1);
+
+  --hc-g-field-tint: rgba(250, 250, 252, 0.2);
+  --hc-g-field-blur: 12px;
+  --hc-g-field-sat: 1.3;
+  --hc-g-field-sheen: rgba(255, 255, 255, 0.14);
+  --hc-g-field-border: rgba(255, 255, 255, 0.1);
+  --hc-g-field-edge: rgba(15, 17, 23, 0.06);
+  --hc-g-field-shadow: none;
+}
+
+html[data-theme="dark"] {
+  --hc-glass-film: rgba(255, 255, 255, 0.055);
+  --hc-sheen-strong: rgba(255, 255, 255, 0.12);
+  --hc-sheen-soft: rgba(255, 255, 255, 0.03);
+  --hc-sheen-border: rgba(255, 255, 255, 0.14);
+
+  --hc-g-modal-tint: rgba(26, 28, 34, 0.34);
+  --hc-g-modal-sheen: rgba(255, 255, 255, 0.12);
+  --hc-g-modal-border: rgba(255, 255, 255, 0.22);
+  --hc-g-modal-edge: rgba(0, 0, 0, 0.13);
+  --hc-g-modal-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --hc-g-drawer-tint: rgba(26, 28, 34, 0.38);
+  --hc-g-drawer-sheen: rgba(255, 255, 255, 0.1);
+  --hc-g-drawer-border: rgba(255, 255, 255, 0.2);
+  --hc-g-drawer-edge: rgba(0, 0, 0, 0.12);
+  --hc-g-drawer-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --hc-g-sheet-tint: rgba(26, 28, 34, 0.3);
+  --hc-g-sheet-sheen: rgba(255, 255, 255, 0.1);
+  --hc-g-sheet-border: rgba(255, 255, 255, 0.2);
+  --hc-g-sheet-edge: rgba(0, 0, 0, 0.12);
+  --hc-g-sheet-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --hc-g-toast-tint: rgba(26, 28, 34, 0.32);
+  --hc-g-toast-sheen: rgba(255, 255, 255, 0.14);
+  --hc-g-toast-border: rgba(255, 255, 255, 0.24);
+  --hc-g-toast-edge: rgba(0, 0, 0, 0.14);
+  --hc-g-toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --hc-g-field-tint: rgba(26, 28, 34, 0.12);
+  --hc-g-field-sheen: rgba(255, 255, 255, 0.06);
+  --hc-g-field-border: rgba(255, 255, 255, 0.16);
+  --hc-g-field-edge: rgba(0, 0, 0, 0.1);
+}
+
+/* ---------- 全站通用玻璃表面 ----------
+   给任意容器加 class="fn-glass-surface"（卡片/面板）或 "fn-glass-bar"（顶栏/工具条）
+   即可拿到与液态玻璃一致的材质；参数仍然只来自档位表，关闭玻璃时不产生任何样式。 */
+
+html[data-glass="on"] {
+  /* PageShell 等内容容器用内联样式，这里提供语义变量，便于内联直接引用。 */
+  --hc-surface-page: var(--hc-g-card-tint);
+  --hc-surface-page-filter: blur(var(--hc-g-card-blur))
+    saturate(var(--hc-g-card-sat));
+  --hc-surface-page-border: var(--hc-g-card-border);
+
+  --hc-surface-bar: var(--hc-g-header-tint);
+  --hc-surface-bar-filter: blur(var(--hc-g-header-blur))
+    saturate(var(--hc-g-header-sat));
+}
+
+html[data-glass="on"] .fn-glass-surface {
+  background-color: var(--hc-g-card-tint, var(--fn-bg-container)) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  border-color: var(--hc-g-card-border, var(--fn-border-primary)) !important;
+  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-card-sheen, transparent),
+    inset 0 0 0 1px var(--hc-g-card-edge, transparent),
+    var(--hc-g-card-shadow, none);
+}
+
+html[data-glass="on"] .fn-glass-bar {
+  background-color: var(--hc-g-header-tint, var(--fn-bg-container)) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-header-blur, 0px))
+    saturate(var(--hc-g-header-sat, 1));
+}
+
+html[data-glass="on"]
+  .fn-glass-surface:is(button, a, [role="button"], [tabindex]):hover {
+  /* 玻璃底是 !important，组件自己的 :hover 背景会被压掉；这里只给可点击
+     表面补一个朝文字色偏移的悬停态（深色变亮、浅色变深）。 */
+  background-color: color-mix(
+    in srgb,
+    var(--hc-g-card-tint, var(--fn-bg-container)) 86%,
+    var(--fn-text-primary, #fff) 14%
+  ) !important;
+}
+
+/* ---------- 按钮：液态玻璃按需出现 ----------
+   静置时保留组件自身底色，不挂常驻玻璃块；hover / 键盘聚焦时才浮起中性
+   玻璃，整体更克制。导航行、发送键、Switch、文字按钮要么已经自带玻璃，
+   要么本身就是控件，用 data-glass-plain / 类名片段排除。
+   排除链包在 :where() 里压低特异性，避免盖掉主按钮的品牌玻璃。 */
+html[data-glass="on"]
+  button:where(
+    :not([data-glass-plain]):not(.fn-glass-surface):not([class*="switch"]):not(
+        [class*="btn-text"]
+      ):not([class*="btn-link"]):not([class*="sendBtn"]):not([class^="m-"]):not(
+        [class*=" m-"]
+      )
+  ):is(:hover, :focus-visible):not(:disabled) {
+  background-color: var(--hc-g-toolbar-tint, var(--fn-bg-elevated)) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  border-color: var(--hc-g-toolbar-border, var(--fn-border-primary)) !important;
+  backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-toolbar-blur, 0px))
+    saturate(var(--hc-g-toolbar-sat, 1));
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-toolbar-sheen, transparent),
+    0 2px 10px rgba(15, 17, 23, 0.1);
+}
+
+/* 主操作按钮：与发送键同一档品牌玻璃，常驻可见，不降级成中性工具条。 */
+html[data-glass="on"]
+  button[class*="btn-primary"]:not([data-glass-plain]):not(.fn-glass-surface) {
+  background-color: var(--hc-g-send-tint, var(--fn-color-brand)) !important;
+  border-color: var(--hc-g-send-border, transparent) !important;
+  backdrop-filter: blur(var(--hc-g-send-blur, 10px))
+    saturate(var(--hc-g-send-sat, 1.6));
+  -webkit-backdrop-filter: blur(var(--hc-g-send-blur, 10px))
+    saturate(var(--hc-g-send-sat, 1.6));
+  box-shadow: inset 0 1px 0 var(--hc-g-send-sheen, transparent);
+}
+
+/* 内胆：输入框、搜索行、分段控件底 */
+html[data-glass="on"] .fn-glass-field {
+  background-color: var(--hc-g-field-tint, transparent) !important;
+  border-color: var(--hc-g-field-edge, var(--fn-border-primary)) !important;
+  backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur, 0px))
+    saturate(var(--hc-g-field-sat, 1));
+}
+
+/* ---------- antd Card：全站卡片一次性接上玻璃 ---------- */
+html[data-glass="on"] .ant-card,
+html[data-glass="on"] .happyclaw-card {
+  background: var(--hc-g-card-tint, var(--fn-bg-container)) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
+    saturate(var(--hc-g-card-sat, 1));
+  border-color: var(--hc-g-card-border, var(--fn-border-primary)) !important;
+  box-shadow: inset 0 1px 0 var(--hc-g-card-sheen, transparent) !important;
+}
+
+html[data-glass="on"] .ant-card-head,
+html[data-glass="on"] .happyclaw-card-head {
+  background: transparent !important;
+  border-bottom-color: var(
+    --hc-g-card-edge,
+    var(--fn-border-secondary)
+  ) !important;
+}
+
+html[data-glass="on"] .ant-card .ant-card-body,
+html[data-glass="on"] .happyclaw-card .happyclaw-card-body {
+  background: transparent !important;
+}
+
+/* ---------- 弹窗 / 确认框 ---------- */
+html[data-glass="on"] [class*="-modal-content"] {
+  background: var(--hc-g-modal-tint) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-modal-blur)) saturate(var(--hc-g-modal-sat));
+  -webkit-backdrop-filter: blur(var(--hc-g-modal-blur))
+    saturate(var(--hc-g-modal-sat));
+  border: 1px solid var(--hc-g-modal-border);
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-modal-sheen),
+    var(--hc-g-modal-shadow) !important;
+}
+
+html[data-glass="on"] [class*="-modal-mask"] {
+  /* 深色主题下遮罩要比浅色更重，否则玻璃后面的内容会显得「浮」上来。 */
+  background: rgba(5, 5, 8, 0.55);
+}
+
+html[data-theme="light"][data-glass="on"] [class*="-modal-mask"] {
+  background: rgba(15, 17, 23, 0.3);
+}
+
+/* ---------- 抽屉 / 底部弹层 ---------- */
+html[data-glass="on"] [class*="-drawer-content"] {
+  background: var(--hc-g-drawer-tint) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-drawer-blur))
+    saturate(var(--hc-g-drawer-sat));
+  -webkit-backdrop-filter: blur(var(--hc-g-drawer-blur))
+    saturate(var(--hc-g-drawer-sat));
+  border-left: 1px solid var(--hc-g-drawer-border);
+  box-shadow: inset 0 1px 0 var(--hc-g-drawer-sheen);
+}
+
+html[data-glass="on"] [class*="-drawer-content"] [class*="-drawer-header"],
+html[data-glass="on"] [class*="-drawer-content"] [class*="-drawer-footer"],
+html[data-glass="on"] [class*="-drawer-content"] [class*="-drawer-body"] {
+  background: transparent;
+}
+
+html[data-glass="on"] [class*="drawer-bottom"] [class*="-drawer-content"] {
+  background: var(--hc-g-sheet-tint) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-sheet-blur)) saturate(var(--hc-g-sheet-sat));
+  -webkit-backdrop-filter: blur(var(--hc-g-sheet-blur))
+    saturate(var(--hc-g-sheet-sat));
+  border: 1px solid var(--hc-g-sheet-border);
+  border-bottom: none;
+  box-shadow: inset 0 1px 0 var(--hc-g-sheet-sheen);
+}
+
+/* ---------- 消息提示 ---------- */
+html[data-glass="on"] [class*="-message-notice-content"] {
+  background: var(--hc-g-toast-tint) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-toast-blur)) saturate(var(--hc-g-toast-sat));
+  -webkit-backdrop-filter: blur(var(--hc-g-toast-blur))
+    saturate(var(--hc-g-toast-sat));
+  border: 1px solid var(--hc-g-toast-border);
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-toast-sheen),
+    var(--hc-g-toast-shadow) !important;
+}
+
+/* ---------- 浮层：Popover / Dropdown / Select ---------- */
+html[data-glass="on"] [class*="-popover-inner"],
+html[data-glass="on"] [class*="-dropdown-menu"],
+html[data-glass="on"] [class*="-select-dropdown"] {
+  background: var(--hc-g-modal-tint) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-glass-film) 0%,
+    rgba(255, 255, 255, 0) 70%
+  ) !important;
+  backdrop-filter: blur(var(--hc-g-field-blur)) saturate(var(--hc-g-modal-sat));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur))
+    saturate(var(--hc-g-modal-sat));
+  border: 1px solid var(--hc-g-modal-border);
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-field-sheen),
+    var(--hc-g-modal-shadow) !important;
+}
+
+/* ---------- 不一致的浏览器：退回实色，不留透明空壳 ---------- */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  html[data-glass="on"] [class*="-modal-content"],
+  html[data-glass="on"] [class*="-drawer-content"],
+  html[data-glass="on"] [class*="-message-notice-content"],
+  html[data-glass="on"] [class*="-popover-inner"],
+  html[data-glass="on"] [class*="-dropdown-menu"],
+  html[data-glass="on"] [class*="-select-dropdown"] {
+    background: var(--fn-bg-elevated) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* ---------- 减少透明度：整体关闭 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass="on"] [class*="-modal-content"],
+  html[data-glass="on"] [class*="-drawer-content"],
+  html[data-glass="on"] [class*="-message-notice-content"],
+  html[data-glass="on"] [class*="-popover-inner"],
+  html[data-glass="on"] [class*="-dropdown-menu"],
+  html[data-glass="on"] [class*="-select-dropdown"] {
+    background: var(--fn-bg-elevated) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

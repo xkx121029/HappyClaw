@@ -1,4 +1,4 @@
-/** Helpers to map Octop cron rows for dashboard display. */
+/** Helpers to map HappyClaw cron rows for dashboard display. */
 
 import { formatServerDateTime } from "../../../utils/formatMessageTime";
 
@@ -38,6 +38,35 @@ export function truncatePromptPreview(text: string, maxLen = 48): string {
   const trimmed = text.trim();
   if (trimmed.length <= maxLen) return trimmed;
   return `${trimmed.slice(0, maxLen)}…`;
+}
+
+/**
+ * One field of a cron job's view-model meta.
+ *
+ * Current builds write ``happyclaw_<key>``; jobs created before the brand
+ * rename only carry ``octop_<key>``. Reads prefer the current key and fall back
+ * to the legacy one, so old rows keep their channel / status / error text.
+ */
+export function cronMetaValue(meta: unknown, key: string): unknown {
+  const record = (meta as Record<string, unknown> | undefined) ?? {};
+  const current = record[`happyclaw_${key}`];
+  if (current !== undefined && current !== null && current !== "") return current;
+  return record[`octop_${key}`];
+}
+
+/**
+ * Agent id carried in a cron job's view-model meta.
+ *
+ * Current builds write ``happyclaw_agent_id``; rows painted before the rename
+ * only have ``octop_agent_id`` or the even older ``orca_agent_id``, so keep
+ * reading both as fallbacks (otherwise the run-history drawer cannot load for
+ * older jobs).
+ */
+export function cronAgentIdFromMeta(meta: unknown): string {
+  const value = cronMetaValue(meta, "agent_id");
+  if (typeof value === "string" && value) return value;
+  const legacy = (meta as Record<string, unknown> | undefined)?.orca_agent_id;
+  return typeof legacy === "string" ? legacy : "";
 }
 
 /** Known run failure causes; the drawer renders them with localized copy. */

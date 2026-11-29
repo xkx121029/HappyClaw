@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BaoOverview } from "../../api/modules/bao";
-import type { OctopThreadHistory } from "../../api/modules/octopThreads";
+import type { HappyClawThreadHistory } from "../../api/modules/happyclawThreads";
 import {
   agentIdFromPath,
   inferScope,
@@ -26,7 +26,7 @@ function overview(): BaoOverview {
         key: "default",
         name: "",
         is_default: true,
-        workspace_dir: "E:/octop/agents",
+        workspace_dir: "E:/happyclaw/agents",
         agents: [
           {
             agent_id: "a1",
@@ -67,23 +67,23 @@ function overview(): BaoOverview {
 }
 
 function history(
-  messages: OctopThreadHistory["messages"],
+  messages: HappyClawThreadHistory["messages"],
   extra: Record<string, unknown> = {},
-): OctopThreadHistory {
+): HappyClawThreadHistory {
   return {
     thread_id: "t1",
     messages,
     turn_active: false,
     hitl_pending: null,
     ...extra,
-  } as OctopThreadHistory;
+  } as HappyClawThreadHistory;
 }
 
 function assistant(
   content: string,
   timestamp: number,
   errorCode?: string,
-): OctopThreadHistory["messages"][number] {
+): HappyClawThreadHistory["messages"][number] {
   return {
     role: "assistant",
     content,

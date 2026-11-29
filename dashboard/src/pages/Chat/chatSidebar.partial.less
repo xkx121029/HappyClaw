@@ -184,7 +184,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--octop-list-font-size, 13px);
+  font-size: var(--happyclaw-list-font-size, 13px);
 }
 
 .sessionDeleteBtn {
@@ -279,6 +279,12 @@
   border: none;
   border-bottom: 1px solid var(--fn-color-brand);
   outline: none;
+
+  &:focus-visible {
+    outline: var(--fn-focus-ring-width) solid var(--fn-focus-ring-color);
+    outline-offset: var(--fn-focus-ring-offset);
+  }
+
   font-size: var(--fn-text-xs);
   font-weight: 500;
   line-height: 1.3;

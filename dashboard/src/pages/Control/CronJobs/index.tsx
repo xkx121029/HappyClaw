@@ -28,7 +28,7 @@ import { useCardTableView } from "../../../hooks/useCardTableView";
 import { AnimatePresence, motion } from "motion/react";
 import { useMotionTokens } from "../../../motion";
 import { showConfirmModal } from "../../../utils/confirmModal";
-import { OctopEmptyMascot } from "../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState";
 import { ResizableTable } from "../../../components/ResizableTable";
 import PageShell from "../../../layouts/PageShell";
 import { useAgent } from "../../../context/AgentContext";
@@ -54,7 +54,7 @@ function CronJobsEmptyState({
   return (
     <div className={styles.emptyState}>
       <div className={styles.emptyStateIcon}>
-        <OctopEmptyMascot />
+        <HappyClawEmptyMascot />
       </div>
       <h2 className={styles.emptyStateTitle}>{t("cronJobs.noJobs")}</h2>
       <p className={styles.emptyStateDesc}>{t("cronJobs.noJobsDesc")}</p>

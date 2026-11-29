@@ -1,15 +1,15 @@
 import { bridgeAgentHeaders, request } from "../request";
 
-export interface OctopTimezoneSettings {
+export interface HappyClawTimezoneSettings {
   timezone: string;
 }
 
-export interface OctopUploadSettings {
+export interface HappyClawUploadSettings {
   max_upload_mb: number;
   max_upload_bytes: number;
 }
 
-export interface OctopHitlSettings {
+export interface HappyClawHitlSettings {
   enabled: boolean;
   tool_guard_require_approval: boolean;
   show_approval_ui: boolean;
@@ -121,11 +121,11 @@ export interface SearchStatus {
   } | null;
 }
 
-export const octopSettingsApi = {
-  timezone: () => request<OctopTimezoneSettings>("/settings/timezone"),
-  upload: () => request<OctopUploadSettings>("/settings/upload"),
+export const happyclawSettingsApi = {
+  timezone: () => request<HappyClawTimezoneSettings>("/settings/timezone"),
+  upload: () => request<HappyClawUploadSettings>("/settings/upload"),
   hitl: (agentId?: string | null) =>
-    request<OctopHitlSettings>("/settings/hitl", {
+    request<HappyClawHitlSettings>("/settings/hitl", {
       headers: bridgeAgentHeaders(agentId),
     }),
   captcha: () => request<CaptchaSettings>("/settings/captcha"),

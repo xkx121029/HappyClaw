@@ -21,7 +21,7 @@ export interface SoloLayout {
   terminal: number;
 }
 
-const STORAGE_KEY = "octop-solo-layout-v3";
+const STORAGE_KEY = "happyclaw-solo-layout-v3";
 
 export const SIDE_MIN_WIDTH = 150;
 export const SIDE_MAX_WIDTH = 420;
@@ -133,9 +133,7 @@ export function fitWidths(
   let nextTree = available < TREE_AUTO_COLLAPSE_WIDTH ? 0 : tree;
 
   const budget = () =>
-    available -
-    EDITOR_MIN_WIDTH -
-    SPLITTER_GAP * (nextTree > 0 ? 3 : 2);
+    available - EDITOR_MIN_WIDTH - SPLITTER_GAP * (nextTree > 0 ? 3 : 2);
 
   let overflow = nextSide + nextAgent + nextTree - budget();
   if (overflow > 0) {
@@ -182,7 +180,8 @@ export function useElementWidth(
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const update = () => setWidth(node.getBoundingClientRect().width || fallback);
+    const update = () =>
+      setWidth(node.getBoundingClientRect().width || fallback);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);

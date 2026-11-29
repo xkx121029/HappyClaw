@@ -4,7 +4,7 @@
  * icon node. Returns a sensible default (``Layers``) when the key is missing
  * or unknown so cards never render blank.
  *
- * Ported from finnie's SceneTabContent + Personalization page so the octop
+ * Ported from finnie's SceneTabContent + Personalization page so the happyclaw
  * Experts page presents the same colourful, themed iconography.
  */
 
@@ -154,7 +154,7 @@ export function normalizeAgentScopedApiUrl(url: string): string {
   try {
     const abs = trimmed.startsWith("http")
       ? new URL(trimmed)
-      : new URL(trimmed, "http://octop.local");
+      : new URL(trimmed, "http://happyclaw.local");
     const match = abs.pathname.match(/^(\/api\/agents\/)([^/]+)(\/.*)?$/);
     if (!match) return trimmed;
     let agentId = match[2];

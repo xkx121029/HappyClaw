@@ -21,7 +21,7 @@ export function designTokens(rootDir: string): Plugin {
   };
 
   return {
-    name: "octop-design-tokens",
+    name: "happyclaw-design-tokens",
     buildStart() {
       regenerate();
       for (const file of sources) this.addWatchFile(file);

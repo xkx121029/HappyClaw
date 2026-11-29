@@ -6,13 +6,13 @@ import { useNavigate } from "react-router-dom";
 import { request } from "../../../api/request";
 import { apiErrorMessage } from "../../../utils/apiError";
 import { useAgent } from "../../../context/AgentContext";
-import { OctopEmptyMascot } from "../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState";
 import {
   Mascot,
   mascotStatusInk,
   useMascotAppearance,
 } from "../../../components/Mascot";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import {
   formatAgentError,
   isAgentModelConfigError,
@@ -21,7 +21,7 @@ import styles from "../index.module.less";
 import ModelConfigEmpty from "./ModelConfigEmpty";
 
 interface AgentNotReadyScreenProps {
-  agent: OctopAgent | null;
+  agent: HappyClawAgent | null;
   noAgents?: boolean;
   loading?: boolean;
   /** Whether this user may open the model settings themselves. */
@@ -115,7 +115,7 @@ export default function AgentNotReadyScreen({
         <div className={styles.noAgentsEmpty}>
           <div className={styles.noAgentsEmptyInner}>
             <div className={styles.noAgentsEmptyIcon}>
-              <OctopEmptyMascot className={styles.noAgentsEmptyMascot} />
+              <HappyClawEmptyMascot className={styles.noAgentsEmptyMascot} />
             </div>
             <h1 className={styles.noAgentsEmptyTitle}>
               {t("chat.onboardingTitle", "两步就能开始对话")}
@@ -146,7 +146,7 @@ export default function AgentNotReadyScreen({
       <div className={styles.noAgentsEmpty}>
         <div className={styles.noAgentsEmptyInner}>
           <div className={styles.noAgentsEmptyIcon}>
-            <OctopEmptyMascot className={styles.noAgentsEmptyMascot} />
+            <HappyClawEmptyMascot className={styles.noAgentsEmptyMascot} />
           </div>
           <h1 className={styles.noAgentsEmptyTitle}>
             {t("chat.noAgentsTitle")}

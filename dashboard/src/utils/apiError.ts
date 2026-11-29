@@ -6,7 +6,7 @@ export interface ParsedApiError {
   details?: Record<string, unknown>;
 }
 
-/** Parse Octop API error envelope from a thrown request() Error. */
+/** Parse HappyClaw API error envelope from a thrown request() Error. */
 export function parseApiError(error: unknown): ParsedApiError | null {
   if (!(error instanceof Error)) return null;
   // request() parses the envelope itself; keep its structured fields so known

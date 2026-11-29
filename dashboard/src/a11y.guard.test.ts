@@ -148,6 +148,61 @@ function unlabelledIconButtons(): string[] {
   return offenders;
 }
 
+/**
+ * Stylesheets that may suppress the native outline even though their elements
+ * never take keyboard focus: the remote-control canvases are painted pixels
+ * driven by pointer events, so there is no focused state to indicate.
+ */
+const FOCUS_OUTLINE_SKIP = [
+  "pages/Control/RemoteBrowser/index.module.less",
+  "pages/Control/RemoteDesktop/DesktopPanel.module.less",
+];
+
+/** Directories with their own work stream (same set the token guards skip). */
+const STYLE_SKIP_PREFIXES = [
+  "pages/Home/",
+  "pages/Admin/Plugins/",
+  "pages/Settings/SearchConfig/",
+  "mobile/",
+];
+
+function styleFiles(dir = SRC): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry === "node_modules") continue;
+      out.push(...styleFiles(full));
+      continue;
+    }
+    if (!/\.(less|css)$/.test(entry)) continue;
+    out.push(full);
+  }
+  return out;
+}
+
+/**
+ * A module that turns the native focus outline off must paint its own ring,
+ * otherwise keyboard users get no indicator at all. The global fallback in
+ * `styles/layout.css` only rescues `a`, `summary`, `[role=button]` and
+ * `[tabindex]`, so a plain `<input>` / `<textarea>` needs a local rule.
+ */
+function outlineWithoutFocusRing(): string[] {
+  const offenders: string[] = [];
+  const SUPPRESS = /outline:\s*(none|0(?:px)?)\s*;/;
+  const RING = /:(focus|focus-visible|focus-within)\b/;
+  for (const file of styleFiles()) {
+    const rel = relative(SRC, file).replace(/\\/g, "/");
+    if (STYLE_SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix))) continue;
+    if (FOCUS_OUTLINE_SKIP.includes(rel)) continue;
+    const text = read(file);
+    if (!SUPPRESS.test(text)) continue;
+    if (RING.test(text)) continue;
+    offenders.push(rel);
+  }
+  return offenders;
+}
+
 describe("accessibility", () => {
   it("no interactive element handles Enter but not Space", () => {
     expect(enterOnlyHandlers()).toEqual([]);
@@ -165,6 +220,10 @@ describe("accessibility", () => {
     const text = read(join(SRC, "components/AvatarDropdown.tsx"));
     expect(text).toContain("aria-label={displayName}");
     expect(text).toContain("aria-expanded={menuOpen}");
+  });
+
+  it("a suppressed outline always comes with a visible focus ring", () => {
+    expect(outlineWithoutFocusRing()).toEqual([]);
   });
 
   it("body text never renders below 12px", () => {

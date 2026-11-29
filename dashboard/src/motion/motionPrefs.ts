@@ -18,7 +18,7 @@ import {
   type MotionSpeed,
 } from "./tokens";
 
-export const MOTION_PREFS_STORAGE_KEY = "octop:motion-prefs";
+export const MOTION_PREFS_STORAGE_KEY = "happyclaw:motion-prefs";
 
 export interface MotionPrefs {
   curve: MotionCurvePreset;

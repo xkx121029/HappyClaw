@@ -96,7 +96,7 @@ export default function ShellCommandPalette({
           : t("nav.common", "常用"),
         items: section.items.map((item) => ({
           id: `nav:${item.key}`,
-          label: t(item.labelKey),
+          label: item.label ?? (item.labelKey ? t(item.labelKey) : item.key),
           meta: item.path,
           icon: NAV_ICONS[item.key],
           run: go(item.path),

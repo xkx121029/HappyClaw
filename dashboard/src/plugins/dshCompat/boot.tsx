@@ -8,6 +8,8 @@
  * plugin or the host page.
  */
 
+import { createElement, type ReactNode } from "react";
+
 import { getApiUrl } from "../../api/config";
 import { getAuthToken } from "../../api/request";
 import {
@@ -16,12 +18,13 @@ import {
   type DshCompatStatus,
 } from "../../api/modules/dshCompat";
 import { createPluginUiHost } from "../toolRenderers/host";
-import type { SurfaceSlot } from "../surfaces/types";
 import {
+  DshPageView,
   DshSlotSurface,
   mapDshSlot,
   mountDshClient,
   type DshMountResult,
+  type DshSlotEntry,
 } from "./loaderShim";
 
 /** Client assets that mount as-is; everything else is reported, not retried. */
@@ -59,6 +62,38 @@ async function report(pluginId: string, state: string, error = ""): Promise<void
   }
 }
 
+function entryGroup(entry: DshSlotEntry): string | undefined {
+  const meta = entry.meta || {};
+  const raw = meta.group ?? meta.section ?? meta.category;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
+}
+
+function entryIcon(entry: DshSlotEntry): ReactNode {
+  const raw = (entry.meta || {}).icon;
+  if (!raw) return undefined;
+  if (typeof raw === "string") {
+    if (/^(https?:|\/|data:image\/)/.test(raw)) {
+      return createElement("img", {
+        src: raw,
+        alt: "",
+        width: 14,
+        height: 14,
+        style: { objectFit: "contain", borderRadius: 3 },
+      });
+    }
+    return createElement("span", { "aria-hidden": "true" }, raw);
+  }
+  if (typeof raw === "function" || typeof raw === "object") {
+    try {
+      return createElement(raw as never, { size: 14 });
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/** One HappyClaw surface per DSH entry, so order/group survive the mapping. */
 async function mountPlugin(plugin: DshCompatPlugin): Promise<void> {
   if (mounted.has(plugin.id)) return;
   const host = createPluginUiHost(plugin.id);
@@ -76,32 +111,60 @@ async function mountPlugin(plugin: DshCompatPlugin): Promise<void> {
     return;
   }
 
-  const slots = new Set<SurfaceSlot>();
-  for (const entry of result.entries) {
-    const target = mapDshSlot(entry.dshSlot);
-    if (target) slots.add(target.slot);
-  }
-
+  const registered = new Set<string>();
   const disposers: Array<() => void> = [];
   try {
-    for (const slot of slots) {
-      const dispose = host.surfaces.register({
-        id: `dsh:${slot}`,
-        slot,
-        title: plugin.title || plugin.package_name || plugin.id,
-        order: 100,
-        component: (props) => (
-          <DshSlotSurface
-            result={result}
-            slot={slot}
-            host={props.host}
-            context={props.context}
-          />
-        ),
-      });
-      disposers.push(dispose);
+    for (const entry of result.entries) {
+      const target = mapDshSlot(entry.dshSlot);
+      if (!target) continue;
+      const key = `${target.slot}:${entry.id}`;
+      if (registered.has(key)) continue;
+      registered.add(key);
+
+      if (target.slot === "main" || target.slot === "main.conversation") {
+        // Whole-page DSH slots become a generated plugin page instead of being
+        // squeezed into the sidebar or the message list.
+        const fullPageSlot = target.slot;
+        const pageId = fullPageSlot === "main" ? "main" : "main-conversation";
+        disposers.push(
+          host.pages.register({
+            id: pageId,
+            title: entry.title,
+            component: (pageProps) => (
+              <DshPageView
+                result={result}
+                slot={fullPageSlot}
+                host={pageProps.host}
+                entryId={entry.id}
+              />
+            ),
+          }),
+        );
+        continue;
+      }
+
+      disposers.push(
+        host.surfaces.register({
+          id: `dsh:${target.slot}:${entry.id}`,
+          slot: target.slot,
+          title: entry.title || plugin.title || plugin.package_name || plugin.id,
+          order: entry.order,
+          group: entryGroup(entry),
+          icon: entryIcon(entry),
+          component: (props) => (
+            <DshSlotSurface
+              result={result}
+              slot={target.slot}
+              host={props.host}
+              context={props.context}
+              entryId={entry.id}
+            />
+          ),
+        }),
+      );
     }
   } catch (error) {
+    for (const dispose of disposers) dispose();
     result.dispose();
     await report(plugin.id, "failed", `SURFACE_REGISTER: ${String(error)}`);
     return;
@@ -111,7 +174,7 @@ async function mountPlugin(plugin: DshCompatPlugin): Promise<void> {
   const unsupported = [...result.unsupportedSlots, ...result.unsupportedMembers];
   await report(
     plugin.id,
-    slots.size > 0 ? "mounted" : "no-surface",
+    registered.size > 0 ? "mounted" : "no-surface",
     unsupported.join(", "),
   );
 }

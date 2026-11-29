@@ -5,7 +5,7 @@
  * credential and can mint a fresh JWT on demand. The renderer only sees the
  * token that comes back — never the credential itself.
  *
- * On the web `window.octopDesktop` is undefined and every helper here is a
+ * On the web `window.happyclawDesktop` is undefined and every helper here is a
  * no-op, which is why the rest of the Dashboard needs no build flag.
  */
 
@@ -25,7 +25,7 @@ function bridge(): DesktopSessionBridge | undefined {
 /** Desktop wizard default. Only this username skips the login screen. */
 export const LOCAL_DESKTOP_USERNAME = "local";
 
-const LOCAL_SIGNOUT_KEY = "octop:desktop-local-signed-out";
+const LOCAL_SIGNOUT_KEY = "happyclaw:desktop-local-signed-out";
 
 /**
  * Claim of a JWT. Returns null when the token is not a decodable JWT or the

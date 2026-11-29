@@ -7,7 +7,7 @@
    约定：
    - 只动 transform 与 opacity，不动 width/height/top/left；
    - 进场略慢、出场略快，默认减速进入、加速离开；
-   - 列表入场用 --octop-enter-index 做轻量错峰，最多 160ms，
+   - 列表入场用 --happyclaw-enter-index 做轻量错峰，最多 160ms，
      不允许因为动画延迟真实内容的可交互时间。
    =================================================================== */
 
@@ -65,7 +65,7 @@ html[data-motion-reduced="true"] {
 
 /* ---------------- 关键帧 ---------------- */
 
-@keyframes octop-motion-fade-in {
+@keyframes happyclaw-motion-fade-in {
   from {
     opacity: 0;
   }
@@ -74,7 +74,7 @@ html[data-motion-reduced="true"] {
   }
 }
 
-@keyframes octop-motion-rise-in {
+@keyframes happyclaw-motion-rise-in {
   from {
     opacity: 0;
     transform: translate3d(0, var(--motion-enter-shift, var(--motion-shift-md)), 0);
@@ -85,7 +85,7 @@ html[data-motion-reduced="true"] {
   }
 }
 
-@keyframes octop-motion-sink-in {
+@keyframes happyclaw-motion-sink-in {
   from {
     opacity: 0;
     transform: translate3d(0, calc(-1 * var(--motion-enter-shift, var(--motion-shift-sm))), 0);
@@ -96,7 +96,7 @@ html[data-motion-reduced="true"] {
   }
 }
 
-@keyframes octop-motion-from-right-in {
+@keyframes happyclaw-motion-from-right-in {
   from {
     opacity: 0;
     transform: translate3d(var(--motion-enter-shift, var(--motion-shift-lg)), 0, 0);
@@ -107,7 +107,7 @@ html[data-motion-reduced="true"] {
   }
 }
 
-@keyframes octop-motion-from-left-in {
+@keyframes happyclaw-motion-from-left-in {
   from {
     opacity: 0;
     transform: translate3d(calc(-1 * var(--motion-enter-shift, var(--motion-shift-lg))), 0, 0);
@@ -118,7 +118,7 @@ html[data-motion-reduced="true"] {
   }
 }
 
-@keyframes octop-motion-scale-in {
+@keyframes happyclaw-motion-scale-in {
   from {
     opacity: 0;
     transform: scale(var(--motion-enter-scale, var(--motion-scale-card)));
@@ -129,21 +129,21 @@ html[data-motion-reduced="true"] {
   }
 }
 
-@keyframes octop-motion-fade-out {
+@keyframes happyclaw-motion-fade-out {
   to {
     opacity: 0;
     transform: translate3d(0, calc(-1 * var(--motion-exit-shift, var(--motion-shift-xs))), 0);
   }
 }
 
-@keyframes octop-motion-scale-out {
+@keyframes happyclaw-motion-scale-out {
   to {
     opacity: 0;
     transform: scale(var(--motion-exit-scale, var(--motion-scale-card)));
   }
 }
 
-@keyframes octop-motion-pop {
+@keyframes happyclaw-motion-pop {
   0% {
     transform: scale(1);
   }
@@ -157,68 +157,68 @@ html[data-motion-reduced="true"] {
 
 /* ---------------- 工具类 ---------------- */
 
-.octop-enter {
+.happyclaw-enter {
   animation-duration: var(--motion-duration-base);
   animation-timing-function: var(--motion-ease-enter);
   animation-fill-mode: both;
   animation-delay: min(
-    calc(var(--octop-enter-index, 0) * var(--motion-stagger-step)),
+    calc(var(--happyclaw-enter-index, 0) * var(--motion-stagger-step)),
     160ms
   );
 }
 
-.octop-enter[data-motion="rise"] {
-  animation-name: octop-motion-rise-in;
+.happyclaw-enter[data-motion="rise"] {
+  animation-name: happyclaw-motion-rise-in;
 }
 
-.octop-enter[data-motion="sink"] {
-  animation-name: octop-motion-sink-in;
+.happyclaw-enter[data-motion="sink"] {
+  animation-name: happyclaw-motion-sink-in;
 }
 
-.octop-enter[data-motion="from-right"] {
-  animation-name: octop-motion-from-right-in;
+.happyclaw-enter[data-motion="from-right"] {
+  animation-name: happyclaw-motion-from-right-in;
   animation-duration: var(--motion-duration-slow);
 }
 
-.octop-enter[data-motion="from-left"] {
-  animation-name: octop-motion-from-left-in;
+.happyclaw-enter[data-motion="from-left"] {
+  animation-name: happyclaw-motion-from-left-in;
   animation-duration: var(--motion-duration-slow);
 }
 
-.octop-enter[data-motion="scale"] {
-  animation-name: octop-motion-scale-in;
+.happyclaw-enter[data-motion="scale"] {
+  animation-name: happyclaw-motion-scale-in;
 }
 
-.octop-enter[data-motion="fade"] {
-  animation-name: octop-motion-fade-in;
+.happyclaw-enter[data-motion="fade"] {
+  animation-name: happyclaw-motion-fade-in;
 }
 
-.octop-enter[data-motion-duration="fast"] {
+.happyclaw-enter[data-motion-duration="fast"] {
   animation-duration: var(--motion-duration-fast);
 }
 
-.octop-enter[data-motion-duration="slow"] {
+.happyclaw-enter[data-motion-duration="slow"] {
   animation-duration: var(--motion-duration-slow);
 }
 
-.octop-exit {
+.happyclaw-exit {
   animation-duration: var(--motion-duration-fast);
   animation-timing-function: var(--motion-ease-exit);
   animation-fill-mode: both;
-  animation-name: octop-motion-fade-out;
+  animation-name: happyclaw-motion-fade-out;
   pointer-events: none;
 }
 
-.octop-exit[data-motion="scale"] {
-  animation-name: octop-motion-scale-out;
+.happyclaw-exit[data-motion="scale"] {
+  animation-name: happyclaw-motion-scale-out;
 }
 
-.octop-status-pop {
-  animation: octop-motion-pop var(--motion-duration-slow)
+.happyclaw-status-pop {
+  animation: happyclaw-motion-pop var(--motion-duration-slow)
     var(--motion-ease-enter);
 }
 
-.octop-transition {
+.happyclaw-transition {
   transition-property: transform, opacity, background-color, border-color,
     color;
   transition-duration: var(--motion-duration-base);
@@ -226,19 +226,19 @@ html[data-motion-reduced="true"] {
 }
 
 /* 动画结束后不再占用合成层。 */
-.octop-enter,
-.octop-exit {
+.happyclaw-enter,
+.happyclaw-exit {
   animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .octop-enter,
-  .octop-exit,
-  .octop-status-pop {
+  .happyclaw-enter,
+  .happyclaw-exit,
+  .happyclaw-status-pop {
     animation-duration: 1ms;
   }
 }
 
-html[data-motion-reduced="true"] .octop-status-pop {
+html[data-motion-reduced="true"] .happyclaw-status-pop {
   animation: none;
 }

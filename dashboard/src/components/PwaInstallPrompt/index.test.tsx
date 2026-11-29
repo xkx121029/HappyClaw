@@ -2,15 +2,15 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import PwaInstallPrompt from "./index";
 
-type BridgeHost = Window & { octopDesktop?: unknown };
+type BridgeHost = Window & { happyclawDesktop?: unknown };
 
 describe("PwaInstallPrompt in desktop shell", () => {
   afterEach(() => {
-    delete (window as BridgeHost).octopDesktop;
+    delete (window as BridgeHost).happyclawDesktop;
   });
 
   it("hides the install button when the preload bridge is present", () => {
-    Object.defineProperty(window, "octopDesktop", {
+    Object.defineProperty(window, "happyclawDesktop", {
       configurable: true,
       value: {},
     });

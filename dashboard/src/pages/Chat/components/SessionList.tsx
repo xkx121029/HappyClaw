@@ -26,7 +26,7 @@ import {
 import cx from "classnames";
 import { type Session } from "../hooks/useSessions";
 import { saveSessionShared } from "../utils/shareSession";
-import type { OctopAgent } from "../../../context/AgentContext";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { isAgentChatReady } from "../../../utils/agentError";
 import {
   confirmDeleteConversation,
@@ -46,7 +46,7 @@ import { isTeamAgent } from "../../../utils/teamAgent";
 import { useExpertSessionCatalog } from "../hooks/useExpertSessionCatalog";
 import { usePinnedExperts } from "../hooks/usePinnedExperts";
 import { useSessionWorkIds } from "../hooks/useSessionWorkIds";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
 import { formatThreadTitle } from "../utils/threadTitle";
 import {
   expertVisibleInNavSearch,
@@ -119,7 +119,7 @@ function NavSearchInput({
   }, [debounced, onQueryChange]);
 
   return (
-    <div className={styles.sessionSearchWrap} data-octop-no-drag>
+    <div className={styles.sessionSearchWrap} data-happyclaw-no-drag>
       <Search size={14} className={styles.sessionSearchIcon} strokeWidth={2} />
       <input
         type="search"
@@ -193,7 +193,7 @@ function SessionListSkeleton({ rows = 4 }: { rows?: number }) {
 interface SessionItemProps {
   session: Session;
   /** Set in the flat "sessions" list: shows which expert owns this thread. */
-  agent?: OctopAgent;
+  agent?: HappyClawAgent;
   isActive: boolean;
   workStatus?: SessionWorkStatus;
   onSelect: (id: string) => void;
@@ -436,7 +436,7 @@ const SessionItem = memo(function SessionItem({
 });
 
 interface AgentCardProps {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   sessions: Session[];
   activeId: string | null;
   searchQuery: string;
@@ -707,7 +707,7 @@ function ActiveAgentCard({
 }
 
 interface AgentRowProps {
-  agent: OctopAgent;
+  agent: HappyClawAgent;
   onSelect: () => void;
   onNewChat?: () => void;
   onHide?: () => void;
@@ -802,7 +802,7 @@ const GROUP_LABELS: Record<SessionGroupKey, [string, string]> = {
 };
 
 interface SessionListProps {
-  agents: OctopAgent[];
+  agents: HappyClawAgent[];
   /**
    * Experts the user owns that are not chat-ready (stopped, failed, still
    * starting). The rail lists only agents that can chat, so without this count
@@ -864,7 +864,7 @@ export default function SessionList({
     writeSessionSortMode(mode);
   }, []);
   const [showingHidden, setShowingHidden] = useState(false);
-  const [editAgent, setEditAgent] = useState<OctopAgent | null>(null);
+  const [editAgent, setEditAgent] = useState<HappyClawAgent | null>(null);
   const [navScope, setNavScope] = useState<ChatNavScope>(initialChatNavScope);
   const { filterVisible, pickHidden, hide, unhide, canHide } =
     useHiddenSharedExperts();
@@ -949,7 +949,7 @@ export default function SessionList({
   const flatEntries = useMemo(() => {
     if (navScope !== "sessions") return [];
     const q = searchQuery.trim().toLowerCase();
-    const rows: Array<{ session: Session; agent: OctopAgent }> = [];
+    const rows: Array<{ session: Session; agent: HappyClawAgent }> = [];
     for (const agent of listedAgents) {
       const agentMatches = q.length > 0 && agent.name.toLowerCase().includes(q);
       for (const session of sessionsFor(agent.agent_id)) {
@@ -988,7 +988,7 @@ export default function SessionList({
         agentId: string;
         /** ``projects`` table id; null for legacy workspace_dir groups. */
         projectId: string | null;
-        entries: Array<{ session: Session; agent: OctopAgent }>;
+        entries: Array<{ session: Session; agent: HappyClawAgent }>;
       }
     >();
     for (const agent of listedAgents) {
@@ -1157,7 +1157,7 @@ export default function SessionList({
         .filter(
           (
             entry,
-          ): entry is { session: Session; agent: OctopAgent } =>
+          ): entry is { session: Session; agent: HappyClawAgent } =>
             entry !== undefined,
         ),
     }));
@@ -1197,7 +1197,7 @@ export default function SessionList({
     (agentId: string, id: string, name: string) => {
       const next = formatThreadTitle(name) || name.trim();
       if (!next) return;
-      void octopThreadsApi.rename(agentId, id, next).catch(() => {});
+      void happyclawThreadsApi.rename(agentId, id, next).catch(() => {});
       catalog.patch(agentId, (prev) =>
         prev.map((session) =>
           session.id === id ? { ...session, name: next } : session,
@@ -1208,7 +1208,7 @@ export default function SessionList({
   );
   const pinOther = useCallback(
     (agentId: string, id: string, pinned: boolean) => {
-      void octopThreadsApi.patch(agentId, id, { pinned }).catch(() => {});
+      void happyclawThreadsApi.patch(agentId, id, { pinned }).catch(() => {});
       catalog.patch(agentId, (prev) =>
         prev.map((session) =>
           session.id === id ? { ...session, pinned } : session,
@@ -1254,7 +1254,7 @@ export default function SessionList({
   );
 
   /** Flat rows (sessions / projects) share this wiring. */
-  const renderSessionRow = (session: Session, agent: OctopAgent) => {
+  const renderSessionRow = (session: Session, agent: HappyClawAgent) => {
     const isActiveAgent = agent.agent_id === activeAgentId;
     return (
       <SessionItem
@@ -1292,7 +1292,7 @@ export default function SessionList({
     );
   };
 
-  const renderAgentRow = (agent: OctopAgent, hiddenRow: boolean) => {
+  const renderAgentRow = (agent: HappyClawAgent, hiddenRow: boolean) => {
     const isActive = agent.agent_id === activeAgentId;
     const hits = searching
       ? sessionsFor(agent.agent_id).filter((session) =>
@@ -1508,10 +1508,13 @@ export default function SessionList({
           )}
         </div>
       ) : navScope === "projects" ? (
-        <div className={styles.sessionItems}>
+        <div className={cx(styles.sessionItems, styles.sessionProjectList)}>
           <div className={styles.sessionProjectToolbar}>
             <span className={styles.sessionProjectToolbarLabel}>
-              {t("chat.navScopeProjects", "项目")}
+              {t("chat.projectCount", {
+                count: projectGroups.length,
+                defaultValue: "{{count}} 个项目",
+              })}
             </span>
             {onNewProject ? (
               <button
@@ -1538,9 +1541,14 @@ export default function SessionList({
               const open = expandedProjects.has(group.key);
               const limit = projectLimits[group.key] ?? LIST_PAGE_SIZE;
               const shown = group.entries.slice(0, limit);
+              // 该项目内有当前打开的会话时，项目头需要给出定位反馈。
+              const hasActive = group.entries.some(
+                (entry) => entry.session.id === activeId,
+              );
               return (
                 <div
                   key={group.key}
+                  className={styles.sessionProjectGroup}
                   data-testid="chat-project-group"
                   data-project-key={group.key}
                   data-project-title={group.title}
@@ -1548,7 +1556,10 @@ export default function SessionList({
                 >
                   <button
                     type="button"
-                    className={styles.sessionProjectHeader}
+                    className={cx(
+                      styles.sessionProjectHeader,
+                      hasActive && styles.sessionProjectHeaderActive,
+                    )}
                     data-testid="chat-project-header"
                     aria-expanded={open}
                     onClick={() => {
@@ -1590,7 +1601,7 @@ export default function SessionList({
                     </span>
                   </button>
                   {open ? (
-                    <>
+                    <div className={styles.sessionProjectBody}>
                       <ProjectBaoRow
                         projectKey={group.key}
                         projectName={group.title}
@@ -1626,7 +1637,7 @@ export default function SessionList({
                           ) : null}
                         </>
                       )}
-                    </>
+                    </div>
                   ) : null}
                 </div>
               );

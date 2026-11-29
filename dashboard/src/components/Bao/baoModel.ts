@@ -1,4 +1,4 @@
-import type { OctopThreadHistory } from "../../api/modules/octopThreads";
+import type { HappyClawThreadHistory } from "../../api/modules/happyclawThreads";
 import type { BaoOverview, BaoProject, BaoSession } from "../../api/modules/bao";
 import { extractText } from "../../utils/messageParser";
 
@@ -97,7 +97,7 @@ export interface BaoTaskOutcome {
   sawActive: boolean;
 }
 
-function isFailure(message: OctopThreadHistory["messages"][number]): boolean {
+function isFailure(message: HappyClawThreadHistory["messages"][number]): boolean {
   if (message.error_code) return true;
   const status = (message.status ?? "").toLowerCase();
   return status === "error" || status === "failed";
@@ -112,8 +112,8 @@ function toSeconds(timestamp: number): number {
 }
 
 function lastAssistant(
-  history: OctopThreadHistory,
-): OctopThreadHistory["messages"][number] | null {
+  history: HappyClawThreadHistory,
+): HappyClawThreadHistory["messages"][number] | null {
   for (let i = history.messages.length - 1; i >= 0; i -= 1) {
     if (history.messages[i].role === "assistant") return history.messages[i];
   }
@@ -135,7 +135,7 @@ function clip(text: string): string {
  * moment a task is submitted.
  */
 export function resolveDispatchOutcome(
-  history: OctopThreadHistory,
+  history: HappyClawThreadHistory,
   dispatchedAt: number,
   sawActive: boolean,
 ): BaoTaskOutcome {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { octopThreadsApi } from "../../../api/modules/octopThreads";
-import type { OctopAgent } from "../../../context/AgentContext";
+import { happyclawThreadsApi } from "../../../api/modules/happyclawThreads";
+import type { HappyClawAgent } from "../../../context/AgentContext";
 import { isAgentChatReady } from "../../../utils/agentError";
 import { sortSessions, toSession, type Session } from "./useSessions";
 
@@ -12,7 +12,7 @@ const SEARCH_THREAD_LIMIT = 100;
  * page. Fetches only while search is active.
  */
 export function useExpertSessionCatalog(
-  agents: readonly OctopAgent[],
+  agents: readonly HappyClawAgent[],
   enabled: boolean,
   skipAgentId?: string | null,
 ) {
@@ -42,7 +42,7 @@ export function useExpertSessionCatalog(
     void Promise.all(
       ids.map(async (id) => {
         try {
-          const rows = await octopThreadsApi.list(id, SEARCH_THREAD_LIMIT);
+          const rows = await happyclawThreadsApi.list(id, SEARCH_THREAD_LIMIT);
           return [id, sortSessions(rows.map(toSession))] as const;
         } catch {
           return [id, [] as Session[]] as const;

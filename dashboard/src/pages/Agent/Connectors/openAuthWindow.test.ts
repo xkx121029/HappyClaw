@@ -7,12 +7,12 @@ import {
   tryOpenAuthPopup,
 } from "./openAuthWindow";
 
-type BridgeHost = Window & { octopDesktop?: unknown };
+type BridgeHost = Window & { happyclawDesktop?: unknown };
 
 const originalOpen = window.open;
 
 function stubDesktopBridge(): void {
-  Object.defineProperty(window, "octopDesktop", {
+  Object.defineProperty(window, "happyclawDesktop", {
     configurable: true,
     value: { setWindowChrome: vi.fn() },
   });
@@ -20,7 +20,7 @@ function stubDesktopBridge(): void {
 
 afterEach(() => {
   window.open = originalOpen;
-  delete (window as BridgeHost).octopDesktop;
+  delete (window as BridgeHost).happyclawDesktop;
 });
 
 describe("tryOpenAuthPopup", () => {
@@ -29,7 +29,7 @@ describe("tryOpenAuthPopup", () => {
     window.open = open as typeof window.open;
     stubDesktopBridge();
     expect(
-      tryOpenAuthPopup("", "octop-oauth", "width=520,height=720"),
+      tryOpenAuthPopup("", "happyclaw-oauth", "width=520,height=720"),
     ).toBeNull();
     expect(open).not.toHaveBeenCalled();
     expect(isAuthPopupBlocked(null)).toBe(false);
@@ -38,7 +38,7 @@ describe("tryOpenAuthPopup", () => {
   it("still reports a blocked popup in the browser", () => {
     window.open = vi.fn(() => null) as typeof window.open;
     expect(
-      tryOpenAuthPopup("", "octop-oauth", "width=520,height=720"),
+      tryOpenAuthPopup("", "happyclaw-oauth", "width=520,height=720"),
     ).toBeNull();
     expect(isAuthPopupBlocked(null)).toBe(true);
   });

@@ -46,8 +46,8 @@ export function getWsUrl(path: string, params?: URLSearchParams): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const query = new URLSearchParams(params);
   const credential = mobileCredentialToken();
-  if (credential && !query.has("octop_token")) {
-    query.set("octop_token", credential);
+  if (credential && !query.has("happyclaw_token")) {
+    query.set("happyclaw_token", credential);
   }
   const qs = query.toString();
   let httpUrl = `${base}${apiPrefix}${normalizedPath}`;

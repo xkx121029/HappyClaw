@@ -59,11 +59,15 @@ export default function MobileTabBar() {
 
   return (
     <>
-      <nav className={styles.bar} aria-label={t("nav.mobileTabs", "主导航")}>
+      <nav
+        className={`${styles.bar} fn-glass-bar`}
+        aria-label={t("nav.mobileTabs", "主导航")}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
+            data-glass-plain
             className={cx(styles.tab, tab.active && styles.tabActive)}
             aria-current={tab.active ? "page" : undefined}
             onClick={tab.onSelect}
@@ -76,6 +80,7 @@ export default function MobileTabBar() {
         ))}
         <button
           type="button"
+          data-glass-plain
           className={cx(styles.tab, mineOpen && styles.tabActive)}
           aria-expanded={mineOpen}
           aria-haspopup="dialog"

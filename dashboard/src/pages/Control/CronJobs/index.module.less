@@ -17,24 +17,24 @@
   min-width: 0;
   max-width: 100%;
 
-  :global(.octop-table-wrapper),
+  :global(.happyclaw-table-wrapper),
   :global(.ant-table-wrapper) {
     max-width: 100%;
   }
 
-  :global(.octop-table),
+  :global(.happyclaw-table),
   :global(.ant-table) {
     background: transparent;
   }
 
-  :global(.octop-table-container),
+  :global(.happyclaw-table-container),
   :global(.ant-table-container) {
     border: 1px solid var(--fn-border-primary);
     border-radius: var(--fn-radius-lg, 12px);
     overflow: hidden;
   }
 
-  :global(.octop-table-thead > tr > th),
+  :global(.happyclaw-table-thead > tr > th),
   :global(.ant-table-thead > tr > th) {
     background: var(--fn-bg-secondary, var(--fn-bg-elevated));
     color: var(--fn-text-tertiary);
@@ -44,33 +44,33 @@
     white-space: nowrap;
   }
 
-  :global(.octop-table-tbody > tr > td),
+  :global(.happyclaw-table-tbody > tr > td),
   :global(.ant-table-tbody > tr > td) {
     padding: 10px 12px;
     vertical-align: middle;
   }
 
-  :global(.octop-table-cell-fix-left),
-  :global(.octop-table-cell-fix-right),
+  :global(.happyclaw-table-cell-fix-left),
+  :global(.happyclaw-table-cell-fix-right),
   :global(.ant-table-cell-fix-left),
   :global(.ant-table-cell-fix-right) {
     background: var(--fn-bg-primary, #fff) !important;
     z-index: 2;
   }
 
-  :global(.octop-table-thead .octop-table-cell-fix-left),
-  :global(.octop-table-thead .octop-table-cell-fix-right),
+  :global(.happyclaw-table-thead .happyclaw-table-cell-fix-left),
+  :global(.happyclaw-table-thead .happyclaw-table-cell-fix-right),
   :global(.ant-table-thead .ant-table-cell-fix-left),
   :global(.ant-table-thead .ant-table-cell-fix-right) {
     background: var(--fn-bg-secondary, #fafafa) !important;
   }
 
-  :global(.octop-table-row:hover > .octop-table-cell-fix-left),
-  :global(.octop-table-row:hover > .octop-table-cell-fix-right),
+  :global(.happyclaw-table-row:hover > .happyclaw-table-cell-fix-left),
+  :global(.happyclaw-table-row:hover > .happyclaw-table-cell-fix-right),
   :global(.ant-table-row:hover > .ant-table-cell-fix-left),
   :global(.ant-table-row:hover > .ant-table-cell-fix-right),
-  :global(.octop-table-cell-fix-left.octop-table-cell-row-hover),
-  :global(.octop-table-cell-fix-right.octop-table-cell-row-hover),
+  :global(.happyclaw-table-cell-fix-left.happyclaw-table-cell-row-hover),
+  :global(.happyclaw-table-cell-fix-right.happyclaw-table-cell-row-hover),
   :global(.ant-table-cell-fix-left.ant-table-cell-row-hover),
   :global(.ant-table-cell-fix-right.ant-table-cell-row-hover) {
     background: linear-gradient(
@@ -80,7 +80,7 @@
       var(--fn-bg-primary, #fff) !important;
   }
 
-  :global(.octop-table-tbody > tr > td),
+  :global(.happyclaw-table-tbody > tr > td),
   :global(.ant-table-tbody > tr > td) {
     overflow: hidden;
   }
@@ -179,7 +179,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: var(--fn-bg-elevated, #fff);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
 }
@@ -252,7 +252,7 @@
 .cronCardIcon {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,7 +286,7 @@
 
 .cronCardIdLabel {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: var(--fn-text-2xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -295,7 +295,7 @@
 }
 
 .cronCardIdValue {
-  font-size: 11px;
+  font-size: var(--fn-text-2xs);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: nowrap;
   overflow: hidden;
@@ -317,8 +317,8 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 20px;
-  font-size: 11px;
+  border-radius: var(--fn-radius-2xl);
+  font-size: var(--fn-text-2xs);
   font-weight: 500;
   line-height: 1.6;
 }
@@ -387,9 +387,9 @@
   align-items: flex-start;
   gap: 6px;
   font-size: var(--fn-text-2xs);
-  color: #ff4d4f;
-  background: #fff1f0;
-  border: 1px solid #ffa39e;
+  color: var(--fn-color-error);
+  background: var(--fn-color-error-bg);
+  border: 1px solid var(--fn-color-error-border);
   border-radius: var(--fn-radius-sm);
   padding: 6px 8px;
   cursor: help;
@@ -642,7 +642,7 @@
   width: 100%;
   margin-top: 16px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-primary);
   font-size: var(--fn-text-sm);

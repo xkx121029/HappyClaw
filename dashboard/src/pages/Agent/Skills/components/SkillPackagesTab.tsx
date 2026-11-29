@@ -12,7 +12,7 @@ import type {
 } from "../../../../api/types/skillPackage";
 import { useAgent } from "../../../../context/AgentContext";
 import { PackageIcon } from "../../../SkillPackages/PackageIcon";
-import { OctopEmptyMascot } from "../../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../../components/EmptyState";
 import StreamSetupGuide from "../../../../components/StreamSetupGuide/StreamSetupGuide";
 import { showApiError } from "../../../../utils/showApiToast";
 import { createDetailRequestGate } from "../../../../utils/detailRequestGate";
@@ -241,7 +241,7 @@ export default function SkillPackagesTab({
       <StreamSetupGuide
         wide
         plain
-        icon={<OctopEmptyMascot />}
+        icon={<HappyClawEmptyMascot />}
         title={t("skills.packagesEmptyTitle")}
         description={t("skills.packagesEmptyDesc")}
         steps={[
@@ -301,7 +301,7 @@ export default function SkillPackagesTab({
           return (
             <div
               key={pack.id}
-              className={styles.skillCard}
+              className={`${styles.skillCard} fn-glass-surface`}
               onClick={() => void openDetail(pack)}
               role="button"
               tabIndex={0}
@@ -433,7 +433,7 @@ export default function SkillPackagesTab({
             {detailPackage.skills.length === 0 ? (
               <StreamSetupGuide
                 plain
-                icon={<OctopEmptyMascot />}
+                icon={<HappyClawEmptyMascot />}
                 title={t("skillPackages.emptySkillsTitle")}
                 description={t("skillPackages.emptySkillsDesc")}
                 steps={[

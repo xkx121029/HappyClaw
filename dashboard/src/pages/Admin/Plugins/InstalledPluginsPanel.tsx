@@ -104,7 +104,7 @@ function dshSurfaceTag(
   );
 }
 
-function octopSurfacesNotice(
+function happyclawSurfacesNotice(
   row: InstalledPlugin,
   t: (key: string, options?: Record<string, unknown>) => string,
 ) {
@@ -618,7 +618,7 @@ export function InstalledPluginsPanel() {
                         row.description ||
                         t("plugins.noDescription")}
                     </p>
-                    {octopSurfacesNotice(row, t)}
+                    {happyclawSurfacesNotice(row, t)}
                   </div>
                   <div className={styles.cardFooter}>
                     <button

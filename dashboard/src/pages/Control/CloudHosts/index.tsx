@@ -31,7 +31,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { request } from "../../../api/request";
-import { OctopEmptyMascot } from "../../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../../components/EmptyState";
 import StreamSetupGuide from "../../../components/StreamSetupGuide/StreamSetupGuide";
 import { useCvmOpsExpert } from "../../../hooks/useCvmOpsExpert";
 import { ALERT_MIN, WARN_MIN, levelTone } from "./theme";
@@ -236,8 +236,8 @@ function MiniBar({ value }: { value: number | null | undefined }) {
 
 // 进工作台时先用上次的快照把界面铺满，再去后台刷新（切页面回来不再白屏等 4~6s）。
 // 实例快照 30 分钟、概览指标 5 分钟；超过上限就丢弃，避免展示过时机器。
-const SNAPSHOT_KEY = "octop.cloud.snapshot.v1";
-const OVERVIEW_KEY = "octop.cloud.overview.v1";
+const SNAPSHOT_KEY = "happyclaw.cloud.snapshot.v1";
+const OVERVIEW_KEY = "happyclaw.cloud.overview.v1";
 const SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000;
 const OVERVIEW_MAX_AGE_MS = 5 * 60 * 1000;
 
@@ -758,27 +758,27 @@ export default function CloudHostsPage({
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     if (typeof window === "undefined") return true;
-    return window.localStorage.getItem("octop:cloud:sidebar") !== "0";
+    return window.localStorage.getItem("happyclaw:cloud:sidebar") !== "0";
   });
 
   const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => {
       const next = !prev;
-      window.localStorage.setItem("octop:cloud:sidebar", next ? "1" : "0");
+      window.localStorage.setItem("happyclaw:cloud:sidebar", next ? "1" : "0");
       return next;
     });
   }, []);
 
   const [nodeView, setNodeView] = useState<"card" | "table">(() => {
     if (typeof window === "undefined") return "card";
-    return window.localStorage.getItem("octop:cloud:node-view") === "table"
+    return window.localStorage.getItem("happyclaw:cloud:node-view") === "table"
       ? "table"
       : "card";
   });
 
   const switchNodeView = useCallback((next: "card" | "table") => {
     setNodeView(next);
-    window.localStorage.setItem("octop:cloud:node-view", next);
+    window.localStorage.setItem("happyclaw:cloud:node-view", next);
   }, []);
 
   const [boardMetric, setBoardMetric] = useState<"health" | "cpu" | "mem">(
@@ -956,7 +956,7 @@ export default function CloudHostsPage({
             className={styles.emptyGuide}
             wide
             plain
-            icon={<OctopEmptyMascot />}
+            icon={<HappyClawEmptyMascot />}
             title={t("cloud.emptyGuideTitle")}
             description={t("cloud.emptyGuideDesc")}
             steps={[

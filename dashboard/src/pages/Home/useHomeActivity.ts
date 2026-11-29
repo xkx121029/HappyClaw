@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAgent } from "../../context/AgentContext";
 import { runtimeApi, type RuntimeActivity } from "../../api/modules/runtime";
 import {
-  octopThreadsApi,
-  type OctopThread,
-} from "../../api/modules/octopThreads";
+  happyclawThreadsApi,
+  type HappyClawThread,
+} from "../../api/modules/happyclawThreads";
 import { agentToolsApi } from "../../api/modules/agentTools";
 import { buildDashboardChatWsUrl } from "../../api/modules/wsChat";
 import {
@@ -84,8 +84,8 @@ function previewText(value: unknown, max = 100): string {
 }
 
 function mapEqual(
-  left: ReadonlyMap<string, OctopThread[]>,
-  right: ReadonlyMap<string, OctopThread[]>,
+  left: ReadonlyMap<string, HappyClawThread[]>,
+  right: ReadonlyMap<string, HappyClawThread[]>,
 ): boolean {
   if (left.size !== right.size) return false;
   for (const [key, value] of right) {
@@ -130,7 +130,7 @@ export function useHomeActivity(): HomeActivityState {
   const { agents, refresh: refreshAgents } = useAgent();
   const [activity, setActivity] = useState<RuntimeActivity | null>(null);
   const [threadsByAgent, setThreadsByAgent] = useState<
-    Map<string, OctopThread[]>
+    Map<string, HappyClawThread[]>
   >(new Map());
   const [events, setEvents] = useState<HomeEvent[]>([]);
   const [offline, setOffline] = useState(false);
@@ -311,12 +311,12 @@ export function useHomeActivity(): HomeActivityState {
       }
       const results = await Promise.allSettled(
         runningAgents.map(async (agent) => {
-          const threads = await octopThreadsApi.list(agent.agent_id, 20);
+          const threads = await happyclawThreadsApi.list(agent.agent_id, 20);
           return [agent.agent_id, threads] as const;
         }),
       );
       if (cancelled) return;
-      const next = new Map<string, OctopThread[]>();
+      const next = new Map<string, HappyClawThread[]>();
       for (const result of results) {
         if (result.status === "fulfilled") {
           next.set(result.value[0], result.value[1]);

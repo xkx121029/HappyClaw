@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { knowledgeBasesApi } from "../api/modules/knowledgeBases";
 import { request } from "../api/request";
-import { useAgent, type OctopAgent } from "../context/AgentContext";
+import { useAgent, type HappyClawAgent } from "../context/AgentContext";
 
 /** 内置专家模板 id，对应专家库中的云运维模板。 */
 export const CVM_OPS_EXPERT_ID = "tencent-cvm-ops";
@@ -19,7 +19,7 @@ export const CVM_OPS_EXPERT_ID = "tencent-cvm-ops";
 /** 自动挑选用作运维知识库的命名特征。 */
 const OPS_KB_PATTERN = /运维|巡检|sre|ops|runbook|规范|手册|基线|sop/i;
 
-export function findCvmOpsAgent(rows: OctopAgent[]): OctopAgent | null {
+export function findCvmOpsAgent(rows: HappyClawAgent[]): HappyClawAgent | null {
   return (
     rows.find((agent) => {
       if (agent.template_name === CVM_OPS_EXPERT_ID) return true;

@@ -7,7 +7,7 @@
 
 export type FontScale = "small" | "standard" | "large";
 
-export const FONT_SCALE_STORAGE_KEY = "octop:font-scale";
+export const FONT_SCALE_STORAGE_KEY = "happyclaw:font-scale";
 export const DEFAULT_FONT_SCALE: FontScale = "standard";
 
 export const FONT_SCALES: FontScale[] = ["small", "standard", "large"];

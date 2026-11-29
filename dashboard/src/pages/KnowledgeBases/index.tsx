@@ -72,7 +72,7 @@ import cx from "classnames";
 
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { userCan } from "../../utils/permissions";
-import type { OctopUser } from "../../api/modules/auth";
+import type { HappyClawUser } from "../../api/modules/auth";
 import {
   DEFAULT_KNOWLEDGE_LIMITS,
   knowledgeBasesApi,
@@ -87,7 +87,7 @@ import {
   ResourceAvatarPicker,
   avatarPickerStyles,
 } from "../../components/AvatarPicker";
-import { OctopEmptyMascot } from "../../components/EmptyState";
+import { HappyClawEmptyMascot } from "../../components/EmptyState";
 import DocumentPreviewCore from "../../components/DocumentPreviewCore";
 import DocumentPreviewLoading from "../../components/DocumentPreviewLoading";
 import Markdown from "../../components/Markdown";
@@ -160,7 +160,7 @@ type BaseFormValues = {
 };
 
 type DocsViewMode = "card" | "table";
-const DOCS_VIEW_STORAGE_KEY = "octop:knowledge-bases-docs-view";
+const DOCS_VIEW_STORAGE_KEY = "happyclaw:knowledge-bases-docs-view";
 
 const BASE_DOCUMENT_TYPES =
   ".md,.markdown,.txt,.rst,.html,.htm,.json,.jsonl,.yaml,.yml,.csv,.tsv,.pdf,.doc,.wps,.docx,.pptx,.xls,.xlsx,.xlsm";
@@ -200,7 +200,7 @@ function fileMatchesAccept(file: File, acceptCsv: string): boolean {
 
 function canManageKnowledgeBase(
   base: Pick<KnowledgeBase, "owner_user_id">,
-  user: OctopUser | null,
+  user: HappyClawUser | null,
 ): boolean {
   return Boolean(
     user && (user.role === "admin" || base.owner_user_id === user.id),
@@ -209,7 +209,7 @@ function canManageKnowledgeBase(
 
 function isKnowledgeOwner(
   base: Pick<KnowledgeBase, "owner_user_id">,
-  user: OctopUser | null,
+  user: HappyClawUser | null,
 ): boolean {
   return Boolean(user && base.owner_user_id === user.id);
 }
@@ -632,7 +632,7 @@ export default function KnowledgeBasesPage() {
     }
     const fsEl = (document.querySelector<HTMLElement>(
       "[data-preview-fullscreen-root]",
-    ) ?? document.querySelector<HTMLElement>(".octop-modal-content")) as
+    ) ?? document.querySelector<HTMLElement>(".happyclaw-modal-content")) as
       | (HTMLElement & {
           webkitRequestFullscreen?: () => Promise<void> | void;
         })
@@ -709,12 +709,12 @@ export default function KnowledgeBasesPage() {
     min: 220,
     max: 480,
     defaultSize: 280,
-    storageKey: "octop:knowledge-bases:sidebar-width",
+    storageKey: "happyclaw:knowledge-bases:sidebar-width",
   });
   const { collapsed: listPanelCollapsed, toggle: toggleListPanel } =
-    useListPanelCollapsed("octop:knowledge-bases:list-collapsed");
+    useListPanelCollapsed("happyclaw:knowledge-bases:list-collapsed");
   const { collapsed: docTreeCollapsed, toggle: toggleDocTree } =
-    useListPanelCollapsed("octop:knowledge-bases:doc-tree-collapsed", {
+    useListPanelCollapsed("happyclaw:knowledge-bases:doc-tree-collapsed", {
       defaultCollapsed: true,
     });
   const { size: docTreeWidth, onResizeStart: onDocTreeResizeStart } =
@@ -722,7 +722,7 @@ export default function KnowledgeBasesPage() {
       min: 180,
       max: 420,
       defaultSize: 220,
-      storageKey: "octop:knowledge-bases:doc-tree-width",
+      storageKey: "happyclaw:knowledge-bases:doc-tree-width",
     });
 
   const canManageSelected = Boolean(
@@ -2146,7 +2146,7 @@ export default function KnowledgeBasesPage() {
   const showEnableGuide = !loading && !usable;
   const showEmptyGuide = !loading && usable && bases.length === 0;
   const emptyLayoutClassName = styles.emptyLayout;
-  const setupMascot = <OctopEmptyMascot />;
+  const setupMascot = <HappyClawEmptyMascot />;
 
   const onDocsViewChange = (value: string | number) => {
     const mode = value === "table" ? "table" : "card";
@@ -2480,7 +2480,7 @@ export default function KnowledgeBasesPage() {
                     className={styles.emptyGuide}
                     wide
                     plain
-                    icon={<OctopEmptyMascot />}
+                    icon={<HappyClawEmptyMascot />}
                     title={t("knowledgeBases.selectBaseTitle")}
                     description={t("knowledgeBases.selectBaseDesc")}
                     steps={[
@@ -2804,7 +2804,7 @@ export default function KnowledgeBasesPage() {
                             className={styles.emptyGuide}
                             wide
                             plain
-                            icon={<OctopEmptyMascot />}
+                            icon={<HappyClawEmptyMascot />}
                             title={t("knowledgeBases.emptyDocumentsTitle")}
                             description={
                               canWriteSelected
@@ -2875,7 +2875,7 @@ export default function KnowledgeBasesPage() {
                             return (
                               <div
                                 key={document.id}
-                                className={styles.docCard}
+                                className={`${styles.docCard} fn-glass-surface`}
                                 role={document.is_dir ? "button" : undefined}
                                 tabIndex={document.is_dir ? 0 : undefined}
                                 onClick={(event) => {

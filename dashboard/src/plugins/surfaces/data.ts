@@ -1,8 +1,8 @@
 import { request } from "../../api/request";
 import { runtimeApi } from "../../api/modules/runtime";
-import { octopThreadsApi } from "../../api/modules/octopThreads";
+import { happyclawThreadsApi } from "../../api/modules/happyclawThreads";
 import { pluginsApi } from "../../api/modules/plugins";
-import type { OctopAgent } from "../../context/AgentContext";
+import type { HappyClawAgent } from "../../context/AgentContext";
 import i18n from "../../i18n";
 import {
   isDataDomain,
@@ -51,13 +51,13 @@ function hostContext(): HostContextSnapshot {
 }
 
 async function fetchSessions(): Promise<SessionsSnapshot> {
-  const agents = await request<OctopAgent[]>("/agents");
+  const agents = await request<HappyClawAgent[]>("/agents");
   const runningAgents = agents.filter(
     (agent) => agent.state === "running" || Boolean(agent.bridge_disconnected),
   );
   const results = await Promise.allSettled(
     runningAgents.map(async (agent) => {
-      const threads = await octopThreadsApi.list(agent.agent_id, 20);
+      const threads = await happyclawThreadsApi.list(agent.agent_id, 20);
       return { agent, threads };
     }),
   );

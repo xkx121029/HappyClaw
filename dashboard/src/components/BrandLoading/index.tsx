@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { Mascot } from "../Mascot";
-import OctopSpinner from "../OctopSpinner";
+import HappyClawSpinner from "../HappyClawSpinner";
 import styles from "./BrandLoading.module.less";
 
 interface BrandLoadingProps {
@@ -37,7 +37,7 @@ export default function BrandLoading({ label, viewport }: BrandLoadingProps) {
           <span className={styles.brandName}>HappyClaw</span>
         </div>
         <p className={styles.status}>
-          <OctopSpinner />
+          <HappyClawSpinner />
           <span>{label ?? t("common.loading")}</span>
         </p>
       </div>

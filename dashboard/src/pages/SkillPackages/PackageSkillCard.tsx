@@ -28,7 +28,7 @@ export function PackageSkillCard({
 
   return (
     <div
-      className={skillStyles.skillCard}
+      className={`${skillStyles.skillCard} fn-glass-surface`}
       onClick={onClick}
       role="button"
       tabIndex={0}
