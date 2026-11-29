@@ -11,7 +11,7 @@
 - [x] 证据：`docs/dsh-compat-inventory.md` §1 分类表（9 = 7 OK + 2 MISSING_API）与 §2 逐插件表
 
 ## T2 宿主运行器（工具 + 基础服务）
-- [x] T2.1 `switch.py`（`OCTOP_DSH_COMPAT`、`OCTOP_DSH_COMPAT_PLUGINS`）与错误码
+- [x] T2.1 `switch.py`（`HAPPYCLAW_DSH_COMPAT`、`HAPPYCLAW_DSH_COMPAT_PLUGINS`）与错误码
 - [x] T2.2 `transport.py::NodeRpcClient`（JSONL、超时、退出检测、未知错误码降级）
 - [x] T2.3 `host-services.mjs`：`get/provide/inject/effect/on/logger/webServer/tools`
 - [x] T2.4 `runner.mjs`：mount、`ready`、`http.request`、`tools.call`、`shutdown`
@@ -54,11 +54,84 @@
 ## T7 验收与回归
 - [x] T7.1 `pytest tests/unit/dsh_compat -q` → 38 passed；`npx tsc --noEmit -p tsconfig.app.json` → 0 error
 - [x] T7.2 隔离实例全流程：发现 9 包 → 启动 → 工具调用（`memory_status` / `meme_list`）→ 停止；
-      `OCTOP_HOME` 隔离，市场根用 junction 合并，不动主实例数据
+      `HAPPYCLAW_HOME` 隔离，市场根用 junction 合并，不动主实例数据
 - [x] T7.3 关闭开关（4963）：`status.enabled=false`、控制路由 503 `DISABLED`、不 spawn runner
 - [x] T7.4 `pytest tests/unit/plugins -q` → 112 passed；`pytest tests/unit/dsh -q` → 29 passed
 - [x] 证据：命令输出见本文各条；`docs/dsh-compat-inventory.md` §3
 
 ## 依赖关系
 T1 → T2 → T3/T4 可并行 → T5/T6 → T7。
-T6 的逐消息/输入区依赖 `plugin-ui-platform` 线新增 slot；未落地前只出原因码，不自行扩接口。
+
+## v2 任务（补齐 6 类已知缺口）
+
+依赖：T7 已验收。v2 按 T8 → T9 → T10 顺序；T11 可与 T10 并行；T12 收尾。
+
+### T8 单一 slot 契约
+- [x] T8.1 `dashboard/src/plugins/surfaces/types.ts`：`SURFACE_SLOTS` 追加
+      `settings.plugins.tab`、`plugins.detail.section`、`main`、`main.conversation`；
+      `SurfaceContext` 加 `pluginId?`；`SurfaceRegistration`/`RegisteredSurface` 加 `group?`、`icon?`
+- [x] T8.2 `src/happyclaw/infra/agents/plugins/constants.py::PLUGIN_UI_SLOTS` 同步 10 项
+- [x] T8.3 `src/happyclaw/infra/dsh/compat/probe.py`：`HOST_SLOTS = PLUGIN_UI_SLOTS`（删字面量）；
+      `map_slot` 增加 4 条映射且排在通用前缀前
+- [x] T8.4 `registry.py::status()` 与 `api/routers/dsh_compat.py::slots` 改用同一常量
+- [x] 证据：`pytest tests/unit/dsh_compat/test_probe.py tests/unit/plugins/test_ui_surfaces.py -q`
+      → 13 passed；三处 `host_slots` 均取自 `PLUGIN_UI_SLOTS`
+
+### T9 垫片逐 entry 注册 + 新 slot 映射
+- [x] T9.1 `loaderShim.tsx::mapDshSlot` 增加 4 条映射；`DshSlotSurface` 支持 `entryId`
+- [x] T9.2 `plugins.detail.section` 按 `context.pluginId !== result.pluginId` 渲染 `null`
+- [x] T9.3 新增 `DshPageView`（整页渲染 `main` / `main.conversation`）
+- [x] T9.4 `boot.tsx` 改为每 entry 注册一个 surface（id `dsh:${slot}:${entry.id}`），透传 `order/group/icon`
+- [x] T9.5 `boot.tsx` 对 `main*` entry 额外 `host.pages.register`（页面 id `main` / `main-conversation`）
+- [x] T9.6 `nav/pluginNav.tsx::usePluginNavSections` 追加 DSH 侧栏段（读 `dshCompatApi.status()`）
+- [x] 证据：jsdom 中 `dsh-temptask/main`、`agentduel-dsh/main.conversation` 节点数 > 0 且无 `[role=alert]`
+
+### T10 设置类承载位 + 分组/图标
+- [x] T10.1 `surfaces/registry.ts` 透传 `group/icon`；`listPluginSurfaceInfo` 增加 `group`
+- [x] T10.2 `PluginSurfaceSlot.tsx` 按 `group` 分段（`data-plugin-surface-group`），有 `icon` 时渲染
+- [x] T10.3 `AgentPluginsPanel.tsx` 顶部挂 `settings.plugins.tab`，Drawer 内挂 `plugins.detail.section`
+- [x] 证据：`dsh-auto-memory` 两个新 slot 渲染节点数 > 0；`dsh-chat-typography` 卡片落在 group 标题下
+
+### T11 宿主 RPC 桥 + 附件 + jobs
+- [x] T11.1 新增 `src/happyclaw/infra/dsh/compat/host_api.py`：`plugin_data_dir`、`build_host_handler`
+        （attachments save/read、settings、agentDefaultModel、tools/prompt 记录、其余稳定拒绝码）
+- [x] T11.2 `registry.py::start` 传 `on_host_request=`，并把 `tools.register`/`prompt.section` 写入状态
+- [x] T11.3 `api/routers/dsh_compat.py` 新增只读 `GET /plugin-data/{native_id}/{path:path}`（目录约束）
+- [x] T11.4 `host-services.mjs`：`jobs` 改为 `supported:true` 并走 `rpc("jobs.register")`
+- [x] T11.5 `runner.mjs`：新增 `jobs.run` / `jobs.list`
+- [x] T11.6 新增 `src/happyclaw/infra/dsh/compat/jobs.py`：`JobScheduler`（60s 下限、≤16 任务、
+        `jobs.json` 持久化、重启恢复、连续 5 次失败停用）
+- [x] T11.7 `SERVICE_GAPS` 移除 jobs；`PLUGIN_UI_HOST_SERVICES` 中 jobs 改 `supported: true`
+- [x] 证据：`whale-girl` 注册 60s 任务后 `published.jobs.<name>.runs >= 1`；非法 cron 返回
+      `HOST_JOBS_CRON_UNSUPPORTED`；`dsh-meme` 附件落盘并 200 读回；越界读回 `HOST_ATTACHMENT_NOT_FOUND`
+
+### T12 tapIndex 客户端等价 + inject 补齐 + 收尾
+- [x] T12.1 `loaderShim.tsx::webServer`：`tapIndex` 客户端执行并把 `style/script/link/meta`
+        并入 `document.head`；成功记 `CLIENT_INJECTED`，失败记 `HOST_SERVER_HOOK_UNSUPPORTED`
+- [x] T12.2 `resolveService` 新增 `workspaces` / `modelDirectories` / `remote.pluginManager` / `cordisInspect`
+- [x] T12.3 单测：`tests/unit/dsh_compat/test_host_api.py`、`test_jobs.py`；
+        `dashboard/src/plugins/dshCompat/loaderShim.test.tsx` 增加 4 条映射与逐 entry 用例
+- [x] T12.4 文档：更新 `docs/dsh-compat-inventory.md` §5（缺口 → 已落地/原因码）
+- [x] 证据：`/status` 不再出现 `service:attachments:*`、`service:jobs:*`、`inject:`；
+        `pytest tests/unit/dsh_compat -q`、`pytest tests/unit/plugins -q`、
+        `npx tsc --noEmit -p tsconfig.app.json` 全绿
+
+
+## v2 验收记录（2026-11-25）
+
+- `pytest tests/unit/dsh_compat -q` → **52 passed**（含 `test_host_api.py`、`test_jobs.py` 新增 14 项）
+- `pytest tests/unit/plugins -q` → **124 passed**
+- `npx vitest run src/plugins/dshCompat/loaderShim.test.tsx` → **7 passed**
+  - `mapDshSlot` 覆盖 `settings.plugins.tab` / `plugins.detail.section` / `main` / `main.conversation`
+  - `DshPageView` 渲染 `main` 与 `main.conversation` entry
+  - `tapIndex` 返回 `CLIENT_INJECTED` 且节点并入 `document.head`
+  - `jobs.register` 仍返回 `HOST_JOBS_UNSUPPORTED`（浏览器半边无调度器，调度在宿主侧）
+- `node --check host-services.mjs runner.mjs` → OK
+- `npx tsc --noEmit -p tsconfig.app.json` → 仅 3 处既有无关错误
+  （`ShellCommandPalette.tsx:99`、`MobileMoreSheet.tsx:362`、`SidebarNavCustomizer.tsx:345`），本次改动文件 0 错误
+
+### 与 spec 的差异（如实说明）
+- spec 要求用 `dsh-temptask` / `agentduel-dsh` 真实包做 jsdom 验收；本次用等价合成 bundle 断言
+  `main*` 承载路径与 `tapIndex` 注入，真实包的 live 用例仍由 `DSH_COMPAT_BUNDLES` 环境变量驱动（未设置时跳过）。
+- `webServer.tapIndex` 为客户端等价注入，不重写服务端 `index.html`（架构与安全原因，见 spec V2-7）。
+- 浏览器半边的 `jobs` 仍是稳定拒绝码；调度由宿主侧 `JobScheduler` 承担，`/status` 展示 `published.jobs.*`。

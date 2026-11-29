@@ -1,7 +1,7 @@
 """Demo Turn Logger — sample hook plugin (kind=hook).
 
 Hook plugins register a LangChain AgentMiddleware via ctx.middleware(...).
-Octop attaches middleware from globally enabled plugins to the agent chain
+HappyClaw attaches middleware from globally enabled plugins to the agent chain
 (lower priority runs earlier).
 
 This demo only emits observability logs and does not mutate messages or the
@@ -13,9 +13,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from octop_harness.plugins import AgentMiddleware, PluginContext
+from happyclaw_harness.plugins import AgentMiddleware, PluginContext
 
-logger = logging.getLogger("octop.plugins.demo_turn_logger")
+logger = logging.getLogger("happyclaw.plugins.demo_turn_logger")
 
 
 def _message_count(state: Any) -> int:

@@ -10,10 +10,10 @@
 
 ## T1 后端 manifest 与能力清单
 
-- [ ] `src/octop/infra/agents/plugins/manager.py`
+- [ ] `src/happyclaw/infra/agents/plugins/manager.py`
   - 扩展 `parse_plugin_ui_meta`：解析 `ui.surfaces`，校验 `id/slot/title`，返回 `supported`、`reason_code`。
   - 新增常量 `PLUGIN_UI_SLOTS = ("home.sidebar", "chat.header")` 与 `PLUGIN_UI_DATA_DOMAINS`、`PLUGIN_UI_EVENTS`。
-- [ ] `src/octop/api/routers/plugins.py`：新增 `GET /plugins/ui/capabilities`。
+- [ ] `src/happyclaw/api/routers/plugins.py`：新增 `GET /plugins/ui/capabilities`。
 - 验收：`GET /api/plugins` 带出 `ui.surfaces`；未知 slot 返回 `supported=false` 且不影响插件加载。
 
 ## T2 内置市场源与一键装载
@@ -23,7 +23,7 @@
   - `list_market`：合并内置行；portal 失败且内置非空时返回内置行。
   - `install_bundled(plugin_id, force=False)`：路径白名单 + `copytree` + 校验 + `_load_plugin_dir(install_deps=False)` + 启用。
 - [ ] `plugins.py`：新增 `POST /plugins/market/bundled/{plugin_id}/install?force=`。
-- 验收：全新 `OCTOP_HOME` 可装载；重复装载给 `force` 语义；未知 id 返回 404。
+- 验收：全新 `HAPPYCLAW_HOME` 可装载；重复装载给 `force` 语义；未知 id 返回 404。
 
 ## T3 DSH 能力差异
 
@@ -41,7 +41,7 @@
   - `SurfaceBoundary.tsx`：单个 surface 错误隔离。
   - `PluginSurfaceSlot.tsx`：排序渲染、空态不占位、`data-plugin-surface` 标记。
   - `index.ts`：导出。
-- [ ] `toolRenderers/types.ts`：`OctopPluginUIHost` 增加 `apiVersion/surfaces/data/events/context`；`setup` 可返回清理函数。
+- [ ] `toolRenderers/types.ts`：`HappyClawPluginUIHost` 增加 `apiVersion/surfaces/data/events/context`；`setup` 可返回清理函数。
 - [ ] `toolRenderers/host.ts`：实现新接口，旧成员不变。
 - [ ] `toolRenderers/loader.ts`：保存/调用 setup 清理函数；`resetPluginUiLoader` 增加 `unregisterPluginSurfaces`。
 - [ ] `Home/index.tsx`：`<aside className={styles.side}>` 内会话盒后挂 `<PluginSurfaceSlot slot="home.sidebar" />`。
@@ -50,7 +50,7 @@
 
 ## T5 首个插件 task-progress-monitor
 
-- [ ] `src/octop/infra/agents/plugins/bundled/task-progress-monitor/plugin.yaml`
+- [ ] `src/happyclaw/infra/agents/plugins/bundled/task-progress-monitor/plugin.yaml`
 - [ ] `.../main.py`：`setup(ctx)` 注册只读工具 `task_progress_about`。
 - [ ] `.../ui/dist/manifest.json`
 - [ ] `.../ui/dist/index.js`：自包含 ESM；订阅数据；列表/计数/空态；返回 dispose。
@@ -73,5 +73,5 @@
   - `.\.venv\Scripts\python.exe -m pytest tests/unit/plugins tests/unit/api/test_plugins_ui.py tests/unit/test_plugin_manager.py -q`
   - `cd dashboard; npx tsc --noEmit`
   - `npm run test -- --run src/plugins/surfaces`
-- [ ] 隔离实例：全新 `OCTOP_HOME` 启动，API 安装/卸载；浏览器实点首页与市场。
+- [ ] 隔离实例：全新 `HAPPYCLAW_HOME` 启动，API 安装/卸载；浏览器实点首页与市场。
 - [ ] 清理临时目录与后台进程；确认 `git status` 无无关改动。

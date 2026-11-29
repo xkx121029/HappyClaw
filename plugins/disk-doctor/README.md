@@ -15,4 +15,4 @@
 - 跟随符号链接被禁用，避免绕圈。
 - `top` 上限 30，`limit` 上限 50。
 
-安装：`octop plugin install ./plugins/disk-doctor`
+安装：`happyclaw plugin install ./plugins/disk-doctor`

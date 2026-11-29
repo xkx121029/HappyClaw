@@ -1,6 +1,6 @@
 """Demo Toolkit — sample tool plugin (kind=tool).
 
-How to write an Octop plugin (copy this file as a template):
+How to write an HappyClaw plugin (copy this file as a template):
   1. This directory must contain plugin.yaml (id / version / name / kind / entry).
   2. The entry file (main.py here) must define setup(ctx: PluginContext).
   3. Register callable tools with ctx.tool(...) inside setup.
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from octop_harness.plugins import PluginContext, get_tool_config
+from happyclaw_harness.plugins import PluginContext, get_tool_config
 
 
 async def get_current_time(tz: str = "UTC") -> str:

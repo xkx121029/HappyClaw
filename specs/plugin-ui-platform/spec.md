@@ -1,8 +1,8 @@
 # HappyClaw 插件界面扩展规范 v1（接口草案 + 实现方案）
 
 状态：已批准，实施中
-范围：`e:\HAPPYclaw\Octop`（后端 `src/octop`、前端 `dashboard`、内置插件目录）
-约束：不提交（no commit）；不改与插件/DSH 无关的模块；现有 Octop 插件行为不变。
+范围：`e:\HAPPYclaw\HappyClaw`（后端 `src/happyclaw`、前端 `dashboard`、内置插件目录）
+约束：不提交（no commit）；不改与插件/DSH 无关的模块；现有 HappyClaw 插件行为不变。
 
 范围修订（用户分工）：DSH 的运行兼容（接口不一致、调用方式不同、转译/垫片）由另一条线负责。
 本线只做两件事：
@@ -18,7 +18,7 @@ DSH 在本规范中只保留「可识别/可装载 + 明确告知无界面扩展
 
 1. 在现有 `plugin.yaml` + `ui.entry` 能力之上，增加**可控的界面位置（slot）**、**只读产品数据域（data）**、**产品事件（events）**三组接口，插件可绘制自己的信息视图。
 2. 首批只开放真实挂载、真实有数据的接口，不做“声明了但没实现”的假能力。
-3. 现有 Octop 插件零改动可用；旧 `setup(host)` 与 `registerRenderer` 保持原语义。
+3. 现有 HappyClaw 插件零改动可用；旧 `setup(host)` 与 `registerRenderer` 保持原语义。
 4. DSH 插件继续可识别、可装载，但明确标注「无界面扩展入口」，不得伪装成可用。
 5. 交付首个信息可视化插件 `task-progress-monitor`（实时任务进度），完成装/卸闭环且卸载无残留。
 6. 上架到插件市场：可浏览、一键装载、卸载，装载结果显示真实状态。
@@ -33,8 +33,8 @@ DSH 在本规范中只保留「可识别/可装载 + 明确告知无界面扩展
 
 | 插件类型 | 识别/装载 | 现有 `ui.entry` | v1 `ui.surfaces` | 能力差异提示 |
 |---|---|---|---|---|
-| Octop（旧） | 不变 | 可用 | 不声明则无 | 无 |
-| Octop（新） | 不变 | 可用 | 可用 | 管理页显示挂载位置 |
+| HappyClaw（旧） | 不变 | 可用 | 不声明则无 | 无 |
+| HappyClaw（新） | 不变 | 可用 | 可用 | 管理页显示挂载位置 |
 | DSH | 现有 DSH 装载链路 | 不支持 | 不支持 | 市场/已安装页显示「无界面扩展」及原因码 |
 | DSH（依赖缺失） | 已装载但不可用 | 不支持 | 不支持 | 沿用现有 `DSH_DEP_*` / runtime 状态 |
 
@@ -62,7 +62,7 @@ ui:
 - `title`：可选；缺省用 `id`。
 - `entry` 文件不存在 → 维持现有行为：`ui` 视为不存在（仅后端插件）。
 
-后端 `parse_plugin_ui_meta`（`src/octop/infra/agents/plugins/manager.py:1015`）返回值从 `dict[str, str]` 扩展为：
+后端 `parse_plugin_ui_meta`（`src/happyclaw/infra/agents/plugins/manager.py:1015`）返回值从 `dict[str, str]` 扩展为：
 
 ```json
 {
@@ -78,7 +78,7 @@ ui:
 
 ## 4. Host API v1
 
-在 `dashboard/src/plugins/toolRenderers/types.ts` 的 `OctopPluginUIHost` 上追加，**不删除、不改名**现有成员：
+在 `dashboard/src/plugins/toolRenderers/types.ts` 的 `HappyClawPluginUIHost` 上追加，**不删除、不改名**现有成员：
 
 ```ts
 type SurfaceSlot = "home.sidebar" | "chat.messages.top";
@@ -92,12 +92,12 @@ interface SurfaceRegistration {
 }
 
 interface SurfaceProps {
-  host: OctopPluginUIHost;
+  host: HappyClawPluginUIHost;
   pluginId: string;
   surfaceId: string;
 }
 
-interface OctopPluginUIHost {
+interface HappyClawPluginUIHost {
   apiVersion: 1;
   surfaces: {
     supports(slot: string): slot is SurfaceSlot;
@@ -119,7 +119,7 @@ interface OctopPluginUIHost {
 
 ```ts
 export interface PluginUiModule {
-  setup?: (host: OctopPluginUIHost) => void | (() => void);
+  setup?: (host: HappyClawPluginUIHost) => void | (() => void);
 }
 ```
 
@@ -159,7 +159,7 @@ export interface PluginUiModule {
 
 - 注册：`surfaces.register` 写入按 `pluginId` 分组的注册表，返回 `dispose`。
 - 加载：`loader.ts` 记录每个插件的 `setup` 清理函数；`resetPluginUiLoader()` 依次调用清理函数、`unregisterPluginSurfaces(pluginId)`、`unregisterPluginRenderers(pluginId)`、撤销 blob URL。
-- 卸载：后端删除 `~/.octop/plugins/<id>`；前端 `pluginsEvents` 触发重载，surface 与数据订阅随之消失。
+- 卸载：后端删除 `~/.happyclaw/plugins/<id>`；前端 `pluginsEvents` 触发重载，surface 与数据订阅随之消失。
 - 市场/已安装页在卸载成功后刷新，面板下一次渲染即无该插件。
 
 ## 6. 安全边界（如实声明）
@@ -173,11 +173,11 @@ export interface PluginUiModule {
 
 ### 7.1 内置目录上架
 
-- 新插件放在 `src/octop/infra/agents/plugins/bundled/task-progress-monitor/`（`default_bundled_plugins_root()`）。
+- 新插件放在 `src/happyclaw/infra/agents/plugins/bundled/task-progress-monitor/`（`default_bundled_plugins_root()`）。
 - `PluginManager.list_market`（`manager.py:2520`）合并内置目录行与远端 portal 行：
   - 内置行字段与 `MarketPlugin` 一致，另加 `source:"bundled"`、`install_kind:"bundled"`；
   - 远端失败且内置行非空时返回内置行并记录 warning；两者都空才按现有错误抛出。
-- 新增 `PluginManager.install_bundled(plugin_id, force=False)`：仅允许 `default_bundled_plugins_root()` 下的直接子目录，`shutil.copytree` 到 `~/.octop/plugins/<id>`，校验 `plugin.yaml`，`_load_plugin_dir(install_deps=False)`，启用。
+- 新增 `PluginManager.install_bundled(plugin_id, force=False)`：仅允许 `default_bundled_plugins_root()` 下的直接子目录，`shutil.copytree` 到 `~/.happyclaw/plugins/<id>`，校验 `plugin.yaml`，`_load_plugin_dir(install_deps=False)`，启用。
 - 新增 API：`POST /api/plugins/market/bundled/{plugin_id}/install?force=`。
 - 新增 API：`GET /api/plugins/ui/capabilities`，返回 `{api_version, slots, data, events}`。
 
@@ -192,7 +192,7 @@ export interface PluginUiModule {
 目录：
 
 ```text
-src/octop/infra/agents/plugins/bundled/task-progress-monitor/
+src/happyclaw/infra/agents/plugins/bundled/task-progress-monitor/
 ├── plugin.yaml
 ├── main.py
 └── ui/dist/
@@ -202,19 +202,19 @@ src/octop/infra/agents/plugins/bundled/task-progress-monitor/
 
 - `plugin.yaml`：`id: task-progress-monitor`、`version: 0.1.0`、`kind: tool`、`ui.entry: ui/dist/index.js`、`ui.surfaces: [{id: task-progress, slot: home.sidebar, title: 实时任务进度}]`。
 - `main.py`：`setup(ctx)` 注册只读工具 `task_progress_about`，返回面板用途与数据来源说明；无副作用。
-- `ui/dist/index.js`：用 `window.__OCTOP_REACT__` / `__OCTOP_JSX__`，`React.createElement` 编写；订阅 `sessions.running` 与 `runtime.activity`；渲染运行中会话列表（标题、Agent、持续时长、等待用户标记）、计数与空状态；`setup` 返回 dispose。
+- `ui/dist/index.js`：用 `window.__HAPPYCLAW_REACT__` / `__HAPPYCLAW_JSX__`，`React.createElement` 编写；订阅 `sessions.running` 与 `runtime.activity`；渲染运行中会话列表（标题、Agent、持续时长、等待用户标记）、计数与空状态；`setup` 返回 dispose。
 - 视觉：内联样式 + `currentColor`/半透明背景，适配明暗主题，不注入全局 CSS。
 
 ## 9. 实现文件清单
 
 后端：
 
-- `src/octop/infra/agents/plugins/manager.py`
+- `src/happyclaw/infra/agents/plugins/manager.py`
   - `parse_plugin_ui_meta`：解析/校验 `ui.surfaces`，返回 `supported` 与 `reason_code`。
   - `list_market`：合并内置目录行（`source/install_kind`）。
   - `install_bundled`：新增。
   - `_dsh_runtime_status`：每个返回的 `status` 加 `surface_supported/surface_reason_code/surface_reason`。
-- `src/octop/api/routers/plugins.py`
+- `src/happyclaw/api/routers/plugins.py`
   - `GET /plugins/ui/capabilities`、`POST /plugins/market/bundled/{plugin_id}/install`。
   - 安装后沿用 `load_installed` / `refresh_plugin_channels` / `reload_all`。
 
@@ -227,7 +227,7 @@ src/octop/infra/agents/plugins/bundled/task-progress-monitor/
 
 插件与测试：
 
-- `src/octop/infra/agents/plugins/bundled/task-progress-monitor/`（上列文件）。
+- `src/happyclaw/infra/agents/plugins/bundled/task-progress-monitor/`（上列文件）。
 - `tests/unit/plugins/test_ui_surfaces.py`（manifest 解析、slot 校验、market 合并、install_bundled、uninstall）。
 - `tests/unit/api/test_plugins_ui.py`（capabilities、bundled install）。
 - `tests/unit/plugins/market/test_dsh_status.py` 或现有 DSH 测试补 surface 字段断言。
@@ -236,12 +236,12 @@ src/octop/infra/agents/plugins/bundled/task-progress-monitor/
 ## 10. 验收标准（可测量）
 
 1. `GET /api/plugins/ui/capabilities` 返回 `api_version=1`、2 个 slot、4 个 data domain、3 个 event。
-2. 干净 `OCTOP_HOME` 下安装 `task-progress-monitor`：`GET /api/plugins` 出现该插件，`loaded=true`，`ui.surfaces[0].supported=true`。
+2. 干净 `HAPPYCLAW_HOME` 下安装 `task-progress-monitor`：`GET /api/plugins` 出现该插件，`loaded=true`，`ui.surfaces[0].supported=true`。
 3. 首页右侧栏 5s 内出现「实时任务进度」；有运行中会话时最长 3s 刷新一次；无会话显示空状态，不显示编造数据。
-4. 卸载后 `~/.octop/plugins/task-progress-monitor` 不存在；刷新首页面板消失；浏览器控制台无该插件注册残留（`listSurfaces` 为空）。
+4. 卸载后 `~/.happyclaw/plugins/task-progress-monitor` 不存在；刷新首页面板消失；浏览器控制台无该插件注册残留（`listSurfaces` 为空）。
 5. 插件市场在内置源可浏览、可一键装载、可卸载；portal 不可达时内置条目仍展示。
 6. DSH 已安装条目返回 `surface_supported=false` 与原因码，前端显示「无界面扩展」。
-7. 现有 Octop 插件 UI/工具渲染测试不回归；新增后端 pytest 与前端 vitest 通过。
+7. 现有 HappyClaw 插件 UI/工具渲染测试不回归；新增后端 pytest 与前端 vitest 通过。
 
 ## 11. 验证步骤
 
@@ -254,9 +254,9 @@ cd dashboard
 npx tsc --noEmit
 npm run test -- --run src/plugins/surfaces
 
-# 隔离实例（全新 OCTOP_HOME）
-$env:OCTOP_HOME="<tmp>"
-.\.venv\Scripts\python.exe -m octop run --host 127.0.0.1 --port 4949
+# 隔离实例（全新 HAPPYCLAW_HOME）
+$env:HAPPYCLAW_HOME="<tmp>"
+.\.venv\Scripts\python.exe -m happyclaw run --host 127.0.0.1 --port 4949
 # 通过 API 安装/卸载，再用 browser_use 实点首页与市场
 ```
 

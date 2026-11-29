@@ -7,7 +7,7 @@
 1. 现状的工作区本质上是**专家级**的：`agents.config_json.workspace_dir` 是唯一权威，`threads` / `sessions` 表里没有工作区字段。
 2. 现有「项目」只是**按 workspace_dir 反推的分组**：dashboard 项目 tab 和宝（Bao）的 `project_identity()` 都是这个规则；没有 projects 表。
 3. Harness 的 `HarnessAgent` 在构造时固定一个 workspace，memory / sessions(JSONL) / checkpoints 也挂在 workspace 下。因此「按会话分目录」必须引入**运行时实例池（agent_id + workspace 双键）**，不能只改一个 cwd 参数。
-4. 推荐落地顺序：先建 projects 表与 thread 归属 → 再切 cwd 解析 → 再做无工作区会话按需建目录 → 最后做「对话转项目」；每一步都以「老 Octop 安装整包升级」的迁移能力为前提（见第 4 节）。
+4. 推荐落地顺序：先建 projects 表与 thread 归属 → 再切 cwd 解析 → 再做无工作区会话按需建目录 → 最后做「对话转项目」；每一步都以「老 HappyClaw 安装整包升级」的迁移能力为前提（见第 4 节）。
 5. 首次读写已定混合方案；家目录、冲突配置、外部目录、项目级技能、运行时上限、设备直连均已确认；「默认目录有用户文件时的分组冲突」已定为**不设固定默认、由升级向导强制用户二选一并留档**（见 4.4、第 8 节），方案已全部定稿，进入 P0 实现。
 
 ## 1. 现状盘点
@@ -16,40 +16,40 @@
 
 | 对象 | 表/字段 | 现状 |
 |---|---|---|
-| 专家 | `agents`，工作区存 `config_json.workspace_dir` | 创建时写入；之后 DB 值权威，harness 原样接收（[dir.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/workspace/dir.py#L1-L23)） |
-| 会话（渠道） | `sessions(session_key, agent_id, thread_id, ...)` | 没有 workspace / project 字段（[001_initial.sql](file:///e:/HAPPYclaw/Octop/src/octop/infra/db/migrations/001_initial.sql#L115-L131)） |
-| 对话（线程） | `threads(thread_id, agent_id, session_key, title, last_active, ...)` | 没有 workspace / project / cwd 字段（[001_initial.sql](file:///e:/HAPPYclaw/Octop/src/octop/infra/db/migrations/001_initial.sql#L133-L146)） |
+| 专家 | `agents`，工作区存 `config_json.workspace_dir` | 创建时写入；之后 DB 值权威，harness 原样接收（[dir.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/workspace/dir.py#L1-L23)） |
+| 会话（渠道） | `sessions(session_key, agent_id, thread_id, ...)` | 没有 workspace / project 字段（[001_initial.sql](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/db/migrations/001_initial.sql#L115-L131)） |
+| 对话（线程） | `threads(thread_id, agent_id, session_key, title, last_active, ...)` | 没有 workspace / project / cwd 字段（[001_initial.sql](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/db/migrations/001_initial.sql#L133-L146)） |
 | 项目 | 无表 | dashboard 与宝在内存里按 `workspace_dir` 归一化分组 |
 
 ### 1.2 绑定与创建
 
-- 默认值：`{OCTOP_HOME}/agents/<id>/`；scoped backend 下是 `{root_dir}/.octop/workspaces/<id>/`（[dir.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/workspace/dir.py#L245-L270)）。
-- 每次建专家都会 `seed_workspace_dir_on_create()` 建目录并把 `workspace_dir` 写进 config（[dir.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/workspace/dir.py#L297-L315)）。
-- 专家模板文件（AGENTS.md / SOUL.md / IDENTITY.md / MEMORY.md / skills 等）直接写进 workspace 根，manifest 写进 `.octop/manifest.json`（[manager.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/manager.py#L4198-L4262)、[catalog.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/experts/catalog.py#L223-L249)）。
-- 前端「新建项目」= 选一个文件夹 → 创建/复用一个绑定该 `workspace_dir` 的专家（[workspaceAgent.ts](file:///e:/HAPPYclaw/Octop/dashboard/src/pages/Chat/utils/workspaceAgent.ts#L11-L28)、[Chat/index.tsx](file:///e:/HAPPYclaw/Octop/dashboard/src/pages/Chat/index.tsx#L317-L367)）。所以「项目」今天其实是一个专家。
+- 默认值：`{HAPPYCLAW_HOME}/agents/<id>/`；scoped backend 下是 `{root_dir}/.octop/workspaces/<id>/`（[dir.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/workspace/dir.py#L245-L270)）。
+- 每次建专家都会 `seed_workspace_dir_on_create()` 建目录并把 `workspace_dir` 写进 config（[dir.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/workspace/dir.py#L297-L315)）。
+- 专家模板文件（AGENTS.md / SOUL.md / IDENTITY.md / MEMORY.md / skills 等）直接写进 workspace 根，manifest 写进 `.octop/manifest.json`（[manager.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/manager.py#L4198-L4262)、[catalog.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/experts/catalog.py#L223-L249)）。
+- 前端「新建项目」= 选一个文件夹 → 创建/复用一个绑定该 `workspace_dir` 的专家（[workspaceAgent.ts](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Chat/utils/workspaceAgent.ts#L11-L28)、[Chat/index.tsx](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Chat/index.tsx#L317-L367)）。所以「项目」今天其实是一个专家。
 
 ### 1.3 读取点清单（要一一改到）
 
 | 类别 | 读取点 |
 |---|---|
-| 解析 / 运行时 | `resolve_workspace_dir`（[manager.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/manager.py#L1828-L1860)）、`BackendWorkspace` 构造（manager.py:4192-4196）、backend resolver（[resolver.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/backend/resolver.py#L15-L85)） |
-| 文件 / 工作区 API | 全部按 `agent_id` 寻址：[workspace.py](file:///e:/HAPPYclaw/Octop/src/octop/api/routers/workspace.py#L122-L240)、[agent_files.py](file:///e:/HAPPYclaw/Octop/src/octop/api/routers/agent_files.py)、[agent_workspace.py](file:///e:/HAPPYclaw/Octop/src/octop/api/common/agent_workspace.py#L9-L16) |
-| 工具 cwd / 终端 | PTY 以 agent workspace 为 cwd（[terminal.py](file:///e:/HAPPYclaw/Octop/src/octop/api/routers/terminal.py#L458-L464)、:553）；dsh 工具/沙箱经 backend resolver 取根目录 |
-| 技能 | 技能路由按 agent 取 workspace（[skills.py](file:///e:/HAPPYclaw/Octop/src/octop/api/routers/skills.py#L101)、:425/:476/:879/:1206）；[workspace_catalog.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/skills/workspace_catalog.py) |
-| 记忆 | memory client 按 agent workspace 解析（[memory_client.py](file:///e:/HAPPYclaw/Octop/src/octop/api/common/memory_client.py#L107-L109)）；memory 清理也按 workspace（`memory/thread_cleanup.py`） |
-| 会话 / 欢迎 | chat welcome 用 `registry.workspace_for_agent(agent_id)`（[routes.py](file:///e:/HAPPYclaw/Octop/src/octop/api/routers/chat/routes.py#L67-L68)）；history 序列化 13 处 |
-| 会话归组 | dashboard 项目 tab 按 `workspace_dir` 分组，默认组名「默认工作区」（[MinimalAgentSessionNav.tsx](file:///e:/HAPPYclaw/Octop/dashboard/src/pages/Chat/components/MinimalAgentSessionNav.tsx#L519-L622)、[chatNavScope.ts](file:///e:/HAPPYclaw/Octop/dashboard/src/pages/Chat/utils/chatNavScope.ts#L5-L43)） |
-| 宝的路由 | 宝的 overview/route 用 `project_identity(workspace_dir)` 反推项目 key/name/is_default（[bao.py](file:///e:/HAPPYclaw/Octop/src/octop/api/routers/bao.py#L81-L116)、:119-245）；全局/项目作用域靠 `project_key` |
-| SOLO | 前端独立的 agent/thread 选择（[Solo/index.tsx](file:///e:/HAPPYclaw/Octop/dashboard/src/pages/Solo/index.tsx#L29-L42)）；文件树与编辑器复用工作区 API，仍按 agent 取目录。后端没有 `/solo` 专属路由 |
-| 备份 / 导出 | 全量备份按 agent 打包 workspace（[system_archive.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/backup/system_archive.py#L1-L54)、:150-304、:416）；单工作区 zip 导入导出（[workspace_archive.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/backup/workspace_archive.py#L55-L232)） |
-| 发布 / 专家快照 | 发布专家会导出 agent workspace（[publish.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/experts/publish.py#L112-L124)、[published_creation.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/agents/experts/published_creation.py#L111-L122)）——改造后只能导出私有配置，不能夹带用户文件 |
+| 解析 / 运行时 | `resolve_workspace_dir`（[manager.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/manager.py#L1828-L1860)）、`BackendWorkspace` 构造（manager.py:4192-4196）、backend resolver（[resolver.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/backend/resolver.py#L15-L85)） |
+| 文件 / 工作区 API | 全部按 `agent_id` 寻址：[workspace.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/routers/workspace.py#L122-L240)、[agent_files.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/routers/agent_files.py)、[agent_workspace.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/common/agent_workspace.py#L9-L16) |
+| 工具 cwd / 终端 | PTY 以 agent workspace 为 cwd（[terminal.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/routers/terminal.py#L458-L464)、:553）；dsh 工具/沙箱经 backend resolver 取根目录 |
+| 技能 | 技能路由按 agent 取 workspace（[skills.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/routers/skills.py#L101)、:425/:476/:879/:1206）；[workspace_catalog.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/skills/workspace_catalog.py) |
+| 记忆 | memory client 按 agent workspace 解析（[memory_client.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/common/memory_client.py#L107-L109)）；memory 清理也按 workspace（`memory/thread_cleanup.py`） |
+| 会话 / 欢迎 | chat welcome 用 `registry.workspace_for_agent(agent_id)`（[routes.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/routers/chat/routes.py#L67-L68)）；history 序列化 13 处 |
+| 会话归组 | dashboard 项目 tab 按 `workspace_dir` 分组，默认组名「默认工作区」（[MinimalAgentSessionNav.tsx](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Chat/components/MinimalAgentSessionNav.tsx#L519-L622)、[chatNavScope.ts](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Chat/utils/chatNavScope.ts#L5-L43)） |
+| 宝的路由 | 宝的 overview/route 用 `project_identity(workspace_dir)` 反推项目 key/name/is_default（[bao.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/api/routers/bao.py#L81-L116)、:119-245）；全局/项目作用域靠 `project_key` |
+| SOLO | 前端独立的 agent/thread 选择（[Solo/index.tsx](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Solo/index.tsx#L29-L42)）；文件树与编辑器复用工作区 API，仍按 agent 取目录。后端没有 `/solo` 专属路由 |
+| 备份 / 导出 | 全量备份按 agent 打包 workspace（[system_archive.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/backup/system_archive.py#L1-L54)、:150-304、:416）；单工作区 zip 导入导出（[workspace_archive.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/backup/workspace_archive.py#L55-L232)） |
+| 发布 / 专家快照 | 发布专家会导出 agent workspace（[publish.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/experts/publish.py#L112-L124)、[published_creation.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/experts/published_creation.py#L111-L122)）——改造后只能导出私有配置，不能夹带用户文件 |
 | 其他 | cron（cron.py:1）、gateway 媒体（inbound_store.py:4、backend_files.py:3、agent_resolve.py:2）、browser harness（harness.py:3）、teams（teams.py:4、teams/welcome.py:1）、离线运维（offline_ops.py:9、embedded_ops.py:1/121）、用户资源策略（resource_policy.py:5、users/manager.py:8）、OpenClaw 迁移（openclaw.py:89-91） |
 
 > 全仓 `workspace_dir|workspace_for_agent|agent_workspace` 共 529 处、56 个文件；上表是消费方分类，不是逐行清单。
 
 ### 1.4 运行时硬约束（决定方案可行性）
 
-- `HarnessAgent` 构造时固定 `config.workspace_dir`，`agent.workspace` 是只读属性；`init_workspace()` 会把内置模板/技能写进该 workspace（`.venv/.../octop_harness/agent.py:121-212、333-351`）。
+- `HarnessAgent` 构造时固定 `config.workspace_dir`，`agent.workspace` 是只读属性；`init_workspace()` 会把内置模板/技能写进该 workspace（`.venv/.../happyclaw_harness/agent.py:121-212、333-351`）。
 - memory、`sessions/` JSONL、`checkpoints.sqlite` 都落在 on-disk workspace（同文件 148-157 行注释）。
 - 现有运行时按 `agent_id` 取实例（`HarnessManager.get_agent(agent_id)`）。
 
@@ -67,7 +67,7 @@
 ### 2.2 目录布局（建议）
 
 ```text
-{OCTOP_HOME}/
+{HAPPYCLAW_HOME}/
   agents/<agent_id>/                 # 专家私有目录（不再是工作区）
     AGENTS.md SOUL.md IDENTITY.md MEMORY.md
     .octop/manifest.json
@@ -80,7 +80,7 @@
 
 - 项目也可以指向用户自选的外部目录：`projects.root_dir` 存绝对路径，不搬动用户文件。迁移产生的项目同样沿用旧 workspace 路径，不强制搬进 `projects/`。
 - 命名一律用不透明 ID（`prj_...`、`thr_...`），显示名只进 DB，不进路径，避免中文/重名/改名问题。
-- 默认项目 root = `{OCTOP_HOME}/projects/default`，**首次需要读写时才创建**，空数据不落盘。
+- 默认项目 root = `{HAPPYCLAW_HOME}/projects/default`，**首次需要读写时才创建**，空数据不落盘。
 
 ### 2.3 DB 变更（迁移 029）
 
@@ -101,7 +101,7 @@ ALTER TABLE threads ADD COLUMN workspace_kind TEXT;   -- 'project' | 'session' |
 ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于审计
 ```
 
-- `agents.config_json.workspace_dir` 停止写入；读取仅用于迁移兼容。`agents` 表不加新字段，私有目录由 `{OCTOP_HOME}/agents/<id>` 推出。
+- `agents.config_json.workspace_dir` 停止写入；读取仅用于迁移兼容。`agents` 表不加新字段，私有目录由 `{HAPPYCLAW_HOME}/agents/<id>` 推出。
 - `sessions` 表不动（它是渠道会话，不等于对话）。
 - 新增 `projects` 仓储 + API：列表、创建、重命名、删除（保护默认项目）、按项目列会话。
 
@@ -143,13 +143,13 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 - 语义细节：原会话不删除、不新建；它只是多了一个 `project_id`。项目下再开新会话时共用同一 root_dir。
 - 若会话当前**没有**工作区：转项目时先让用户选目录（或自动建 `projects/<id>`），再绑定。
 
-## 4. 完整迁移：Octop → HappyClaw
+## 4. 完整迁移：HappyClaw → HappyClaw
 
-> 已确认：按「老 Octop 安装整包升级」设计，不是把文件塞进 `_legacy`。目标是零丢失、逐条可审计、可回滚、可重试。
+> 已确认：按「老 HappyClaw 安装整包升级」设计，不是把文件塞进 `_legacy`。目标是零丢失、逐条可审计、可回滚、可重试。
 
 ### 4.1 原则
 
-- **家目录不动**：继续使用 `OCTOP_HOME` / `~/.octop`（[paths.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/utils/paths.py#L14-L20)）。DB、`config.json`、`plugins/`、`device-link/` 原地保留，避免整体搬家失败。
+- **家目录不动**：继续使用 `HAPPYCLAW_HOME` / `~/.happyclaw`（[paths.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/utils/paths.py#L14-L20)）。DB、`config.json`、`plugins/`、`device-link/` 原地保留，避免整体搬家失败。
 - **数据优先**：旧 workspace 原地保留并映射为项目；只把专家配置/记忆复制或搬出，不移动用户文件、`sessions/*.jsonl`、`checkpoints.sqlite`，保持文件与历史的相对关系不变。
 - **一个旧 workspace = 一个项目（1:1）**，不合并、不切碎；共享目录的归属写进报告。
 - **幂等**：ledger 记录每项状态与校验和；失败重跑只补未完成项。
@@ -160,16 +160,16 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 | 资产 | 现状位置 | 迁移处理 |
 |---|---|---|
 | 专家注册 | DB `agents` | 原样保留；`config_json.workspace_dir` 停止写入，仅作映射证据 |
-| 专家提示词/配置 | 旧 workspace 根的 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`MEMORY.md`、`.octop/manifest.json`、`skills/` | 复制到 `{OCTOP_HOME}/agents/<agent_id>/`；校验通过后只删除与 seed 完全一致的原文件，偏离模板的保留并列入冲突 |
+| 专家提示词/配置 | 旧 workspace 根的 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`MEMORY.md`、`.octop/manifest.json`、`skills/` | 复制到 `{HAPPYCLAW_HOME}/agents/<agent_id>/`；校验通过后只删除与 seed 完全一致的原文件，偏离模板的保留并列入冲突 |
 | 专家记忆 | workspace `.octop/memory/` | 迁到 `agents/<id>/memory/`；`memory.sqlite` 连同 wal/shm 一起搬，搬前停写 |
 | 用户文件 | 旧 workspace 其余全部内容 | 零移动；旧 workspace 直接成为项目根目录 |
 | 会话/线程历史 | DB `sessions`、`threads`、`thread_messages`、`trajectory_events` | DB 原地保留；逐条写 `threads.project_id` 与 `workspace_dir` 快照 |
 | 对话文件 | workspace `sessions/*.jsonl`、`conversation_history/`、`checkpoints.sqlite` | 原地保留，随项目根目录被引用；不重命名、不合并 |
 | 侧栏分组 | 由 `workspace_dir` 推导 | 按 4.3 映射；显式 workspace 分组不变，默认目录的冲突见 4.4 |
-| 全局配置 | `~/.octop/config.json` | 原地保留；校验 JSON/schema；apply 前单独备份 |
-| 已安装插件 | `~/.octop/plugins/` + `config.json` 插件段 + `.control-revision` | 原地保留；逐个校验 `plugin.yaml`、依赖、启用状态，出清单 |
-| DSH 开关 | 环境变量 `OCTOP_DSH_*`（进程级，无落盘，见 [switches.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/dsh/switches.py#L1-L39)） | 环境不变即保留；报告只记录快照，不改写 |
-| 设备直连 | `~/.octop/device-link/settings.json`、`credentials.json`（[manager.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/control/device_link/manager.py#L36-L40)） | 原地保留；校验可读；迁移后不自动重连，由用户点连接 |
+| 全局配置 | `~/.happyclaw/config.json` | 原地保留；校验 JSON/schema；apply 前单独备份 |
+| 已安装插件 | `~/.happyclaw/plugins/` + `config.json` 插件段 + `.control-revision` | 原地保留；逐个校验 `plugin.yaml`、依赖、启用状态，出清单 |
+| DSH 开关 | 环境变量 `HAPPYCLAW_DSH_*`（进程级，无落盘，见 [switches.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/dsh/switches.py#L1-L39)） | 环境不变即保留；报告只记录快照，不改写 |
+| 设备直连 | `~/.happyclaw/device-link/settings.json`、`credentials.json`（[manager.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/control/device_link/manager.py#L36-L40)） | 原地保留；校验可读；迁移后不自动重连，由用户点连接 |
 | Cron / 渠道 / 团队 / Bridge / 技能包 / 用户 | DB + 对应目录 | 原地保留；迁移后逐项 smoke check |
 | 全量备份 | — | apply 前用 `system_archive` 打包；验证通过前不清理旧数据 |
 
@@ -205,11 +205,11 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 5. **rollback**：验证未通过时用备份恢复 DB + 文件；ledger 提供反向映射；旧目录在验证通过前不删除。
 6. **retry**：ledger 中 `done` 跳过，`failed/pending` 重跑；重复执行结果一致。
 
-实现放在 `src/octop/infra/migration/octop_upgrade.py`，复用现有 [plan.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/migration/plan.py#L55-L68) / [apply.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/migration/apply.py#L31-L61) 的 item/report 模式，以及 [system_archive.py](file:///e:/HAPPYclaw/Octop/src/octop/infra/backup/system_archive.py) 的备份能力。
+实现放在 `src/happyclaw/infra/migration/happyclaw_upgrade.py`，复用现有 [plan.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/migration/plan.py#L55-L68) / [apply.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/migration/apply.py#L31-L61) 的 item/report 模式，以及 [system_archive.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/backup/system_archive.py) 的备份能力。
 
 ### 4.6 迁移报告与验收
 
-输出 `{OCTOP_HOME}/migration-reports/octop-to-happyclaw-<ts>/`：
+输出 `{HAPPYCLAW_HOME}/migration-reports/happyclaw-to-happyclaw-<ts>/`：
 
 - `plan.json`：逐项计划（资产、源、目标、动作、原因）。
 - `apply.json`：逐项结果（状态、哈希、错误）。
@@ -240,7 +240,7 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 
 ## 7. 不在本次范围
 
-- 不改 `octop` 包名 / CLI / 环境变量 / API 路径。
+- 不改 `happyclaw` 包名 / CLI / 环境变量 / API 路径。
 - 不删除任何存量用户文件；默认不做跨盘复制（`--merge-default` 例外）。
 - 不重做 SOLO 的布局与交互，只改工作区解析来源。
 - 不改宝的 Router 职责边界。
@@ -252,8 +252,8 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 | 1 | 首次读写切换 | 已定混合方案：写自动建 `sessions/<thread_id>/` + 提示条；读先提示 |
 | 2 | **默认目录有用户文件时的分组冲突** | 已定：**spec 不设固定默认，由升级向导强制用户二选一**。A 数据优先（零移动、分组变）/ B 合并进默认项目（分组保住、复制文件、路径变、checkpoint 不能合并）。未显式选择禁止 apply；选择写入 `choice.json` 与 `group-changes.md` 一起留档，回滚按当时选择执行。详见 4.4 |
 | 3 | 偏离模板的 AGENTS.md 等 | 私有目录只留副本，不删原件；冲突项进 `conflicts.md` |
-| 4 | 家目录 | 坚持 `~/.octop`，不改名、不搬全局状态 |
-| 5 | 外部项目目录 | 保留原路径引用，不迁入 `{OCTOP_HOME}/projects/` |
+| 4 | 家目录 | 坚持 `~/.happyclaw`，不改名、不搬全局状态 |
+| 5 | 外部项目目录 | 保留原路径引用，不迁入 `{HAPPYCLAW_HOME}/projects/` |
 | 6 | 项目级技能 | 暂不做，技能只跟专家 |
 | 7 | 同专家跨项目运行时 | 设上限、超出 FIFO 排队：全局默认 6、单专家 2、空闲 30 分钟释放；依据与调整方式见 3.1 |
 | 8 | 设备直连 | 升级后不自动重连；配对凭据保留，由用户手动触发 |

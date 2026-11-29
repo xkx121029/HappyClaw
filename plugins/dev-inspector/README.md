@@ -15,4 +15,4 @@
 - `subprocess.run(..., shell=False)`，用户输入的路径只作为 `cwd`，不拼进命令。
 - 端口读取用 Windows `netstat -ano` 或 Linux `ss -ltn`。
 
-安装：`octop plugin install ./plugins/dev-inspector`
+安装：`happyclaw plugin install ./plugins/dev-inspector`

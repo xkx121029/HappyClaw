@@ -1,0 +1,58 @@
+id: bilibili-tool
+version: 0.1.0
+name: B站工具箱
+description: Rust 实现的 B 站工具集——搜索、视频详情、字幕、直链、弹幕、评论、抽帧、互动、日报与两阶段投稿
+icon: icon.svg
+kind: tool
+entry: main.py
+ui:
+  entry: ui/dist/index.js
+  manifest: ui/dist/manifest.json
+  nav:
+    id: bilibili
+    title:
+      zh: B站
+      en: Bilibili
+    icon: icon.svg
+    order: 430
+  pages:
+    - id: workbench
+      title:
+        zh: 工作台
+        en: Workbench
+    - id: reports
+      title:
+        zh: 日报
+        en: Reports
+    - id: interactions
+      title:
+        zh: 互动
+        en: Interactions
+    - id: publish
+      title:
+        zh: 投稿
+        en: Publish
+    - id: account
+      title:
+        zh: 账号
+        en: Account
+  invoke:
+    tools:
+      - bili_auth_status
+      - bili_auth_qr
+      - bili_auth_poll
+      - bili_auth_logout
+      - bili_search
+      - bili_video
+      - bili_subtitle
+      - bili_playurl
+      - bili_danmaku
+      - bili_comments
+      - bili_interact
+      - bili_upload_stage
+      - bili_upload_commit
+      - bili_frames
+      - bili_daily_digest
+      - bili_reports_list
+      - bili_doctor
+    timeout_seconds: 600

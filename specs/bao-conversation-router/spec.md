@@ -27,7 +27,7 @@
 
 ## 3. 数据模型（migration 028）
 
-新增 `src/octop/infra/db/migrations/028_bao_chat_followup.sql` 与 `.pg.sql`，`_schema_version = 28`。
+新增 `src/happyclaw/infra/db/migrations/028_bao_chat_followup.sql` 与 `.pg.sql`，`_schema_version = 28`。
 
 ### 3.1 `bao_messages`
 
@@ -72,12 +72,12 @@
 
 ### 4.1 仓储
 
-- 新增 `src/octop/infra/db/repos/bao_messages.py`：`BaoMessageRepo`
+- 新增 `src/happyclaw/infra/db/repos/bao_messages.py`：`BaoMessageRepo`
   - `append(user_id, role, text, intent, refs, task_id) -> BaoMessageRow`
   - `list_for_user(user_id, limit)`
   - `latest_task_ref(user_id)`：返回最近一条带 `task_id` 的 bao 消息 refs。
   - `prune(user_id)`：200 条上限。
-- 新增 `src/octop/infra/db/repos/bao_proactive.py`：`BaoProactiveRepo`
+- 新增 `src/happyclaw/infra/db/repos/bao_proactive.py`：`BaoProactiveRepo`
   - `claim(user_id, task_id, kind, *, muted, now, min_interval=120, hourly_cap=6) -> (claimed, reason)`
     - 先看 `dedupe_key` 是否已存在 → `(False,"duplicate")`；
     - `muted` → 写入 `delivered=0, suppressed_reason='muted'` 并返回 `(False,"muted")`；
@@ -91,7 +91,7 @@
   - `mark_evaluated(task_id, eval_status, now)`
 - `RepoBundle` / `SharedServices` 注册 `bao_message_repo`、`bao_proactive_repo`。
 
-### 4.2 聊天 API（`src/octop/api/routers/bao.py`）
+### 4.2 聊天 API（`src/happyclaw/api/routers/bao.py`）
 
 新增模型：
 
@@ -140,13 +140,13 @@ class BaoSettingsBody(BaseModel):
   - `direct_dispatchable: bool`
   - `direct_dispatch_hint: "team_member"`（可空）
 - `_decision(...)`：若目标 agent 是团队成员，返回 `direct_dispatchable=false`，`reason.code="team_member"`，`params={team}`，**不返回可执行的 thread/create_thread**；`/bao/route` 文本只命中成员名时同样走该分支。
-- `_dispatch_core` 与 `POST /bao/dispatch` 入口先查团队归属，命中直接 `OctopError(ErrorCode.TEAM_MEMBER_NOT_DIRECT, "team members cannot be dispatched directly", details={...})`。
+- `_dispatch_core` 与 `POST /bao/dispatch` 入口先查团队归属，命中直接 `HappyClawError(ErrorCode.TEAM_MEMBER_NOT_DIRECT, "team members cannot be dispatched directly", details={...})`。
 - `ErrorCode` 新增 `TEAM_MEMBER_NOT_DIRECT = "TEAM_MEMBER_NOT_DIRECT"`，HTTP 映射 400。
 - 前端 `dispatchErrorMessage` 按该 code 提示「这是 {{team}} 的成员，不能直接派活；请派给团队或该项目会话」。
 
 ### 4.4 回合结束的持续推进与主动推送
 
-新增 `src/octop/infra/bao/__init__.py`、`src/octop/infra/bao/followup.py`：`BaoFollowupService`
+新增 `src/happyclaw/infra/bao/__init__.py`、`src/happyclaw/infra/bao/followup.py`：`BaoFollowupService`
 
 - `on_turn_finished(thread_id, agent_id, status, result_text, error_text)`：同步入口，`asyncio.get_running_loop().create_task(self._evaluate(...))`，异常只记日志。
 - `_evaluate`：
@@ -220,7 +220,7 @@ class BaoSettingsBody(BaseModel):
 4. **团队成员**：对 NHWB2G 调 `/bao/route` 得 `direct_dispatchable=false`；调 `/bao/dispatch` 得 400 `TEAM_MEMBER_NOT_DIRECT`，文案含所属团队，不再出现 409。
 5. **页面**：5173 上完成一轮对话、看到卡片与静音开关、过期文案已替换。
 
-重启 8088 的前置约束：先 `GET /api/runtime/activity` 确认无活跃回合；有活跃回合则等待结束；重启沿用当前 `OCTOP_DSH_*` 与 `DSH_HARNESS_ROOT` 环境变量，并在日志中确认未丢失。若无法满足，当场说明，不先斩后奏。
+重启 8088 的前置约束：先 `GET /api/runtime/activity` 确认无活跃回合；有活跃回合则等待结束；重启沿用当前 `HAPPYCLAW_DSH_*` 与 `DSH_HARNESS_ROOT` 环境变量，并在日志中确认未丢失。若无法满足，当场说明，不先斩后奏。
 
 ## 8. 不做
 

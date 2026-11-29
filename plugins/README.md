@@ -2,9 +2,9 @@
 
 [中文版](./README_CN.md)
 
-Sample plugins for HappyClaw / octop-harness `kind` values, plus a **dual
+Sample plugins for HappyClaw / happyclaw-harness `kind` values, plus a **dual
 frontend + backend** demo that renders tool results in chat.
-Layout inspired by [octop-toolkit](https://github.com/veenyi/octop-plugins/tree/main/octop-toolkit).
+Layout inspired by [happyclaw-toolkit](https://github.com/veenyi/happyclaw-plugins/tree/main/happyclaw-toolkit).
 
 Product plugins are installed from the plugin market. The wheel no longer
 ships that catalog.
@@ -16,7 +16,7 @@ ships that catalog.
 | [`demo-toolkit`](./demo-toolkit/) | `tool` | Register callable tools (time, text stats, configurable echo) |
 | [`demo-greeting-skill`](./demo-greeting-skill/) | `skill` | Sync a sample Skill into the agent workspace |
 | [`demo-turn-logger`](./demo-turn-logger/) | `hook` | Register `AgentMiddleware` that logs before/after model calls |
-| [`demo-ui-card`](./demo-ui-card/) | `tool` + `ui/` | Backend returns `octop_ui` JSON; frontend renders an interactive card |
+| [`demo-ui-card`](./demo-ui-card/) | `tool` + `ui/` | Backend returns `happyclaw_ui` JSON; frontend renders an interactive card |
 
 ## Plugin layout
 
@@ -60,7 +60,7 @@ Prefer JSON tool output:
 
 ```json
 {
-  "octop_ui": { "renderer": "demo_card", "version": 1 },
+  "happyclaw_ui": { "renderer": "demo_card", "version": 1 },
   "data": { "title": "…", "count": 1 },
   "text": "plain fallback"
 }
@@ -69,17 +69,17 @@ Prefer JSON tool output:
 The Dashboard loads `index.js` via `GET /api/plugins/{id}/ui/…`, calls
 `setup(host)`, and resolves renderers in chat. Use `host.patchResult` for
 interactive L2 updates; streaming still replaces `output` via SSE (L1).
-Ship a self-contained ESM; React is provided as `window.__OCTOP_REACT__` /
-`__OCTOP_JSX__`.
+Ship a self-contained ESM; React is provided as `window.__HAPPYCLAW_REACT__` /
+`__HAPPYCLAW_JSX__`.
 
 ## Install locally
 
 ```bash
-octop plugin install ./plugins/demo-toolkit --force
-octop plugin install ./plugins/demo-greeting-skill --force
-octop plugin install ./plugins/demo-turn-logger --force
-octop plugin install ./plugins/demo-ui-card --force
-octop plugin list
+happyclaw plugin install ./plugins/demo-toolkit --force
+happyclaw plugin install ./plugins/demo-greeting-skill --force
+happyclaw plugin install ./plugins/demo-turn-logger --force
+happyclaw plugin install ./plugins/demo-ui-card --force
+happyclaw plugin list
 ```
 
 Or pack a ZIP first (include prebuilt `ui/dist/` when present — the server
@@ -100,7 +100,7 @@ The ZIP must contain **exactly one** plugin root that includes `plugin.yaml`.
 ```bash
 uv run python - <<'PY'
 from pathlib import Path
-from octop_harness.plugins import PluginRegistry, load_plugin_dir
+from happyclaw_harness.plugins import PluginRegistry, load_plugin_dir
 
 for name in ("demo-toolkit", "demo-greeting-skill", "demo-turn-logger", "demo-ui-card"):
     PluginRegistry.reset()

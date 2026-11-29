@@ -2,8 +2,8 @@
 
 [English](./README.md)
 
-本目录提供插件 demo，对应 HappyClaw / octop-harness 支持的 `kind`，以及**前后端一体**的 UI 渲染示例。
-结构参考 [octop-toolkit](https://github.com/veenyi/octop-plugins/tree/main/octop-toolkit)。
+本目录提供插件 demo，对应 HappyClaw / happyclaw-harness 支持的 `kind`，以及**前后端一体**的 UI 渲染示例。
+结构参考 [happyclaw-toolkit](https://github.com/veenyi/happyclaw-plugins/tree/main/happyclaw-toolkit)。
 
 产品插件在插件市场里安装。安装包不再自带这批插件。
 
@@ -14,7 +14,7 @@
 | [`demo-toolkit`](./demo-toolkit/) | `tool` | 注册可调用工具（时间、文本统计、可配置前缀回显） |
 | [`demo-greeting-skill`](./demo-greeting-skill/) | `skill` | 向 Agent 工作区同步一份示例 Skill |
 | [`demo-turn-logger`](./demo-turn-logger/) | `hook` | 注册 `AgentMiddleware`，在模型调用前后打日志 |
-| [`demo-ui-card`](./demo-ui-card/) | `tool` + `ui/` | 后端返回 `octop_ui` JSON；前端在聊天页渲染可交互卡片 |
+| [`demo-ui-card`](./demo-ui-card/) | `tool` + `ui/` | 后端返回 `happyclaw_ui` JSON；前端在聊天页渲染可交互卡片 |
 
 ## 目录约定
 
@@ -54,7 +54,7 @@ ui:
 
 ```json
 {
-  "octop_ui": { "renderer": "demo_card", "version": 1 },
+  "happyclaw_ui": { "renderer": "demo_card", "version": 1 },
   "data": { "title": "…", "count": 1 },
   "text": "纯文本回退"
 }
@@ -63,17 +63,17 @@ ui:
 Dashboard 通过 `GET /api/plugins/{id}/ui/…` 加载 `index.js`，调用 `setup(host)` 注册渲染器。
 `host.patchResult(callId, data)` 可在不重跑 LLM 的情况下刷新气泡（L2）；流式仍走 SSE 整段替换 `output`（L1）。
 
-插件 ESM 为自包含文件；React 由 Dashboard 注入 `window.__OCTOP_REACT__` / `__OCTOP_JSX__`。
+插件 ESM 为自包含文件；React 由 Dashboard 注入 `window.__HAPPYCLAW_REACT__` / `__HAPPYCLAW_JSX__`。
 
 ## 本地安装
 
 ```bash
 # 从目录安装（开发时常用）
-octop plugin install ./plugins/demo-toolkit --force
-octop plugin install ./plugins/demo-greeting-skill --force
-octop plugin install ./plugins/demo-turn-logger --force
-octop plugin install ./plugins/demo-ui-card --force
-octop plugin list
+happyclaw plugin install ./plugins/demo-toolkit --force
+happyclaw plugin install ./plugins/demo-greeting-skill --force
+happyclaw plugin install ./plugins/demo-turn-logger --force
+happyclaw plugin install ./plugins/demo-ui-card --force
+happyclaw plugin list
 ```
 
 或先打包再安装：
@@ -81,7 +81,7 @@ octop plugin list
 ```bash
 cd plugins
 zip -r demo-ui-card.zip demo-ui-card/
-octop plugin install ./demo-ui-card.zip --force
+happyclaw plugin install ./demo-ui-card.zip --force
 ```
 
 **Dashboard：** Admin → Plugins → 安装。请粘贴 ZIP 的 **直接下载地址**
@@ -110,7 +110,7 @@ zip -r demo-toolkit.zip demo-toolkit/
 ```bash
 uv run python - <<'PY'
 from pathlib import Path
-from octop_harness.plugins import PluginRegistry, load_plugin_dir
+from happyclaw_harness.plugins import PluginRegistry, load_plugin_dir
 
 for name in ("demo-toolkit", "demo-greeting-skill", "demo-turn-logger", "demo-ui-card"):
     PluginRegistry.reset()

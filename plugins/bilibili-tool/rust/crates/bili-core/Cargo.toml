@@ -1,0 +1,17 @@
+[package]
+name = "bili-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+ureq = { workspace = true }
+sha2 = { workspace = true }
+md-5 = { workspace = true }
+hex = { workspace = true }
+qrcode = { workspace = true }
+flate2 = { workspace = true }
+url = { workspace = true }

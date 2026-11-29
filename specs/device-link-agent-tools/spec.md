@@ -77,7 +77,7 @@
 
 ## 文件与改动
 
-### 1) 新增 `src/octop/infra/control/device_link/agent_tools.py`
+### 1) 新增 `src/happyclaw/infra/control/device_link/agent_tools.py`
 - 常量：`DEVICE_LINK_TOOL_NAMES`、`DEVICE_LINK_READONLY_TOOLS`、`DEVICE_LINK_SIDE_EFFECT_TOOLS`。
 - `build_device_link_tools(config, *, user_repo) -> list[StructuredTool]`
   - 每个工具：同步校验权限 → `await manager.run_command(...)` → 按 D4 整形返回 JSON 字符串。
@@ -86,22 +86,22 @@
 - `device_link_interrupt_on() -> dict[str, Any]`：3 个副作用工具的 HITL 配置（含中文描述 callable）。
 - `describe_device_action(tool_call, state, runtime) -> str`。
 
-### 2) 改 `src/octop/infra/control/device_link/manager.py`
+### 2) 改 `src/happyclaw/infra/control/device_link/manager.py`
 - 新增同步方法 `is_online() -> bool`（`self._ensure_client().online`）。
 - 新增同步方法 `is_paired() -> bool`（`credential_summary() is not None`）。
 
-### 3) 新增 `src/octop/infra/agents/middleware/device_link_gate.py`
+### 3) 新增 `src/happyclaw/infra/agents/middleware/device_link_gate.py`
 - `DeviceLinkToolGateMiddleware`：`wrap_model_call` / `awrap_model_call` 中若
   `not get_device_link_manager().is_online()`，用 `request.override(tools=[...])` 剔除非在线工具；
   异常一律吞掉并放行（不得因链路状态阻断对话）。
 
-### 4) 改 `src/octop/infra/agents/manager.py`
+### 4) 改 `src/happyclaw/infra/agents/manager.py`
 - 在 `mobile_tools` 附近按 `is_paired()` 构建 `device_tools`（try/except 兜底）。
 - `merged_tools.extend(device_tools)`。
 - 配置阶段当 `device_tools` 非空时，把 `DeviceLinkToolGateMiddleware()` 加入 `agent_middleware`。
 - 在 `apply_session_bypass(...)` 之后合并 `device_link_interrupt_on()`（见 D3）。
 
-### 5) 改 `src/octop/infra/agents/settings/tool_catalog.py`
+### 5) 改 `src/happyclaw/infra/agents/settings/tool_catalog.py`
 - 新增 `_DEVICE_LINK_TOOLS` 与 6 个 `BuiltinToolEntry(..., "mobile")`。
 - `builtin_tool_available(*, device_link_enabled=False)` 增加该分支；同步更新调用方传参
   （先 grep `builtin_tool_available(` 找到唯一调用点）。
