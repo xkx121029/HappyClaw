@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.plugins.market import (
+from happyclaw.infra.plugins.market import (
     Artifact,
     CapabilityKind,
     ConfigSchemaChangedError,
@@ -16,7 +16,7 @@ from octop.infra.plugins.market import (
     MarketEntry,
     MarketError,
     MarketplaceIndex,
-    OctopSource,
+    HappyClawSource,
     PluginKind,
     PluginRelease,
     PluginRequirement,
@@ -24,7 +24,7 @@ from octop.infra.plugins.market import (
     verify_install,
 )
 
-from .conftest import dsh_tarball, octop_package
+from .conftest import dsh_tarball, happyclaw_package
 from .test_pipeline import NPM_URL, build_index
 
 GUARD_URL = "https://mirror.example/guard-1.0.0.zip"
@@ -46,19 +46,19 @@ def upgrade_index(tmp_path: Path, *, config_schema: dict | None = None) -> Marke
 
 
 def install_guard(root: Path) -> None:
-    """Install an octop plugin that pins ``dsh:weather`` below 2.0.0."""
+    """Install an happyclaw plugin that pins ``dsh:weather`` below 2.0.0."""
     entry = MarketEntry(
-        plugin_id="octop:guard",
-        source=PluginKind.OCTOP,
+        plugin_id="happyclaw:guard",
+        source=PluginKind.HAPPYCLAW,
         name="guard",
         description="fixture guard",
         capabilities=(CapabilityKind.TOOL,),
         releases=(PluginRelease("1.0.0", Artifact(url=GUARD_URL)),),
         requires=(PluginRequirement("dsh:weather", "<2"),),
     )
-    source = OctopSource(
+    source = HappyClawSource(
         loader=lambda: [],
-        transport=lambda url: octop_package("guard", "1.0.0"),
+        transport=lambda url: happyclaw_package("guard", "1.0.0"),
     )
     install_entry(entry, entry.release(), source, root)
 
@@ -97,7 +97,7 @@ def test_upgrade_restores_previous_version_when_switch_fails(tmp_path, monkeypat
         raise OSError("disk full")
 
     monkeypatch.setattr(
-        "octop.infra.plugins.market.pipeline._write_ledger",
+        "happyclaw.infra.plugins.market.pipeline._write_ledger",
         fail_write,
     )
 
@@ -147,14 +147,14 @@ def test_upgrade_rejected_when_it_breaks_another_plugin_constraint(tmp_path):
         index.upgrade("dsh:weather", root)
 
     message = str(excinfo.value)
-    assert "octop:guard" in message
+    assert "happyclaw:guard" in message
     assert "<2" in message
     assert excinfo.value.code.value == "PLUGIN_VERSION_CONFLICT"
-    assert excinfo.value.mismatched == (("octop:guard", "1.0.0", "<2"),)
+    assert excinfo.value.mismatched == (("happyclaw:guard", "1.0.0", "<2"),)
     assert read_ledger(plugin_root)["current"]["version"] == "1.0.0"
     assert not (plugin_root / "2.0.0").exists()
     verify_install("dsh:weather", root)
-    verify_install("octop:guard", root)
+    verify_install("happyclaw:guard", root)
 
 
 def test_upgrade_reports_config_schema_change_on_downgrade(tmp_path):

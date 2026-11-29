@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from octop.infra.connectors.oauth import registry
+from happyclaw.infra.connectors.oauth import registry
 
 ISSUER = "https://agent.qcc.com"
 RESOURCE = f"{ISSUER}/mcp/company/stream"
@@ -16,7 +16,7 @@ RESOURCE = f"{ISSUER}/mcp/company/stream"
 @pytest.mark.asyncio
 @pytest.mark.parametrize("metadata_scopes", [None, ["mcp:tools"]])
 @pytest.mark.parametrize(
-    "base_url", ["http://127.0.0.1:8088", "http://localhost:8088", "https://octop.example.com"]
+    "base_url", ["http://127.0.0.1:8088", "http://localhost:8088", "https://happyclaw.example.com"]
 )
 async def test_qcc_catalog_authorization_parameters(
     monkeypatch: pytest.MonkeyPatch, metadata_scopes: list[str] | None, base_url: str

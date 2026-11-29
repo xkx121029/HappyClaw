@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.bao_messages import MAX_MESSAGES_PER_USER, BaoMessageRepo
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.bao_messages import MAX_MESSAGES_PER_USER, BaoMessageRepo
 
 
 def _repo(path: Path) -> BaoMessageRepo:

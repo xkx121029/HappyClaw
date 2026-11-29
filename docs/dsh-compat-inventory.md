@@ -5,9 +5,9 @@
 - 已安装市场：`%USERPROFILE%\.octop\market\dsh\*`（5 个）
 - 独立下载样本：`.tmp/dsh-compat/downloads/*`（4 个，`npm pack` 自 registry）
 
-运行环境：Node v24.11.1；隔离实例 `OCTOP_HOME=.tmp/dsh-compat/home`，宿主端口 4971，
-`OCTOP_DSH_MARKET_ROOT=.tmp/dsh-compat/market`（把两处样本 junction 成一个市场根），
-`OCTOP_DSH_COMPAT=1`、`OCTOP_DSH_COMPAT_PLUGINS=dsh:*`。
+运行环境：Node v24.11.1；隔离实例 `HAPPYCLAW_HOME=.tmp/dsh-compat/home`，宿主端口 4971，
+`HAPPYCLAW_DSH_MARKET_ROOT=.tmp/dsh-compat/market`（把两处样本 junction 成一个市场根），
+`HAPPYCLAW_DSH_COMPAT=1`、`HAPPYCLAW_DSH_COMPAT_PLUGINS=dsh:*`。
 
 > 结论先行：9/9 宿主半边挂载成功且全部 `OK`，`missing` 为空；10 个此前无 slot 的客户端条目
 > 现在都落到宿主真实插槽（`conversation.view`、`conversation.input.left/overlay`、
@@ -88,10 +88,10 @@ Tests 14 passed (14)
 - `dsh-chat-typography` 走 `ctx.theme.setFontSize(role, px)`，垫片写入
   `documentElement.style --dsh-font-size-<role>` / `--dsh-font-family-<role>`；
 - 宿主聊天气泡已消费（`chatMessages.partial.less:528`）：
-  `font-size: var(--dsh-font-size-text, var(--octop-message-font-size, 14px))`；
+  `font-size: var(--dsh-font-size-text, var(--happyclaw-message-font-size, 14px))`；
 - 单测 `writes font roles into the variables the chat UI consumes` 断言写入值。
 
-### 3.4 关闭开关（未设 `OCTOP_DSH_COMPAT`）
+### 3.4 关闭开关（未设 `HAPPYCLAW_DSH_COMPAT`）
 
 - `/status` → `{"enabled": false, "allow": [], "plugins": []}`
 - 控制路由 → `503 {"code":"DISABLED"}`
@@ -127,3 +127,23 @@ Tests 14 passed (14)
    均记为 `inject:<name>`，对应面板里与这些服务相关的按钮不出现（其余功能正常）。
 6. **`settings.section` 没有分组语义**：所有插件的设置卡片平铺在同一区域；
    `settings.section.icon` 被接受但不渲染图标。
+
+## 6. v2 落地结果（2026-11-25）
+
+§5 的 6 类缺口已按 `specs/dsh-compat/spec.md` v2 处置：
+
+| 缺口 | 结果 |
+| --- | --- |
+| `settings.plugins.tab` | 新增宿主 slot，挂在「插件」设置页顶部（`AgentPluginsPanel`） |
+| `plugins.detail.section` | 新增宿主 slot，挂在插件详情抽屉内，按 `context.pluginId` 过滤 |
+| `main` / `main.conversation` | 新增宿主 slot + 生成插件页 `main` / `main-conversation`，侧栏入口来自页面注册表 |
+| `jobs` | 宿主侧 `JobScheduler`（60s 下限、≤16 任务、`jobs.json` 持久化、重启恢复、连续 5 次失败停用）；仅接受 `everyMs` 与 `*/N * * * *`，其余返回 `HOST_JOBS_CRON_UNSUPPORTED` |
+| `webServer.tapIndex` | 客户端等价注入：回调在浏览器执行，`style/script/link/meta` 并入 `document.head`，记 `CLIENT_INJECTED`；服务端预渲染改写不做 |
+| `attachments.*` | 宿主 RPC 落盘到 `~/.happyclaw/plugin-data/dsh/<native>/attachments`，只读回读 `/api/dsh-compat/plugin-data/...`，越界返回 `HOST_ATTACHMENT_NOT_FOUND` |
+| `inject` 缺项 | 客户端补齐 `workspaces` / `modelDirectories` / `remote.pluginManager` / `cordisInspect`，数据来自宿主 API，取不到时为空数组 |
+| `settings.section` 分组/图标 | 注册项扩展 `group/order/icon`，宿主按组渲染并在组标题显示图标 |
+| `probe.HOST_SLOTS` | 统一引用 `PLUGIN_UI_SLOTS`（10 个 slot），`/slots`、`/status`、`/inventory` 一致 |
+
+回归证据：`pytest tests/unit/dsh_compat -q`（52 passed，含新增 host_api/jobs 14 项）、
+`npx tsc --noEmit -p tsconfig.app.json`（仅 3 处既有无关错误）、
+`npx vitest run src/plugins/dshCompat/loaderShim.test.tsx`（6 passed）。

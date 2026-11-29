@@ -24,13 +24,13 @@
 打开 **PowerShell**（普通权限即可），执行：
 
 ```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 | iex
 ```
 
 安装完成后**关闭当前窗口，重新打开一个 PowerShell**，让 PATH 生效。然后验证：
 
 ```powershell
-octop --version
+happyclaw --version
 ```
 
 能看到版本号（例如 `1.0.3b5`）就说明安装成功。
@@ -41,7 +41,7 @@ octop --version
 如果提示「禁止运行脚本」，用下面这条替代（只对当前进程放行）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -Command "irm https://download.octop.cloud/octop/scripts/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 | iex"
 ```
 
 </details>
@@ -50,9 +50,9 @@ powershell -ExecutionPolicy Bypass -Command "irm https://download.octop.cloud/oc
 <summary>macOS / Linux</summary>
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh | bash
 source ~/.zshrc   # 或 source ~/.bashrc
-octop --version
+happyclaw --version
 ```
 
 </details>
@@ -62,7 +62,7 @@ octop --version
 ## 2. 启动（约 10 秒）
 
 ```powershell
-octop run
+happyclaw run
 ```
 
 首次启动会自动创建 `%USERPROFILE%\.octop\`、SQLite 数据库和本机使用者。看到类似下面的输出即表示服务已起来：
@@ -148,25 +148,25 @@ curl -s http://127.0.0.1:8088/api/health
 Get-ChildItem $env:USERPROFILE\.octop
 ```
 
-应能看到 `config.json`、`octop.db`、`agents`、`backups`、`logs` 等条目。
+应能看到 `config.json`、`happyclaw.db`、`agents`、`backups`、`logs` 等条目。
 
 ---
 
 ## 6. 第一次备份（建议）
 
 ```powershell
-octop backup create --include-chats
+happyclaw backup create --include-chats
 ```
 
-归档默认写到 `%USERPROFILE%\.octop\backups\`，文件名形如 `octop-backup-20261111T120000Z.tar.gz`（UTC 时间）。需要放到指定位置时用 `-o`：
+归档默认写到 `%USERPROFILE%\.octop\backups\`，文件名形如 `happyclaw-backup-20261111T120000Z.tar.gz`（UTC 时间）。需要放到指定位置时用 `-o`：
 
 ```powershell
-octop backup create --include-chats -o D:\backup\happyclaw-full.tar.gz
+happyclaw backup create --include-chats -o D:\backup\happyclaw-full.tar.gz
 ```
 
 把它复制到其他磁盘或网盘即可。
 
-> 手动 `octop backup create` 默认不含聊天历史，需要完整迁移时加 `--include-chats`；自动备份与托盘「立即备份」默认包含。
+> 手动 `happyclaw backup create` 默认不含聊天历史，需要完整迁移时加 `--include-chats`；自动备份与托盘「立即备份」默认包含。
 
 ---
 
@@ -176,10 +176,10 @@ octop backup create --include-chats -o D:\backup\happyclaw-full.tar.gz
 # 停止：在运行的窗口按 Ctrl+C
 
 # 再次启动
-octop run
+happyclaw run
 
-# 后台常驻：Linux / macOS 用 octop service start；Windows 用「任务计划程序」开机启动 octop run
-# octop service start
+# 后台常驻：Linux / macOS 用 happyclaw service start；Windows 用「任务计划程序」开机启动 happyclaw run
+# happyclaw service start
 ```
 
 ---
@@ -188,11 +188,11 @@ octop run
 
 | 现象 | 原因 | 处理 |
 |------|------|------|
-| `octop` 不是内部或外部命令 | 安装后没有重开终端 | 重开 PowerShell，或检查 `%USERPROFILE%\.octop\bin` 是否在 PATH |
-| 8088 被占用 | 其他程序占用端口 | `octop run --port 8090`，再用新端口访问（端口会写回 `config.json`，之后直接 `octop run` 也是 8090） |
+| `happyclaw` 不是内部或外部命令 | 安装后没有重开终端 | 重开 PowerShell，或检查 `%USERPROFILE%\.happyclaw\bin` 是否在 PATH |
+| 8088 被占用 | 其他程序占用端口 | `happyclaw run --port 8090`，再用新端口访问（端口会写回 `config.json`，之后直接 `happyclaw run` 也是 8090） |
 | 页面能开但对话报错 | 模型未配置或 Key 无效 | 设置 → 模型 → 测试连接 |
 | 模型测试超时 | 网络不通 / Base URL 错 | 检查代理与 URL 路径（通常以 `/v1` 结尾） |
-| 想从别的设备访问 | 默认只监听本机 | `octop run --host 0.0.0.0 --port 8088`，注意局域网暴露风险 |
+| 想从别的设备访问 | 默认只监听本机 | `happyclaw run --host 0.0.0.0 --port 8088`，注意局域网暴露风险 |
 | 安装下载很慢 | 默认源慢 | 先设置 `$env:UV_DEFAULT_INDEX="https://pypi.tuna.tsinghua.edu.cn/simple"` 再执行安装；macOS/Linux 可用 `install.sh --mirror <url>` |
 
 更多问题见 [用户帮助文档](user-guide.md#八常见问题)。
@@ -201,10 +201,10 @@ octop run
 
 ## 9. 卸载
 
-1. 备份需要保留的数据：`octop backup create --include-chats`。
+1. 备份需要保留的数据：`happyclaw backup create --include-chats`。
 2. 停止服务。
 3. 删除数据目录：`Remove-Item -Recurse -Force $env:USERPROFILE\.octop`。
-4. 从 PATH 中移除 `%USERPROFILE%\.octop\bin`。
+4. 从 PATH 中移除 `%USERPROFILE%\.happyclaw\bin`。
 
 > 删除后数据库、专家工作区、密钥与备份都会消失，请确认归档已另存。
 
@@ -213,8 +213,8 @@ octop run
 ## 附：Docker 方式（可选）
 
 ```powershell
-git clone <仓库地址> Octop
-cd Octop
+git clone <仓库地址> HappyClaw
+cd HappyClaw
 docker compose -f docker/docker-compose.yml up -d --build
 ```
 

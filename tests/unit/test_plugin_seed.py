@@ -7,11 +7,11 @@ import shutil
 from pathlib import Path
 
 import pytest
-from octop_harness.plugins import PluginRegistry
+from happyclaw_harness.plugins import PluginRegistry
 
-from octop.infra.agents.plugins.manager import PluginManager
-from octop.infra.agents.plugins.seed import seed_bundled_plugins
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.infra.agents.plugins.manager import PluginManager
+from happyclaw.infra.agents.plugins.seed import seed_bundled_plugins
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 
 def _write_plugin(root: Path, plugin_id: str, *, version: str = "0.1.0") -> Path:
@@ -22,7 +22,7 @@ def _write_plugin(root: Path, plugin_id: str, *, version: str = "0.1.0") -> Path
         encoding="utf-8",
     )
     (dest / "main.py").write_text(
-        "from octop_harness.plugins import PluginContext\n"
+        "from happyclaw_harness.plugins import PluginContext\n"
         "\n"
         "def setup(ctx: PluginContext) -> None:\n"
         f"    ctx.tool('{plugin_id}_tool', lambda: 'ok', description='d')\n",
@@ -181,7 +181,7 @@ def test_seed_refuses_corrupt_config_and_preserves_bytes(tmp_path: Path) -> None
     config_path = tmp_path / "config.json"
     original = '{\n  "bind_host": "0.0.0.0",\n  "database": {"driver": "postgresql"}\n,}'
     config_path.write_text(original, encoding="utf-8")
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         seed_bundled_plugins(
             bundled_root=bundled,
             plugins_dir=plugins_dir,

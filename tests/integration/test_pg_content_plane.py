@@ -1,6 +1,6 @@
 """Skill-package files and knowledge vectors on a live PostgreSQL.
 
-Uses ``OCTOP_TEST_DATABASE_URL``. Drops only ``public.knowledge_files``,
+Uses ``HAPPYCLAW_TEST_DATABASE_URL``. Drops only ``public.knowledge_files``,
 ``public.knowledge_chunks``, and ``public.skill_package_files`` (plus the
 legacy content schemas). Does not reset the rest of ``public``.
 """
@@ -12,20 +12,20 @@ from pathlib import Path
 
 import pytest
 
-from octop.config import DatabaseConfig
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.skill_packages import SkillPackageRepo
-from octop.infra.knowledge.blobs import KnowledgeBlobs
-from octop.infra.knowledge.pg_index import PgVectorKnowledgeIndex
-from octop.infra.skills.skill_package_store import SkillPackageStore
+from happyclaw.config import DatabaseConfig
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.skill_packages import SkillPackageRepo
+from happyclaw.infra.knowledge.blobs import KnowledgeBlobs
+from happyclaw.infra.knowledge.pg_index import PgVectorKnowledgeIndex
+from happyclaw.infra.skills.skill_package_store import SkillPackageStore
 from tests.support.postgresql import requires_postgresql
 
 
 def _database() -> DatabaseConfig:
-    from octop.config import _parse_database_url
+    from happyclaw.config import _parse_database_url
 
-    parsed = _parse_database_url(os.environ["OCTOP_TEST_DATABASE_URL"])
+    parsed = _parse_database_url(os.environ["HAPPYCLAW_TEST_DATABASE_URL"])
     return DatabaseConfig(
         driver="postgresql",
         host=str(parsed["host"]),
@@ -45,8 +45,8 @@ def _reset_content_schemas(database: DatabaseConfig) -> None:
         conn.execute("DROP TABLE IF EXISTS public.knowledge_chunks")
         conn.execute("DROP TABLE IF EXISTS public.knowledge_files")
         conn.execute("DROP TABLE IF EXISTS public.skill_package_files")
-        conn.execute("DROP SCHEMA IF EXISTS octop_skill_packages CASCADE")
-        conn.execute("DROP SCHEMA IF EXISTS octop_knowledge CASCADE")
+        conn.execute("DROP SCHEMA IF EXISTS happyclaw_skill_packages CASCADE")
+        conn.execute("DROP SCHEMA IF EXISTS happyclaw_knowledge CASCADE")
         conn.commit()
 
 
@@ -59,7 +59,7 @@ def database() -> DatabaseConfig:
 
 
 def _store(tmp_path: Path, database: DatabaseConfig) -> SkillPackageStore:
-    pool = SqlitePool(tmp_path / "octop.db")
+    pool = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(pool)
     return SkillPackageStore(
         repo=SkillPackageRepo(pool),
@@ -71,16 +71,16 @@ def _store(tmp_path: Path, database: DatabaseConfig) -> SkillPackageStore:
 @requires_postgresql
 @pytest.mark.postgresql
 def test_legacy_content_tables_move_into_public(database: DatabaseConfig) -> None:
-    """Older octop_* schemas are renamed onto the public knowledge_* tables."""
+    """Older happyclaw_* schemas are renamed onto the public knowledge_* tables."""
     import psycopg
 
-    from octop.infra.db.file_store import adopt_legacy_content_tables
+    from happyclaw.infra.db.file_store import adopt_legacy_content_tables
 
     with psycopg.connect(database.postgresql_conninfo()) as conn:
-        conn.execute("CREATE SCHEMA octop_knowledge")
+        conn.execute("CREATE SCHEMA happyclaw_knowledge")
         conn.execute(
             """
-            CREATE TABLE octop_knowledge.chunks (
+            CREATE TABLE happyclaw_knowledge.chunks (
                 kb_id TEXT NOT NULL,
                 chunk_id TEXT NOT NULL,
                 doc_id TEXT NOT NULL,
@@ -94,7 +94,7 @@ def test_legacy_content_tables_move_into_public(database: DatabaseConfig) -> Non
         )
         conn.execute(
             """
-            INSERT INTO octop_knowledge.chunks
+            INSERT INTO happyclaw_knowledge.chunks
                 (kb_id, chunk_id, doc_id, ordinal, text, embedding)
             VALUES ('kb', 'c1', 'd1', 0, 'hello', '[1,0]'::vector)
             """
@@ -107,7 +107,7 @@ def test_legacy_content_tables_move_into_public(database: DatabaseConfig) -> Non
         row = conn.execute("SELECT text FROM public.knowledge_chunks").fetchone()
         assert row is not None
         assert row[0] == "hello"
-        assert conn.execute("SELECT to_regclass('octop_knowledge.chunks')").fetchone()[0] is None
+        assert conn.execute("SELECT to_regclass('happyclaw_knowledge.chunks')").fetchone()[0] is None
         assert (
             conn.execute("SELECT to_regclass('public.knowledge_chunks_pkey')").fetchone()[0]
             is not None
@@ -121,12 +121,12 @@ def test_legacy_files_primary_keys_do_not_collide(database: DatabaseConfig) -> N
     """Two legacy ``files`` tables must not both keep the ``files_pkey`` index."""
     import psycopg
 
-    from octop.infra.db.file_store import adopt_legacy_content_tables
+    from happyclaw.infra.db.file_store import adopt_legacy_content_tables
 
     with psycopg.connect(database.postgresql_conninfo()) as conn:
-        conn.execute("CREATE SCHEMA octop_knowledge")
-        conn.execute("CREATE SCHEMA octop_skill_packages")
-        for schema in ("octop_knowledge", "octop_skill_packages"):
+        conn.execute("CREATE SCHEMA happyclaw_knowledge")
+        conn.execute("CREATE SCHEMA happyclaw_skill_packages")
+        for schema in ("happyclaw_knowledge", "happyclaw_skill_packages"):
             conn.execute(
                 f"""
                 CREATE TABLE {schema}.files (
@@ -141,13 +141,13 @@ def test_legacy_files_primary_keys_do_not_collide(database: DatabaseConfig) -> N
                 f"CREATE INDEX idx_files_path_prefix ON {schema}.files (path text_pattern_ops)"
             )
         conn.execute(
-            "INSERT INTO octop_knowledge.files (path, content) VALUES ('/kb/a', '{}'::jsonb)"
+            "INSERT INTO happyclaw_knowledge.files (path, content) VALUES ('/kb/a', '{}'::jsonb)"
         )
         conn.execute(
-            "INSERT INTO octop_skill_packages.files (path, content) VALUES ('/pkg/b', '{}'::jsonb)"
+            "INSERT INTO happyclaw_skill_packages.files (path, content) VALUES ('/pkg/b', '{}'::jsonb)"
         )
         # Matches the failed in-place rename: the table moved, the index name did not.
-        conn.execute("ALTER TABLE octop_knowledge.files SET SCHEMA public")
+        conn.execute("ALTER TABLE happyclaw_knowledge.files SET SCHEMA public")
         conn.execute("ALTER TABLE public.files RENAME TO knowledge_files")
         conn.commit()
 
@@ -171,11 +171,11 @@ def test_legacy_files_primary_keys_do_not_collide(database: DatabaseConfig) -> N
             is not None
         )
         assert (
-            conn.execute("SELECT to_regclass('octop_skill_packages.files')").fetchone()[0] is None
+            conn.execute("SELECT to_regclass('happyclaw_skill_packages.files')").fetchone()[0] is None
         )
         assert (
             conn.execute(
-                "SELECT 1 FROM pg_namespace WHERE nspname = 'octop_skill_packages'"
+                "SELECT 1 FROM pg_namespace WHERE nspname = 'happyclaw_skill_packages'"
             ).fetchone()
             is None
         )
@@ -217,7 +217,7 @@ def test_skill_package_files_roundtrip_through_postgres(
 def test_knowledge_bytes_and_pgvector_search(
     tmp_path: Path, database: DatabaseConfig, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     blobs = KnowledgeBlobs(database)
     blobs.write("kb1", "doc1", "notes.md", b"# Honey\n")
     reloaded = KnowledgeBlobs(database)

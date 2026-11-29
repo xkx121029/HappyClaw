@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 from langchain_core.messages import AIMessage
-from octop_gateway.utils import close_event_stream
+from happyclaw_gateway.utils import close_event_stream
 
-from tests.support.app import octop_client
+from tests.support.app import happyclaw_client
 from tests.support.auth import auth_header, bootstrap_admin, create_agent, seed_openai_provider
 from tests.support.fault_graph import FaultGraph
 from tests.support.http import chat_ws_path, ws_connect
@@ -21,15 +21,15 @@ from tests.support.http import chat_ws_path, ws_connect
 @pytest.mark.parametrize("partial", [False, True])
 @pytest.mark.parametrize("ending", ["completed", "eof", "hang", "cleanup-hang"])
 async def test_failed_turn_survives_reload_releases_running_state_and_has_no_error_memory(
-    tmp_octop_home: Any, mode: str, partial: bool, ending: str, monkeypatch: pytest.MonkeyPatch
+    tmp_happyclaw_home: Any, mode: str, partial: bool, ending: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async with octop_client(tmp_octop_home) as (client, server):
-        await bootstrap_admin(client, tmp_octop_home)
+    async with happyclaw_client(tmp_happyclaw_home) as (client, server):
+        await bootstrap_admin(client, tmp_happyclaw_home)
         auth = await auth_header(client)
         await seed_openai_provider(client, auth)
         agent_id = await create_agent(client, auth)
         agent = server.app_runtime.agent_registry.get_agent(agent_id)
-        fault = FaultGraph(agent, tmp_octop_home / "fault-memory")
+        fault = FaultGraph(agent, tmp_happyclaw_home / "fault-memory")
         fault.model.mode, fault.partial = mode, partial
         processor = server.app_runtime.gateway.processor
         original = processor.iter_turn_chunks
@@ -52,12 +52,12 @@ async def test_failed_turn_survives_reload_releases_running_state_and_has_no_err
                 finally:
                     producer_closed.set()
 
-        monkeypatch.setattr("octop_gateway.utils.STREAM_CLOSE_TIMEOUT", 0.02)
+        monkeypatch.setattr("happyclaw_gateway.utils.STREAM_CLOSE_TIMEOUT", 0.02)
         monkeypatch.setattr(processor, "iter_turn_chunks", broken_tail)
         try:
             created = await client.post(f"/api/agents/{agent_id}/threads", headers=auth)
             thread_id = created.json()["thread_id"]
-            async with ws_connect(client._octop_app, chat_ws_path(agent_id, auth)) as ws:
+            async with ws_connect(client._happyclaw_app, chat_ws_path(agent_id, auth)) as ws:
                 await ws.send_json(
                     {"type": "user_turn", "text": "这是隔离的模拟故障测试", "thread_id": thread_id}
                 )
@@ -90,12 +90,12 @@ async def test_failed_turn_survives_reload_releases_running_state_and_has_no_err
                 ]
                 assert len(errors) == 1
                 assert error in json.dumps(errors[0], ensure_ascii=False)
-            async with ws_connect(client._octop_app, chat_ws_path(agent_id, auth)) as ws:
+            async with ws_connect(client._happyclaw_app, chat_ws_path(agent_id, auth)) as ws:
                 await ws.send_json({"type": "subscribe", "thread_id": thread_id})
                 status = await ws.receive_json()
                 assert status == {"type": "turn_status", "thread_id": thread_id, "active": False}
             fault.model.mode, fault.partial = "ok", False
-            async with ws_connect(client._octop_app, chat_ws_path(agent_id, auth)) as ws:
+            async with ws_connect(client._happyclaw_app, chat_ws_path(agent_id, auth)) as ws:
                 await ws.send_json(
                     {"type": "user_turn", "text": "模拟修复后再次请求", "thread_id": thread_id}
                 )

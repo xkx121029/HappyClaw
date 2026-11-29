@@ -1,0 +1,7 @@
+id: fixture-happyclaw-tool
+version: 1.0.0
+name: Fixture HappyClaw Tool
+description: HappyClaw-native fixture plugin for DSH integration smoke checks
+kind: tool
+capabilities: tool
+entry: main.py

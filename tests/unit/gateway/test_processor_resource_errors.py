@@ -9,13 +9,13 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from octop_gateway.models import ChannelSubject, InboundMessage, TextContent
+from happyclaw_gateway.models import ChannelSubject, InboundMessage, TextContent
 
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.gateway.process.processor import GlobalProcessor, _stream_error
-from octop.infra.gateway.slash.dispatcher import SlashDispatcher
-from octop.infra.gateway.ws import WS_CHANNEL_ID
-from octop.infra.history.projection import _wire_text
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.gateway.process.processor import GlobalProcessor, _stream_error
+from happyclaw.infra.gateway.slash.dispatcher import SlashDispatcher
+from happyclaw.infra.gateway.ws import WS_CHANNEL_ID
+from happyclaw.infra.history.projection import _wire_text
 
 
 @pytest.mark.asyncio
@@ -26,7 +26,7 @@ async def test_auth_exception_is_displayed_as_failure_and_kept_out_of_checkpoint
     import httpx
     from openai import AuthenticationError
 
-    from octop.i18n.domains.stream import AUTH, stream_error_message
+    from happyclaw.i18n.domains.stream import AUTH, stream_error_message
 
     error = AuthenticationError(
         "opaque rejection",
@@ -60,7 +60,7 @@ async def test_auth_exception_is_displayed_as_failure_and_kept_out_of_checkpoint
 
 
 def test_stream_error_preserves_resource_error_code() -> None:
-    error = OctopError(
+    error = HappyClawError(
         ErrorCode.TOKEN_QUOTA_EXCEEDED,
         "token quota exceeded",
         details={"used": 12, "quota": 10},
@@ -136,7 +136,7 @@ async def test_iter_turn_chunks_persists_partial_output_and_error() -> None:
     assert "partial answer" in texts
     assert any("余额" in text or "insufficient" in text.lower() for text in texts)
     assert any(
-        json.loads(item.message_json)["data"]["additional_kwargs"].get("octop_stream_error")
+        json.loads(item.message_json)["data"]["additional_kwargs"].get("happyclaw_stream_error")
         for item in appended[0]
         if "余额" in _wire_text(item) or "insufficient" in _wire_text(item).lower()
     )
@@ -159,7 +159,7 @@ async def test_terminal_error_is_saved_before_delivery_even_if_consumer_closes(e
         async for event in events:
             if (event.get("type") if isinstance(event, dict) else event.type) == "error":
                 assert len(appended) == 1
-                assert any("octop_stream_error" in item.message_json for item in appended[0])
+                assert any("happyclaw_stream_error" in item.message_json for item in appended[0])
                 break
     finally:
         await events.aclose()

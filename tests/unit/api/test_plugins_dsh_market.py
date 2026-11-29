@@ -9,9 +9,9 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from octop.api.deps import current_user
-from octop.api.routers import plugins as plugins_router
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.api.deps import current_user
+from happyclaw.api.routers import plugins as plugins_router
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 
 class FakeManager:
@@ -93,7 +93,7 @@ class FakeManager:
     def add_dsh_source(self, url: str) -> list[str]:
         self.calls.append(("add", url))
         if url == "bad":
-            raise OctopError(
+            raise HappyClawError(
                 ErrorCode.PLUGIN_MARKET_SOURCE_INVALID,
                 "bad url",
                 details={"url": url},
@@ -186,17 +186,17 @@ def client() -> TestClient:
     server = FakeServer()
     app = FastAPI()
     app.include_router(plugins_router.router)
-    app.state.octop_server = server
+    app.state.happyclaw_server = server
 
-    @app.exception_handler(OctopError)
-    async def _octop_error(_request, exc: OctopError) -> JSONResponse:
+    @app.exception_handler(HappyClawError)
+    async def _happyclaw_error(_request, exc: HappyClawError) -> JSONResponse:
         return JSONResponse(exc.to_envelope(), status_code=exc.status)
 
     app.dependency_overrides[current_user] = lambda: object()
     return TestClient(app)
 
 
-def test_octop_market_stays_separate(client: TestClient) -> None:
+def test_happyclaw_market_stays_separate(client: TestClient) -> None:
     response = client.get("/plugins/market")
     assert response.status_code == 200
     assert response.json() == [{"id": "portal-only", "language": "zh"}]
@@ -220,10 +220,15 @@ def test_ui_capabilities_declare_trust_model(client: TestClient) -> None:
         "conversation.input.left",
         "conversation.input.overlay",
         "settings.section",
+        "settings.plugins.tab",
+        "plugins.detail.section",
+        "main",
+        "main.conversation",
     ]
     services = {row["id"]: row for row in body["host_services"]}
-    assert services["jobs"]["supported"] is False
-    assert services["jobs"]["reason_code"] == "HOST_JOBS_UNSUPPORTED"
+    # 宿主侧常驻调度器（T11）接手 jobs；无调度器的浏览器半边仍稳定拒绝。
+    assert services["jobs"]["supported"] is True
+    assert services["jobs"]["reason_code"] == "HOST_JOBS_CRON_UNSUPPORTED"
     assert services["webServer.tapIndex"]["supported"] is False
     assert services["agentDefaultModel"]["supported"] is True
     assert body["data_domains"] == [
@@ -246,7 +251,7 @@ def test_bundled_install_forwards_to_manager(client: TestClient) -> None:
     )
     assert response.status_code == 200
     assert response.json()["source"] == "bundled"
-    fake = client.app.state.octop_server.plugin_manager
+    fake = client.app.state.happyclaw_server.plugin_manager
     assert ("install_bundled", ("task-progress-monitor", True)) in fake.calls
 
 
@@ -287,7 +292,7 @@ def test_install_progress_endpoint_reports_phase(client: TestClient) -> None:
     assert progress["phase"] == "dependencies"
     assert progress["detail"].startswith("npm http fetch")
 
-    fake = client.app.state.octop_server.plugin_manager
+    fake = client.app.state.happyclaw_server.plugin_manager
     assert ("progress", "dsh:demo") in fake.calls
 
 

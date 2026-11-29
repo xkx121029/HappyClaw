@@ -1,8 +1,8 @@
 name: Upload release to COS
 
 # 把某个 v* GitHub Release 上的制品上传到 COS：
-#   octop/release/<version>/<filename>
-#   https://${RELEASE_COS_BUCKET}.${RELEASE_COS_ENDPOINT}/octop/release/<version>/<filename>
+#   happyclaw/release/<version>/<filename>
+#   https://${RELEASE_COS_BUCKET}.${RELEASE_COS_ENDPOINT}/happyclaw/release/<version>/<filename>
 # version 去掉 tag 的前导 v。
 #
 # 自动：Desktop Package / FnOS 在把自己的安装包挂到 GitHub Release 之后

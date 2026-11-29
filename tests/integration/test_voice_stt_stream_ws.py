@@ -10,11 +10,11 @@ from typing import Any
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.voice import realtime
-from octop.infra.voice.manager import VoiceManager
-from octop.infra.voice.realtime import RealtimeEvent
-from tests.support.app import octop_client
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.voice import realtime
+from happyclaw.infra.voice.manager import VoiceManager
+from happyclaw.infra.voice.realtime import RealtimeEvent
+from tests.support.app import happyclaw_client
 from tests.support.auth import auth_header, bootstrap_admin
 from tests.support.http import ws_connect, ws_token
 
@@ -28,9 +28,9 @@ TENCENT_REALTIME_EXTRA = {
 
 
 @pytest.fixture
-async def env(tmp_octop_home: Path) -> AsyncIterator[Any]:
-    async with octop_client(tmp_octop_home) as (c, srv):
-        await bootstrap_admin(c, tmp_octop_home)
+async def env(tmp_happyclaw_home: Path) -> AsyncIterator[Any]:
+    async with happyclaw_client(tmp_happyclaw_home) as (c, srv):
+        await bootstrap_admin(c, tmp_happyclaw_home)
         yield c, srv, await auth_header(c)
 
 
@@ -54,7 +54,7 @@ def _enable_realtime(srv: Any, extra: dict[str, object] | None = None) -> None:
 
 def _stream_ws(c: Any, auth: dict[str, str] | None = None) -> Any:
     query = f"?token={ws_token(auth)}&locale=zh" if auth else "?locale=zh"
-    return ws_connect(c._octop_app, f"/api/voice/stt-stream{query}")
+    return ws_connect(c._happyclaw_app, f"/api/voice/stt-stream{query}")
 
 
 class FakeSession:
@@ -64,7 +64,7 @@ class FakeSession:
         self,
         frames: list[RealtimeEvent],
         *,
-        connect_error: OctopError | None = None,
+        connect_error: HappyClawError | None = None,
     ) -> None:
         self._frames = frames
         self._connect_error = connect_error
@@ -96,7 +96,7 @@ def _install_fake_session(
     monkeypatch: pytest.MonkeyPatch,
     frames: list[RealtimeEvent],
     *,
-    connect_error: OctopError | None = None,
+    connect_error: HappyClawError | None = None,
 ) -> FakeSession:
     session = FakeSession(frames, connect_error=connect_error)
     monkeypatch.setattr(realtime, "open_session", lambda _config: session)
@@ -165,7 +165,7 @@ async def test_upstream_handshake_failure_is_reported(
     _install_fake_session(
         monkeypatch,
         [],
-        connect_error=OctopError(
+        connect_error=HappyClawError(
             ErrorCode.VOICE_REALTIME_UNAVAILABLE,
             "handshake failed",
             details={"tencent_code": 4003},

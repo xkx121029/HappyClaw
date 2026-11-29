@@ -1,4 +1,4 @@
-﻿"""S8 boot wiring: zero import when off, safe failures, and status reporting."""
+"""S8 boot wiring: zero import when off, safe failures, and status reporting."""
 
 from __future__ import annotations
 
@@ -7,15 +7,15 @@ import sys
 from typing import Any
 
 import pytest
-from octop_harness.config import ModelConfig, ProviderConfig
-from octop_harness.llm.factory import ChatModelFactory
+from happyclaw_harness.config import ModelConfig, ProviderConfig
+from happyclaw_harness.llm.factory import ChatModelFactory
 
-from octop.infra.agents.manager import AgentManager
+from happyclaw.infra.agents.manager import AgentManager
 
 ADAPTER_MODULES = (
-    "octop.infra.dsh.llm",
-    "octop.infra.dsh.llm.factory",
-    "octop.infra.dsh.llm.langchain_model",
+    "happyclaw.infra.dsh.llm",
+    "happyclaw.infra.dsh.llm.factory",
+    "happyclaw.infra.dsh.llm.langchain_model",
 )
 
 
@@ -40,9 +40,9 @@ def _factory() -> ChatModelFactory:
 
 
 def _enable(monkeypatch: pytest.MonkeyPatch, refs: str = "p/m") -> None:
-    monkeypatch.setenv("OCTOP_DSH_RUNTIME", "1")
-    monkeypatch.setenv("OCTOP_DSH_LLM", "1")
-    monkeypatch.setenv("OCTOP_DSH_LLM_REFS", refs)
+    monkeypatch.setenv("HAPPYCLAW_DSH_RUNTIME", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_LLM", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_LLM_REFS", refs)
 
 
 def _transport_factory():
@@ -54,7 +54,7 @@ def _transport_factory():
 
 def _agent_manager_for(manager: Any) -> AgentManager:
     """Minimal AgentManager carrying only the state the boot hook touches."""
-    from octop.infra.agents.dsh_runtime import attach_dsh_runtime
+    from happyclaw.infra.agents.dsh_runtime import attach_dsh_runtime
 
     agent_manager = object.__new__(AgentManager)
     agent_manager._harness_manager = manager
@@ -65,8 +65,8 @@ def _agent_manager_for(manager: Any) -> AgentManager:
 def test_boot_install_is_zero_import_when_switches_are_off(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("OCTOP_DSH_RUNTIME", raising=False)
-    monkeypatch.delenv("OCTOP_DSH_LLM", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_RUNTIME", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_LLM", raising=False)
     saved = {name: sys.modules.pop(name, None) for name in ADAPTER_MODULES}
     try:
         # No _harness_manager / transport on purpose: touching either would raise.
@@ -104,10 +104,10 @@ def test_boot_structure_mismatch_logs_error_and_keeps_the_factory(
 def test_status_query_distinguishes_installed_skipped_and_failed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from octop.infra.dsh.llm.factory import describe_installation, install_dsh_model_factory
+    from happyclaw.infra.dsh.llm.factory import describe_installation, install_dsh_model_factory
 
-    monkeypatch.delenv("OCTOP_DSH_RUNTIME", raising=False)
-    monkeypatch.delenv("OCTOP_DSH_LLM", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_RUNTIME", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_LLM", raising=False)
     off_manager = _FakeManager(_factory())
     off_result = install_dsh_model_factory(
         off_manager, transport_factory=_transport_factory()
@@ -145,7 +145,7 @@ def test_version_warning_reaches_the_startup_log(
 ) -> None:
     _enable(monkeypatch)
     monkeypatch.setattr(
-        "octop.infra.dsh.llm.langchain_model.version", lambda _name: "9.9.9"
+        "happyclaw.infra.dsh.llm.langchain_model.version", lambda _name: "9.9.9"
     )
     agent_manager = _agent_manager_for(_FakeManager(_factory()))
 

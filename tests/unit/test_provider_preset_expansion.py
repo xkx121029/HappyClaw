@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from octop.infra.agents.providers.presets import load_provider_presets
+from happyclaw.infra.agents.providers.presets import load_provider_presets
 
 
 def test_load_provider_presets_integration() -> None:
@@ -24,7 +24,7 @@ def test_load_provider_presets_integration() -> None:
 
     token_plan = next(p for p in presets if p["id"] == "tencent-token-plan")
     token_ids = {m["id"] for m in token_plan["models"]}
-    # Match by prefix: octop-harness tags token-plan model ids with a release
+    # Match by prefix: happyclaw-harness tags token-plan model ids with a release
     # date suffix (e.g. deepseek-v4-flash-202605) and bumps catalog entries
     # over time, so assert the model family is present rather than an exact id.
     assert any(mid.startswith("deepseek-v4-flash") for mid in token_ids)
@@ -63,7 +63,7 @@ def test_load_provider_presets_integration() -> None:
     hai = next(p for p in presets if p["id"] == "tencent-hai")
     assert hai["base_url"] == "https://api.model.haihub.cn/v1"
     assert hai.get("provider_variant") == "hai"
-    # Harness owns the catalog ids and token limits. Octop only overlays reasoning.
+    # Harness owns the catalog ids and token limits. HappyClaw only overlays reasoning.
     hai_models = {m["id"]: m for m in hai["models"]}
     assert hai_models["DeepSeek-V4-Pro"]["reasoning_config"]["adapter"] == "thinking"
     assert hai_models["deepseek-flash"]["reasoning_config"]["adapter"] == "thinking"

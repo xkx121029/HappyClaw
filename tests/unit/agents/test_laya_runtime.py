@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.agents.settings.laya_runtime import (
+from happyclaw.infra.agents.settings.laya_runtime import (
     LAYA_ENDPOINT,
     LAYA_VERSION,
     LayaRuntime,
@@ -23,7 +23,7 @@ from octop.infra.agents.settings.laya_runtime import (
 )
 
 
-def test_compatible_python_prefers_312_over_octop_314() -> None:
+def test_compatible_python_prefers_312_over_happyclaw_314() -> None:
     def which(name: str) -> str | None:
         if name == "python3.12":
             return "/usr/bin/python3.12"
@@ -158,7 +158,7 @@ async def test_install_explains_missing_python(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "octop.infra.agents.settings.laya_runtime.compatible_python",
+        "happyclaw.infra.agents.settings.laya_runtime.compatible_python",
         lambda: None,
     )
     runtime = LayaRuntime(

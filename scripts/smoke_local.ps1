@@ -1,16 +1,16 @@
-﻿<#
+<#
 .SYNOPSIS
     HappyClaw 本机冒烟测试：临时数据目录启动服务并检查 /api/health。
 
 .DESCRIPTION
     步骤：
       1. 找一个空闲端口；
-      2. 把 OCTOP_HOME 指到临时目录（不触碰真实 ~/.octop）；
-      3. 启动 `octop run`；
+      2. 把 HAPPYCLAW_HOME 指到临时目录（不触碰真实 ~/.happyclaw）；
+      3. 启动 `happyclaw run`；
       4. 轮询 http://127.0.0.1:<port>/api/health；
       5. 输出响应、数据目录清单与日志末尾；
       6. 停止进程并清理临时目录（-Keep 可保留）。
-    返回码：0 成功；1 启动或健康检查失败；2 找不到可执行的 octop。
+    返回码：0 成功；1 启动或健康检查失败；2 找不到可执行的 happyclaw。
 
 .PARAMETER Port
     指定端口；默认自动选择空闲端口。
@@ -52,21 +52,21 @@ function Get-FreePort {
     return $free
 }
 
-function Resolve-Octop {
-    $cmd = Get-Command octop -ErrorAction SilentlyContinue
+function Resolve-HappyClaw {
+    $cmd = Get-Command happyclaw -ErrorAction SilentlyContinue
     if ($cmd) { return @{ File = $cmd.Source; Args = @() } }
 
-    $venvExe = Join-Path $RepoRoot ".venv\Scripts\octop.exe"
+    $venvExe = Join-Path $RepoRoot ".venv\Scripts\happyclaw.exe"
     if (Test-Path $venvExe) { return @{ File = $venvExe; Args = @() } }
 
     $venvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
     if (Test-Path $venvPython) {
         $prevEap = $ErrorActionPreference
         $ErrorActionPreference = "SilentlyContinue"
-        & $venvPython -c "import octop" 2>$null | Out-Null
+        & $venvPython -c "import happyclaw" 2>$null | Out-Null
         $importOk = ($LASTEXITCODE -eq 0)
         $ErrorActionPreference = $prevEap
-        if ($importOk) { return @{ File = $venvPython; Args = @("-m", "octop") } }
+        if ($importOk) { return @{ File = $venvPython; Args = @("-m", "happyclaw") } }
     }
 
     $uv = Get-Command uv -ErrorAction SilentlyContinue
@@ -78,7 +78,7 @@ function Resolve-Octop {
             if (Test-Path $candidate) { $uv = Get-Item $candidate; break }
         }
     }
-    if ($uv) { return @{ File = $uv.Source; Args = @("run", "--no-sync", "octop") } }
+    if ($uv) { return @{ File = $uv.Source; Args = @("run", "--no-sync", "happyclaw") } }
 
     return $null
 }
@@ -90,29 +90,29 @@ $stdoutLog = Join-Path $tempHome "smoke.stdout.log"
 $stderrLog = Join-Path $tempHome "smoke.stderr.log"
 New-Item -ItemType Directory -Path $tempHome -Force | Out-Null
 
-$octop = Resolve-Octop
-if (-not $octop) {
-    $msg = "找不到可执行的 octop。请先安装依赖：`n  uv sync`n或安装 HappyClaw：`n  powershell -ExecutionPolicy Bypass -File scripts/install.ps1"
+$happyclaw = Resolve-HappyClaw
+if (-not $happyclaw) {
+    $msg = "找不到可执行的 happyclaw。请先安装依赖：`n  uv sync`n或安装 HappyClaw：`n  powershell -ExecutionPolicy Bypass -File scripts/install.ps1"
     Fail $msg 2
 }
 
 Write-Host "HappyClaw smoke test" -ForegroundColor White
-Write-Host "  octop     : $($octop.File) $($octop.Args -join ' ')" -ForegroundColor DarkGray
-Write-Host "  OCTOP_HOME: $tempHome" -ForegroundColor DarkGray
+Write-Host "  happyclaw     : $($happyclaw.File) $($happyclaw.Args -join ' ')" -ForegroundColor DarkGray
+Write-Host "  HAPPYCLAW_HOME: $tempHome" -ForegroundColor DarkGray
 Write-Host "  port      : $Port" -ForegroundColor DarkGray
 
-$oldHome = $env:OCTOP_HOME
-$oldHost = $env:OCTOP_BIND_HOST
-$oldPort = $env:OCTOP_PORT
-$env:OCTOP_HOME = $tempHome
-$env:OCTOP_BIND_HOST = "127.0.0.1"
-$env:OCTOP_PORT = "$Port"
+$oldHome = $env:HAPPYCLAW_HOME
+$oldHost = $env:HAPPYCLAW_BIND_HOST
+$oldPort = $env:HAPPYCLAW_PORT
+$env:HAPPYCLAW_HOME = $tempHome
+$env:HAPPYCLAW_BIND_HOST = "127.0.0.1"
+$env:HAPPYCLAW_PORT = "$Port"
 
 $process = $null
 $startedAt = Get-Date
 try {
-    $argList = @($octop.Args) + @("run", "--host", "127.0.0.1", "--port", "$Port")
-    $process = Start-Process -FilePath $octop.File `
+    $argList = @($happyclaw.Args) + @("run", "--host", "127.0.0.1", "--port", "$Port")
+    $process = Start-Process -FilePath $happyclaw.File `
         -ArgumentList $argList `
         -RedirectStandardOutput $stdoutLog `
         -RedirectStandardError $stderrLog `
@@ -163,9 +163,9 @@ finally {
         $process.WaitForExit(5000) | Out-Null
         Write-Host "[INFO] 已停止测试进程 (PID $($process.Id))" -ForegroundColor DarkGray
     }
-    $env:OCTOP_HOME = $oldHome
-    $env:OCTOP_BIND_HOST = $oldHost
-    $env:OCTOP_PORT = $oldPort
+    $env:HAPPYCLAW_HOME = $oldHome
+    $env:HAPPYCLAW_BIND_HOST = $oldHost
+    $env:HAPPYCLAW_PORT = $oldPort
 
     if ($Keep) {
         Write-Host "[INFO] 保留临时目录：$tempHome" -ForegroundColor Yellow

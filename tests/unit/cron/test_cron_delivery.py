@@ -9,16 +9,16 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
-from octop.infra.cron.delivery import CronDeliveryCommand, CronDeliveryService
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.agents import AgentRepo
-from octop.infra.db.repos.sessions import SessionRepo
-from octop.infra.db.repos.thread_messages import ThreadMessageRepo
-from octop.infra.db.repos.threads import ThreadRepo
-from octop.infra.db.repos.users import UserRepo
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.gateway.threads import ThreadRegistry
+from happyclaw.infra.cron.delivery import CronDeliveryCommand, CronDeliveryService
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.agents import AgentRepo
+from happyclaw.infra.db.repos.sessions import SessionRepo
+from happyclaw.infra.db.repos.thread_messages import ThreadMessageRepo
+from happyclaw.infra.db.repos.threads import ThreadRepo
+from happyclaw.infra.db.repos.users import UserRepo
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.gateway.threads import ThreadRegistry
 
 
 def _command(**overrides: object) -> CronDeliveryCommand:
@@ -58,7 +58,7 @@ def _session(*, channel_type: str, thread_id: str = "thr1") -> MagicMock:
 
 
 def _seed_dashboard_thread(tmp_path: Path, *, thread_id: str) -> tuple[SqlitePool, Any]:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     UserRepo(db).create(username="u", password_hash="h", role="user")
     AgentRepo(db).create(agent_id="a1", user_id=1, name="bot")
@@ -155,7 +155,7 @@ async def test_text_without_model_pushes_and_reports_note() -> None:
     """A fixed reminder must still reach the user when no model is configured."""
     session = _session(channel_type=ThreadRegistry.CHANNEL_DASHBOARD)
     agent_manager = MagicMock()
-    agent_manager.get_agent.side_effect = OctopError(
+    agent_manager.get_agent.side_effect = HappyClawError(
         ErrorCode.AGENT_NO_MODEL, "agent 'a1' has no model configured"
     )
 
@@ -182,7 +182,7 @@ async def test_text_other_agent_errors_still_fail() -> None:
     """Only a missing model degrades to push-only; anything else stays fatal."""
     session = _session(channel_type=ThreadRegistry.CHANNEL_DASHBOARD)
     agent_manager = MagicMock()
-    agent_manager.get_agent.side_effect = OctopError(ErrorCode.AGENT_NOT_FOUND, "gone")
+    agent_manager.get_agent.side_effect = HappyClawError(ErrorCode.AGENT_NOT_FOUND, "gone")
 
     gateway = MagicMock()
     gateway.run_in_session = _run_locked
@@ -195,7 +195,7 @@ async def test_text_other_agent_errors_still_fail() -> None:
         agent_manager=agent_manager,
         repos=MagicMock(),
     )
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         await service.deliver(_command())
     gateway.push_session_text.assert_not_awaited()
 

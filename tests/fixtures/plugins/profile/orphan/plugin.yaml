@@ -5,4 +5,4 @@ description: Requires a plugin that is not installed
 kind: tool
 entry: main.py
 requires:
-  - octop:profile-missing>=1.0.0
+  - happyclaw:profile-missing>=1.0.0

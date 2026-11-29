@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     HappyClaw 发布前自动检查（单人本地版）。
 
@@ -123,7 +123,7 @@ $required = @(
     "LICENSE",
     "pyproject.toml",
     "uv.lock",
-    "src/octop/__init__.py",
+    "src/happyclaw/__init__.py",
     "docker/docker-compose.yml",
     "scripts/install.ps1",
     "scripts/install.sh",
@@ -196,21 +196,21 @@ catch {
 # ---------------------------------------------------------------------------
 # 5. 数据目录可写
 # ---------------------------------------------------------------------------
-$octopHome = $env:OCTOP_HOME
-if (-not $octopHome) { $octopHome = Join-Path $HOME ".octop" }
-if (Test-Path $octopHome) {
+$happyclawHome = $env:HAPPYCLAW_HOME
+if (-not $happyclawHome) { $happyclawHome = Join-Path $HOME ".octop" }
+if (Test-Path $happyclawHome) {
     try {
-        $probe = Join-Path $octopHome ".release-check-probe"
+        $probe = Join-Path $happyclawHome ".release-check-probe"
         Set-Content -Path $probe -Value "ok" -Encoding UTF8
         Remove-Item $probe -Force
-        Add-Pass "数据目录可写：$octopHome"
+        Add-Pass "数据目录可写：$happyclawHome"
     }
     catch {
-        Add-Fail "数据目录不可写：$octopHome（$($_.Exception.Message)）"
+        Add-Fail "数据目录不可写：$happyclawHome（$($_.Exception.Message)）"
     }
 }
 else {
-    Add-Info "数据目录尚不存在：$octopHome（首次启动自动创建）"
+    Add-Info "数据目录尚不存在：$happyclawHome（首次启动自动创建）"
 }
 
 # ---------------------------------------------------------------------------

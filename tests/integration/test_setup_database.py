@@ -7,19 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from octop.config import DatabaseConfig, OctopConfig, load_config
-from octop.infra.db.factory import open_database
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.repos.users import UserRepo
-from octop.infra.utils.paths import PathLayout
-from tests.support.app import octop_client
+from happyclaw.config import DatabaseConfig, HappyClawConfig, load_config
+from happyclaw.infra.db.factory import open_database
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.repos.users import UserRepo
+from happyclaw.infra.utils.paths import PathLayout
+from tests.support.app import happyclaw_client
 from tests.support.auth import bootstrap_admin
 
 
 def _seed_occupied_sqlite(home, *, relative_path: str = "occupied.db") -> None:
     """Create a sibling SQLite control-plane DB that already has one user."""
     paths = PathLayout(home)
-    cfg = OctopConfig(
+    cfg = HappyClawConfig(
         database=DatabaseConfig(driver="sqlite", sqlite_path=relative_path),
         database_in_file=True,
     )
@@ -66,11 +66,11 @@ async def test_setup_database_sqlite_bind(patched_app_client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_deferred_verify_password_then_bind(tmp_octop_home: Path) -> None:
+async def test_deferred_verify_password_then_bind(tmp_happyclaw_home: Path) -> None:
     """Single-user boot always binds SQLite; there is no deferred wizard path."""
-    async with octop_client(tmp_octop_home, bind_database=False) as (client, srv):
+    async with happyclaw_client(tmp_happyclaw_home, bind_database=False) as (client, srv):
         assert srv.database_bound is True
-        assert (tmp_octop_home / "octop.db").exists()
+        assert (tmp_happyclaw_home / "happyclaw.db").exists()
 
         status = await client.get("/api/setup/status")
         assert status.status_code == 200
@@ -89,7 +89,7 @@ async def test_deferred_verify_password_then_bind(tmp_octop_home: Path) -> None:
 
         applied = await client.post(
             "/api/setup/database",
-            json={"driver": "sqlite", "sqlite_path": "octop.db"},
+            json={"driver": "sqlite", "sqlite_path": "happyclaw.db"},
         )
         assert applied.status_code == 400
         assert applied.json()["error"]["code"] == "SINGLE_USER_UNSUPPORTED"
@@ -136,22 +136,22 @@ async def test_setup_database_refused_after_admin(patched_app_client) -> None:
     await bootstrap_admin(client, home)
     r = await client.post(
         "/api/setup/database",
-        json={"driver": "sqlite", "sqlite_path": "octop.db"},
+        json={"driver": "sqlite", "sqlite_path": "happyclaw.db"},
     )
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "SINGLE_USER_UNSUPPORTED"
 
 
-_ADOPT_DB = "octop_wizard_adopt"
+_ADOPT_DB = "happyclaw_wizard_adopt"
 _DATABASE_ENV = (
-    "OCTOP_DATABASE_URL",
-    "OCTOP_DATABASE_DRIVER",
-    "OCTOP_DATABASE_SQLITE_PATH",
-    "OCTOP_DATABASE_HOST",
-    "OCTOP_DATABASE_PORT",
-    "OCTOP_DATABASE_NAME",
-    "OCTOP_DATABASE_USER",
-    "OCTOP_DATABASE_PASSWORD",
+    "HAPPYCLAW_DATABASE_URL",
+    "HAPPYCLAW_DATABASE_DRIVER",
+    "HAPPYCLAW_DATABASE_SQLITE_PATH",
+    "HAPPYCLAW_DATABASE_HOST",
+    "HAPPYCLAW_DATABASE_PORT",
+    "HAPPYCLAW_DATABASE_NAME",
+    "HAPPYCLAW_DATABASE_USER",
+    "HAPPYCLAW_DATABASE_PASSWORD",
 )
 
 
@@ -191,18 +191,18 @@ def _drop_adopt_database(url: str) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.postgresql
-async def test_setup_postgresql_adopts_existing_users(tmp_octop_home: Path, monkeypatch) -> None:
+async def test_setup_postgresql_adopts_existing_users(tmp_happyclaw_home: Path, monkeypatch) -> None:
     """PostgreSQL setup can keep an existing admin after confirmation. SQLite cannot."""
-    url = os.environ.get("OCTOP_TEST_DATABASE_URL")
+    url = os.environ.get("HAPPYCLAW_TEST_DATABASE_URL")
     if not url:
-        pytest.skip("set OCTOP_TEST_DATABASE_URL to run PostgreSQL tests")
+        pytest.skip("set HAPPYCLAW_TEST_DATABASE_URL to run PostgreSQL tests")
     for key in _DATABASE_ENV:
         monkeypatch.delenv(key, raising=False)
 
     from psycopg.conninfo import conninfo_to_dict
 
-    from octop.infra.db.pool import PostgresPool
-    from octop.infra.users.password import hash_password
+    from happyclaw.infra.db.pool import PostgresPool
+    from happyclaw.infra.users.password import hash_password
 
     try:
         adopt_url = _recreate_adopt_database(url)
@@ -230,7 +230,7 @@ async def test_setup_postgresql_adopts_existing_users(tmp_octop_home: Path, monk
             "user": info.get("user") or "postgres",
             "password": info.get("password") or "",
         }
-        async with octop_client(tmp_octop_home) as (client, _srv):
+        async with happyclaw_client(tmp_happyclaw_home) as (client, _srv):
             probed = await client.post("/api/setup/test-database", json=body)
             assert probed.status_code == 200, probed.text
             assert probed.json()["user_count"] == 1
@@ -238,7 +238,7 @@ async def test_setup_postgresql_adopts_existing_users(tmp_octop_home: Path, monk
             refused = await client.post("/api/setup/database", json=body)
             assert refused.status_code == 400, refused.text
             assert refused.json()["error"]["code"] == "SINGLE_USER_UNSUPPORTED"
-            assert load_config(tmp_octop_home / "config.json").database.is_sqlite
+            assert load_config(tmp_happyclaw_home / "config.json").database.is_sqlite
 
             adopted = await client.post(
                 "/api/setup/database",

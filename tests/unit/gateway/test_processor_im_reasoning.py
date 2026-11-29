@@ -5,10 +5,10 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from octop_gateway.models import ChannelSubject, InboundMessage, TextContent
+from happyclaw_gateway.models import ChannelSubject, InboundMessage, TextContent
 
-from octop.infra.gateway.process.processor import GlobalProcessor
-from octop.infra.gateway.slash.dispatcher import SlashDispatcher
+from happyclaw.infra.gateway.process.processor import GlobalProcessor
+from happyclaw.infra.gateway.slash.dispatcher import SlashDispatcher
 
 
 def _processor(reasoning_parameters: dict | None) -> GlobalProcessor:
@@ -78,18 +78,18 @@ async def test_im_request_carries_reasoning_overrides() -> None:
 
     with (
         patch(
-            "octop.infra.gateway.process.processor.project_stream",
+            "happyclaw.infra.gateway.process.processor.turn.project_stream",
             new=fake_project_stream,
         ),
         patch(
-            "octop.infra.gateway.process.processor.reasoning_request_parameters",
+            "happyclaw.infra.gateway.process.processor.model.reasoning_request_parameters",
             return_value=overrides,
         ),
     ):
         events = [ev async for ev in processor(_im_message())]
 
     assert events
-    assert captured["request"]["configurable"]["octop_reasoning_overrides"] == overrides
+    assert captured["request"]["configurable"]["happyclaw_reasoning_overrides"] == overrides
 
 
 @pytest.mark.asyncio
@@ -103,7 +103,7 @@ async def test_im_request_without_reasoning_capability_has_no_overrides() -> Non
     processor = _processor(None)
 
     with patch(
-        "octop.infra.gateway.process.processor.project_stream",
+        "happyclaw.infra.gateway.process.processor.turn.project_stream",
         new=fake_project_stream,
     ):
         events = [ev async for ev in processor(_im_message())]

@@ -1,6 +1,6 @@
 """Integration tests for the retired 4-step setup wizard.
 
-Single-user mode deleted the wizard: a clean ``OCTOP_HOME`` binds the default
+Single-user mode deleted the wizard: a clean ``HAPPYCLAW_HOME`` binds the default
 SQLite control plane at boot and the local owner is created automatically. The
 historical routes stay mounted so an older dashboard/desktop build gets a clear
 Chinese refusal (``SINGLE_USER_UNSUPPORTED``, HTTP 400) instead of a 404. These
@@ -13,8 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from octop.infra.setup.password_file import WIZARD_FILE_NAME, read_password
-from tests.support.app import octop_client, write_octop_config
+from happyclaw.infra.setup.password_file import WIZARD_FILE_NAME, read_password
+from tests.support.app import happyclaw_client, write_happyclaw_config
 
 RETIRED_CODE = "SINGLE_USER_UNSUPPORTED"
 
@@ -98,12 +98,12 @@ async def test_initial_admin_requires_password_while_the_gate_is_on(env: Any) ->
 
 
 async def test_initial_admin_without_password_when_the_gate_is_off(
-    tmp_octop_home: Path,
+    tmp_happyclaw_home: Path,
 ) -> None:
     """Disabling the wizard password gate no longer re-opens account creation."""
-    write_octop_config(tmp_octop_home, require_setup_password=False)
+    write_happyclaw_config(tmp_happyclaw_home, require_setup_password=False)
 
-    async with octop_client(tmp_octop_home) as (c, _srv):
+    async with happyclaw_client(tmp_happyclaw_home) as (c, _srv):
         await _assert_retired(
             await c.post(
                 "/api/setup/initial-admin",
@@ -142,10 +142,10 @@ async def test_status_reports_wizard_password_exists(env: Any) -> None:
     assert not (home / WIZARD_FILE_NAME).exists()
 
 
-async def test_begin_issues_token_when_password_not_required(tmp_octop_home: Path) -> None:
-    write_octop_config(tmp_octop_home, require_setup_password=False)
+async def test_begin_issues_token_when_password_not_required(tmp_happyclaw_home: Path) -> None:
+    write_happyclaw_config(tmp_happyclaw_home, require_setup_password=False)
 
-    async with octop_client(tmp_octop_home) as (c, _srv):
+    async with happyclaw_client(tmp_happyclaw_home) as (c, _srv):
         body = (await c.get("/api/setup/status")).json()
         assert body["wizard_password_required"] is False
         assert body["wizard_password_exists"] is False
@@ -323,13 +323,13 @@ async def test_setup_410_after_admin_exists(env: Any) -> None:
 
 
 async def test_desktop_can_add_local_account_beside_existing_users(
-    tmp_octop_home: Path, monkeypatch: Any
+    tmp_happyclaw_home: Path, monkeypatch: Any
 ) -> None:
     """The desktop-only account path is retired together with multi-account support."""
-    write_octop_config(tmp_octop_home, require_setup_password=False)
-    monkeypatch.setenv("OCTOP_DESKTOP_SHELL", "1")
+    write_happyclaw_config(tmp_happyclaw_home, require_setup_password=False)
+    monkeypatch.setenv("HAPPYCLAW_DESKTOP_SHELL", "1")
 
-    async with octop_client(tmp_octop_home) as (c, _srv):
+    async with happyclaw_client(tmp_happyclaw_home) as (c, _srv):
         await _assert_retired(await c.post("/api/setup/begin"))
         await _assert_retired(
             await c.post(
@@ -341,7 +341,7 @@ async def test_desktop_can_add_local_account_beside_existing_users(
         visible = (await c.get("/api/setup/status")).json()
         assert visible["local_account"] is True
 
-        monkeypatch.delenv("OCTOP_DESKTOP_SHELL", raising=False)
+        monkeypatch.delenv("HAPPYCLAW_DESKTOP_SHELL", raising=False)
         hidden = (await c.get("/api/setup/status")).json()
         assert hidden["local_account"] is True
 
@@ -386,8 +386,8 @@ async def test_finish_rejects_invalid_token_after_admin_exists(env: Any) -> None
     )
 
 
-async def test_wizard_password_relocated_to_octop_home(env: Any) -> None:
-    """Single-user mode never writes ``octop-login.txt`` into any home."""
+async def test_wizard_password_relocated_to_happyclaw_home(env: Any) -> None:
+    """Single-user mode never writes ``happyclaw-login.txt`` into any home."""
     _c, srv, _auth = env
     home = srv.paths.root
     assert not (home / WIZARD_FILE_NAME).exists()

@@ -7,8 +7,8 @@ Fixture shapes live in ``tests/unit/trajectory/fixtures/``:
   Keys: ``ts``, ``role=user``, ``content``, ``thread_id``, ``source``.
 * ``context_injection.json`` — synthetic; session JSONL has no context rows.
   Spec §2 ``context`` (source / label / token estimate). ``source=rules``
-  matches ``octop_harness.context_usage`` (AGENTS.md / ``<agent_memory>``).
-* ``compacted.json`` — synthetic; matches ``octop_harness.compaction.CompactResult``
+  matches ``happyclaw_harness.context_usage`` (AGENTS.md / ``<agent_memory>``).
+* ``compacted.json`` — synthetic; matches ``happyclaw_harness.compaction.CompactResult``
   field names (``summarized_count``, ``preserved_count``, ``removed_tokens``)
   plus spec §2 ``summary`` / ``file_path``.
 """
@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from octop.infra.history.trajectory.projector import project_harness_chunk
+from happyclaw.infra.history.trajectory.projector import project_harness_chunk
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -131,7 +131,7 @@ def test_project_system_chunk_emits_system_event() -> None:
         {
             "type": "system",
             "label": "Initial System Prompt",
-            "content": "You are Octop.\nBe helpful.",
+            "content": "You are HappyClaw.\nBe helpful.",
         },
         agent_id="A1",
         thread_id="T1",
@@ -142,8 +142,8 @@ def test_project_system_chunk_emits_system_event() -> None:
     assert ev.kind == "system"
     assert ev.event_id == "T1:1:system"
     assert ev.payload["label"] == "Initial System Prompt"
-    assert "You are Octop" in ev.payload["content"]
-    assert "Initial System Prompt" in ev.summary or "You are Octop" in ev.summary
+    assert "You are HappyClaw" in ev.payload["content"]
+    assert "Initial System Prompt" in ev.summary or "You are HappyClaw" in ev.summary
 
 
 def test_project_system_chunk_keeps_content_reference_without_body() -> None:

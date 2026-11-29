@@ -5,15 +5,15 @@ from __future__ import annotations
 import pytest
 from tests.support.ldap_fake import FakeLdapDirectory, FakeLdapGroup, fake_user
 
-from octop.infra.auth.ldap.client import (
+from happyclaw.infra.auth.ldap.client import (
     _SEARCH_SIZE_LIMIT,
     LdapClient,
     LdapUnavailable,
 )
-from octop.infra.auth.ldap.config import LdapConfig
+from happyclaw.infra.auth.ldap.config import LdapConfig
 
 BASE_DN = "dc=example,dc=org"
-SERVICE_DN = f"uid=svc-octop,cn=users,{BASE_DN}"
+SERVICE_DN = f"uid=svc-happyclaw,cn=users,{BASE_DN}"
 ADMIN_GROUP_DN = f"cn=admin,ou=groups,{BASE_DN}"
 
 

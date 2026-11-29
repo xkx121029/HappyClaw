@@ -155,6 +155,6 @@ def test_windows_arm64_overrides_drop_unwheeled_ocr(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     text = out.read_text(encoding="utf-8")
     assert "shapely" not in text
-    assert "opencv-python ; sys_platform == 'octop-unsupported'" in text
-    assert "pyclipper ; sys_platform == 'octop-unsupported'" in text
+    assert "opencv-python ; sys_platform == 'happyclaw-unsupported'" in text
+    assert "pyclipper ; sys_platform == 'happyclaw-unsupported'" in text
     assert "cryptography==46.0.0" in text

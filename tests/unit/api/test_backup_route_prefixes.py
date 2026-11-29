@@ -9,10 +9,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from octop.api.deps import current_user, get_server
-from octop.api.routers import backup as backup_router
-from octop.infra.backup.service import BackupService
-from octop.infra.backup.store import BackupFileInfo
+from happyclaw.api.deps import current_user, get_server
+from happyclaw.api.routers import backup as backup_router
+from happyclaw.infra.backup.service import BackupService
+from happyclaw.infra.backup.store import BackupFileInfo
 
 
 async def _owner() -> Any:
@@ -36,7 +36,7 @@ def test_create_backup_served_on_public_and_admin_prefixes(
     calls: list[dict[str, Any]] = []
 
     info = BackupFileInfo(
-        name="octop-backup-20260101T000000Z.tar.gz",
+        name="happyclaw-backup-20260101T000000Z.tar.gz",
         size=12,
         modified_at="2026-01-01T00:00:00+00:00",
         created_at="2026-01-01T00:00:00+00:00",
@@ -64,4 +64,4 @@ def test_create_backup_served_on_public_and_admin_prefixes(
     # Same handler, same inputs, same package metadata.
     assert public.json() == admin.json()
     assert len(calls) == 2
-    assert public.json()["item"]["name"] == "octop-backup-20260101T000000Z.tar.gz"
+    assert public.json()["item"]["name"] == "happyclaw-backup-20260101T000000Z.tar.gz"

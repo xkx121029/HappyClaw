@@ -18,7 +18,7 @@
     <text class="txt ink" x="50" y="104" font-size="20" font-weight="700">Install</text>
     <rect class="code" x="50" y="118" width="215" height="34" rx="8"/>
     <text class="mono muted" x="62" y="140" font-size="13.5">install.sh · install.ps1</text>
-    <text class="txt muted" x="50" y="182" font-size="12">venv at ~/.octop/venv</text>
+    <text class="txt muted" x="50" y="182" font-size="12">venv at ~/.happyclaw/venv</text>
     <text class="txt faint" x="50" y="204" font-size="12">System Python untouched</text>
   </g>
 
@@ -30,9 +30,9 @@
     <text class="txt" x="367" y="68" text-anchor="middle" font-size="12" fill="#FF6B4A" font-weight="700">02</text>
     <text class="txt ink" x="345" y="104" font-size="20" font-weight="700">Run</text>
     <rect class="code" x="345" y="118" width="215" height="34" rx="8"/>
-    <text class="mono muted" x="357" y="140" font-size="13.5">octop run</text>
+    <text class="mono muted" x="357" y="140" font-size="13.5">happyclaw run</text>
     <text class="txt muted" x="345" y="182" font-size="12">One process, foreground</text>
-    <text class="txt faint" x="345" y="204" font-size="12">Logs in ~/.octop/logs</text>
+    <text class="txt faint" x="345" y="204" font-size="12">Logs in ~/.happyclaw/logs</text>
   </g>
 
   <path d="M594 125 L605 135 L594 145" fill="none" stroke="#FF6B4A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>

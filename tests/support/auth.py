@@ -19,8 +19,8 @@ TEST_PASSWORD = "TestPass12"
 
 
 def _server_from_client(client: httpx.AsyncClient) -> Any:
-    app = getattr(client, "_octop_app", None)
-    return getattr(getattr(app, "state", None), "octop_server", None)
+    app = getattr(client, "_happyclaw_app", None)
+    return getattr(getattr(app, "state", None), "happyclaw_server", None)
 
 
 async def wizard_token(client: httpx.AsyncClient, home: Path) -> str:  # noqa: ARG001
@@ -43,7 +43,7 @@ async def bootstrap_admin(
     """
     server = _server_from_client(client)
     if server is not None and getattr(server, "services", None) is not None:
-        from octop.infra.agents.experts.default_agent import (
+        from happyclaw.infra.agents.experts.default_agent import (
             SETUP_DEFAULT_AGENT_ID,
             try_bootstrap_default_agent,
         )

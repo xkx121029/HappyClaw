@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.dsh.compat.errors import DshCompatCode, DshCompatError
-from octop.infra.dsh.compat.transport import NodeRpcClient
+from happyclaw.infra.dsh.compat.errors import DshCompatCode, DshCompatError
+from happyclaw.infra.dsh.compat.transport import NodeRpcClient
 
 RUNNER = textwrap.dedent(
     """

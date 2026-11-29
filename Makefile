@@ -1,4 +1,4 @@
-# Makefile for Octop
+# Makefile for HappyClaw
 # Usage:
 #   make              - Show this help
 #   make all          - format (BE+FE) + backend lint + typecheck + test (ship bar)
@@ -16,7 +16,7 @@ SHELL := /bin/bash
 
 REPO_ROOT     := $(shell pwd)
 DASHBOARD_DIR := $(REPO_ROOT)/dashboard
-DASHBOARD_DEST := $(REPO_ROOT)/src/octop/dashboard
+DASHBOARD_DEST := $(REPO_ROOT)/src/happyclaw/dashboard
 DIST_DIR      := $(REPO_ROOT)/dist
 # Backend bundle: build outputs stay outside src/ (both dirs are gitignored).
 # `make` on Windows may run under a POSIX shell, so the native CURDIR is used
@@ -43,7 +43,7 @@ PYTEST_JOBS ?= auto
 
 .PHONY: help
 help:
-	@echo "Octop Build System"
+	@echo "HappyClaw Build System"
 	@echo ""
 	@echo "Usage: make <target>"
 	@echo ""
@@ -51,8 +51,8 @@ help:
 	@echo "  build            Build frontend + Python wheel (full package)"
 	@echo "  build-frontend   Build React dashboard only → $(DASHBOARD_DEST)"
 	@echo "  build-wheel      Build Python wheel only (assumes frontend built)"
-	@echo "  precompile       Byte-compile src/octop into __pycache__ (ship with the app)"
-	@echo "  package-backend  Standalone backend (PyInstaller onedir) → dist/backend/octop"
+	@echo "  precompile       Byte-compile src/happyclaw into __pycache__ (ship with the app)"
+	@echo "  package-backend  Standalone backend (PyInstaller onedir) → dist/backend/happyclaw"
 	@echo ""
 	@echo "Publish targets:"
 	@echo "  publish          Build + upload to PyPI (PYPI_TOKEN or prompt)"
@@ -61,19 +61,19 @@ help:
 	@echo "Development targets:"
 	@echo "  dev              Start frontend + backend dev servers"
 	@echo "  dev-frontend     Start Vite dev server only"
-	@echo "  dev-backend      Start octop run only"
+	@echo "  dev-backend      Start happyclaw run only"
 	@echo ""
-	@echo "Online-deps targets (local Octop source + PyPI harness components):"
-	@echo "  install-online   Create .venv-online: Octop editable + harness-* from PyPI"
+	@echo "Online-deps targets (local HappyClaw source + PyPI harness components):"
+	@echo "  install-online   Create .venv-online: HappyClaw editable + harness-* from PyPI"
 	@echo "  test-online      pytest against .venv-online (not live)"
-	@echo "  run-online       Start octop run from .venv-online"
+	@echo "  run-online       Start happyclaw run from .venv-online"
 	@echo ""
 	@echo "Quality targets (ship bar):"
 	@echo "  all              format-all + lint + typecheck + test (backend lint/typecheck/test)"
 	@echo "  precommit        fast change-aware gate for the git pre-commit hook (testmon-scoped tests)"
 	@echo "  lint             Ruff check + format check (src, tests)"
 	@echo "  format           Ruff auto-fix + format (src, tests)"
-	@echo "  typecheck        mypy --strict src/octop"
+	@echo "  typecheck        mypy --strict src/happyclaw"
 	@echo "  test             pytest -m \"not live\""
 	@echo "  test-live        pytest -m live"
 	@echo ""
@@ -119,8 +119,8 @@ build-frontend:
 # unchecked-hash when the archive is built before the copy).
 .PHONY: precompile
 precompile:
-	@echo "[precompile] Compiling src/octop (-q -j 0)..."
-	$(PYTHON) -m compileall -q -j 0 $(REPO_ROOT)/src/octop
+	@echo "[precompile] Compiling src/happyclaw (-q -j 0)..."
+	$(PYTHON) -m compileall -q -j 0 $(REPO_ROOT)/src/happyclaw
 	@echo "[precompile] Done."
 
 # Standalone backend: one directory you can copy to a machine without Python.
@@ -132,19 +132,19 @@ precompile:
 package-backend: package-dashboard
 	@echo "[package-backend] Checking PyInstaller..."
 	@$(PACKAGE_PYTHON) -c "import PyInstaller" 2>/dev/null || $(PACKAGE_PYTHON) -m pip install "pyinstaller>=6.11"
-	@echo "[package-backend] Building onedir bundle → $(PACKAGE_BACKEND_DIR)/octop ..."
+	@echo "[package-backend] Building onedir bundle → $(PACKAGE_BACKEND_DIR)/happyclaw ..."
 	$(PACKAGE_PYTHON) -m PyInstaller --noconfirm --log-level WARN \
 		--distpath "$(PACKAGE_BACKEND_DIR)" \
 		--workpath "$(PACKAGE_WORK_DIR)" \
-		"$(PACKAGE_ROOT)/scripts/packaging/octop.spec"
+		"$(PACKAGE_ROOT)/scripts/packaging/happyclaw.spec"
 	@echo "[package-backend] Verifying the bundle starts and serves ..."
 	$(PACKAGE_PYTHON) "$(PACKAGE_ROOT)/scripts/packaging/verify_backend.py" \
-		--exe "$(PACKAGE_BACKEND_DIR)/octop/octop.exe" \
-		--dashboard-dir "$(PACKAGE_ROOT)/src/octop/dashboard"
-	@echo "[package-backend] Done: $(PACKAGE_BACKEND_DIR)/octop"
+		--exe "$(PACKAGE_BACKEND_DIR)/happyclaw/happyclaw.exe" \
+		--dashboard-dir "$(PACKAGE_ROOT)/src/happyclaw/dashboard"
+	@echo "[package-backend] Done: $(PACKAGE_BACKEND_DIR)/happyclaw"
 
 # Always rebuild the dashboard before packaging: the bundle embeds
-# src/octop/dashboard, so a frontend-only change still requires re-packaging.
+# src/happyclaw/dashboard, so a frontend-only change still requires re-packaging.
 package-dashboard:
 	@echo "[package-dashboard] Building dashboard (no stale reuse) ..."
 	$(PACKAGE_PYTHON) "$(PACKAGE_ROOT)/scripts/packaging/build_dashboard.py"
@@ -209,7 +209,7 @@ dev:
 	@echo "[dev] Starting frontend and backend dev servers (Ctrl-C to stop both)..."
 	@trap 'kill 0' SIGINT; \
 	(cd $(DASHBOARD_DIR) && npm run dev) & \
-	($(RUN) octop run) & \
+	($(RUN) happyclaw run) & \
 	wait
 
 .PHONY: dev-frontend
@@ -218,10 +218,10 @@ dev-frontend:
 
 .PHONY: dev-backend
 dev-backend:
-	$(RUN) octop run
+	$(RUN) happyclaw run
 
-# ─── Online-deps dev (local Octop source + PyPI harness components) ───────────
-# Keeps a dedicated .venv-online alongside .venv. Octop itself is installed
+# ─── Online-deps dev (local HappyClaw source + PyPI harness components) ───────────
+# Keeps a dedicated .venv-online alongside .venv. HappyClaw itself is installed
 # editable (-e) so source edits are live; the harness-* siblings are pulled
 # from PyPI (--no-sources ignores the editable local paths in uv.lock).
 # Re-run install-online only when a dependency version changes.
@@ -230,10 +230,10 @@ PY_ONLINE   := $(VENV_ONLINE)/bin
 
 .PHONY: install-online
 install-online:
-	@echo "[install-online] Creating $(VENV_ONLINE) (local Octop + PyPI harness deps)..."
+	@echo "[install-online] Creating $(VENV_ONLINE) (local HappyClaw + PyPI harness deps)..."
 	uv venv $(VENV_ONLINE) --python 3.12
 	uv pip install --no-sources --python $(PY_ONLINE)/python -e ".[dev]"
-	@echo "[install-online] Done. Octop=editable(local), harness-*=PyPI."
+	@echo "[install-online] Done. HappyClaw=editable(local), harness-*=PyPI."
 
 .PHONY: test-online
 test-online:
@@ -242,7 +242,7 @@ test-online:
 
 .PHONY: run-online
 run-online:
-	$(PY_ONLINE)/octop run
+	$(PY_ONLINE)/happyclaw run
 
 # ─── Quality (backend) ───────────────────────────────────────────────────────
 
@@ -265,7 +265,7 @@ format:
 .PHONY: typecheck
 typecheck:
 	@echo "[typecheck] mypy..."
-	$(RUN) mypy src/octop
+	$(RUN) mypy src/happyclaw
 
 .PHONY: test
 test:

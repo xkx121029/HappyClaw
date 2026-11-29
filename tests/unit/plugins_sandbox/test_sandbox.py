@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from octop.infra.plugins.bridge import (
+from happyclaw.infra.plugins.bridge import (
     ApprovalOutcome,
     ApprovalRequest,
     DshToolErrorCode,
@@ -22,7 +22,7 @@ from octop.infra.plugins.bridge import (
     RiskLevel,
     ToolGuardrail,
 )
-from octop.infra.plugins.sandbox import (
+from happyclaw.infra.plugins.sandbox import (
     MAX_REASON_CHARS,
     MAX_TARGET_CHARS,
     TRUNCATION_MARKER,
@@ -52,7 +52,7 @@ from octop.infra.plugins.sandbox import (
     summarize_denial_file,
     summarize_denials,
 )
-from octop.infra.plugins.sandbox.command import CommandExecutor
+from happyclaw.infra.plugins.sandbox.command import CommandExecutor
 
 
 class FakeExecutor:
@@ -93,7 +93,7 @@ def _sandbox(
     if declarations is None:
         declarations = {"write_note": {"fs.write"}, "read_note": {"fs.read"}}
     return PluginSandbox(
-        plugin_id="octop:demo-toolkit",
+        plugin_id="happyclaw:demo-toolkit",
         workspace_root=workspace,
         declarations=declarations,
         permissions=permissions,
@@ -137,7 +137,7 @@ def test_path_escape_is_denied(tmp_path: Path) -> None:
     assert {record.error_code for record in ledger.records} == {
         SandboxErrorCode.PATH_OUTSIDE_WORKSPACE.value
     }
-    assert ledger.records[0].plugin_id == "octop:demo-toolkit"
+    assert ledger.records[0].plugin_id == "happyclaw:demo-toolkit"
     assert ledger.records[0].capability == SandboxCapability.FS_WRITE.value
 
 
@@ -499,7 +499,7 @@ def test_jsonl_ledger_reads_back_after_restart(tmp_path: Path) -> None:
     # "Restart": only the file on disk carries state into this read.
     reloaded = load_denial_records(ledger_path)
     assert len(reloaded) == 1
-    assert reloaded[0].plugin_id == "octop:demo-toolkit"
+    assert reloaded[0].plugin_id == "happyclaw:demo-toolkit"
     assert reloaded[0].error_code == SandboxErrorCode.PATH_OUTSIDE_WORKSPACE.value
 
     second = _sandbox(
@@ -521,7 +521,7 @@ def test_ledger_write_failure_keeps_denial_and_original_code(
     ledger = _BrokenLedger()
     sandbox = _sandbox(workspace, permissions={"fs.write"}, ledger=ledger)
 
-    with caplog.at_level(logging.WARNING, logger="octop.infra.plugins.sandbox.gate"):
+    with caplog.at_level(logging.WARNING, logger="happyclaw.infra.plugins.sandbox.gate"):
         with pytest.raises(SandboxDeniedError) as denied:
             sandbox.resolve_path("write_note", SandboxCapability.FS_WRITE, "../escape.txt")
 
@@ -555,19 +555,19 @@ def _record(
 def test_summary_counts_by_plugin_code_and_stage() -> None:
     records = [
         _record(
-            plugin_id="octop:a",
+            plugin_id="happyclaw:a",
             error_code=SandboxErrorCode.PATH_OUTSIDE_WORKSPACE.value,
             stage="probe",
             timestamp="2026-11-11T10:00:00+00:00",
         ),
         _record(
-            plugin_id="octop:a",
+            plugin_id="happyclaw:a",
             error_code=SandboxErrorCode.PATH_OUTSIDE_WORKSPACE.value,
             stage="execute",
             timestamp="2026-11-12T10:00:00+00:00",
         ),
         _record(
-            plugin_id="octop:b",
+            plugin_id="happyclaw:b",
             error_code=SandboxErrorCode.COMMAND_TIMEOUT.value,
             stage="execute",
             timestamp="2026-11-12T11:00:00+00:00",
@@ -585,15 +585,15 @@ def test_summary_counts_by_plugin_code_and_stage() -> None:
         SandboxErrorCode.COMMAND_TIMEOUT.value: 1,
         SandboxErrorCode.PATH_OUTSIDE_WORKSPACE.value: 1,
     }
-    assert window.by_plugin[0].plugin_id == "octop:a"
+    assert window.by_plugin[0].plugin_id == "happyclaw:a"
     assert window.by_plugin[0].total == 1
 
     full = summarize_denials(records)
     assert full.total == 3
-    assert [item.plugin_id for item in full.by_plugin] == ["octop:a", "octop:b"]
+    assert [item.plugin_id for item in full.by_plugin] == ["happyclaw:a", "happyclaw:b"]
     assert full.by_plugin[0].by_stage == {"probe": 1, "execute": 1}
     text = format_denial_summary(full)
-    assert "octop:a" in text
+    assert "happyclaw:a" in text
     assert "probe 1 次" in text
 
 
@@ -601,7 +601,7 @@ def test_overlong_target_and_reason_are_truncated_and_marked(tmp_path: Path) -> 
     long_target = "command " + "x" * 500
     long_reason = "原因 " + "y" * 500
     record = new_audit_record(
-        plugin_id="octop:a",
+        plugin_id="happyclaw:a",
         tool_name="run",
         operation="exec",
         capability="exec",
@@ -648,7 +648,7 @@ def test_successful_probe_leaves_check_trace(tmp_path: Path) -> None:
 
     records = load_check_records(check_path)
     assert len(records) == 1
-    assert records[0].plugin_id == "octop:demo-toolkit"
+    assert records[0].plugin_id == "happyclaw:demo-toolkit"
     assert records[0].tool_name == "write_note"
     assert records[0].stage == "probe"
     assert records[0].coverage == SandboxCoverage.COVERED.value
@@ -717,8 +717,8 @@ def test_check_aggregation_is_bounded_under_high_frequency(tmp_path: Path) -> No
 async def test_absent_sandbox_default_mode_warns_and_allows(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="octop.infra.plugins.sandbox.absence"):
-        gate = resolve_sandbox_gate(None, plugin_id="octop:demo-toolkit")
+    with caplog.at_level(logging.WARNING, logger="happyclaw.infra.plugins.sandbox.absence"):
+        gate = resolve_sandbox_gate(None, plugin_id="happyclaw:demo-toolkit")
 
     assert gate is not None
     assert gate.mode is SandboxAbsenceMode.ALLOW
@@ -753,7 +753,7 @@ def test_absent_sandbox_strict_mode_denies_with_distinct_code() -> None:
     gate = resolve_sandbox_gate(
         None,
         mode="strict",
-        plugin_id="octop:demo-toolkit",
+        plugin_id="happyclaw:demo-toolkit",
         required_capabilities={"write_note": {"fs.write"}, "ping": set()},
     )
 

@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from octop.infra.backend.probe import _docker_probe_spec, probe_storage_backend
-from octop.infra.db.repos.backends import BackendRow
+from happyclaw.infra.backend.probe import _docker_probe_spec, probe_storage_backend
+from happyclaw.infra.db.repos.backends import BackendRow
 
 
 def _row(**kwargs: object) -> BackendRow:
@@ -86,7 +86,7 @@ class _FakeWrite:
 
 class _FakeRead:
     error = None
-    file_data = {"content": "octop-docker-probe"}
+    file_data = {"content": "happyclaw-docker-probe"}
 
 
 def test_docker_probe_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -98,7 +98,7 @@ def test_docker_probe_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
     docker_mod.from_env = lambda: client
     monkeypatch.setitem(__import__("sys").modules, "docker", docker_mod)
     monkeypatch.setattr(
-        "octop_harness.backends.docker_sandbox.ensure_docker_image",
+        "happyclaw_harness.backends.docker_sandbox.ensure_docker_image",
         lambda image, client=None: False,
     )
 
@@ -114,7 +114,7 @@ def test_docker_probe_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
         captured["spec"] = spec
         return backend
 
-    monkeypatch.setattr("octop_harness.backends.resolve_backend", _resolve)
+    monkeypatch.setattr("happyclaw_harness.backends.resolve_backend", _resolve)
 
     result = probe_storage_backend(_row(kind="docker", bucket="python:3.12-slim"))
     assert result["ok"] is True
@@ -135,7 +135,7 @@ def test_docker_probe_user_scope_uses_test_username(monkeypatch: pytest.MonkeyPa
     docker_mod.from_env = lambda: client
     monkeypatch.setitem(__import__("sys").modules, "docker", docker_mod)
     monkeypatch.setattr(
-        "octop_harness.backends.docker_sandbox.ensure_docker_image",
+        "happyclaw_harness.backends.docker_sandbox.ensure_docker_image",
         lambda image, client=None: True,
     )
 
@@ -149,7 +149,7 @@ def test_docker_probe_user_scope_uses_test_username(monkeypatch: pytest.MonkeyPa
         captured["spec"] = spec
         return backend
 
-    monkeypatch.setattr("octop_harness.backends.resolve_backend", _resolve)
+    monkeypatch.setattr("happyclaw_harness.backends.resolve_backend", _resolve)
 
     result = probe_storage_backend(
         _row(
@@ -164,8 +164,8 @@ def test_docker_probe_user_scope_uses_test_username(monkeypatch: pytest.MonkeyPa
 
 
 def test_opensandbox_probe_installs_and_closes(monkeypatch: pytest.MonkeyPatch) -> None:
-    from octop.infra.backend import opensandbox_deps
-    from octop.infra.backend import probe as probe_mod
+    from happyclaw.infra.backend import opensandbox_deps
+    from happyclaw.infra.backend import probe as probe_mod
 
     monkeypatch.setattr(
         opensandbox_deps, "ensure_opensandbox_deps", lambda allow_install=True: "ready"
@@ -189,7 +189,7 @@ def test_opensandbox_probe_installs_and_closes(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_postgres_probe_delegates_to_harness(monkeypatch: pytest.MonkeyPatch) -> None:
-    from octop.infra.backend import probe as probe_mod
+    from happyclaw.infra.backend import probe as probe_mod
 
     captured: dict[str, Any] = {}
 
@@ -202,9 +202,9 @@ def test_postgres_probe_delegates_to_harness(monkeypatch: pytest.MonkeyPatch) ->
         _row(
             kind="postgres",
             endpoint="localhost:5432",
-            access_key="octop",
+            access_key="happyclaw",
             secret_key="secret",
-            bucket="octop",
+            bucket="happyclaw",
         )
     )
     assert result["ok"] is True
@@ -220,7 +220,7 @@ def test_postgres_probe_incomplete() -> None:
 
 
 def test_opensandbox_probe_reports_install_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    from octop.infra.backend import opensandbox_deps
+    from happyclaw.infra.backend import opensandbox_deps
 
     def _boom(*, allow_install: bool = True) -> str:
         raise RuntimeError("Could not install optional Python components automatically.")

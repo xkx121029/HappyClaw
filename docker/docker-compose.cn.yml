@@ -1,23 +1,23 @@
 # =============================================================================
 # HappyClaw — Docker Compose（国内镜像）
 #
-# 不在本地构建。官方 GHCR（ghcr.io/tencentcloud/octop）拉取失败时用本文件，
-# 镜像来自南京大学 GHCR 源：ghcr.nju.edu.cn/tencentcloud/octop:latest
+# 不在本地构建。官方 GHCR（ghcr.io/xkx121029/happyclaw）拉取失败时用本文件，
+# 镜像来自南京大学 GHCR 源：ghcr.nju.edu.cn/xkx121029/happyclaw:latest
 #
 # 用法（在仓库根目录执行）:
 #   docker compose -f docker/docker-compose.cn.yml up -d
-#   OCTOP_PORT=9090 docker compose -f docker/docker-compose.cn.yml up -d
-#   OCTOP_PORT=9090 docker compose -f docker/docker-compose.cn.yml up -d
-#   (single-user: no admin password needed; OCTOP_DEFAULT_PASSWORD is legacy)
+#   HAPPYCLAW_PORT=9090 docker compose -f docker/docker-compose.cn.yml up -d
+#   HAPPYCLAW_PORT=9090 docker compose -f docker/docker-compose.cn.yml up -d
+#   (single-user: no admin password needed; HAPPYCLAW_DEFAULT_PASSWORD is legacy)
 #
 # 环境变量与 docker-compose.yml 相同。docker/.env 仅用于 Compose 插值；
 # 变量必须列在下方 environment 才会进入容器。
 # =============================================================================
 
 services:
-  octop:
-    image: ghcr.nju.edu.cn/tencentcloud/octop:latest
-    container_name: octop
+  happyclaw:
+    image: ghcr.nju.edu.cn/xkx121029/happyclaw:latest
+    container_name: happyclaw
     restart: unless-stopped
     ulimits:
       nofile:
@@ -26,25 +26,25 @@ services:
     # Xvnc needs more than Docker's default 64MB /dev/shm after the user enables the desktop.
     shm_size: "1gb"
     ports:
-      - "${OCTOP_PORT:-8088}:${OCTOP_PORT:-8088}"
+      - "${HAPPYCLAW_PORT:-8088}:${HAPPYCLAW_PORT:-8088}"
     volumes:
-      - ${OCTOP_DATA:-~/.octop}:/data/.octop
+      - ${HAPPYCLAW_DATA:-~/.happyclaw}:/data/.octop
     environment:
       - HOME=/data
-      - OCTOP_BIND_HOST=0.0.0.0
-      - OCTOP_PORT=${OCTOP_PORT:-8088}
-      - OCTOP_LOG_LEVEL=${OCTOP_LOG_LEVEL:-info}
-      - OCTOP_DEFAULT_PASSWORD=${OCTOP_DEFAULT_PASSWORD:-}
-      - OCTOP_ADMIN_USERNAME=${OCTOP_ADMIN_USERNAME:-admin}
-      - OCTOP_ADMIN_DISPLAY_NAME=${OCTOP_ADMIN_DISPLAY_NAME:-Admin}
-      - OCTOP_DATABASE_URL=${OCTOP_DATABASE_URL:-}
-      - OCTOP_DATABASE_DRIVER=${OCTOP_DATABASE_DRIVER:-}
-      - OCTOP_DATABASE_SQLITE_PATH=${OCTOP_DATABASE_SQLITE_PATH:-}
-      - OCTOP_DATABASE_HOST=${OCTOP_DATABASE_HOST:-}
-      - OCTOP_DATABASE_PORT=${OCTOP_DATABASE_PORT:-}
-      - OCTOP_DATABASE_NAME=${OCTOP_DATABASE_NAME:-}
-      - OCTOP_DATABASE_USER=${OCTOP_DATABASE_USER:-}
-      - OCTOP_DATABASE_PASSWORD=${OCTOP_DATABASE_PASSWORD:-}
+      - HAPPYCLAW_BIND_HOST=0.0.0.0
+      - HAPPYCLAW_PORT=${HAPPYCLAW_PORT:-8088}
+      - HAPPYCLAW_LOG_LEVEL=${HAPPYCLAW_LOG_LEVEL:-info}
+      - HAPPYCLAW_DEFAULT_PASSWORD=${HAPPYCLAW_DEFAULT_PASSWORD:-}
+      - HAPPYCLAW_ADMIN_USERNAME=${HAPPYCLAW_ADMIN_USERNAME:-admin}
+      - HAPPYCLAW_ADMIN_DISPLAY_NAME=${HAPPYCLAW_ADMIN_DISPLAY_NAME:-Admin}
+      - HAPPYCLAW_DATABASE_URL=${HAPPYCLAW_DATABASE_URL:-}
+      - HAPPYCLAW_DATABASE_DRIVER=${HAPPYCLAW_DATABASE_DRIVER:-}
+      - HAPPYCLAW_DATABASE_SQLITE_PATH=${HAPPYCLAW_DATABASE_SQLITE_PATH:-}
+      - HAPPYCLAW_DATABASE_HOST=${HAPPYCLAW_DATABASE_HOST:-}
+      - HAPPYCLAW_DATABASE_PORT=${HAPPYCLAW_DATABASE_PORT:-}
+      - HAPPYCLAW_DATABASE_NAME=${HAPPYCLAW_DATABASE_NAME:-}
+      - HAPPYCLAW_DATABASE_USER=${HAPPYCLAW_DATABASE_USER:-}
+      - HAPPYCLAW_DATABASE_PASSWORD=${HAPPYCLAW_DATABASE_PASSWORD:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
       - LANGFUSE_TRACING_ENABLED=${LANGFUSE_TRACING_ENABLED:-true}

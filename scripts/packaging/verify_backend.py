@@ -5,7 +5,7 @@ a machine that has no Python:
 
 0. the agent stack is importable and an agent graph compiles (``exe selfcheck``)
    — lazy deps like numpy/tiktoken only surface on the first chat turn;
-1. ``OCTOP_HOME`` an env-provided home is honoured (DB / logs / data land there);
+1. ``HAPPYCLAW_HOME`` an env-provided home is honoured (DB / logs / data land there);
 2. the bundled dashboard is served (SPA shell, ``index.html``, hashed assets)
    **and is the one built for this package** (index.html sha256 + version stamp);
 3. Playwright is importable, its Chromium search path is reported, and a
@@ -14,7 +14,7 @@ a machine that has no Python:
 
 Usage (called by ``make package-backend``):
 
-    python scripts/packaging/verify_backend.py --exe dist/backend/octop/octop.exe
+    python scripts/packaging/verify_backend.py --exe dist/backend/happyclaw/happyclaw.exe
 """
 
 from __future__ import annotations
@@ -187,7 +187,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument(
         "--dashboard-dir",
-        default=str(REPO_ROOT / "src" / "octop" / "dashboard"),
+        default=str(REPO_ROOT / "src" / "happyclaw" / "dashboard"),
         help="dashboard build output produced by this packaging run",
     )
     args = parser.parse_args()
@@ -209,7 +209,7 @@ def main() -> int:
     before = tree_stats(internal) if internal.is_dir() else (0, 0)
 
     env = os.environ.copy()
-    env["OCTOP_HOME"] = str(home)
+    env["HAPPYCLAW_HOME"] = str(home)
     env["NO_PROXY"] = "127.0.0.1,localhost,::1"
     env["no_proxy"] = env["NO_PROXY"]
     for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
@@ -234,20 +234,20 @@ def main() -> int:
         health_s = wait_health(op, base, proc, args.timeout)
         if health_s is None:
             print("[失败] 服务在超时内没有就绪（health 未返回 200）")
-            log = home / "logs" / "octop.log"
+            log = home / "logs" / "happyclaw.log"
             if log.is_file():
                 print("--- 日志尾部 ---")
                 print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-30:]))
             return 1
         ok("服务就绪", f"{health_s}s")
 
-        # 1. OCTOP_HOME
+        # 1. HAPPYCLAW_HOME
         written = [p for p in home.rglob("*") if p.is_file()]
         if written:
             sample = ", ".join(str(p.relative_to(home)) for p in written[:3])
-            ok("OCTOP_HOME 生效", f"{len(written)} 个文件落在自定义 home（如 {sample}）")
+            ok("HAPPYCLAW_HOME 生效", f"{len(written)} 个文件落在自定义 home（如 {sample}）")
         else:
-            fail("OCTOP_HOME 生效", f"{home} 下没有任何文件")
+            fail("HAPPYCLAW_HOME 生效", f"{home} 下没有任何文件")
 
         # 2. dashboard
         status, ctype, body = get(op, f"{base}/")
@@ -281,7 +281,7 @@ def main() -> int:
         # 2b. The bundled dashboard must be the one built for *this* package:
         # frontend edits do not take effect unless the backend is re-packaged.
         expected_hash = sha256_file(Path(args.dashboard_dir) / "index.html")
-        bundled_dir = internal / "octop" / "dashboard"
+        bundled_dir = internal / "happyclaw" / "dashboard"
         bundled_hash = sha256_file(bundled_dir / "index.html")
         try:
             build_stamp = json.loads((bundled_dir / "version.json").read_text(encoding="utf-8"))
@@ -383,7 +383,7 @@ def main() -> int:
         # silently degrades the first-run experience.
         expert_manifest = (
             internal
-            / "octop"
+            / "happyclaw"
             / "infra"
             / "agents"
             / "experts"
@@ -397,7 +397,7 @@ def main() -> int:
             fail("默认专家在包内", f"包内缺少 {expert_manifest.relative_to(internal)}")
 
         # 4. logs + read-only _internal
-        log = home / "logs" / "octop.log"
+        log = home / "logs" / "happyclaw.log"
         if log.is_file() and log.stat().st_size > 0:
             ok("日志写入 home", f"{log}（{log.stat().st_size} B）")
         else:

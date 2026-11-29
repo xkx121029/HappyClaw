@@ -7,9 +7,9 @@ import time
 
 import pytest
 
-from octop.infra.search import happy_tool
-from octop.infra.search.happy.search import SearchOutcome
-from octop.infra.search.native_tool import NativeOutcome
+from happyclaw.infra.search import happy_tool
+from happyclaw.infra.search.happy.search import SearchOutcome
+from happyclaw.infra.search.native_tool import NativeOutcome
 
 
 def _happy(items: list[dict]) -> SearchOutcome:

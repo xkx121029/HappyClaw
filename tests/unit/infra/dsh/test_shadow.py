@@ -9,17 +9,17 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.db.repos.thread_messages import ThreadMessageInput
-from octop.infra.dsh.session import verify
-from octop.infra.dsh.session import shadow as shadow_mod
-from octop.infra.dsh.session.log import SessionLog
-from octop.infra.dsh.session.shadow import (
+from happyclaw.infra.db.repos.thread_messages import ThreadMessageInput
+from happyclaw.infra.dsh.session import verify
+from happyclaw.infra.dsh.session import shadow as shadow_mod
+from happyclaw.infra.dsh.session.log import SessionLog
+from happyclaw.infra.dsh.session.shadow import (
     append_shadow_turn,
     shadow_enabled,
     thread_shadow_dir,
     write_shadow_turn,
 )
-from octop.infra.gateway.process.processor import GlobalProcessor
+from happyclaw.infra.gateway.process.processor import GlobalProcessor
 
 
 def _message(role: str, content: str, *, message_id: str | None = None) -> str:
@@ -133,7 +133,7 @@ def test_write_shadow_turn_swallows_failures(
         raise OSError("disk full")
 
     monkeypatch.setattr(shadow_mod, "append_shadow_turn", _boom)
-    with caplog.at_level(logging.WARNING, logger="octop.infra.dsh.session.shadow"):
+    with caplog.at_level(logging.WARNING, logger="happyclaw.infra.dsh.session.shadow"):
         write_shadow_turn("thr_test", [_input("human", "hi")])
     assert any("DSH shadow log write failed" in record.message for record in caplog.records)
 
@@ -163,7 +163,7 @@ def test_verify_reports_consistent(tmp_path: Path) -> None:
         _input("ai", "你好", message_id="m2", created_at=11),
         _tool_input("call_1", "ok", message_id="m3", created_at=12),
     ]
-    db_path = tmp_path / "octop.db"
+    db_path = tmp_path / "happyclaw.db"
     _create_db(db_path, rows)
     append_shadow_turn("thr_test", rows, root=root)
 
@@ -187,7 +187,7 @@ def test_verify_reports_field_level_difference(tmp_path: Path) -> None:
     root = tmp_path / "shadow"
     stored = [_input("human", "你好", message_id="m1", created_at=10)]
     replayed = [_input("human", "你好呀", message_id="m1", created_at=10)]
-    db_path = tmp_path / "octop.db"
+    db_path = tmp_path / "happyclaw.db"
     _create_db(db_path, stored)
     append_shadow_turn("thr_test", replayed, root=root)
 
@@ -222,7 +222,7 @@ def test_verify_reports_missing_and_extra(tmp_path: Path) -> None:
         _tool_input("call_9", "tool only in shadow", message_id="m9", created_at=12),
         _input("ai", "two", message_id="m2", created_at=11),
     ]
-    db_path = tmp_path / "octop.db"
+    db_path = tmp_path / "happyclaw.db"
     _create_db(db_path, stored)
     append_shadow_turn("thr_test", replayed, root=root)
 
@@ -233,7 +233,7 @@ def test_verify_reports_missing_and_extra(tmp_path: Path) -> None:
 
 
 def test_verify_handles_missing_shadow_log(tmp_path: Path) -> None:
-    db_path = tmp_path / "octop.db"
+    db_path = tmp_path / "happyclaw.db"
     _create_db(db_path, [_input("human", "hi", message_id="m1")])
     result = verify.compare(
         "thr_test",

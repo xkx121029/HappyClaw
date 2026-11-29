@@ -12,7 +12,7 @@ import httpx
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-from tests.support.app import octop_client
+from tests.support.app import happyclaw_client
 from tests.support.auth import (
     auth_header,
     bootstrap_admin,
@@ -25,19 +25,19 @@ from tests.support.http import chat_ws_path, ws_connect
 
 
 def _chat_ws(c: httpx.AsyncClient, aid: str, auth: dict[str, str]) -> Any:
-    return ws_connect(c._octop_app, chat_ws_path(aid, auth))  # type: ignore[attr-defined]
+    return ws_connect(c._happyclaw_app, chat_ws_path(aid, auth))  # type: ignore[attr-defined]
 
 
 @pytest.fixture
-async def env(tmp_octop_home: Path) -> AsyncIterator[Any]:
+async def env(tmp_happyclaw_home: Path) -> AsyncIterator[Any]:
     fake = FakeHarnessAgent(
         chunks=[
             {"type": "token", "node": "agent", "content": "Hello "},
             {"type": "token", "node": "agent", "content": "Bob."},
         ]
     )
-    async with octop_client(tmp_octop_home, fake_agent=fake) as (c, srv):
-        await bootstrap_admin(c, tmp_octop_home)
+    async with happyclaw_client(tmp_happyclaw_home, fake_agent=fake) as (c, srv):
+        await bootstrap_admin(c, tmp_happyclaw_home)
         admin_auth = await auth_header(c)
         await seed_openai_provider(c, admin_auth)
         users = await ensure_users(c, admin_auth, "alice", "bob")
@@ -405,7 +405,7 @@ async def test_ws_emits_error_frame_on_exception(env: Any) -> None:
 async def test_ws_auth_failure_has_actionable_error_and_releases_turn(env: Any) -> None:
     from langchain_core.exceptions import ModelAuthenticationError
 
-    from octop.i18n.domains.stream import AUTH, stream_error_message
+    from happyclaw.i18n.domains.stream import AUTH, stream_error_message
 
     c, srv, _fake, alice_auth, _bob_auth, aid = env
     agent = srv.app_runtime.agent_registry.get_agent(aid)

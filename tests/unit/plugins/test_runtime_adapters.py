@@ -1,6 +1,6 @@
 """Unit tests for the unified plugin runtime adapters.
 
-The Octop cases run against the real sample plugins under ``plugins/``; the DSH
+The HappyClaw cases run against the real sample plugins under ``plugins/``; the DSH
 cases run against the real ``sdk-minimal`` bundle from the local
 ``deepseek-harness`` checkout when it is present.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.plugins.runtime.contract import (
+from happyclaw.infra.plugins.runtime.contract import (
     ActivationContext,
     CapabilityKind,
     InvalidManifestError,
@@ -28,11 +28,11 @@ from octop.infra.plugins.runtime.contract import (
     PluginSourceKind,
     VersionConflictError,
 )
-from octop.infra.plugins.runtime.dsh_plugin import DshPluginLoader
-from octop.infra.plugins.runtime.octop_plugin import OctopPluginLoader
+from happyclaw.infra.plugins.runtime.dsh_plugin import DshPluginLoader
+from happyclaw.infra.plugins.runtime.happyclaw_plugin import HappyClawPluginLoader
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_OCTOP_PLUGINS = _REPO_ROOT / "plugins"
+_HAPPYCLAW_PLUGINS = _REPO_ROOT / "plugins"
 _DSH_SDK_MINIMAL = Path(
     "e:/HAPPYclaw/research/deepseek-harness/packages/bundle/sdk-minimal"
 )
@@ -74,10 +74,10 @@ def _write_dsh_bundle(
     return bundle_dir
 
 
-def test_octop_discover_maps_real_plugins() -> None:
-    envelopes = {item.id: item for item in OctopPluginLoader().discover(roots=[_OCTOP_PLUGINS])}
+def test_happyclaw_discover_maps_real_plugins() -> None:
+    envelopes = {item.id: item for item in HappyClawPluginLoader().discover(roots=[_HAPPYCLAW_PLUGINS])}
 
-    toolkit = envelopes["octop:demo-toolkit"]
+    toolkit = envelopes["happyclaw:demo-toolkit"]
     assert toolkit.version == "0.1.0"
     assert toolkit.entry == "main.py"
     assert toolkit.capabilities == (CapabilityKind.TOOL,)
@@ -85,16 +85,16 @@ def test_octop_discover_maps_real_plugins() -> None:
     assert toolkit.source.reference.endswith("plugin.yaml")
     assert toolkit.metadata["native_kind"] == "tool"
 
-    greeting = envelopes["octop:demo-greeting-skill"]
+    greeting = envelopes["happyclaw:demo-greeting-skill"]
     assert greeting.capabilities == (CapabilityKind.SKILL,)
 
     # A manifest that ships a frontend bundle contributes a panel as well.
-    ui_card = envelopes["octop:demo-ui-card"]
+    ui_card = envelopes["happyclaw:demo-ui-card"]
     assert ui_card.capabilities == (CapabilityKind.TOOL, CapabilityKind.PANEL)
     assert ui_card.metadata["ui_entry"] == "ui/dist/index.js"
 
 
-def test_octop_manifest_separates_plugin_and_python_requires(tmp_path: Path) -> None:
+def test_happyclaw_manifest_separates_plugin_and_python_requires(tmp_path: Path) -> None:
     plugin_dir = tmp_path / "dependent"
     plugin_dir.mkdir()
     (plugin_dir / "plugin.yaml").write_text(
@@ -102,18 +102,18 @@ def test_octop_manifest_separates_plugin_and_python_requires(tmp_path: Path) -> 
         "version: 1.0.0\n"
         "entry: main.py\n"
         "requires:\n"
-        "  - octop:demo-toolkit>=0.1.0\n"
+        "  - happyclaw:demo-toolkit>=0.1.0\n"
         "  - requests>=2.0\n",
         encoding="utf-8",
     )
 
-    envelope = OctopPluginLoader().discover(roots=[tmp_path])[0]
+    envelope = HappyClawPluginLoader().discover(roots=[tmp_path])[0]
 
-    assert envelope.requires == (PluginRequirement("octop:demo-toolkit", ">=0.1.0"),)
+    assert envelope.requires == (PluginRequirement("happyclaw:demo-toolkit", ">=0.1.0"),)
     assert envelope.metadata["python_requires"] == ["requests>=2.0"]
 
 
-def test_octop_invalid_plugin_requirement_is_not_silently_dropped(tmp_path: Path) -> None:
+def test_happyclaw_invalid_plugin_requirement_is_not_silently_dropped(tmp_path: Path) -> None:
     plugin_dir = tmp_path / "broken-dependency"
     plugin_dir.mkdir()
     (plugin_dir / "plugin.yaml").write_text(
@@ -121,15 +121,15 @@ def test_octop_invalid_plugin_requirement_is_not_silently_dropped(tmp_path: Path
         "version: 1.0.0\n"
         "entry: main.py\n"
         "requires:\n"
-        "  - octop:bad id\n",
+        "  - happyclaw:bad id\n",
         encoding="utf-8",
     )
 
     with pytest.raises(InvalidManifestError):
-        OctopPluginLoader().discover(roots=[tmp_path], strict=True)
+        HappyClawPluginLoader().discover(roots=[tmp_path], strict=True)
 
 
-def test_octop_invalid_manifest_uses_stable_code(tmp_path: Path) -> None:
+def test_happyclaw_invalid_manifest_uses_stable_code(tmp_path: Path) -> None:
     plugin_dir = tmp_path / "broken"
     plugin_dir.mkdir()
     (plugin_dir / "plugin.yaml").write_text(
@@ -138,13 +138,13 @@ def test_octop_invalid_manifest_uses_stable_code(tmp_path: Path) -> None:
     )
 
     with pytest.raises(InvalidManifestError) as raised:
-        OctopPluginLoader().discover(roots=[tmp_path], strict=True)
+        HappyClawPluginLoader().discover(roots=[tmp_path], strict=True)
 
     assert raised.value.code is PluginErrorCode.MANIFEST_INVALID
     assert raised.value.details["path"].endswith("plugin.yaml")
 
 
-def test_octop_invalid_manifest_is_skipped_without_strict(tmp_path: Path) -> None:
+def test_happyclaw_invalid_manifest_is_skipped_without_strict(tmp_path: Path) -> None:
     plugin_dir = tmp_path / "broken"
     plugin_dir.mkdir()
     (plugin_dir / "plugin.yaml").write_text(
@@ -152,7 +152,7 @@ def test_octop_invalid_manifest_is_skipped_without_strict(tmp_path: Path) -> Non
         encoding="utf-8",
     )
 
-    assert OctopPluginLoader().discover(roots=[tmp_path]) == []
+    assert HappyClawPluginLoader().discover(roots=[tmp_path]) == []
 
 
 @_requires_dsh_checkout
@@ -279,7 +279,7 @@ def test_duplicate_activation_is_idempotent_then_conflicts(tmp_path: Path) -> No
     assert third.activation_id != first.activation_id
 
 
-def test_octop_undeclared_capabilities_stay_empty(tmp_path: Path) -> None:
+def test_happyclaw_undeclared_capabilities_stay_empty(tmp_path: Path) -> None:
     plugin_dir = tmp_path / "bare"
     plugin_dir.mkdir()
     (plugin_dir / "plugin.yaml").write_text(
@@ -287,7 +287,7 @@ def test_octop_undeclared_capabilities_stay_empty(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    envelope = OctopPluginLoader().discover(roots=[tmp_path])[0]
+    envelope = HappyClawPluginLoader().discover(roots=[tmp_path])[0]
 
     assert envelope.capabilities == ()
     assert envelope.metadata["capabilities_declared"] is False
@@ -386,19 +386,19 @@ def _make_envelope(**overrides: object) -> PluginEnvelope:
 
 
 def test_permissions_undeclared_are_empty_and_marked(tmp_path: Path) -> None:
-    octop_dir = tmp_path / "octop-bare-permissions"
-    octop_dir.mkdir()
-    (octop_dir / "plugin.yaml").write_text(
+    happyclaw_dir = tmp_path / "happyclaw-bare-permissions"
+    happyclaw_dir.mkdir()
+    (happyclaw_dir / "plugin.yaml").write_text(
         "id: bare-permissions\nversion: 1.0.0\nkind: tool\nentry: main.py\n",
         encoding="utf-8",
     )
 
-    octop = OctopPluginLoader().discover(roots=[octop_dir])[0]
+    happyclaw = HappyClawPluginLoader().discover(roots=[happyclaw_dir])[0]
 
     # ``kind: tool`` is a capability, not a permission: nothing may be inferred.
-    assert octop.permissions == ()
-    assert octop.metadata["permissions_declared"] is False
-    assert octop.metadata["permissions_source"] == "undeclared"
+    assert happyclaw.permissions == ()
+    assert happyclaw.metadata["permissions_declared"] is False
+    assert happyclaw.metadata["permissions_source"] == "undeclared"
 
     _write_dsh_bundle(tmp_path, "dsh-bare-permissions", "1.0.0")
     dsh = DshPluginLoader().discover(roots=[tmp_path])[0]
@@ -409,19 +409,19 @@ def test_permissions_undeclared_are_empty_and_marked(tmp_path: Path) -> None:
 
 
 def test_permissions_declared_are_parsed(tmp_path: Path) -> None:
-    octop_dir = tmp_path / "octop-permissions"
-    octop_dir.mkdir()
-    (octop_dir / "plugin.yaml").write_text(
+    happyclaw_dir = tmp_path / "happyclaw-permissions"
+    happyclaw_dir.mkdir()
+    (happyclaw_dir / "plugin.yaml").write_text(
         "id: with-permissions\nversion: 1.0.0\nkind: tool\nentry: main.py\n"
         "permissions:\n  - fs.read\n  - fs.write\n",
         encoding="utf-8",
     )
 
-    octop = OctopPluginLoader().discover(roots=[octop_dir])[0]
+    happyclaw = HappyClawPluginLoader().discover(roots=[happyclaw_dir])[0]
 
-    assert octop.permissions == (PermissionKind.FS_READ, PermissionKind.FS_WRITE)
-    assert octop.metadata["permissions_declared"] is True
-    assert octop.metadata["permissions_source"] == "manifest"
+    assert happyclaw.permissions == (PermissionKind.FS_READ, PermissionKind.FS_WRITE)
+    assert happyclaw.metadata["permissions_declared"] is True
+    assert happyclaw.metadata["permissions_source"] == "manifest"
 
     bundle_dir = _write_dsh_bundle(tmp_path, "dsh-permissions", "1.0.0")
     manifest = json.loads((bundle_dir / "package.json").read_text(encoding="utf-8"))
@@ -436,20 +436,20 @@ def test_permissions_declared_are_parsed(tmp_path: Path) -> None:
 
 
 def test_unknown_permission_is_a_manifest_error(tmp_path: Path) -> None:
-    octop_dir = tmp_path / "octop-bad-permission"
-    octop_dir.mkdir()
-    (octop_dir / "plugin.yaml").write_text(
+    happyclaw_dir = tmp_path / "happyclaw-bad-permission"
+    happyclaw_dir.mkdir()
+    (happyclaw_dir / "plugin.yaml").write_text(
         "id: bad-permission\nversion: 1.0.0\nkind: tool\nentry: main.py\n"
         "permissions:\n  - fs.*\n",
         encoding="utf-8",
     )
 
-    with pytest.raises(InvalidManifestError) as octop_error:
-        OctopPluginLoader().discover(roots=[octop_dir], strict=True)
+    with pytest.raises(InvalidManifestError) as happyclaw_error:
+        HappyClawPluginLoader().discover(roots=[happyclaw_dir], strict=True)
 
-    assert octop_error.value.code is PluginErrorCode.MANIFEST_INVALID
-    assert octop_error.value.details["permissions"] == ["fs.*"]
-    assert octop_error.value.details["valid"] == [
+    assert happyclaw_error.value.code is PluginErrorCode.MANIFEST_INVALID
+    assert happyclaw_error.value.details["permissions"] == ["fs.*"]
+    assert happyclaw_error.value.details["valid"] == [
         "exec",
         "fs.read",
         "fs.write",

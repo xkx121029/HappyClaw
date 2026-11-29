@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Upload GitHub Release files to
-# cos://${RELEASE_COS_BUCKET}/octop/release/<version>/<filename>.
+# cos://${RELEASE_COS_BUCKET}/happyclaw/release/<version>/<filename>.
 #
 #   scripts/ci/upload_release_cos.sh <version-or-vtag> <src-dir>
 #
@@ -51,8 +51,8 @@ for path in "$src_dir"/*; do
   fi
   name="$(basename "$path")"
   # Python wheel and sdist stay on PyPI / GitHub Release. Installer names use an
-  # uppercase Octop- prefix, so this does not drop desktop archives.
-  if [[ "$name" == *.whl || "$name" == octop-*.tar.gz ]]; then
+  # uppercase HappyClaw- prefix, so this does not drop desktop archives.
+  if [[ "$name" == *.whl || "$name" == happyclaw-*.tar.gz ]]; then
     echo "Skipping non-installer package: ${name}"
     continue
   fi
@@ -65,8 +65,8 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 1
 fi
 
-public_base="https://${RELEASE_COS_BUCKET}.${RELEASE_COS_ENDPOINT}/octop/release/${version}"
-echo "COS prefix: octop/release/${version}/ (${#files[@]} files)"
+public_base="https://${RELEASE_COS_BUCKET}.${RELEASE_COS_ENDPOINT}/happyclaw/release/${version}"
+echo "COS prefix: happyclaw/release/${version}/ (${#files[@]} files)"
 for path in "${files[@]}"; do
   name="$(basename "$path")"
   echo "  ${public_base}/${name}"
@@ -139,7 +139,7 @@ text = "\n".join(
         '    disableencryption: "true"',
         "  buckets:",
         f"    - name: {q(bucket)}",
-        "      alias: octop",
+        "      alias: happyclaw",
         f"      region: {q(region)}",
         f"      endpoint: {q(endpoint)}",
         "      ofs: false",
@@ -155,7 +155,7 @@ upload_one() {
   local path="$1"
   local name key job_cfg job_log rc
   name="$(basename "$path")"
-  key="octop/release/${version}/${name}"
+  key="happyclaw/release/${version}/${name}"
   job_cfg="${cfg}.${name}.yaml"
   job_log="${log_dir}/${name}"
   cp "$cfg" "$job_cfg"

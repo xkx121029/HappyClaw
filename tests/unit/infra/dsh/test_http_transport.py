@@ -13,16 +13,16 @@ from typing import Any
 
 import pytest
 from langchain_core.messages import HumanMessage
-from octop_harness.config import ModelConfig, ProviderConfig
-from octop_harness.llm.factory import ChatModelFactory
+from happyclaw_harness.config import ModelConfig, ProviderConfig
+from happyclaw_harness.llm.factory import ChatModelFactory
 
-from octop.infra.dsh.llm.errors import FailureCode, ProviderFailure
-from octop.infra.dsh.llm.factory import DshModelFactory
-from octop.infra.dsh.llm.http_transport import (
+from happyclaw.infra.dsh.llm.errors import FailureCode, ProviderFailure
+from happyclaw.infra.dsh.llm.factory import DshModelFactory
+from happyclaw.infra.dsh.llm.http_transport import (
     build_http_transport,
     is_loopback_url,
 )
-from octop.infra.dsh.llm.langchain_model import DshChatModel
+from happyclaw.infra.dsh.llm.langchain_model import DshChatModel
 
 Handler = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[None]]
 
@@ -126,9 +126,9 @@ ANTHROPIC_FRAMES: list[dict[str, Any]] = [
 
 
 def _enable(monkeypatch: pytest.MonkeyPatch, refs: str = "p/m") -> None:
-    monkeypatch.setenv("OCTOP_DSH_RUNTIME", "1")
-    monkeypatch.setenv("OCTOP_DSH_LLM", "1")
-    monkeypatch.setenv("OCTOP_DSH_LLM_REFS", refs)
+    monkeypatch.setenv("HAPPYCLAW_DSH_RUNTIME", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_LLM", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_LLM_REFS", refs)
 
 
 def _provider(port: int, *, protocol: str = "openai") -> ProviderConfig:

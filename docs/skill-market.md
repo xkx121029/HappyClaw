@@ -28,7 +28,7 @@ HappyClaw 进程  GET {SKILL_MARKET_ORIGIN}/api/v1/download?slug=…
 
 市场请求不携带任何凭据。把市场放在内网，靠网络边界限制谁能访问。
 
-搜索和榜单超时 **10 秒**，单次 JSON 不超过 **4 MiB**。下载超时 **30 秒**，压缩包不超过 **32 MiB**。请求头带 `User-Agent: octop-skillhub-market/1.0`。搜索和榜单的 `Accept` 是 `application/json`；下载的 `Accept` 是 `application/zip,application/octet-stream,*/*`。
+搜索和榜单超时 **10 秒**，单次 JSON 不超过 **4 MiB**。下载超时 **30 秒**，压缩包不超过 **32 MiB**。请求头带 `User-Agent: happyclaw-skillhub-market/1.0`。搜索和榜单的 `Accept` 是 `application/json`；下载的 `Accept` 是 `application/zip,application/octet-stream,*/*`。
 
 空关键字会被换成 `a`。`limit` 会被夹到 1–100。榜单没有单独的 `all` 路径：HappyClaw 自己并发请求上面六个路径，再拼成 `{ "rankings": { "hot": …, … } }`。
 
@@ -36,7 +36,7 @@ HappyClaw 进程  GET {SKILL_MARKET_ORIGIN}/api/v1/download?slug=…
 
 ## 让 HappyClaw 指向自建市场
 
-在 **跑 `octop run` 的那台机器** 上设置环境变量，然后重启进程。可以写进 `~/.octop/env`（服务启动时会载入），也可以写进 systemd 的 `Environment=`。
+在 **跑 `happyclaw run` 的那台机器** 上设置环境变量，然后重启进程。可以写进 `~/.happyclaw/env`（服务启动时会载入），也可以写进 systemd 的 `Environment=`。
 
 ```bash
 SKILL_MARKET_ORIGIN=http://market.internal:9000
@@ -241,7 +241,7 @@ HappyClaw 进程  GET {SKILLSET_ORIGIN}/api/v1/skillsets/{slug}/download
 HappyClaw 进程  GET {SKILL_MARKET_ORIGIN}/api/v1/download?slug=…   （集内每个技能）
 ```
 
-在跑 `octop run` 的机器上设置后重启。写法和 `SKILL_MARKET_ORIGIN` 相同：只留协议、主机和端口；裸主机按 `https://` 补协议；路径和查询会被丢掉。未设置或空字符串时用 `https://api.skillhub.cn`。协议不是 `http`/`https`，或没有主机名，则这次导入失败，不会改回公网。
+在跑 `happyclaw run` 的机器上设置后重启。写法和 `SKILL_MARKET_ORIGIN` 相同：只留协议、主机和端口；裸主机按 `https://` 补协议；路径和查询会被丢掉。未设置或空字符串时用 `https://api.skillhub.cn`。协议不是 `http`/`https`，或没有主机名，则这次导入失败，不会改回公网。
 
 ```bash
 SKILLSET_ORIGIN=http://market.internal:9000
@@ -258,7 +258,7 @@ SKILLSET_ORIGIN=http://market.internal:9000
 | `scene` | 没有图标时用来选一个内置图标名 |
 | `skillSlugs` | 要下载的技能 slug 列表 |
 
-带上 `skillSlugs` 时，HappyClaw 不再请求 `/download`。没带时，`/download` 必须返回 ZIP，里面有 `manifest.json`，并用 `skillSlugs` 或 `skillSets[].skillSlugs` 列出技能。压缩包里还要有一份工作流说明：优先 `skillsets/{slug}.md`，否则任意 `skillsets/*.md`，再否则 `identify.md`。详情和压缩包的超时都是 **30 秒**，单次响应不超过 **32 MiB**。请求头带 `Accept: application/json`（下载为 `application/zip,*/*`）和 `User-Agent: octop-expert-skillhub/1.0`。
+带上 `skillSlugs` 时，HappyClaw 不再请求 `/download`。没带时，`/download` 必须返回 ZIP，里面有 `manifest.json`，并用 `skillSlugs` 或 `skillSets[].skillSlugs` 列出技能。压缩包里还要有一份工作流说明：优先 `skillsets/{slug}.md`，否则任意 `skillsets/*.md`，再否则 `identify.md`。详情和压缩包的超时都是 **30 秒**，单次响应不超过 **32 MiB**。请求头带 `Accept: application/json`（下载为 `application/zip,*/*`）和 `User-Agent: happyclaw-expert-skillhub/1.0`。
 
 控制台导入不会拉取 `GET /api/v1/skillsets` 全量列表。
 
@@ -266,8 +266,8 @@ SKILLSET_ORIGIN=http://market.internal:9000
 
 | 现象 | 原因 |
 |---|---|
-| 技能市场仍是公网内容 | `SKILL_MARKET_ORIGIN` 没进 `octop run` 的环境，或改完没有重启。在 HappyClaw 机器上 `curl` 搜索地址，确认 10 秒内返回带 `results` 的 JSON。 |
+| 技能市场仍是公网内容 | `SKILL_MARKET_ORIGIN` 没进 `happyclaw run` 的环境，或改完没有重启。在 HappyClaw 机器上 `curl` 搜索地址，确认 10 秒内返回带 `results` 的 JSON。 |
 | 市场直接报错 | 源站协议或主机名无效，或榜单 / 搜索没有在时限内返回合法 JSON。 |
 | 卡片在，安装失败 | `GET /api/v1/download?slug=` 不是 ZIP，包内没有 `SKILL.md`，或超过体积限制。404 表示这个 slug 没有包。 |
 | 图标空白 | `iconUrl` 仍指向公网，或浏览器打不开该地址。 |
-| 技能包导入仍去公网要技能集 | `SKILLSET_ORIGIN` 没进 `octop run` 的环境，或改完没有重启。导入读的是 `{SKILLSET_ORIGIN}/api/v1/skillsets/{slug}`，不是 `SKILL_MARKET_ORIGIN`。 |
+| 技能包导入仍去公网要技能集 | `SKILLSET_ORIGIN` 没进 `happyclaw run` 的环境，或改完没有重启。导入读的是 `{SKILLSET_ORIGIN}/api/v1/skillsets/{slug}`，不是 `SKILL_MARKET_ORIGIN`。 |

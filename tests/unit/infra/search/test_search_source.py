@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from octop.infra.search import source
+from happyclaw.infra.search import source
 
 
 class _Repo:
@@ -25,7 +25,7 @@ class _Repo:
 
 def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(source.SOURCE_ENV, raising=False)
-    monkeypatch.delenv("OCTOP_HAPPYSEARCH_TOOL", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_HAPPYSEARCH_TOOL", raising=False)
 
 
 def test_default_is_happysearch(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -62,7 +62,7 @@ def test_env_overrides_persisted(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_legacy_happy_switch_maps_to_native(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
-    monkeypatch.setenv("OCTOP_HAPPYSEARCH_TOOL", "0")
+    monkeypatch.setenv("HAPPYCLAW_HAPPYSEARCH_TOOL", "0")
     state = source.load_source(_Repo())
     assert state.effective == "searchfree"
     assert state.origin == "env"
@@ -137,7 +137,7 @@ class _Server:
 
 def test_settings_route_persists_and_reloads(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
-    from octop.api.routers import settings as settings_router
+    from happyclaw.api.routers import settings as settings_router
 
     repo = _Repo()
     runtime = _Runtime()
@@ -167,7 +167,7 @@ def test_settings_route_reports_pending_without_runtime(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _clear_env(monkeypatch)
-    from octop.api.routers import settings as settings_router
+    from happyclaw.api.routers import settings as settings_router
 
     server = _Server(_Repo(), None)
     view = asyncio.run(
@@ -183,7 +183,7 @@ def test_settings_route_reports_pending_without_runtime(
 
 def test_status_route_exposes_one_free_tool(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
-    from octop.api.routers import search as search_router
+    from happyclaw.api.routers import search as search_router
 
     repo = _Repo("both")
     result = asyncio.run(

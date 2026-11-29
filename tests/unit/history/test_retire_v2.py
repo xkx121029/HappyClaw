@@ -11,20 +11,20 @@ from types import SimpleNamespace
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, message_to_dict
 from langgraph.checkpoint.base import empty_checkpoint
-from octop_memory import Memory
-from octop_memory.pipeline.lifecycle.checkpoint_gc import prune_checkpoints
+from happyclaw_memory import Memory
+from happyclaw_memory.pipeline.lifecycle.checkpoint_gc import prune_checkpoints
 
-from octop.config import OctopConfig
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.agents import AgentRepo
-from octop.infra.db.repos.thread_messages import ThreadMessageRepo
-from octop.infra.db.repos.threads import ThreadRepo
-from octop.infra.db.repos.trajectory_events import TrajectoryEventRepo
-from octop.infra.db.repos.users import UserRepo
-from octop.infra.history.projection import message_inputs
-from octop.infra.history.retire_v2 import ARCHIVE_NAME, MARKER_NAME, migrate_history_v2
-from octop.infra.utils.paths import PathLayout
+from happyclaw.config import HappyClawConfig
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.agents import AgentRepo
+from happyclaw.infra.db.repos.thread_messages import ThreadMessageRepo
+from happyclaw.infra.db.repos.threads import ThreadRepo
+from happyclaw.infra.db.repos.trajectory_events import TrajectoryEventRepo
+from happyclaw.infra.db.repos.users import UserRepo
+from happyclaw.infra.history.projection import message_inputs
+from happyclaw.infra.history.retire_v2 import ARCHIVE_NAME, MARKER_NAME, migrate_history_v2
+from happyclaw.infra.utils.paths import PathLayout
 
 _SCHEMA = """
 CREATE TABLE archive_meta (version INTEGER, identity TEXT);
@@ -38,8 +38,8 @@ CREATE TABLE bodies (digest TEXT PRIMARY KEY, value TEXT);
 
 
 @pytest.fixture
-def stores(tmp_octop_home: Path):
-    paths = PathLayout(tmp_octop_home)
+def stores(tmp_happyclaw_home: Path):
+    paths = PathLayout(tmp_happyclaw_home)
     pool = SqlitePool(paths.db)
     run_migrations(pool)
     user_id = UserRepo(pool).create(username="test", password_hash="x", role="user")
@@ -61,7 +61,7 @@ def stores(tmp_octop_home: Path):
             last_active=0,
         )
     registry = SimpleNamespace(
-        get_row=agents.get, get_config=lambda _: cfg, octop_config=OctopConfig()
+        get_row=agents.get, get_config=lambda _: cfg, happyclaw_config=HappyClawConfig()
     )
     with closing(sqlite3.connect(paths.root / ARCHIVE_NAME)) as conn, conn:
         conn.executescript(_SCHEMA)
@@ -195,8 +195,8 @@ def test_interleaved_legacy_rows_keep_order_and_only_insert_missing_bodies(store
 
 @pytest.mark.asyncio
 async def test_failed_thread_prevents_agent_boot_and_leaves_original_archive(stores, monkeypatch):
-    from octop.infra.agents.manager import AgentManager
-    from octop.infra.server import OctopServer
+    from happyclaw.infra.agents.manager import AgentManager
+    from happyclaw.infra.server import HappyClawServer
 
     paths, pool, _ = stores
     with closing(sqlite3.connect(paths.root / ARCHIVE_NAME)) as conn, conn:
@@ -220,7 +220,7 @@ async def test_failed_thread_prevents_agent_boot_and_leaves_original_archive(sto
         raise AssertionError("agent maintenance must not start before all threads migrate")
 
     monkeypatch.setattr(AgentManager, "boot", must_not_boot)
-    server = OctopServer(home=paths.root)
+    server = HappyClawServer(home=paths.root)
     with pytest.raises(ValueError, match="thread b: checkpoint anchor lost is unavailable"):
         await server.start(serve_background=False)
     assert (archive.read_bytes(), marker.read_bytes()) == original
@@ -231,16 +231,16 @@ async def test_failed_thread_prevents_agent_boot_and_leaves_original_archive(sto
 
 @pytest.mark.asyncio
 async def test_ignored_v2_settings_warn_once_and_do_not_prevent_startup(
-    tmp_octop_home, monkeypatch, caplog
+    tmp_happyclaw_home, monkeypatch, caplog
 ):
-    from octop.config import _warn_retired_history_config, load_config
-    from octop.infra.server import OctopServer
+    from happyclaw.config import _warn_retired_history_config, load_config
+    from happyclaw.infra.server import HappyClawServer
 
     _warn_retired_history_config.cache_clear()
-    paths = PathLayout(tmp_octop_home)
+    paths = PathLayout(tmp_happyclaw_home)
     paths.config.write_text('{"history_v2_enabled": {"invalid": true}}', encoding="utf-8")
-    monkeypatch.setenv("OCTOP_HISTORY_V2_ENABLED", "invalid")
-    server = OctopServer(home=paths.root)
+    monkeypatch.setenv("HAPPYCLAW_HISTORY_V2_ENABLED", "invalid")
+    server = HappyClawServer(home=paths.root)
     try:
         await server.start(serve_background=False)
         assert not hasattr(load_config(paths.config), "history_v2_enabled")
@@ -253,8 +253,8 @@ async def test_ignored_v2_settings_warn_once_and_do_not_prevent_startup(
 def test_offline_backup_restore_installs_legacy_archive_for_next_start(stores, tmp_path):
     import tarfile
 
-    from octop.infra.backup.system_archive import create_system_backup, restore_system_backup
-    from octop.infra.errors import OctopError
+    from happyclaw.infra.backup.system_archive import create_system_backup, restore_system_backup
+    from happyclaw.infra.errors import HappyClawError
 
     paths, pool, registry = stores
     message = message_to_dict(HumanMessage(content="stored in the old archive", id="legacy"))
@@ -263,7 +263,7 @@ def test_offline_backup_restore_installs_legacy_archive_for_next_start(stores, t
         _document(conn, "a", 1, "message", 1, ["value", message])
 
     modern = tmp_path / "modern.tar.gz"
-    db_config = OctopConfig().database
+    db_config = HappyClawConfig().database
     create_system_backup(
         paths=paths, agent_rows=[], pool=pool, db_config=db_config, dest=modern, include_chats=True
     )
@@ -281,7 +281,7 @@ def test_offline_backup_restore_installs_legacy_archive_for_next_start(stores, t
     target = SqlitePool(destination.db)
     try:
         run_migrations(target)
-        with pytest.raises(OctopError, match="Stop HappyClaw"):
+        with pytest.raises(HappyClawError, match="Stop HappyClaw"):
             restore_system_backup(
                 legacy,
                 paths=destination,

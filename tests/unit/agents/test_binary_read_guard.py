@@ -8,7 +8,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
-from octop.infra.agents.middleware.binary_read_guard import (
+from happyclaw.infra.agents.middleware.binary_read_guard import (
     BinaryReadGuardMiddleware,
     _workspace_path,
     read_file_block_reason,
@@ -27,7 +27,7 @@ def test_allows_inbound_txt() -> None:
 
 
 def test_allows_inbound_log() -> None:
-    assert read_file_block_reason("inbound/1793071556_octop.log") is None
+    assert read_file_block_reason("inbound/1793071556_happyclaw.log") is None
 
 
 def test_allows_unlisted_text_suffix() -> None:
@@ -115,7 +115,7 @@ async def test_inbound_pptx_is_blocked_without_reading() -> None:
                 HumanMessage(
                     content="看看",
                     additional_kwargs={
-                        "octop_inbound_attachments": [
+                        "happyclaw_inbound_attachments": [
                             {
                                 "workspace_path": "/.octop/workspaces/C10WX7/inbound/1793159656_iron-man.pptx",
                                 "media_type": (

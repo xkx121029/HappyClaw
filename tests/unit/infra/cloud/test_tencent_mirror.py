@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.cloud.tencent import (
+from happyclaw.infra.cloud.tencent import (
     CloudCredential,
     CloudError,
     credential_from_tccli,
@@ -40,10 +40,10 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # Windows Path.home() reads USERPROFILE, and a class-level patch keeps the
     # mirror off the runner's real profile even if the env lookup differs.
     monkeypatch.setattr(
-        "octop.infra.cloud.tencent.Path.home",
+        "happyclaw.infra.cloud.tencent.Path.home",
         lambda: tmp_path,
     )
-    monkeypatch.delenv("OCTOP_TCCLI_PROFILE_ISOLATION", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_TCCLI_PROFILE_ISOLATION", raising=False)
     return tmp_path
 
 
@@ -63,7 +63,7 @@ def test_mirror_writes_credential_and_pointer(home: Path) -> None:
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
     # 指针文件告诉技能脚本该读哪个 profile
-    pointer = home / ".tccli" / ".octop-profile"
+    pointer = home / ".tccli" / ".happyclaw-profile"
     assert pointer.read_text().strip() == "default"
     if os.name == "posix":
         assert stat.S_IMODE(pointer.stat().st_mode) == 0o600
@@ -82,7 +82,7 @@ def test_mirror_reports_failure(home: Path, monkeypatch: pytest.MonkeyPatch) -> 
     def boom(*_args: object, **_kwargs: object) -> None:
         raise OSError("disk full")
 
-    monkeypatch.setattr("octop.infra.cloud.tencent._write_private", boom)
+    monkeypatch.setattr("happyclaw.infra.cloud.tencent._write_private", boom)
     assert mirror_to_tccli(_credential(), uid=1) == "failed"
     assert not (home / ".tccli" / "default.credential").exists()
 
@@ -104,20 +104,20 @@ def test_credential_from_tccli_rejects_static_key_file(home: Path) -> None:
 
 
 def test_profile_isolation_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OCTOP_TCCLI_PROFILE_ISOLATION", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_TCCLI_PROFILE_ISOLATION", raising=False)
     assert tccli_profile_for_user(7) == "default"
 
-    monkeypatch.setenv("OCTOP_TCCLI_PROFILE_ISOLATION", "1")
-    assert tccli_profile_for_user(7) == "octop-7"
+    monkeypatch.setenv("HAPPYCLAW_TCCLI_PROFILE_ISOLATION", "1")
+    assert tccli_profile_for_user(7) == "happyclaw-7"
 
     # 无用户上下文（CLI 直接调用）时不能用隔离名
     assert tccli_profile_for_user(None) == "default"
 
 
 def test_isolated_profile_writes_separate_file(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_TCCLI_PROFILE_ISOLATION", "1")
+    monkeypatch.setenv("HAPPYCLAW_TCCLI_PROFILE_ISOLATION", "1")
     assert mirror_to_tccli(_credential(), uid=3) == "ok"
 
-    assert (home / ".tccli" / "octop-3.credential").is_file()
+    assert (home / ".tccli" / "happyclaw-3.credential").is_file()
     assert not (home / ".tccli" / "default.credential").exists()
-    assert (home / ".tccli" / ".octop-profile").read_text().strip() == "octop-3"
+    assert (home / ".tccli" / ".happyclaw-profile").read_text().strip() == "happyclaw-3"

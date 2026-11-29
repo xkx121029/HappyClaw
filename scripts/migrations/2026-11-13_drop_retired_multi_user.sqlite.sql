@@ -4,12 +4,12 @@
 -- syntax was reviewed. Treat it as a reviewed draft for a future cleanup.
 --
 -- NOT auto-applied. This file deliberately lives outside
--- src/octop/infra/db/migrations/, so the migration runner never picks it up.
+-- src/happyclaw/infra/db/migrations/, so the migration runner never picks it up.
 --
--- BACKUP IS MANDATORY before running. Stop Octop first, then copy the database
--- together with its WAL/SHM files (a plain copy of octop.db alone can miss
+-- BACKUP IS MANDATORY before running. Stop HappyClaw first, then copy the database
+-- together with its WAL/SHM files (a plain copy of happyclaw.db alone can miss
 -- committed data):
---   $db = "$env:USERPROFILE\.octop\octop.db"
+--   $db = "$env:USERPROFILE\.octop\happyclaw.db"
 --   Copy-Item $db "$db.bak-20261113" -Force
 --   Copy-Item "$db-wal" "$db.bak-20261113-wal" -Force -ErrorAction SilentlyContinue
 --   Copy-Item "$db-shm" "$db.bak-20261113-shm" -Force -ErrorAction SilentlyContinue
@@ -17,7 +17,7 @@
 --   # sqlite3 $db ".backup '$db.bak-20261113'"
 --
 -- MANDATORY CODE CHANGE, NOT OPTIONAL: running this script requires removing
--- the matching CREATE/backfill code in src/octop/infra/db/migrate.py in the
+-- the matching CREATE/backfill code in src/happyclaw/infra/db/migrate.py in the
 -- same change, otherwise the next boot recreates these tables empty and the
 -- DROP accomplishes nothing:
 --   user_invites        -> _ensure_user_invites_schema()
@@ -27,7 +27,7 @@
 -- See 2026-11-12/single-user-cleanup/outputs/multi-user-residue.md §13.
 --
 -- Run with the sqlite3 CLI:
---   sqlite3 "%USERPROFILE%\.octop\octop.db" < 2026-11-13_drop_retired_multi_user.sqlite.sql
+--   sqlite3 "%USERPROFILE%\.octop\happyclaw.db" < 2026-11-13_drop_retired_multi_user.sqlite.sql
 --
 -- Idempotent: IF EXISTS makes a second run a no-op.
 

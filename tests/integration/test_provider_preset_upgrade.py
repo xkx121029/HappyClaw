@@ -8,15 +8,15 @@ from unittest.mock import patch
 
 import pytest
 
-from octop.infra.agents.providers import store
-from octop.infra.agents.providers.presets import load_provider_presets
-from octop.infra.agents.providers.store import ProviderStore
-from tests.support.app import octop_client
+from happyclaw.infra.agents.providers import store
+from happyclaw.infra.agents.providers.presets import load_provider_presets
+from happyclaw.infra.agents.providers.store import ProviderStore
+from tests.support.app import happyclaw_client
 from tests.support.auth import auth_header, bootstrap_admin, create_user
 
 
 async def test_restart_adds_enabled_models_and_preserves_user_choices(
-    tmp_octop_home: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_happyclaw_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(store, "_PRESET_PROVIDER_KEYS", None)
     bundled = load_provider_presets()
@@ -35,11 +35,11 @@ async def test_restart_adds_enabled_models_and_preserves_user_choices(
         "models": old_models[:2],
     }
     with patch(
-        "octop.infra.agents.providers.presets.load_provider_presets",
+        "happyclaw.infra.agents.providers.presets.load_provider_presets",
         return_value=[*bundled, old_preset],
     ):
-        async with octop_client(tmp_octop_home) as (client, srv):
-            await bootstrap_admin(client, tmp_octop_home)
+        async with happyclaw_client(tmp_happyclaw_home) as (client, srv):
+            await bootstrap_admin(client, tmp_happyclaw_home)
             auth = await auth_header(client)
             await create_user(client, auth, username="model-sync-user")
             response = await client.post(
@@ -77,10 +77,10 @@ async def test_restart_adds_enabled_models_and_preserves_user_choices(
         ],
     }
     with patch(
-        "octop.infra.agents.providers.presets.load_provider_presets",
+        "happyclaw.infra.agents.providers.presets.load_provider_presets",
         return_value=[*bundled, upgraded],
     ):
-        async with octop_client(tmp_octop_home) as (client, srv):
+        async with happyclaw_client(tmp_happyclaw_home) as (client, srv):
             auth = await auth_header(client)
             user_auth = await auth_header(client, username="model-sync-user")
             rows = (await client.get("/api/admin/providers", headers=auth)).json()
@@ -113,7 +113,7 @@ async def test_restart_adds_enabled_models_and_preserves_user_choices(
             )
             response.raise_for_status()
 
-        async with octop_client(tmp_octop_home) as (client, srv):
+        async with happyclaw_client(tmp_happyclaw_home) as (client, srv):
             assert srv.services.provider_repo.get(provider_id).get_models() == stored
             assert srv.services.settings_repo.get_active_model() == (name, "old-enabled")
             assert srv.services.agent_repo.get(agent_id).default_model == default_model

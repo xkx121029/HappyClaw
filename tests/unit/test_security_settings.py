@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from octop_harness.security.models import SecurityPolicy
+from happyclaw_harness.security.models import SecurityPolicy
 
-from octop.infra.agents.security import SecuritySettingsStore, tool_execution_may_pause
+from happyclaw.infra.agents.security import SecuritySettingsStore, tool_execution_may_pause
 
 
 def test_load_defaults_when_missing() -> None:

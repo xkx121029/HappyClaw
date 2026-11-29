@@ -5,4 +5,4 @@ description: Requires a base version that is not installed
 kind: tool
 entry: main.py
 requires:
-  - octop:profile-base>=2.0.0
+  - happyclaw:profile-base>=2.0.0

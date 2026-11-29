@@ -6,11 +6,11 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from octop_gateway.models import ChannelSubject, InboundMessage, TextContent
+from happyclaw_gateway.models import ChannelSubject, InboundMessage, TextContent
 
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.gateway.process.processor import GlobalProcessor
-from octop.infra.gateway.slash.dispatcher import SlashDispatcher
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.gateway.process.processor import GlobalProcessor
+from happyclaw.infra.gateway.slash.dispatcher import SlashDispatcher
 
 
 @pytest.mark.asyncio
@@ -64,7 +64,7 @@ async def test_im_call_merges_default_open_mcp_servers() -> None:
     )
 
     with patch(
-        "octop.infra.gateway.process.processor.project_stream",
+        "happyclaw.infra.gateway.process.processor.turn.project_stream",
         new=fake_project_stream,
     ):
         events = [ev async for ev in processor(msg)]
@@ -125,7 +125,7 @@ async def test_im_call_skips_default_open_mcp_for_team_host() -> None:
     )
 
     with patch(
-        "octop.infra.gateway.process.processor.project_stream",
+        "happyclaw.infra.gateway.process.processor.turn.project_stream",
         new=fake_project_stream,
     ):
         events = [ev async for ev in processor(msg)]
@@ -325,7 +325,7 @@ async def test_resolve_turn_mcp_servers_raises_when_prepare_fails() -> None:
         gateway=None,
     )
 
-    with pytest.raises(OctopError) as ei:
+    with pytest.raises(HappyClawError) as ei:
         await processor._resolve_turn_mcp_servers(
             agent_id="a1",
             user_id=1,

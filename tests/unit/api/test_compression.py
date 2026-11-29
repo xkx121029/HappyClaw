@@ -15,11 +15,11 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from starlette.routing import Route
 
-from octop.api.middleware.compression import install
+from happyclaw.api.middleware.compression import install
 
 
 async def _big_json(_request):
-    return JSONResponse({"blob": "octop" * 4000})
+    return JSONResponse({"blob": "happyclaw" * 4000})
 
 
 async def _sse(_request):
@@ -65,7 +65,7 @@ async def test_large_json_is_gzipped(client) -> None:
     assert response.status_code == 200
     assert response.headers["content-encoding"] == "gzip"
     assert "accept-encoding" in response.headers["vary"].lower()
-    assert response.json()["blob"].startswith("octop")
+    assert response.json()["blob"].startswith("happyclaw")
 
 
 async def test_sse_is_never_compressed(client) -> None:

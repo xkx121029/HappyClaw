@@ -57,7 +57,7 @@ async def test_change_password(client):
     )
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "SINGLE_USER_UNSUPPORTED"
-    assert "X-Octop-Access-Token" not in r.headers
+    assert "X-HappyClaw-Access-Token" not in r.headers
 
     current = await c.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"})
     assert current.status_code == 200

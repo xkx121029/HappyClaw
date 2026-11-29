@@ -1,4 +1,4 @@
-"""Unit tests for :mod:`octop.infra.agents.manager` internals."""
+"""Unit tests for :mod:`happyclaw.infra.agents.manager` internals."""
 
 from __future__ import annotations
 
@@ -16,16 +16,16 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from octop.config import OctopConfig
-from octop.i18n.domains.agents import NO_MODELS_CONFIGURED, format_agent_start_error
-from octop.infra.agents.manager import AgentManager, _memory_extract_settings
-from octop.infra.backend.resolver import default_agent_backend_spec
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.agents import AgentRow
-from octop.infra.db.services import build_shared_services
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.utils.paths import PathLayout
+from happyclaw.config import HappyClawConfig
+from happyclaw.i18n.domains.agents import NO_MODELS_CONFIGURED, format_agent_start_error
+from happyclaw.infra.agents.manager import AgentManager, _memory_extract_settings
+from happyclaw.infra.backend.resolver import default_agent_backend_spec
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.agents import AgentRow
+from happyclaw.infra.db.services import build_shared_services
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.utils.paths import PathLayout
 
 # Real HarnessAgentManager starts memory maintenance (GC/vacuum) on a daemon
 # thread. Closing the agent while that tick holds the SQLite handle races on
@@ -39,7 +39,7 @@ async def _collect_async(iterator: AsyncIterator[Any]) -> list[Any]:
 
 
 def _expected_default_backend(manager: AgentManager, agent_id: str) -> dict[str, Any]:
-    from octop.infra.agents.workspace.execute_env import inject_agent_execute_env
+    from happyclaw.infra.agents.workspace.execute_env import inject_agent_execute_env
 
     ws = manager._paths.ensure_agent_workspace(agent_id)
     return inject_agent_execute_env(
@@ -56,7 +56,7 @@ def manager(tmp_path: Path) -> AgentManager:
     paths.ensure_root()
     db = SqlitePool(paths.db)
     run_migrations(db)
-    services = build_shared_services(db=db, paths=paths, config=OctopConfig())
+    services = build_shared_services(db=db, paths=paths, config=HappyClawConfig())
     return AgentManager(repos=services.repos, paths=services.paths)
 
 
@@ -78,7 +78,7 @@ async def test_manual_review_serializes_profile_edits_without_changing_session(
     manager: AgentManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cancel_review: bool
 ) -> None:
     from deepagents.backends import FilesystemBackend
-    from octop_harness.backends.workspace import BackendWorkspace
+    from happyclaw_harness.backends.workspace import BackendWorkspace
 
     ws = BackendWorkspace(FilesystemBackend(root_dir=str(tmp_path), virtual_mode=True), tmp_path)
     ws.write_text("USER.md", "Original profile", force=True)
@@ -121,14 +121,14 @@ async def test_stopped_agent_manual_review_closes_temporary_runtime(
     manager: AgentManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: bool
 ) -> None:
     from deepagents.backends import FilesystemBackend
-    from octop_harness.backends.workspace import BackendWorkspace
+    from happyclaw_harness.backends.workspace import BackendWorkspace
 
     ws = BackendWorkspace(FilesystemBackend(root_dir=str(tmp_path), virtual_mode=True), tmp_path)
     ws.write_text("USER.md", "Current profile", force=True)
     monkeypatch.setattr(manager, "workspace_for_agent", lambda _: ws)
 
     def stopped(_: str) -> Any:
-        raise OctopError(ErrorCode.AGENT_NOT_RUNNING, "stopped")
+        raise HappyClawError(ErrorCode.AGENT_NOT_RUNNING, "stopped")
 
     monkeypatch.setattr(manager, "get_agent", stopped)
     monkeypatch.setattr(manager, "get_row", lambda _: _row())
@@ -140,8 +140,8 @@ async def test_stopped_agent_manual_review_closes_temporary_runtime(
         runtime.service.reconcile_manual_documents.side_effect = RuntimeError("audit failed")
     factory_type = MagicMock(return_value=factory)
     runtime_type = MagicMock(return_value=runtime)
-    monkeypatch.setattr("octop_harness.llm.factory.ChatModelFactory", factory_type)
-    monkeypatch.setattr("octop_harness.memory.runtime.MemoryRuntime", runtime_type)
+    monkeypatch.setattr("happyclaw_harness.llm.factory.ChatModelFactory", factory_type)
+    monkeypatch.setattr("happyclaw_harness.memory.runtime.MemoryRuntime", runtime_type)
     if failure:
         with pytest.raises(RuntimeError, match="audit failed"):
             await manager.review_manual_memory_documents("a1")
@@ -178,7 +178,7 @@ def _row(
 
 
 def test_inject_gateway_tools_skips_empty_host_configs() -> None:
-    from octop.infra.connectors.builder import inject_missing_gateway_tools
+    from happyclaw.infra.connectors.builder import inject_missing_gateway_tools
 
     agent = MagicMock()
     inject_missing_gateway_tools(
@@ -242,7 +242,7 @@ def test_strip_team_host_runtime_tools_drops_mcp(manager: AgentManager) -> None:
 def test_apply_team_host_config_forces_async_ask_agent(manager: AgentManager) -> None:
     from dataclasses import replace as dc_replace
 
-    from octop_harness.config import HarnessAgentConfig
+    from happyclaw_harness.config import HarnessAgentConfig
 
     manager._teams.member_ids = MagicMock(return_value=["mem-a", "mem-b"])  # type: ignore[method-assign]
     cfg = HarnessAgentConfig(workspace_dir=manager.paths.ensure_agent_workspace("host"))
@@ -259,7 +259,7 @@ def test_apply_team_host_config_forces_async_ask_agent(manager: AgentManager) ->
 
 
 def test_apply_expert_config_forces_sync_ask_agent(manager: AgentManager) -> None:
-    from octop_harness.config import HarnessAgentConfig
+    from happyclaw_harness.config import HarnessAgentConfig
 
     cfg = HarnessAgentConfig(workspace_dir=manager.paths.ensure_agent_workspace("expert"))
     out = manager._apply_team_host_config(cfg, _row(agent_id="expert"))
@@ -653,7 +653,7 @@ def test_memory_runtime_switches_skip_unsupported_harness_fields() -> None:
 def test_memory_runtime_switches_advertise_only_supported_options(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from octop.infra.agents import manager as module
+    from happyclaw.infra.agents import manager as module
 
     monkeypatch.setattr(
         module, "_HARNESS_AGENT_CONFIG_FIELDS", frozenset({"memory_capture_enabled"})
@@ -769,7 +769,7 @@ def test_memory_extract_settings_handles_legacy_limits_and_stale_model() -> None
 
 
 def test_memory_extract_settings_skips_aux_call_options_on_legacy_harness() -> None:
-    # Older octop-harness releases predate the aux call options; the stored
+    # Older happyclaw-harness releases predate the aux call options; the stored
     # values must be ignored (not rejected) so hot reload keeps working.
     settings = _memory_extract_settings(
         {
@@ -787,9 +787,9 @@ def test_memory_extract_settings_skips_aux_call_options_on_legacy_harness() -> N
 def test_memory_extract_budget_reaches_actual_extractor(tmp_path: Path) -> None:
     from dataclasses import fields
 
-    from octop_harness.config import HarnessAgentConfig
-    from octop_harness.memory.runtime import MemoryRuntime
-    from octop_memory.pipeline.extractor import CandidateExtractor
+    from happyclaw_harness.config import HarnessAgentConfig
+    from happyclaw_harness.memory.runtime import MemoryRuntime
+    from happyclaw_memory.pipeline.extractor import CandidateExtractor
 
     settings = _memory_extract_settings(
         {"memory": {"extract_max_tokens": 1024, "extract_light_timeout_s": 45}},
@@ -887,14 +887,14 @@ def test_build_harness_config_includes_cronjob_tools_when_cron_manager_set(
 ) -> None:
     # 本机装有 adb 时会额外挂载 adb_* 工具；工具集断言与 adb 无关，显式关掉
     # 以保证测试在任何机器上结果一致（adb 工具自身行为由 tests/unit/adb 覆盖）。
-    monkeypatch.setattr("octop.infra.control.adb.runner.adb_available", lambda: False)
+    monkeypatch.setattr("happyclaw.infra.control.adb.runner.adb_available", lambda: False)
     from unittest.mock import MagicMock
 
-    from octop.infra.cron.manager import CronManager
+    from happyclaw.infra.cron.manager import CronManager
 
     gw = MagicMock()
     gw.thread_registry = MagicMock()
-    from octop.infra.cron.delivery import CronDeliveryService
+    from happyclaw.infra.cron.delivery import CronDeliveryService
 
     cron_mgr = CronManager(
         gateway=gw,
@@ -929,8 +929,8 @@ def test_build_harness_config_includes_search_knowledge_without_cron(
     manager: AgentManager,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("octop.infra.control.adb.runner.adb_available", lambda: False)
-    from octop.infra.knowledge.hint import KnowledgeSearchHintMiddleware
+    monkeypatch.setattr("happyclaw.infra.control.adb.runner.adb_available", lambda: False)
+    from happyclaw.infra.knowledge.hint import KnowledgeSearchHintMiddleware
 
     cfg = manager._build_harness_config(_row(agent_id="AGT001"))
     assert cfg.tools is not None
@@ -943,7 +943,7 @@ def test_build_harness_config_includes_search_knowledge_without_cron(
 
 
 def test_build_harness_config_pins_ask_user_pause(manager: AgentManager) -> None:
-    from octop_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
+    from happyclaw_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
 
     cfg = manager._build_harness_config(_row(agent_id="AGT001"))
     # The pause must not depend on harness defaults: without this entry the
@@ -956,7 +956,7 @@ def test_build_harness_config_pins_ask_user_pause(manager: AgentManager) -> None
 def test_build_harness_config_keeps_ask_user_disabled_when_user_removed_it(
     manager: AgentManager,
 ) -> None:
-    from octop_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
+    from happyclaw_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
 
     cfg = manager._build_harness_config(
         _row(agent_id="AGT001", config_json=json.dumps({"tools_disabled": [ASK_USER_TOOL_NAME]}))
@@ -970,21 +970,21 @@ def test_build_harness_config_mirrors_ask_pause_onto_device_hitl(
 ) -> None:
     # 本机装有 adb 时 adb 副作用工具会再挂一个 HITL 实例；本测试只关注设备
     # HITL 上的 ask 暂停镜像，显式关掉 adb 以保证任何机器上行为一致。
-    monkeypatch.setattr("octop.infra.control.adb.runner.adb_available", lambda: False)
+    monkeypatch.setattr("happyclaw.infra.control.adb.runner.adb_available", lambda: False)
     from langchain.agents.middleware import HumanInTheLoopMiddleware
     from langchain_core.tools import StructuredTool
 
-    from octop_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
+    from happyclaw_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
 
     dummy = StructuredTool.from_function(
         lambda text: text, name="phone_type_text", description="device action"
     )
     monkeypatch.setattr(
-        "octop.infra.control.device_link.manager.get_device_link_manager",
+        "happyclaw.infra.control.device_link.manager.get_device_link_manager",
         lambda: SimpleNamespace(is_paired=lambda: True),
     )
     monkeypatch.setattr(
-        "octop.infra.control.device_link.agent_tools.build_device_link_tools",
+        "happyclaw.infra.control.device_link.agent_tools.build_device_link_tools",
         lambda *args, **kwargs: [dummy],
     )
     cfg = manager._build_harness_config(_row(agent_id="AGT001"))
@@ -997,7 +997,7 @@ def test_build_harness_config_mirrors_ask_pause_onto_device_hitl(
 
 
 def test_build_harness_config_softens_mcp_output_schema_errors(manager: AgentManager) -> None:
-    from octop.infra.agents.middleware.mcp_output_schema import (
+    from happyclaw.infra.agents.middleware.mcp_output_schema import (
         McpOutputSchemaMiddleware,
         harness_handles_mcp_tool_errors,
     )
@@ -1021,7 +1021,7 @@ def test_build_harness_config_defaults_local_shell_backend(manager: AgentManager
 async def test_boot_reuses_process_log_instead_of_dated_harness_files(
     manager: AgentManager,
 ) -> None:
-    from octop_harness.observability.logging import teardown_logging
+    from happyclaw_harness.observability.logging import teardown_logging
 
     await manager.boot()
     try:
@@ -1331,7 +1331,7 @@ def test_is_bootstrapped_assumes_true_when_backend_check_fails(manager: AgentMan
 
 @pytest.mark.asyncio
 async def test_delete_thread_checkpoint_missing_agent_raises(manager: AgentManager) -> None:
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await manager.delete_thread_checkpoint("NOPE", "thr_1")
     assert exc.value.code == ErrorCode.AGENT_NOT_FOUND
 
@@ -1355,7 +1355,7 @@ async def test_delete_thread_checkpoint_also_clears_configured_store(
         seen["reclaim"] = kwargs["reclaim"]
 
     monkeypatch.setattr(
-        "octop.infra.agents.memory.thread_cleanup.delete_thread_from_agent_stores",
+        "happyclaw.infra.agents.memory.thread_cleanup.delete_thread_from_agent_stores",
         _capture,
     )
 
@@ -1378,7 +1378,7 @@ async def test_delete_thread_checkpoint_can_skip_sqlite_reclaim(
         seen["reclaim"] = kwargs["reclaim"]
 
     monkeypatch.setattr(
-        "octop.infra.agents.memory.thread_cleanup.delete_thread_from_agent_stores",
+        "happyclaw.infra.agents.memory.thread_cleanup.delete_thread_from_agent_stores",
         _capture,
     )
 
@@ -1449,7 +1449,7 @@ async def test_delete_thread_checkpoint_propagates_unexpected_errors(
     harness_manager.get_agent.return_value = MagicMock(agent=agent)
     manager._harness_manager = harness_manager
 
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await manager.delete_thread_checkpoint("AGT1", "thr_1")
     assert exc.value.code == ErrorCode.CHECKPOINT_DELETE_FAILED
 
@@ -1610,7 +1610,7 @@ async def test_delete_purges_memory_before_removing_row(
         seen["row_still_present"] = manager.get_row(agent_id) is not None
 
     monkeypatch.setattr(
-        "octop.infra.agents.memory.thread_cleanup.delete_agent_memory_and_checkpoints",
+        "happyclaw.infra.agents.memory.thread_cleanup.delete_agent_memory_and_checkpoints",
         _capture,
     )
     harness_manager = MagicMock()
@@ -1638,7 +1638,7 @@ async def test_delete_keeps_row_when_memory_purge_fails(
         raise RuntimeError("store locked")
 
     monkeypatch.setattr(
-        "octop.infra.agents.memory.thread_cleanup.delete_agent_memory_and_checkpoints",
+        "happyclaw.infra.agents.memory.thread_cleanup.delete_agent_memory_and_checkpoints",
         _boom,
     )
 
@@ -1743,9 +1743,9 @@ async def test_delete_still_removes_db_row_when_workspace_rmtree_fails(
 
 
 def test_bootstrap_pending_detects_unfinished_onboarding(tmp_path: Path) -> None:
-    from octop_harness.backends import resolve_backend
-    from octop_harness.backends.workspace import BackendWorkspace
-    from octop_harness.middleware.bootstrap import bootstrap_marker_exists
+    from happyclaw_harness.backends import resolve_backend
+    from happyclaw_harness.backends.workspace import BackendWorkspace
+    from happyclaw_harness.middleware.bootstrap import bootstrap_marker_exists
 
     backend = resolve_backend(
         {"type": "filesystem", "root_dir": str(tmp_path), "virtual_mode": False},
@@ -1790,10 +1790,10 @@ def test_build_harness_config_keeps_fs_permissions_for_local_shell_guard(
 ) -> None:
     """local_shell keeps permissions on config; harness mounts FilesystemGuard.
 
-    Octop must not re-mount the guard (or ModelSettings) via cfg.middleware.
+    HappyClaw must not re-mount the guard (or ModelSettings) via cfg.middleware.
     """
-    from octop_harness.middleware.filesystem_guard import FilesystemGuardMiddleware
-    from octop_harness.middleware.model_settings import ModelSettingsMiddleware
+    from happyclaw_harness.middleware.filesystem_guard import FilesystemGuardMiddleware
+    from happyclaw_harness.middleware.model_settings import ModelSettingsMiddleware
 
     cfg = manager._build_harness_config(
         _row(config_json=json.dumps({"backend": {"type": "local_shell", "virtual_mode": True}})),
@@ -1827,8 +1827,8 @@ async def test_model_retry_exhaustion_fails_background_job(
 ) -> None:
     from langchain.agents.middleware import ModelRetryMiddleware
     from langchain_core.messages import AIMessage
-    from octop_harness.teams.inbox import HarnessAgentInboxManager, InboxMessage
-    from octop_harness.teams.processor import default_compose_followup
+    from happyclaw_harness.teams.inbox import HarnessAgentInboxManager, InboxMessage
+    from happyclaw_harness.teams.processor import default_compose_followup
 
     cfg = manager._build_harness_config(_row())
     retries = [m for m in cfg.middleware or [] if isinstance(m, ModelRetryMiddleware)]
@@ -1927,7 +1927,7 @@ def test_host_model_sdk_errors_keep_original_retry_budget(
 
 
 def test_runtime_uses_health_aware_model_failover(manager: AgentManager) -> None:
-    from octop.infra.agents.middleware.model_failover import SafeModelFailoverMiddleware
+    from happyclaw.infra.agents.middleware.model_failover import SafeModelFailoverMiddleware
 
     _seed_test_provider(manager)
     factory = MagicMock()
@@ -1945,7 +1945,7 @@ def test_runtime_uses_health_aware_model_failover(manager: AgentManager) -> None
 
 
 def test_auto_route_fallback_skips_model_in_cooldown(manager: AgentManager) -> None:
-    from octop.infra.agents.providers.health import FailureScope
+    from happyclaw.infra.agents.providers.health import FailureScope
 
     manager._repos.provider_repo.create(
         name="p",
@@ -1981,7 +1981,7 @@ def test_build_harness_config_auto_expert_falls_back_to_first_model(
 def test_build_harness_config_keeps_model_during_runtime_cooldown(
     manager: AgentManager,
 ) -> None:
-    from octop.infra.agents.providers.health import FailureScope
+    from happyclaw.infra.agents.providers.health import FailureScope
 
     _seed_test_provider(manager)
     manager._model_health.record_failure(
@@ -2069,7 +2069,7 @@ def test_build_harness_config_passes_default_model_without_embedded_providers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """default_model is forwarded; providers stay on HarnessAgentManager, not per-agent config."""
-    from octop.infra.agents import manager as mgr_mod
+    from happyclaw.infra.agents import manager as mgr_mod
 
     captured: list[dict] = []
 
@@ -2091,7 +2091,7 @@ def test_build_harness_config_tolerates_bad_config_json(manager: AgentManager) -
 @pytest.mark.asyncio
 async def test_start_agent_real_harness_seeds_agents_md(manager: AgentManager) -> None:
     """Uses real HarnessAgentManager — no LLM call, only workspace init."""
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2107,7 +2107,7 @@ async def test_start_agent_real_harness_seeds_agents_md(manager: AgentManager) -
     row = manager._repos.agent_repo.get("REAL01")
     assert row is not None
 
-    from octop_harness import HarnessAgent
+    from happyclaw_harness import HarnessAgent
 
     agent = await manager._start_agent(row)
     assert isinstance(agent, HarnessAgent)
@@ -2122,7 +2122,7 @@ async def test_start_agent_real_harness_seeds_agents_md(manager: AgentManager) -
 
 @pytest.mark.asyncio
 async def test_stop_and_start_round_trip(manager: AgentManager) -> None:
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2144,7 +2144,7 @@ async def test_stop_and_start_round_trip(manager: AgentManager) -> None:
     await manager.stop("STOP01")
     assert manager.get_row("STOP01") is not None
     assert manager.get_row("STOP01").last_state == "stopped"
-    with pytest.raises(OctopError, match="not running") as stopped_exc:
+    with pytest.raises(HappyClawError, match="not running") as stopped_exc:
         manager.get_agent("STOP01")
     assert stopped_exc.value.code is ErrorCode.AGENT_NOT_RUNNING
 
@@ -2157,8 +2157,8 @@ async def test_stop_and_start_round_trip(manager: AgentManager) -> None:
 
 
 @pytest.mark.asyncio
-async def test_save_security_rebuilds_running_octop_harness(manager: AgentManager) -> None:
-    from octop_harness import HarnessAgentManager
+async def test_save_security_rebuilds_running_happyclaw_harness(manager: AgentManager) -> None:
+    from happyclaw_harness import HarnessAgentManager
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2187,7 +2187,7 @@ async def test_save_security_rebuilds_running_octop_harness(manager: AgentManage
 
 @pytest.mark.asyncio
 async def test_reload_skips_stopped_agent(manager: AgentManager) -> None:
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2208,7 +2208,7 @@ async def test_reload_skips_stopped_agent(manager: AgentManager) -> None:
     await manager.reload("SKIP01")
     assert manager.get_row("SKIP01") is not None
     assert manager.get_row("SKIP01").last_state == "stopped"
-    with pytest.raises(OctopError, match="not running") as skipped_exc:
+    with pytest.raises(HappyClawError, match="not running") as skipped_exc:
         manager.get_agent("SKIP01")
     assert skipped_exc.value.code is ErrorCode.AGENT_NOT_RUNNING
 
@@ -2218,9 +2218,9 @@ async def test_reload_skips_stopped_agent(manager: AgentManager) -> None:
 @pytest.mark.asyncio
 async def test_create_seeds_bootstrap_files(manager: AgentManager) -> None:
     """create() must seed harness workspace (BOOTSTRAP.md, AGENTS.md, …) before start."""
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2249,7 +2249,7 @@ async def test_create_seeds_bootstrap_files(manager: AgentManager) -> None:
 @pytest.mark.asyncio
 async def test_start_team_host_does_not_copy_builtin_skills(manager: AgentManager) -> None:
     """Team hosts skip harness init_workspace so skills are never copied."""
-    from octop_harness import HarnessAgent, HarnessAgentManager
+    from happyclaw_harness import HarnessAgent, HarnessAgentManager
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2281,9 +2281,9 @@ async def test_create_keeps_user_workspace_dir(
     tmp_path: Path,
 ) -> None:
     """Explicit config.workspace_dir must not be replaced by the scoped default."""
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2320,9 +2320,9 @@ async def test_create_persists_rootfs_workspace_under_scoped_root(
     tmp_path: Path,
 ) -> None:
     """Non-host root_dir → config.workspace_dir is rootfs-absolute under that root."""
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
@@ -2330,7 +2330,7 @@ async def test_create_persists_rootfs_workspace_under_scoped_root(
         log_dir=str(manager.paths.logs_dir),
     )
     try:
-        # manager fixture uses ``{tmp_path}/.octop`` as OCTOP_HOME, so scoping
+        # manager fixture uses ``{tmp_path}/.octop`` as HAPPYCLAW_HOME, so scoping
         # root_dir to tmp_path places the default workspace inside the rootfs.
         row = await manager.create(
             AgentCreateSpec(
@@ -2461,10 +2461,10 @@ async def test_templated_agent_keeps_expert_soul_on_reload(
     manager: AgentManager, tmp_path: Path
 ) -> None:
     """Reload must not overwrite expert template SOUL.md with persona defaults."""
-    from octop_harness import HarnessAgentManager
+    from happyclaw_harness import HarnessAgentManager
 
-    from octop.infra.agents.experts.catalog import ExpertCatalog
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.experts.catalog import ExpertCatalog
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     expected_soul = "# Expert soul\n"
     expert_dir = tmp_path / "demo"
@@ -2513,7 +2513,7 @@ async def test_templated_agent_keeps_expert_soul_on_reload(
 async def test_seed_expert_template_writes_workspace_files(
     manager: AgentManager, tmp_path: Path
 ) -> None:
-    from octop.infra.agents.experts.catalog import Expert, ExpertCatalog, ExpertSummary
+    from happyclaw.infra.agents.experts.catalog import Expert, ExpertCatalog, ExpertSummary
 
     expert_dir = tmp_path / "demo"
     expert_dir.mkdir()
@@ -2565,7 +2565,7 @@ async def test_persist_skills_disabled_does_not_schedule_reload(
     manager: AgentManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """skills_disabled is hot-synced; must not tear down the running agent."""
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     fake_agent = MagicMock()
     fake_hm = MagicMock()
@@ -2591,7 +2591,7 @@ async def test_persist_tools_disabled_strips_critical_and_hot_syncs(
     manager: AgentManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """tools_disabled is hot-synced; critical names are dropped."""
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     fake_agent = MagicMock()
     fake_hm = MagicMock()
@@ -2616,7 +2616,7 @@ async def test_persist_tools_disabled_strips_critical_and_hot_syncs(
 async def test_update_config_json_still_schedules_reload(
     manager: AgentManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     fake_agent = MagicMock()
     fake_hm = MagicMock()
@@ -2638,7 +2638,7 @@ async def test_update_config_json_cannot_change_system_files_path(
     manager: AgentManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``system_files_path`` is an internal layout knob; user updates must not mutate it."""
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     # Avoid starting harness runtime in this unit-test context.
     row = await manager.create(AgentCreateSpec(name="sysfiles-fixed"), defer_bootstrap=True)
@@ -2663,7 +2663,7 @@ async def test_update_config_json_cannot_move_the_workspace(
     Rewriting it silently relocates the agent's workspace: a scoped or container agent then
     resolves to the classic layout and loses sight of its skills, sessions and generated files.
     """
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     row = await manager.create(AgentCreateSpec(name="wsdir-fixed"), defer_bootstrap=True)
     monkeypatch.setattr(manager, "_schedule_reload", lambda _aid: None)
@@ -2687,7 +2687,7 @@ async def test_update_config_json_keeps_host_root_workspace(
     manager: AgentManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A chosen host-root workspace stays put after create, even if a patch names another path."""
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     monkeypatch.setattr(manager, "_schedule_reload", lambda _aid: None)
     row = await manager.create(
@@ -2715,7 +2715,7 @@ async def test_update_config_json_keeps_scoped_workspace(
     manager: AgentManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A scoped root keeps its workspace even if the patch names another directory."""
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     monkeypatch.setattr(manager, "_schedule_reload", lambda _aid: None)
     jail = tmp_path / "jail"
@@ -2750,7 +2750,7 @@ async def test_update_config_json_keeps_scoped_workspace(
 @pytest.mark.asyncio
 async def test_internal_persist_can_still_set_the_workspace(manager: AgentManager) -> None:
     """The internal writer must keep writing ``workspace_dir`` (no over-pinning)."""
-    from octop.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.manager import AgentCreateSpec
 
     row = await manager.create(AgentCreateSpec(name="wsdir-internal"), defer_bootstrap=True)
     other = str(manager.paths.root / "other-ws" / row.agent_id)
@@ -2770,13 +2770,13 @@ async def test_reload_agent_does_not_block_event_loop(
     import time
     from unittest.mock import MagicMock
 
-    from octop.infra.agents.manager import AgentCreateSpec, AgentManager
+    from happyclaw.infra.agents.manager import AgentCreateSpec, AgentManager
 
     paths = PathLayout(tmp_path / ".octop")
     paths.ensure_root()
     db = SqlitePool(paths.db)
     run_migrations(db)
-    services = build_shared_services(db=db, paths=paths, config=OctopConfig())
+    services = build_shared_services(db=db, paths=paths, config=HappyClawConfig())
     registry = AgentManager(repos=services.repos, paths=services.paths)
 
     fake_hm = MagicMock()
@@ -2822,9 +2822,9 @@ async def test_reload_agent_does_not_block_event_loop(
 
 def test_build_mcp_configs_registers_gateway_without_transport(manager: AgentManager) -> None:
     """Gateway connectors register a name-only placeholder; tools inject in-process."""
-    from octop.infra.connectors.builder import mcp_server_name
-    from octop.infra.connectors.crypto import encrypt_credentials
-    from octop.infra.utils.ulid import new_ulid
+    from happyclaw.infra.connectors.builder import mcp_server_name
+    from happyclaw.infra.connectors.crypto import encrypt_credentials
+    from happyclaw.infra.utils.ulid import new_ulid
 
     with manager._repos.db.transaction() as conn:
         conn.execute(
@@ -2855,9 +2855,9 @@ def test_build_mcp_configs_registers_gateway_without_transport(manager: AgentMan
 
 def test_build_mcp_configs_shared_agent_uses_connector_user_override(manager: AgentManager) -> None:
     """Shared agents (user_id=NULL) need connector_user_override to resolve connectors."""
-    from octop.infra.connectors.builder import mcp_server_name
-    from octop.infra.connectors.crypto import encrypt_credentials
-    from octop.infra.utils.ulid import new_ulid
+    from happyclaw.infra.connectors.builder import mcp_server_name
+    from happyclaw.infra.connectors.crypto import encrypt_credentials
+    from happyclaw.infra.utils.ulid import new_ulid
 
     with manager._repos.db.transaction() as conn:
         conn.execute(
@@ -2897,7 +2897,7 @@ def test_build_mcp_configs_shared_agent_uses_connector_user_override(manager: Ag
 
 def test_mcp_tool_filter_uses_server_prefix(manager: AgentManager) -> None:
     """Harness exposes MCP tools as {mcp_server_name}_{tool}; chat filters by prefix."""
-    from octop_harness.mcp import filter_tools_for_mcp_servers, mcp_tool_names
+    from happyclaw_harness.mcp import filter_tools_for_mcp_servers, mcp_tool_names
 
     mcp_name = "tencent-ima__01INST"
     tools = [{"name": f"{mcp_name}_list_notes"}, {"name": f"{mcp_name}_search_notes"}]
@@ -3271,7 +3271,7 @@ def test_unavailable_error_keeps_not_running_when_model_present() -> None:
 
 
 def test_require_live_agent_converts_harness_keyerror_to_no_model() -> None:
-    """A turn for an unstarted agent must fail before octop_harness sees it."""
+    """A turn for an unstarted agent must fail before happyclaw_harness sees it."""
 
     class _EmptyRegistry:
         def get_agent(self, agent_id: str) -> None:
@@ -3285,7 +3285,7 @@ def test_require_live_agent_converts_harness_keyerror_to_no_model() -> None:
     row = SimpleNamespace(agent_id="main", last_state="created", default_model=None)
     manager.get_row = lambda agent_id: row  # type: ignore[method-assign]
 
-    with pytest.raises(OctopError) as exc_info:
+    with pytest.raises(HappyClawError) as exc_info:
         manager._require_live_agent("main")
 
     assert exc_info.value.code is ErrorCode.AGENT_NO_MODEL
@@ -3300,11 +3300,11 @@ async def test_restore_respects_runtime_capability_and_expert_scope(
     from contextlib import closing
 
     from langgraph.checkpoint.base import empty_checkpoint
-    from octop_harness import HarnessAgentManager
-    from octop_harness.middleware.memory import MemoryMiddleware
+    from happyclaw_harness import HarnessAgentManager
+    from happyclaw_harness.middleware.memory import MemoryMiddleware
 
-    from octop.infra.agents.manager import AgentCreateSpec
-    from octop.infra.agents.memory.sqlite_restore import restore_sqlite
+    from happyclaw.infra.agents.manager import AgentCreateSpec
+    from happyclaw.infra.agents.memory.sqlite_restore import restore_sqlite
 
     monkeypatch.setattr(MemoryMiddleware, "_arm_maintenance", lambda *a, **k: None)
     if legacy_runtime:

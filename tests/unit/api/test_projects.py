@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from octop.api.routers import projects
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.api.routers import projects
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 
 def _project(
@@ -103,7 +103,7 @@ async def test_create_project_blank_root_dir_treated_as_none():
 
 
 async def test_create_project_rejects_relative_root_dir():
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         projects._clean_root_dir("relative/path")
     assert exc.value.code == ErrorCode.SLASH_BAD_ARGS
 
@@ -112,7 +112,7 @@ async def test_create_project_rejects_duplicate_root_dir():
     server = _server()
     server.services.project_repo.find_by_root_dir.return_value = _project("p1")
 
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await projects.create_project(
             projects.CreateProjectBody(name="Beta", root_dir="E:/work/alpha"),
             user=_user(),
@@ -141,7 +141,7 @@ async def test_rename_project_updates_and_returns_fresh_row():
 
 async def test_rename_project_missing_raises_not_found():
     server = _server(None)
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await projects.rename_project(
             "missing",
             projects.RenameProjectBody(name="X"),
@@ -153,7 +153,7 @@ async def test_rename_project_missing_raises_not_found():
 
 async def test_delete_project_protects_default():
     server = _server(_project("p0", is_default=True))
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await projects.delete_project("p0", user=_user(), server=server)
     assert exc.value.code == ErrorCode.PROJECT_DEFAULT_UNDELETABLE
     server.services.project_repo.delete.assert_not_called()
@@ -172,7 +172,7 @@ async def test_delete_project_unbinds_threads_then_deletes():
 
 async def test_delete_project_missing_raises_not_found():
     server = _server(None)
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await projects.delete_project("missing", user=_user(), server=server)
     assert exc.value.code == ErrorCode.NOT_FOUND
 

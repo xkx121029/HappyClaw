@@ -9,13 +9,13 @@ from typing import Any
 import pytest
 from langchain_core.messages import HumanMessage
 from langchain_openai import ChatOpenAI
-from octop_harness.config import ModelConfig, ProviderConfig
-from octop_harness.llm.factory import ChatModelFactory
-from octop_harness.manager import HarnessAgentManager
+from happyclaw_harness.config import ModelConfig, ProviderConfig
+from happyclaw_harness.llm.factory import ChatModelFactory
+from happyclaw_harness.manager import HarnessAgentManager
 
-from octop.infra.dsh.llm import factory as factory_module
-from octop.infra.dsh.llm.factory import DshModelFactory, install_dsh_model_factory
-from octop.infra.dsh.llm.langchain_model import (
+from happyclaw.infra.dsh.llm import factory as factory_module
+from happyclaw.infra.dsh.llm.factory import DshModelFactory, install_dsh_model_factory
+from happyclaw.infra.dsh.llm.langchain_model import (
     REQUIRED_HARNESS_VERSION,
     DshChatModel,
     DshModelError,
@@ -141,9 +141,9 @@ def _providers() -> list[ProviderConfig]:
 
 
 def _enable(monkeypatch: pytest.MonkeyPatch, refs: str = "p/m") -> None:
-    monkeypatch.setenv("OCTOP_DSH_RUNTIME", "1")
-    monkeypatch.setenv("OCTOP_DSH_LLM", "1")
-    monkeypatch.setenv("OCTOP_DSH_LLM_REFS", refs)
+    monkeypatch.setenv("HAPPYCLAW_DSH_RUNTIME", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_LLM", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_LLM_REFS", refs)
 
 
 def _transport_factory(created: list[ScriptedTransport] | None = None):
@@ -157,8 +157,8 @@ def _transport_factory(created: list[ScriptedTransport] | None = None):
 
 
 def test_install_is_a_noop_when_switch_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OCTOP_DSH_RUNTIME", raising=False)
-    monkeypatch.delenv("OCTOP_DSH_LLM", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_RUNTIME", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_LLM", raising=False)
     manager = _FakeManager(ChatModelFactory(_providers()))
     original = manager._shared_factory
 
@@ -279,7 +279,7 @@ def test_turning_the_llm_switch_off_rolls_back_per_ref(
     wrapper = manager._shared_factory
     assert isinstance(wrapper.get_chat_model("p/m"), DshChatModel)
 
-    monkeypatch.delenv("OCTOP_DSH_LLM", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_LLM", raising=False)
 
     assert isinstance(wrapper.get_chat_model("p/m"), ChatOpenAI)
 
@@ -288,7 +288,7 @@ def test_version_mismatch_warns_and_is_reported(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     assert harness_version_warning() is None  # installed harness is the verified one
-    monkeypatch.setattr("octop.infra.dsh.llm.langchain_model.version", lambda _name: "9.9.9")
+    monkeypatch.setattr("happyclaw.infra.dsh.llm.langchain_model.version", lambda _name: "9.9.9")
     warning = harness_version_warning()
     assert warning is not None and "9.9.9" in warning and REQUIRED_HARNESS_VERSION in warning
 

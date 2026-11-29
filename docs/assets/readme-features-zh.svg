@@ -82,7 +82,7 @@
     <path class="brand" d="M82 448 h20 m0 0 l-5 -5 m5 5 l-5 5" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
     <path class="brand" d="M106 460 h-20 m0 0 l5 -5 m-5 5 l5 5" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
     <text class="txt ink" x="128" y="448" font-size="19" font-weight="700">ACP 双向</text>
-    <text class="txt muted" x="128" y="476" font-size="13">octop acp 接入 IDE</text>
+    <text class="txt muted" x="128" y="476" font-size="13">happyclaw acp 接入 IDE</text>
     <text class="txt faint" x="128" y="500" font-size="13">也可委派外部编程 Agent</text>
   </g>
 

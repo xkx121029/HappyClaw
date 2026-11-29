@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.gateway.media.backend_files import (
+from happyclaw.infra.gateway.media.backend_files import (
     is_allowed_host_temp_path,
     is_blocked_host_download_path,
 )
@@ -17,7 +17,7 @@ from octop.infra.gateway.media.backend_files import (
     ("path", "blocked"),
     [
         ("/Users/me/.harness-browser/screenshots/x.png", True),
-        ("/Users/me/.octop-browser/screenshots/x.png", True),
+        ("/Users/me/.happyclaw-browser/screenshots/x.png", True),
         ("/tmp/secret.png", True),
         ("/home/user/x.png", True),
         (r"C:\Users\me\screenshot.png", True),

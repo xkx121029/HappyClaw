@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from octop.infra.gateway.ws.ws_channel import WS_CHANNEL_ID, WebSocketChannel
-from octop_gateway.models import ChannelSubject, InboundMessage, TextContent
+from happyclaw.infra.gateway.ws.ws_channel import WS_CHANNEL_ID, WebSocketChannel
+from happyclaw_gateway.models import ChannelSubject, InboundMessage, TextContent
 
 
 class _FakeHub:

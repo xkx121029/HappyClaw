@@ -10,13 +10,13 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from octop.config import OctopConfig
-from octop.infra.agents.experts.catalog import ExpertCatalog, default_library_root
-from octop.infra.agents.manager import AgentCreateSpec, AgentManager
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.services import build_shared_services
-from octop.infra.utils.paths import PathLayout
+from happyclaw.config import HappyClawConfig
+from happyclaw.infra.agents.experts.catalog import ExpertCatalog, default_library_root
+from happyclaw.infra.agents.manager import AgentCreateSpec, AgentManager
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.services import build_shared_services
+from happyclaw.infra.utils.paths import PathLayout
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -101,7 +101,7 @@ async def live_agent_manager(
     paths.ensure_root()
     db = SqlitePool(paths.db)
     run_migrations(db)
-    services = build_shared_services(db=db, paths=paths, config=OctopConfig())
+    services = build_shared_services(db=db, paths=paths, config=HappyClawConfig())
     _seed_live_provider(services, live_openai_config)
 
     catalog = ExpertCatalog(default_library_root())
@@ -114,7 +114,7 @@ async def live_agent_manager(
     )
     # Real HarnessAgentManager starts memory GC on a daemon thread. Live
     # tests create/delete many agents quickly; closing SQLite while GC is
-    # in ``list_candidates`` segfaults (see AgentManager._quiesce_octop_memory).
+    # in ``list_candidates`` segfaults (see AgentManager._quiesce_happyclaw_memory).
     # These tests do not exercise memory — keep it off.
     _create = manager.create
 

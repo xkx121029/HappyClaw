@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from octop.infra.dsh.prompts import (
+from happyclaw.infra.dsh.prompts import (
     DuplicateSectionError,
     MalformedPromptVariableError,
     MultipleCompleteSectionsError,
@@ -17,7 +17,7 @@ from octop.infra.dsh.prompts import (
     SkillPromptSnapshot,
     UnknownPromptVariableError,
     build_dsh_skills_section,
-    plan_octop_prompt,
+    plan_happyclaw_prompt,
     render_prompt,
 )
 
@@ -66,7 +66,7 @@ def test_plan_maps_zones_and_excludes_context_zones_from_system_prompt() -> None
         build_dsh_skills_section(SkillPromptSnapshot.build([_entry("alpha")]))
     )
 
-    plan = plan_octop_prompt(registry.assemble())
+    plan = plan_happyclaw_prompt(registry.assemble())
 
     assert [section.zone for section in plan.sections] == [
         "identity",
@@ -155,7 +155,7 @@ def test_rendering_interpolates_strictly_and_preserves_literal_sections() -> Non
         PromptSection("a", 0, "Hello {{name}}"),
         PromptSection("b", 1, "Literal {{name}}", interpolate=False),
     ]
-    assert render_prompt(sections, {"name": "Octop"}) == "Hello Octop\n\nLiteral {{name}}"
+    assert render_prompt(sections, {"name": "HappyClaw"}) == "Hello HappyClaw\n\nLiteral {{name}}"
 
     with pytest.raises(UnknownPromptVariableError):
         render_prompt([PromptSection("a", 0, "Hello {{missing}}")])

@@ -34,7 +34,7 @@ def make_tgz(files: Mapping[str, str], *, root: str = "package") -> bytes:
     return buffer.getvalue()
 
 
-def octop_package(
+def happyclaw_package(
     plugin_id: str = "weather",
     version: str = "1.2.0",
     *,
@@ -126,7 +126,7 @@ def dsh_git_zip(
 
 @pytest.fixture
 def portal_items() -> list[dict[str, Any]]:
-    return json.loads((FIXTURES / "octop_portal.json").read_text(encoding="utf-8"))
+    return json.loads((FIXTURES / "happyclaw_portal.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

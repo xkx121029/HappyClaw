@@ -7,17 +7,17 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green" /></a>
   <a href="https://github.com/xkx121029/HappyClaw/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.0.3b5-orange" /></a>
   <a href="https://github.com/astral-sh/ruff"><img alt="Code style: ruff" src="https://img.shields.io/badge/code%20style-ruff-000000?logo=ruff&logoColor=white" /></a>
-  <a href="https://github.com/TencentCloud/Octop"><img alt="修改自 Octop" src="https://img.shields.io/badge/modified%20from-Octop-FF6B4A" /></a>
 </p>
 
 <p align="center">
   <a href="#-快速开始">快速开始</a> ·
   <a href="#-能做什么">能做什么</a> ·
+  <a href="#-web-控制台">控制台</a> ·
   <a href="#-架构">架构</a> ·
   <a href="#-安装">安装</a> ·
-  <a href="#-配置模型">配置模型</a> ·
-  <a href="#-数据目录与备份">数据目录与备份</a> ·
-  <a href="#-与上游-octop-的关系">修改自 Octop</a>
+  <a href="#-数据目录与备份">数据与备份</a> ·
+  <a href="#-手机与设备">手机</a> ·
+  <a href="#-cli-速查">CLI</a>
 </p>
 
 <p align="center">
@@ -26,11 +26,16 @@
 
 ---
 
-> **基于 Octop 修改。** HappyClaw 在 [TencentCloud/Octop](https://github.com/TencentCloud/Octop)（MIT）的基础上修改而来，产品形态收敛为**一个人、一台机器**：没有账号体系，没有登录页，没有邀请、角色与多租户部署。保持不变的是引擎契约——`octop` 命令、`~/.octop/` 数据目录、`OCTOP_*` 环境变量与 `/api` 接口，已有的安装与脚本可以继续使用。[查看改动范围 →](#-与上游-octop-的关系)
+> **基于上游开源项目修改。** HappyClaw 在上游项目（MIT）的基础上修改而来，产品形态收敛为**一个人、一台机器**：没有账号体系，没有登录页，没有邀请、角色与多租户部署。旧版安装的命令、数据目录与环境变量会在首次启动时自动转换为 HappyClaw 的命名，无需手工迁移。[查看上游说明 →](#-与上游项目的关系)
 
 **HappyClaw** 是给个人使用的本地 AI 工作台。装好、启动、打开浏览器，就是以本机使用者的身份在工作：不需要注册，不需要密码，也没有队友要邀请。
 
-同一个 Python 进程同时提供 Web 控制台、CLI、IM 通道与定时任务；状态集中在一个控制面数据库，所有工作区文件都留在自己的主目录下。你可以创建多个**专家**——每个专家拥有独立的模型、工作区、技能、通道与定时任务——在浏览器里对话，也可以把飞书、钉钉、QQ、微信、企业微信、Telegram、Discord 接进来。
+同一个 Python 进程同时提供 Web 控制台、CLI、IM 通道与定时任务；状态集中在一个控制面数据库，所有工作区文件都留在自己的主目录下。围绕这套内核，日常真正会用到的入口有四组：
+
+- **主页**：把等你处理的事收进一个收件箱，并实时显示专家在做什么。
+- **宝**：一个可以改名的助手，负责把活派给对的专家或项目，再把结果带回来。
+- **专家**：多个智能体，每个拥有独立的模型、工作区、技能、通道与定时任务。
+- **SOLO / 工作台**：面向「完成一次改动」的工作区，以及终端、浏览器、桌面与手机的操控面。
 
 ## 🚀 快速开始
 
@@ -43,18 +48,18 @@
 **Windows（PowerShell）**
 
 ```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
-octop run
+irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 | iex
+happyclaw run
 ```
 
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
-octop run
+curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh | bash
+happyclaw run
 ```
 
-打开 **http://127.0.0.1:8088**。首次启动会自动创建本机使用者，直接进入工作台；剩下要做的只有一件事：在「设置 → 模型」里配置一个模型。
+打开 **http://127.0.0.1:8088**。首次启动会自动创建本机使用者，直接落在**主页**。剩下要做的只有一件事：在「模型配置」里配好模型；专家能开口之后，控制台其余部分就都通了。
 
 ## ✨ 能做什么
 
@@ -62,56 +67,77 @@ octop run
   <img src="docs/assets/readme-features-zh.svg" alt="HappyClaw 能力：本机对话、多专家、AgentTeams、连接器、知识库、插件、ACP、终端/浏览器/桌面、定时任务" width="100%" />
 </p>
 
-- **专家，而不是账号。** 每个专家有自己的工作区、模型、技能与定时任务；可以从内置专家库或 16 种 MBTI 人格模板开始。
-- **AgentTeams（Beta）。** 由协调者调度多位专家，处理需要多视角协作的多步任务——见 [docs/expert-teams.md](docs/expert-teams.md)。
+- **一个等你的主页。** 主页把手机配对请求、跑到一半卡住的问题与审批、宝已完成或失败的任务收进同一个收件箱。批准、回答、确认都在原地完成，处理过的行不会消失。未读按条目记录，打开页面不代表全部已读。半圆活动核心实时显示哪些会话正在运行。
+- **宝，负责派活。** 宝是一个页面，不是又一条对话：每次请求都会先路由到某个专家（或某个项目），再派发、跟进，最后连同决策、原因与结果一起回报。`/bao` 跨项目统筹，`/bao?project=…` 只处理该项目内的事。团队成员不会出现在直接派发目标里。
+- **专家、团队与项目。** 每个专家有自己的工作区、模型、技能、通道与定时任务。**AgentTeams（Beta）** 增加一个协调者，调度多位专家处理需要多视角的任务——见 [docs/expert-teams.md](docs/expert-teams.md)。项目把会话绑定到项目自己的目录，而不是专家私有目录。
+- **快速对话。** 固定在侧栏一级的入口，用默认专家开一段不绑定工作区的对话——不看文件、不选项目，只问问题。
+- **SOLO 工作台。** 可拖拽的三栏——会话栏、对话、编辑器——配终端、文件树、浏览器面板、计划面板与 diff 抽屉，一次改动可以在同一页里做完。
+- **工作台与操控。** 终端 AI+（浏览器内 Shell）、浏览器 AI+（Chromium 自动化、截图、远程浏览）、云主机，跨 Linux / Windows / macOS 的远程桌面，以及手机设备直连（截图、点击、滑动）与手机配对。
 - **通道与连接器。** 网页对话之外，IM 侧支持飞书、钉钉、QQ、微信、企业微信、Telegram、Discord；通过 OAuth 与 MCP 接入腾讯文档、腾讯会议、Notion、滴答清单以及飞书 / 企微 CLI——见 [docs/connectors.md](docs/connectors.md)。
-- **知识、技能与插件。** 对本地文档做 RAG 检索，按专家启用技能，也可以从控制台或 CLI 安装第三方插件。
-- **控制面。** 终端 AI+（浏览器内 Shell）、浏览器 AI+（Chromium 自动化、截图、远程浏览）与跨 Linux / Windows / macOS 的远程桌面。
-- **自动化。** 用自然语言或 Cron 表达式创建任务，在同一个进程内按时执行并把结果推回会话。
+- **知识、技能与插件。** 对本地文档做 RAG 检索，可复用的技能包，按专家开关技能与工具，MBTI 人格与子智能体；插件市场把 HappyClaw 源与 DSH 源分成两个独立列表。
+- **自动化。** 用自然语言或 Cron 表达式创建任务；ACP 把外部编程 Agent Runner 接进来；云端协同管理桥接节点——都在同一个控制台里。
 
 ## 🖥️ Web 控制台
 
-`octop run` 启动后访问 **http://127.0.0.1:8088**：
+`happyclaw run` 启动后访问 **http://127.0.0.1:8088**：
 
 | 页面 | 作用 |
 |------|------|
-| **对话** | 与专家或团队实时聊天；附件、工具调用与流式回复 |
-| **专家** | 创建专家、选择专家库 / MBTI、配置模型与工作区 |
-| **Connector** | OAuth 应用与 MCP 网关 |
-| **通道** | IM 平台配置 |
-| **定时任务** | 可视化 Cron 管理 |
+| **主页** | 配对请求、待答问题 / 待批操作与宝任务结果的收件箱；实时活动核心；会话快捷菜单 |
+| **对话** | 与专家实时聊天；附件、工具调用、流式回复、绑定项目的会话 |
+| **快速对话** | 不绑定工作区，用默认专家随手问一句 |
+| **宝** | 跨专家、跨项目路由、派发与跟进任务 |
+| **SOLO 模式** | 完成一次完整改动：会话、对话、编辑器、终端、文件树、浏览器、计划与 diff |
+| **专家** | 我的专家、我的团队与专家市场；模型、工作区与 MBTI 人格 |
+| **自动化** | 可视化定时任务、立即运行与执行记录 |
+| **个性化** | 当前专家的技能、子智能体、工具、插件、MBTI 与记忆 |
+| **通道** | IM 平台配置与 Webhook 接入 |
+| **模型配置** | 对话、向量、生成、语音、搜索与决策模型 |
+| **Token 统计** | 消耗总览，按渠道与会话拆分 |
+| **手机会话 / 手机控制 / 手机信息** | 手机侧会话列表、已配对设备、设备状态与 Today 数据 |
+| **连接器** | OAuth 应用与 MCP 网关 |
+| **技能包** | 安装、挂载与复制可复用的技能包 |
 | **知识库** | 文档语料与语义检索 |
-| **插件** | 安装、启用与配置 |
-| **控制** | 远程桌面与浏览器 AI+ |
-| **ACP** | 配置出站编程 Agent Runner |
-| **设置** | 模型、备份、TLS、监听地址与日志 |
+| **云端协同** | 远程桥接节点 |
+| **工作台** | 终端 AI+、浏览器 AI+ 与云主机 |
+| **远程桌面** | 服务器桌面、设备直连与手机配对 |
+| **ACP 协作** | 出站编程 Agent Runner |
+| **存储管理** | 供专家使用的对象存储与沙箱后端 |
+| **插件管理** | 已安装插件、HappyClaw 市场与 DSH 源 |
+| **安全防护** | 工具护栏规则与审计 |
+| **应用设置** | 更新、环境变量与高级选项 |
+
+宝与 SOLO 也固定在分组导航之上。侧栏本身可自定义：分组、顺序与显隐按本机保存。
 
 交互式 API 文档默认关闭；在 `config.json` 中设置 `"enable_api_docs": true` 后访问 `/api/docs`。
 
 ## 🧠 架构
 
 <p align="center">
-  <img src="docs/assets/readme-architecture.svg" alt="单个 Python 进程：入口层、FastAPI API 层、领域层、octop-harness 与 octop-gateway、SQLite/PostgreSQL 存储" width="100%" />
+  <img src="docs/assets/readme-architecture.svg" alt="单个 Python 进程：入口层、FastAPI API 层、领域层、happyclaw-harness 与 happyclaw-gateway、SQLite/PostgreSQL 存储" width="100%" />
 </p>
 
-整个栈就是一个进程。`OctopServer.start()` 按依赖顺序装配运行时树并挂载 FastAPI/uvicorn；没有独立 worker，没有外部队列，除了你自己配置的模型供应商之外不需要任何外部服务。配置、会话历史、工作区与凭据都在 `~/.octop/`。
+整个栈就是一个进程。`HappyClawServer.start()` 按依赖顺序装配运行时树并挂载 FastAPI/uvicorn；没有独立 worker，没有外部队列，除了你自己配置的模型供应商之外不需要任何外部服务。配置、会话历史、工作区与凭据都在 `~/.happyclaw/`。
 
 <details>
 <summary><b>仓库结构</b></summary>
 
 ```text
-src/octop/
+src/happyclaw/
   config.py    环境变量配置
-  launch.py    OctopServer 启动 + uvicorn
-  infra/       业务核心（agents、gateway、cron、db …）
-  api/         HTTP 层 — FastAPI 路由与 SSE
+  launch.py    HappyClawServer 启动 + uvicorn
+  infra/       业务核心（agents、gateway/process、control、cron、db、plugins、dsh …）
+  api/         HTTP 层 — FastAPI 路由、WebSocket 与 SSE
   cli/         CLI 层 — Click 命令
   dashboard/   构建后的 React SPA（wheel 产物）
 
-dashboard/     前端源码（Vite）— 在此编辑，运行 make build-frontend
+dashboard/     前端源码（React + Vite + TypeScript）— 在此编辑，运行 make build-frontend
+desktop/       Electron 桌面壳与便携包
 docker/        Docker Compose、入口脚本、构建脚本
 docs/          使用与架构文档
+scripts/       安装、发布与打包脚本
 tests/         unit/ + integration/
+vendor/        随仓库分发的 happyclaw 依赖 wheel
 ```
 
 </details>
@@ -122,14 +148,14 @@ tests/         unit/ + integration/
 
 | 方式 | 平台 | 命令 |
 |------|------|------|
-| 一键脚本 | macOS / Linux | `curl -fsSL https://download.octop.cloud/octop/scripts/install.sh \| bash` |
-| 一键脚本 | Windows | `irm https://download.octop.cloud/octop/scripts/install.ps1 \| iex` |
+| 一键脚本 | macOS / Linux | `curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh \| bash` |
+| 一键脚本 | Windows | `irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 \| iex` |
 | 仓库内脚本 | macOS / Linux | `bash scripts/install.sh` |
 | 仓库内脚本 | Windows | `powershell -ExecutionPolicy Bypass -File scripts/install.ps1` |
-| PyPI | 全平台 | `pip install octop` |
+| PyPI | 全平台 | `pip install happyclaw` |
 | Docker | 全平台 | `docker compose -f docker/docker-compose.yml up -d --build` |
 
-安装脚本把运行环境放在 `~/.octop/venv`，并在 `~/.octop/bin/octop` 生成命令入口，不改动系统 Python。安装完成后请打开新终端，让 `octop` 进入 `PATH`。
+安装脚本把运行环境放在 `~/.happyclaw/venv`，并在 `~/.happyclaw/bin/happyclaw` 生成命令入口，不改动系统 Python。安装完成后请打开新终端，让 `happyclaw` 进入 `PATH`。
 
 可选组件：
 
@@ -139,6 +165,10 @@ bash scripts/install.sh --extras browser
 ```
 
 安装选项（`--version`、`--from-source`；`--mirror` 仅 Unix 脚本提供）见 [scripts/README.md](scripts/README.md)。
+
+### 独立后端包
+
+`make package-backend` 先构建前端，再用 PyInstaller 打出 **onedir** 形态的 `dist/backend/happyclaw/`，目标机器不需要装 Python。因为 SPA 会被打进包里，打包每次都会强制重建前端——只改前端也必须重新打包。
 
 ### Docker
 
@@ -152,31 +182,32 @@ docker compose -f docker/docker-compose.yml up -d --build
 ### 升级
 
 ```bash
-octop update
+happyclaw update          # 只替换程序，~/.happyclaw/ 下的数据保留
+happyclaw upgrade         # 一次性数据迁移：专家工作区转为项目
 ```
 
-`octop update` 只替换程序本体，`~/.octop/` 下的数据库、工作区、密钥与 `config.json` 都会保留；数据库结构在下次启动时自动迁移。升级前建议先执行 `octop backup create`。
+`happyclaw update` 只替换程序本体，`~/.happyclaw/` 下的数据库、工作区、密钥与 `config.json` 都会保留；数据库结构在下次启动时自动迁移。升级前建议先执行 `happyclaw backup create`。
 
 ## ⚙️ 配置模型
 
-模型按专家配置，也可以在控制台「设置 → 模型」中统一管理。
+模型按专家配置，也可以在「模型配置」中统一管理（对话、向量、生成、语音、搜索与决策模型）。
 
 ```bash
-octop models              # 供应商预设与模型解析
-octop provider list       # 已配置供应商
-octop provider --help     # 供应商增删改查
+happyclaw models              # 供应商预设与模型解析
+happyclaw provider list       # 已配置供应商
+happyclaw provider --help     # 供应商增删改查
 ```
 
-支持 OpenAI 兼容 API、Anthropic、AWS Bedrock、DashScope（通义千问）与本地 Ollama。新增供应商时填写 Base URL 与 API Key，勾选模型后点「测试连接」，通过再保存。Ollama 连接本机守护进程，无需 API Key。
+支持 OpenAI 兼容 API、Anthropic、AWS Bedrock、DashScope（通义千问）与本地 Ollama。新增供应商时填写 Base URL 与 API Key，勾选模型后点「测试连接」，通过再保存。Ollama 连接本机守护进程，无需 API Key；回环地址会自动绕过系统代理。
 
 常用命令：
 
 ```bash
-octop agent list                 # 专家列表
-octop agent create               # 新建专家
-octop channel list               # IM 通道
-octop skills list --agent main   # 技能
-octop cron list                  # 定时任务
+happyclaw agent list                 # 专家列表
+happyclaw agent create               # 新建专家
+happyclaw channel list               # IM 通道
+happyclaw skills list --agent main   # 技能
+happyclaw cron list                  # 定时任务
 ```
 
 环境变量与 `config.json` 的完整字段见 [docs/configuration.md](docs/configuration.md)。
@@ -184,32 +215,40 @@ octop cron list                  # 定时任务
 ## 📁 数据目录与备份
 
 ```text
-~/.octop/                          ← 安装与数据根目录
+~/.happyclaw/                      ← 安装与数据根目录
 ├── config.json                    # 进程配置（端口、TLS、数据库等）
 ├── env                            # 可选环境变量（API Key 等）
-├── octop.db                       # SQLite 控制面
-├── secrets/                       # 腾讯云授权缓存（cloud/、cloud.key）
+├── happyclaw.db                   # SQLite 控制面
 ├── agents/<agent_id>/             # 各专家工作区（SOUL.md、skills、文件）
+├── projects/<project_id>/         # 控制台创建的项目根目录
+├── sessions/<thread_id>/          # 未归属项目的会话独立目录
+├── skill-packages/                # 已安装技能包内容
+├── knowledge/                     # 知识库文件
+├── plugins/                       # 从 HappyClaw 市场安装的插件
+├── market/dsh/<plugin>/           # 从 DSH 源安装的插件
 ├── security/tool_guard/           # Shell 命令允许/拒绝规则
-├── plugins/                       # 已安装插件（内置插件默认关闭）
-├── backups/                       # octop backup create 生成的归档
-├── logs/                          # 运行日志
+├── ssl/                           # TLS 证书与 ACME 账户密钥
+├── secrets/                       # 腾讯云授权缓存（cloud/、cloud.key）
+├── connector-cli/                 # 连接器 CLI 的隔离配置目录
+├── avatars/                       # 上传的头像（专家、知识库等）
+├── backups/                       # happyclaw backup create 生成的归档
+├── logs/                          # 运行日志（按天轮转）
 ├── venv/                          # 安装脚本创建的 Python 环境
-└── bin/octop                      # 命令入口
+└── bin/happyclaw                  # 命令入口
 ```
 
-数据目录可用 `OCTOP_HOME` 整体改到其他磁盘。
+数据目录可用 `HAPPYCLAW_HOME` 整体改到其他磁盘。
 
 ### 备份与恢复
 
 ```bash
-octop backup create              # 生成归档（数据库 + 工作区 + 配置）
-octop backup restore <归档文件>   # 恢复到 ~/.octop
-octop backup auto status         # 自动备份配置
-octop backup auto run            # 立即执行一次自动备份
+happyclaw backup create              # 生成归档（数据库 + 工作区 + 配置）
+happyclaw backup restore <归档文件>   # 恢复到 ~/.happyclaw
+happyclaw backup auto status         # 自动备份配置
+happyclaw backup auto run            # 立即执行一次自动备份
 ```
 
-自动备份默认**关闭**（`backup.auto_enabled`）。开启后在 `octop run` 进程内每天 04:00 执行，默认保留 7 份；只清理 `octop-auto-backup-*` 旧归档，不会删除手动备份。
+自动备份默认**关闭**（`backup.auto_enabled`）。开启后在 `happyclaw run` 进程内每天 04:00 执行，默认保留 7 份；只清理 `happyclaw-auto-backup-*` 旧归档，不会删除手动备份。
 
 > 命令行归档默认不含聊天历史，完整迁移时使用 `--include-chats`；自动备份与托盘「立即备份」默认包含会话（`backup.include_chats: true`）。SQLite 与 PostgreSQL 的备份不能跨引擎互恢，恢复前请确认运行中的数据库引擎与备份一致。
 
@@ -219,28 +258,41 @@ octop backup auto run            # 立即执行一次自动备份
 
 | 命令 | 说明 |
 |------|------|
-| `octop init` | 初始化 `~/.octop/`（数据库与运行目录） |
-| `octop run` | 前台启动服务 |
-| `octop service start` | 注册并启动系统服务（systemd / launchd） |
-| `octop agent` | 创建、列出、启停专家 |
-| `octop channel` | 安装与管理 IM 通道 |
-| `octop chats` | 会话列表与交互式对话 |
-| `octop acp` | 为 IDE 提供 stdio ACP 服务 |
-| `octop cron` | 管理定时任务 |
-| `octop models` / `octop provider` | 供应商预设、模型解析与凭据 |
-| `octop skills` | 按专家启用/禁用技能 |
-| `octop plugin` | 安装与管理第三方插件 |
-| `octop backup` | 创建与恢复备份 |
-| `octop migrate` | 把 OpenClaw / Hermes Agent 配置迁入一个专家 |
-| `octop bridge` | 管理远程桥接节点 |
-| `octop cloud` | 腾讯云凭据桥（`tccli` 导入） |
-| `octop memory` | 记忆维护（备份与瘦身） |
-| `octop update` | 检查并安装更新 |
-| `octop clean` | 清理 CLI 状态或清空 `~/.octop/` |
+| `happyclaw init` | 初始化 `~/.happyclaw/`（数据库与运行目录） |
+| `happyclaw run` | 前台启动服务 |
+| `happyclaw service start` | 注册并启动系统服务（systemd / launchd） |
+| `happyclaw agent` | 创建、列出、启停专家 |
+| `happyclaw channel` | 安装与管理 IM 通道 |
+| `happyclaw chats` | 会话列表与交互式对话 |
+| `happyclaw acp` | 为 IDE 提供 stdio ACP 服务 |
+| `happyclaw cron` | 管理定时任务 |
+| `happyclaw models` / `happyclaw provider` | 供应商预设、模型解析与凭据 |
+| `happyclaw skills` | 按专家启用/禁用技能 |
+| `happyclaw plugin` | 安装与管理第三方插件 |
+| `happyclaw backup` | 创建与恢复备份 |
+| `happyclaw migrate` | 把 OpenClaw / Hermes Agent 配置迁入一个专家 |
+| `happyclaw upgrade` | 把专家工作区转为项目，保留历史 |
+| `happyclaw bridge` | 管理远程桥接节点 |
+| `happyclaw cloud` | 腾讯云凭据桥（`tccli` 导入） |
+| `happyclaw memory` | 记忆维护（备份与瘦身） |
+| `happyclaw update` | 检查并安装更新 |
+| `happyclaw selfcheck` | 导入 Agent 栈并编译一张一次性图，用于打包自检 |
+| `happyclaw version` | 查看已安装版本 |
+| `happyclaw completion` | Shell 补全 |
+| `happyclaw config` | CLI 默认值（固定用户 / 专家） |
+| `happyclaw clean` | 清理 CLI 状态或清空 `~/.happyclaw/` |
 
-> `octop user`、`octop admin`、`octop captcha` 继承自上游 Octop，仅为兼容保留；在单人版本中不参与访问控制。
+> `happyclaw user`、`happyclaw admin`、`happyclaw captcha` 继承自上游引擎，仅为兼容保留；在单人版本中不参与访问控制。
 
 完整参数见 [docs/cli.md](docs/cli.md)。
+
+## 📱 手机与设备
+
+两件事，都从同一个控制台进入：
+
+- **手机访问**：在「应用设置 → 手机访问」把监听地址从 `127.0.0.1` 切到局域网地址，手机浏览器即可打开同一套控制台，同时生成访问令牌。监听地址与令牌的改动在重启后生效，页面会明确提示并提供重启入口。注意这会把服务暴露到局域网，请自行确认网络环境。
+- **移动端界面**：手机访问 `/m` 会得到独立的移动端布局，底部导航为首页、快速对话、对话、宝、专家、我的，不复用桌面栅格；可以添加到主屏幕作为独立应用打开。用手机浏览器访问网页端不需要配对。
+- **设备直连**：手机 App 可用「地址 + 配对码」与本机配对。请求会出现在**主页**与**远程桌面 → 手机配对**；同意后这台手机即可与 HappyClaw 收发消息。配对后「远程桌面 → 设备直连」可截图、点击、滑动设备，「手机信息」显示设备状态与 Today 快照（应用、通知、日历），通知与日历权限按项授权。
 
 ## 🛠️ 开发
 
@@ -253,29 +305,29 @@ make all                   # format + lint + typecheck + test
 
 # 前端（另开终端）
 make dev-frontend          # Vite 开发服务器 :5173
-make build-frontend        # 生产构建 → src/octop/dashboard/
+make build-frontend        # 生产构建 → src/happyclaw/dashboard/
 ```
 
-单独执行：`make test`、`make lint`、`make typecheck`、`make format`。发布前检查见 [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md)。
+单独执行：`make test`、`make test-fast`、`make lint`、`make typecheck`、`make format`、`make lint-frontend`、`make typecheck-frontend`。发布前检查见 [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md)。`desktop/` 下的 Electron 桌面壳是独立的 pnpm 包。
 
 ## 🔒 安全与隐私
 
-- **本地优先**：配置、对话、工作区与凭据都在 `~/.octop/`，不上传第三方。
-- **本机边界**：默认只监听 `127.0.0.1`；需要局域网访问时显式改 `--host`。
-- **工具护栏**：高风险工具与 Shell 命令按 `~/.octop/security/tool_guard/` 规则审批。
-- **敏感信息脱敏**：离开工作区前对敏感数据做遮盖。
+- **本地优先**：配置、对话、工作区与凭据都在 `~/.happyclaw/`。
+- **本机边界**：默认只监听 `127.0.0.1`；暴露到局域网需要显式打开手机访问或改 `--host`。
+- **工具护栏**：高风险工具与 Shell 命令按 `~/.happyclaw/security/tool_guard/` 规则审批，执行前在主页可见。
+- **设备权限**：已配对手机的通知、应用列表与日历访问按项授权，支持白 / 黑名单。
 - **无厂商锁定**：模型供应商、存储后端与 IM 通道都可替换。
 
-## 🧬 与上游 Octop 的关系
+## 🧬 与上游项目的关系
 
-HappyClaw 是 Octop 的**修改版**，不是重写。Agent 运行时、网关、API 与插件/技能体系沿用上游引擎，这个仓库改变的是围绕它的产品形态。
+HappyClaw 在上游开源项目基础上做了产品化修改，不是重写。Agent 运行时、网关、API 与插件/技能体系沿用上游引擎，这个仓库改变的是围绕它的产品形态。
 
-| | 上游 Octop | 本仓库 |
+| | 上游项目 | 本仓库 |
 |---|---|---|
 | 定位 | 面向多用户 / 团队的自托管助手 | 单人、单进程、单机 |
 | 账号 | 注册、登录、邀请、角色、JWT | 无登录面；首次启动创建本机使用者 |
-| 品牌 | Octop | HappyClaw（安装脚本、控制台、文档） |
-| 引擎契约 | `octop`、`~/.octop/`、`OCTOP_*`、`/api` | 保持不变，兼容已有安装 |
+| 品牌 | 上游品牌 | HappyClaw（安装脚本、控制台、文档） |
+| 引擎契约 | 上游命令、数据目录、环境变量、`/api` | HappyClaw 命名，旧版数据自动转换 |
 | 许可 | MIT | MIT |
 
 **本版本改了什么**
@@ -283,12 +335,12 @@ HappyClaw 是 Octop 的**修改版**，不是重写。Agent 运行时、网关�
 - 文档改写为「启动即工作」：删除登录、团队、权限与多租户部署章节。
 - 安装脚本、Docker 元数据、控制台与 CLI 帮助文案统一为 HappyClaw。
 - 旧账号表、`/api/auth/*` 端点与相关元数据字段保留在 schema 中，但不再参与访问控制。
-- 上游团队时期的文档与部分内部模块名仍可能出现 Octop，请按历史背景理解。
+- 上游团队时期的文档与部分内部模块名仍可能出现 HappyClaw，请按历史背景理解。
 
 **保持不变的部分**
 
-- `octop` CLI、`~/.octop/` 数据目录、`OCTOP_*` 环境变量与 PyPI 包名。
-- Agent 运行时（`octop-harness`）、IM 网关（`octop-gateway`）、REST/WS API、连接器、ACP、知识库、插件与定时任务。
+- `happyclaw` CLI、`~/.happyclaw/` 数据目录、`HAPPYCLAW_*` 环境变量与 PyPI 包名。
+- Agent 运行时（`happyclaw-harness`）、IM 网关（`happyclaw-gateway`）、REST/WS API、连接器、ACP、知识库、插件与定时任务。
 - 数据与备份格式，上游安装可以直接在本仓库上升级。
 
 单人化改造的变更记录见 [CHANGELOG.md](CHANGELOG.md)。
@@ -296,22 +348,25 @@ HappyClaw 是 Octop 的**修改版**，不是重写。Agent 运行时、网关�
 ## ❓ 常见问题
 
 **打不开 http://127.0.0.1:8088？**
-确认 `octop run` 仍在运行且终端没有报错；改过端口就用实际端口访问。
+确认 `happyclaw run` 仍在运行且终端没有报错；改过端口就用实际端口访问。首次启动还要创建数据目录，给它几秒钟。
 
 **需要登录吗？**
 不需要。没有登录页与账号体系，启动后直接以本机使用者身份进入。
 
-**怎么让局域网里的其他设备访问？**
-`octop run --host 0.0.0.0 --port 8088`，或设置 `OCTOP_BIND_HOST=0.0.0.0`。注意这会把控制台暴露给局域网，请自行确认网络环境。
+**对话、快速对话、宝、SOLO 有什么区别？**
+对话是绑定到专家（通常还有工作区）的会话；快速对话是同一个专家但不启用工作区；宝自己不回答，负责把请求路由给某个专家或项目、派发并回报；SOLO 是完成一次代码或文件改动的三栏工作区。
+
+**怎么在手机上打开控制台？**
+打开「应用设置 → 手机访问」并重启，然后用页面给出的局域网地址访问；或者安装手机 App 用配对码配对。配对只用于设备连接链路，同一网络下用浏览器直接访问不需要配对。
 
 **模型测试连接失败？**
 检查 API Key、Base URL、网络连通性与账户配额；本地模型确认 Ollama 已在运行。
 
 **数据在哪里？怎么迁移到新机器？**
-全部在 `~/.octop/`。用 `octop backup create --include-chats -o <路径>` 生成归档，把归档拷到新机器后执行 `octop backup restore <归档> --yes`。完整步骤与回退方式见 [docs/migration-and-restore.md](docs/migration-and-restore.md)。
+全部在 `~/.happyclaw/`。用 `happyclaw backup create --include-chats -o <路径>` 生成归档，把归档拷到新机器后执行 `happyclaw backup restore <归档> --yes`。完整步骤与回退方式见 [docs/migration-and-restore.md](docs/migration-and-restore.md)。
 
 **忘记端口或被别的程序占用？**
-换端口启动：`octop run --port 8090`；或修改 `~/.octop/config.json` 的 `port`。
+换端口启动：`happyclaw run --port 8090`；或修改 `~/.happyclaw/config.json` 的 `port`。
 
 更多问题与排障见 [docs/user-guide.md](docs/user-guide.md)。
 
@@ -332,6 +387,6 @@ HappyClaw 是 Octop 的**修改版**，不是重写。Agent 运行时、网关�
 
 本项目采用 [MIT License](LICENSE)。
 
-HappyClaw 修改自 [TencentCloud/Octop](https://github.com/TencentCloud/Octop)，并依赖其 `octop-harness`（LangGraph 对话运行时）与 `octop-gateway`（IM 通道管线）。感谢上游维护者，以及本项目所组装的 FastAPI、React 与 Ant Design 社区。
+HappyClaw 在上游开源项目（MIT）基础上修改而来，并依赖其 `happyclaw-harness`（LangGraph 对话运行时）与 `happyclaw-gateway`（IM 通道管线）。感谢上游维护者，以及本项目所组装的 FastAPI、React 与 Ant Design 社区。
 
 **形象素材**：特别感谢 [@blessonism](https://github.com/blessonism) 的 [grok-icon-study](https://github.com/blessonism/grok-icon-study) 项目，为 HappyClaw 提供了角色形象。

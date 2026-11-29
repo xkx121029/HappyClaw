@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 
-from octop.infra.dsh.tools import build_dsh_plugin_tools
-from octop.infra.dsh.tools import runtime as runtime_module
-from octop.infra.dsh.tools.runtime import (
+from happyclaw.infra.dsh.tools import build_dsh_plugin_tools
+from happyclaw.infra.dsh.tools import runtime as runtime_module
+from happyclaw.infra.dsh.tools.runtime import (
     CAPABILITY,
     RESULT_MARKER,
     ExecGrant,
@@ -30,14 +30,14 @@ from octop.infra.dsh.tools.runtime import (
     exec_permissions,
     resolve_exec_plugins,
 )
-from octop.infra.plugins.bridge.errors import DshToolError, DshToolErrorCode
-from octop.infra.plugins.runtime.contract import (
+from happyclaw.infra.plugins.bridge.errors import DshToolError, DshToolErrorCode
+from happyclaw.infra.plugins.runtime.contract import (
     PluginEnvelope,
     PluginKind,
     PluginSource,
     PluginSourceKind,
 )
-from octop.infra.plugins.sandbox.command import CommandOutcome
+from happyclaw.infra.plugins.sandbox.command import CommandOutcome
 
 PLUGIN = "dsh:fixture-bundle"
 ENTRY = "lib/index.js"

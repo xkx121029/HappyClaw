@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from octop.config import DatabaseConfig
-from octop.infra.backup.manifest import MANIFEST_VERSION, BackupManifest
-from octop.infra.backup.system_archive import create_system_backup, restore_system_backup
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.utils.paths import PathLayout
+from happyclaw.config import DatabaseConfig
+from happyclaw.infra.backup.manifest import MANIFEST_VERSION, BackupManifest
+from happyclaw.infra.backup.system_archive import create_system_backup, restore_system_backup
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.utils.paths import PathLayout
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def _rewrite_archive(
     mutate_manifest: Callable[[dict], None] | None = None,
     mutate_db: Callable[[sqlite3.Connection], None] | None = None,
 ) -> None:
-    """Rewrite manifest.json (and optionally db/octop.db) inside *archive*."""
+    """Rewrite manifest.json (and optionally db/happyclaw.db) inside *archive*."""
     members: dict[str, bytes] = {}
     with tarfile.open(archive, mode="r:gz") as tf:
         for m in tf.getmembers():
@@ -60,14 +60,14 @@ def _rewrite_archive(
         members["manifest.json"] = json.dumps(manifest).encode()
     if mutate_db is not None:
         tmp_db = archive.with_suffix(".tmp.db")
-        tmp_db.write_bytes(members["db/octop.db"])
+        tmp_db.write_bytes(members["db/happyclaw.db"])
         conn = sqlite3.connect(tmp_db)
         try:
             mutate_db(conn)
             conn.commit()
         finally:
             conn.close()
-        members["db/octop.db"] = tmp_db.read_bytes()
+        members["db/happyclaw.db"] = tmp_db.read_bytes()
         tmp_db.unlink()
     with tarfile.open(archive, mode="w:gz") as tf:
         for name, blob in members.items():
@@ -79,25 +79,25 @@ def _rewrite_archive(
 def test_manifest_roundtrip_includes_driver_fields() -> None:
     m = BackupManifest(
         manifest_version=1,
-        octop_version="0.0.0",
+        happyclaw_version="0.0.0",
         schema_version=1,
         created_at="t",
         home="/tmp",
-        db_file="db/octop.dump",
+        db_file="db/happyclaw.dump",
         database_driver="postgresql",
         database_dump_format="pg_custom",
     )
     loaded = BackupManifest.load_text(m.to_json())
     assert loaded.database_driver == "postgresql"
     assert loaded.database_dump_format == "pg_custom"
-    assert loaded.db_file == "db/octop.dump"
+    assert loaded.db_file == "db/happyclaw.dump"
 
 
 def test_legacy_manifest_defaults_plugins_omitted() -> None:
     loaded = BackupManifest.from_dict(
         {
             "manifest_version": 1,
-            "octop_version": "0.0.0",
+            "happyclaw_version": "0.0.0",
             "schema_version": 1,
             "created_at": "t",
             "home": "/tmp",
@@ -219,7 +219,7 @@ def test_backup_packs_config_workspace_dir(layout: PathLayout, tmp_path: Path) -
 
 
 def test_backup_skips_unwritable_workspace_dir(layout: PathLayout, tmp_path: Path) -> None:
-    """Stale host paths (e.g. former /root/.octop/agents/…) must not abort backup."""
+    """Stale host paths (e.g. former /root/.happyclaw/agents/…) must not abort backup."""
     pool = SqlitePool(layout.db)
     run_migrations(pool)
     reachable = layout.ensure_agent_workspace("ok01")
@@ -551,8 +551,8 @@ def test_restore_skips_chat_workspace_files_when_manifest_omits_chats(
 
 
 def test_sqlite_strip_chats_reclaims_pages(tmp_path: Path) -> None:
-    from octop.infra.backup.chats import strip_chat_tables_from_sqlite_file
-    from octop.infra.backup.snapshot import snapshot_sqlite_file
+    from happyclaw.infra.backup.chats import strip_chat_tables_from_sqlite_file
+    from happyclaw.infra.backup.snapshot import snapshot_sqlite_file
 
     layout = PathLayout(tmp_path / "home")
     layout.root.mkdir()
@@ -820,7 +820,7 @@ def test_backup_packs_external_project_roots(layout: PathLayout, tmp_path: Path)
     assert manifest["external_projects"] == [{"project_id": "prj_ext", "root_dir": str(external)}]
     assert "projects-external/prj_ext/README.md" in names
     assert "projects-external/prj_ext/nested/deep.txt" in names
-    # root_dir inside OCTOP_HOME is covered by the default projects/ packing.
+    # root_dir inside HAPPYCLAW_HOME is covered by the default projects/ packing.
     assert not any(name.startswith("projects-external/prj_home") for name in names)
     # Missing external directories are skipped with a warning.
     assert not any(name.startswith("projects-external/prj_ghost") for name in names)
@@ -1325,7 +1325,7 @@ def _make_migration_backup(
         dest=dest,
         include_chats=True,
     )
-    # Rewrite octop_version to signal a LightClaw migration backup.
+    # Rewrite happyclaw_version to signal a LightClaw migration backup.
     members: dict[str, bytes] = {}
     with tarfile.open(dest, mode="r:gz") as tf:
         for m in tf.getmembers():
@@ -1334,7 +1334,7 @@ def _make_migration_backup(
                 assert f is not None
                 members[m.name] = f.read()
     manifest_obj = json.loads(members["manifest.json"])
-    manifest_obj["octop_version"] = manifest_obj["octop_version"] + "-migrated-from-lightclaw"
+    manifest_obj["happyclaw_version"] = manifest_obj["happyclaw_version"] + "-migrated-from-lightclaw"
     members["manifest.json"] = json.dumps(manifest_obj).encode()
     with tarfile.open(dest, mode="w:gz") as tf:
         for name, blob in members.items():
@@ -1356,7 +1356,7 @@ def test_migration_restore_preserves_current_users_and_imported_agents(
 
     After restore the expected state is:
     - agents from the backup (``agent-lc``) are present.
-    - users table contains only the *current instance* users (``octop_admin``).
+    - users table contains only the *current instance* users (``happyclaw_admin``).
     - the LightClaw user (``lc_user``) is gone — replaced by the current users.
     - JWT secret from the *current* instance is kept (session continuity).
     """
@@ -1367,16 +1367,16 @@ def test_migration_restore_preserves_current_users_and_imported_agents(
     src_pool = _make_migration_backup(src_layout, migration_archive, username="lc_user")
     src_pool.close()
 
-    # --- target: a fresh Octop instance with its own admin user + JWT ---
+    # --- target: a fresh HappyClaw instance with its own admin user + JWT ---
     tgt_layout = PathLayout(tmp_path / "tgt")
     tgt_layout.root.mkdir()
     tgt_pool = SqlitePool(tgt_layout.db)
     run_migrations(tgt_pool)
-    local_jwt = b"local-octop-jwt-secret-must-survive-restore!!"
+    local_jwt = b"local-happyclaw-jwt-secret-must-survive-restore!!"
     with tgt_pool.connect() as conn:
         conn.execute(
             "INSERT INTO users(username, password_hash, role, created_at) VALUES (?, ?, ?, ?)",
-            ("octop_admin", "admin_hash", "admin", 2),
+            ("happyclaw_admin", "admin_hash", "admin", 2),
         )
         conn.execute(
             "INSERT INTO secrets(k, v, created_at) VALUES (?, ?, ?)",
@@ -1397,9 +1397,9 @@ def test_migration_restore_preserves_current_users_and_imported_agents(
     with tgt_pool.connect() as conn:
         # The target instance's admin must survive with original password hash.
         row = conn.execute(
-            "SELECT password_hash FROM users WHERE username = ?", ("octop_admin",)
+            "SELECT password_hash FROM users WHERE username = ?", ("happyclaw_admin",)
         ).fetchone()
-        assert row is not None, "octop_admin was deleted — users not preserved"
+        assert row is not None, "happyclaw_admin was deleted — users not preserved"
         assert row[0] == "admin_hash"
 
         # JWT secret from the current instance must survive (not the foreign backup's).
@@ -1416,7 +1416,7 @@ def test_migration_restore_preserves_current_users_and_imported_agents(
             "agent-lc was deleted — upsert strategy triggered CASCADE on agents"
         )
         admin_id = conn.execute(
-            "SELECT id FROM users WHERE username = ?", ("octop_admin",)
+            "SELECT id FROM users WHERE username = ?", ("happyclaw_admin",)
         ).fetchone()[0]
         assert agent_row[1] == admin_id
 
@@ -1444,7 +1444,7 @@ def test_migration_restore_remaps_ownership_to_admin_user_id_2(tmp_path: Path) -
         conn.execute(
             "INSERT INTO users(id, username, password_hash, role, created_at)"
             " VALUES (2, ?, ?, ?, ?)",
-            ("octop_admin", "admin_hash", "admin", 2),
+            ("happyclaw_admin", "admin_hash", "admin", 2),
         )
 
     result = restore_system_backup(
@@ -1461,7 +1461,7 @@ def test_migration_restore_remaps_ownership_to_admin_user_id_2(tmp_path: Path) -
 
     with tgt_pool.connect() as conn:
         users = conn.execute("SELECT id, username FROM users ORDER BY id").fetchall()
-        assert [(r[0], r[1]) for r in users] == [(2, "octop_admin")]
+        assert [(r[0], r[1]) for r in users] == [(2, "happyclaw_admin")]
 
         agent = conn.execute(
             "SELECT user_id FROM agents WHERE agent_id = ?", ("agent-lc",)
@@ -1504,7 +1504,7 @@ def test_migration_restore_remaps_ownership_to_admin_user_id_2(tmp_path: Path) -
 
 
 def test_migration_restore_via_none_autodetect(tmp_path: Path) -> None:
-    """preserve_users=None auto-detects the migration flag from octop_version."""
+    """preserve_users=None auto-detects the migration flag from happyclaw_version."""
     src_layout = PathLayout(tmp_path / "src")
     src_layout.root.mkdir()
     migration_archive = tmp_path / "migration-auto.tar.gz"
@@ -1549,7 +1549,7 @@ def test_restore_repairs_old_physical_schema_with_current_watermark(tmp_path: Pa
         conn.executescript(
             (
                 Path(__file__).resolve().parents[3]
-                / "src/octop/infra/db/migrations/001_initial.sql"
+                / "src/happyclaw/infra/db/migrations/001_initial.sql"
             ).read_text()
         )
         conn.execute("UPDATE _schema_version SET version = 13")
@@ -1637,7 +1637,7 @@ def test_refuse_newer_schema_backup_before_database_replace(
             "VALUES ('still-here', 'hash', 'admin', 1)"
         )
 
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         restore_system_backup(
             archive,
             paths=layout,
@@ -1689,7 +1689,7 @@ def test_refuse_cross_engine_restore(layout: PathLayout, tmp_path: Path) -> None
             info = tarfile.TarInfo(name=name)
             info.size = len(blob)
             tf.addfile(info, BytesIO(blob))
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         restore_system_backup(
             archive,
             paths=layout,

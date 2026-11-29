@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.dsh.compat.errors import DshCompatCode, DshCompatError
-from octop.infra.dsh.compat.registry import DshCompatRegistry
+from happyclaw.infra.dsh.compat.errors import DshCompatCode, DshCompatError
+from happyclaw.infra.dsh.compat.registry import DshCompatRegistry
 
 
 def _install(root: Path, name: str, *, with_entry: bool = True) -> Path:
@@ -31,9 +31,9 @@ def market(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "market"
     _install(root, "dsh-auto-memory")
     _install(root, "dsh-meme")
-    monkeypatch.setenv("OCTOP_DSH_MARKET_ROOT", str(root))
-    monkeypatch.setenv("OCTOP_DSH_COMPAT", "1")
-    monkeypatch.setenv("OCTOP_DSH_COMPAT_PLUGINS", "dsh-auto-memory")
+    monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(root))
+    monkeypatch.setenv("HAPPYCLAW_DSH_COMPAT", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_COMPAT_PLUGINS", "dsh-auto-memory")
     return root
 
 
@@ -50,7 +50,7 @@ def test_refresh_discovers_versions_and_allow_list(market: Path) -> None:
 
 def test_status_hides_plugins_when_adapter_is_off(market: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     registry = DshCompatRegistry()
-    monkeypatch.delenv("OCTOP_DSH_COMPAT")
+    monkeypatch.delenv("HAPPYCLAW_DSH_COMPAT")
     registry.refresh(force=True)
 
     status = registry.status()
@@ -72,9 +72,9 @@ def test_start_without_entry_fails_before_spawning_node(
 ) -> None:
     root = tmp_path / "market"
     _install(root, "dsh-broken", with_entry=False)
-    monkeypatch.setenv("OCTOP_DSH_MARKET_ROOT", str(root))
-    monkeypatch.setenv("OCTOP_DSH_COMPAT", "1")
-    monkeypatch.setenv("OCTOP_DSH_COMPAT_PLUGINS", "dsh:*")
+    monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(root))
+    monkeypatch.setenv("HAPPYCLAW_DSH_COMPAT", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_COMPAT_PLUGINS", "dsh:*")
 
     state = DshCompatRegistry().start("dsh:dsh-broken")
 

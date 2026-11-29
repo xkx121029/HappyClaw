@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from octop.infra.migration.hermes import find_hermes_home, read_hermes
+from happyclaw.infra.migration.hermes import find_hermes_home, read_hermes
 
 
 def _home(tmp_path: Path, config: str = "", env: str = "") -> Path:
@@ -63,7 +63,7 @@ def test_plain_string_model_with_auto_provider_uses_the_first_key(tmp_path: Path
     assert plan.providers[0].api_key == "sk-ds"
 
 
-def test_provider_aliases_map_to_octop_ids(tmp_path: Path) -> None:
+def test_provider_aliases_map_to_happyclaw_ids(tmp_path: Path) -> None:
     home = _home(tmp_path, "model:\n  default: kimi-k3\n  provider: kimi-coding\n")
     plan = read_hermes(home, env={"KIMI_API_KEY": "sk-kimi"})
     assert plan.default_model == ("moonshot", "kimi-k3")

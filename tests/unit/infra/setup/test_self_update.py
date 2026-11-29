@@ -1,4 +1,4 @@
-"""Tests for octop.infra.setup.self_update."""
+"""Tests for happyclaw.infra.setup.self_update."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.setup.self_update import (
+from happyclaw.infra.setup.self_update import (
     UpgradeResult,
     _all_mirrors_failed,
     build_upgrade_command,
@@ -119,20 +119,20 @@ def test_fetch_pypi_info_loads_prerelease_description(
     def fake_urlopen(req: object, timeout: int = 10) -> _JsonResp:
         url = getattr(req, "full_url", "")
         urls.append(url)
-        if url.endswith("/octop/json"):
+        if url.endswith("/happyclaw/json"):
             return _JsonResp(catalog)
-        if url.endswith("/octop/1.0.2b5/json"):
+        if url.endswith("/happyclaw/1.0.2b5/json"):
             return _JsonResp(beta)
         raise AssertionError(url)
 
-    monkeypatch.setattr("octop.infra.setup.self_update.urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update.urllib.request.urlopen", fake_urlopen)
     info = fetch_pypi_info()
     assert info is not None
     assert info.version == "1.0.2b5"
     assert info.latest_stable == "1.0.1"
     assert info.description is not None
     assert "remote bridge" in info.description
-    assert any(url.endswith("/octop/1.0.2b5/json") for url in urls)
+    assert any(url.endswith("/happyclaw/1.0.2b5/json") for url in urls)
 
 
 def test_fetch_pypi_info_skips_versioned_fetch_when_stable_is_latest(
@@ -147,17 +147,17 @@ def test_fetch_pypi_info_skips_versioned_fetch_when_stable_is_latest(
     def fake_urlopen(req: object, timeout: int = 10) -> _JsonResp:
         url = getattr(req, "full_url", "")
         urls.append(url)
-        if url.endswith("/octop/json"):
+        if url.endswith("/happyclaw/json"):
             return _JsonResp(catalog)
         raise AssertionError(url)
 
-    monkeypatch.setattr("octop.infra.setup.self_update.urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update.urllib.request.urlopen", fake_urlopen)
     info = fetch_pypi_info()
     assert info is not None
     assert info.version == "1.0.1"
     assert info.description is not None
     assert "stable" in info.description
-    assert urls == ["https://pypi.org/pypi/octop/json"]
+    assert urls == ["https://pypi.org/pypi/happyclaw/json"]
 
 
 def test_build_upgrade_command_prerelease_flags(
@@ -167,25 +167,25 @@ def test_build_upgrade_command_prerelease_flags(
     uv_cmd = build_upgrade_command("uv", python, allow_prerelease=True, version="0.9.34b1")
     assert uv_cmd is not None
     assert uv_cmd[uv_cmd.index("--prerelease") + 1] == "allow"
-    assert "octop==0.9.34b1" in uv_cmd
-    monkeypatch.setattr("octop.infra.setup.self_update.has_pip", lambda _: True)
+    assert "happyclaw==0.9.34b1" in uv_cmd
+    monkeypatch.setattr("happyclaw.infra.setup.self_update.has_pip", lambda _: True)
     pip_cmd = build_upgrade_command("pip", python, allow_prerelease=True, version="0.9.34b1")
     assert pip_cmd is not None
     assert "--pre" in pip_cmd
-    assert "octop==0.9.34b1" in pip_cmd
+    assert "happyclaw==0.9.34b1" in pip_cmd
 
 
 def test_portable_upgrade_prefers_bundled_uv(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     packages = tmp_path / "packages"
     executable = packages / "bin" / ("uv.exe" if os.name == "nt" else "uv")
     executable.parent.mkdir(parents=True)
     executable.write_text("bundled updater")
     executable.chmod(0o755)
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(packages))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(packages))
     monkeypatch.setattr(self_update.shutil, "which", lambda _: "global-uv")
 
     assert self_update.detect_installer() == "uv"
@@ -199,9 +199,9 @@ def test_portable_upgrade_prefers_bundled_uv(
 def test_portable_without_bundled_uv_keeps_pip_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path / "packages"))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path / "packages"))
     monkeypatch.setattr(self_update.shutil, "which", lambda _: None)
     monkeypatch.setattr(self_update, "_COMMON_UV_PATHS", [])
     assert self_update.detect_installer() == "pip"
@@ -213,12 +213,12 @@ def test_build_upgrade_command_pins_stable_without_pre(
     python = "/home/user/.octop/venv/bin/python"
     uv_cmd = build_upgrade_command("uv", python, version="0.9.33")
     assert uv_cmd is not None
-    assert "octop==0.9.33" in uv_cmd
+    assert "happyclaw==0.9.33" in uv_cmd
     assert "--prerelease" not in uv_cmd
-    monkeypatch.setattr("octop.infra.setup.self_update.has_pip", lambda _: True)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update.has_pip", lambda _: True)
     pip_cmd = build_upgrade_command("pip", python, version="0.9.33")
     assert pip_cmd is not None
-    assert "octop==0.9.33" in pip_cmd
+    assert "happyclaw==0.9.33" in pip_cmd
     assert "--pre" not in pip_cmd
 
 
@@ -226,8 +226,8 @@ def _fake_windows_scripts(tmp_path: Path) -> Path:
     script_dir = tmp_path / "Scripts"
     script_dir.mkdir()
     (script_dir / "python.exe").write_text("python")
-    (script_dir / "octop.exe").write_text("launcher")
-    (script_dir / "octop.exe.octop-old").write_text("leftover")
+    (script_dir / "happyclaw.exe").write_text("launcher")
+    (script_dir / "happyclaw.exe.happyclaw-old").write_text("leftover")
     (script_dir / "pip.exe").write_text("pip")
     return script_dir
 
@@ -236,25 +236,25 @@ def test_stash_console_scripts_is_noop_off_windows(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("octop.infra.setup.self_update._is_windows", lambda: False)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update._is_windows", lambda: False)
     script_dir = _fake_windows_scripts(tmp_path)
     assert stash_console_scripts(str(script_dir / "python.exe")) == []
-    assert (script_dir / "octop.exe").exists()
+    assert (script_dir / "happyclaw.exe").exists()
 
 
 def test_stash_console_scripts_moves_launcher_and_purges_leftovers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("octop.infra.setup.self_update._is_windows", lambda: True)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update._is_windows", lambda: True)
     script_dir = _fake_windows_scripts(tmp_path)
 
     moved = stash_console_scripts(str(script_dir / "python.exe"))
 
-    assert moved == [(script_dir / "octop.exe", script_dir / "octop.exe.octop-old")]
-    assert not (script_dir / "octop.exe").exists()
+    assert moved == [(script_dir / "happyclaw.exe", script_dir / "happyclaw.exe.happyclaw-old")]
+    assert not (script_dir / "happyclaw.exe").exists()
     # The leftover from an earlier upgrade is gone, replaced by the new stash.
-    assert (script_dir / "octop.exe.octop-old").read_text() == "launcher"
+    assert (script_dir / "happyclaw.exe.happyclaw-old").read_text() == "launcher"
     assert (script_dir / "pip.exe").exists()
 
 
@@ -262,14 +262,14 @@ def test_restore_console_scripts_puts_launcher_back(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("octop.infra.setup.self_update._is_windows", lambda: True)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update._is_windows", lambda: True)
     script_dir = _fake_windows_scripts(tmp_path)
     moved = stash_console_scripts(str(script_dir / "python.exe"))
 
     restore_console_scripts(moved)
 
-    assert (script_dir / "octop.exe").read_text() == "launcher"
-    assert not (script_dir / "octop.exe.octop-old").exists()
+    assert (script_dir / "happyclaw.exe").read_text() == "launcher"
+    assert not (script_dir / "happyclaw.exe.happyclaw-old").exists()
 
 
 @pytest.mark.parametrize("success", [True, False])
@@ -278,38 +278,38 @@ def test_run_upgrade_restores_launcher_only_on_failure(
     monkeypatch: pytest.MonkeyPatch,
     success: bool,
 ) -> None:
-    monkeypatch.setattr("octop.infra.setup.self_update._is_windows", lambda: True)
-    monkeypatch.delenv("OCTOP_FPK_SITE_PACKAGES", raising=False)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update._is_windows", lambda: True)
+    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     script_dir = _fake_windows_scripts(tmp_path)
     monkeypatch.setattr(
-        "octop.infra.setup.self_update.resolve_venv_python",
+        "happyclaw.infra.setup.self_update.resolve_venv_python",
         lambda: str(script_dir / "python.exe"),
     )
 
     def fake_upgrade(**_kwargs: object) -> UpgradeResult:
         # The installer only succeeds because the locked launcher moved aside.
-        assert not (script_dir / "octop.exe").exists()
+        assert not (script_dir / "happyclaw.exe").exists()
         if success:
-            (script_dir / "octop.exe").write_text("new launcher")
+            (script_dir / "happyclaw.exe").write_text("new launcher")
             return UpgradeResult(success=True, installed_version="1.0.1")
         return UpgradeResult(success=False, error="upgrade failed on all mirrors")
 
-    monkeypatch.setattr("octop.infra.setup.self_update._run_managed_upgrade", fake_upgrade)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update._run_managed_upgrade", fake_upgrade)
 
     result = run_upgrade()
 
     assert result.success is success
     expected = "new launcher" if success else "launcher"
-    assert (script_dir / "octop.exe").read_text() == expected
-    assert not (script_dir / "octop.exe.octop-old").exists()
+    assert (script_dir / "happyclaw.exe").read_text() == expected
+    assert not (script_dir / "happyclaw.exe.happyclaw-old").exists()
 
 
 def test_page_has_package_version_matches_wheel_and_sdist() -> None:
-    body = '<a href="octop-1.0.1-py3-none-any.whl">octop-1.0.1-py3-none-any.whl</a>'
+    body = '<a href="happyclaw-1.0.1-py3-none-any.whl">happyclaw-1.0.1-py3-none-any.whl</a>'
     assert page_has_package_version(body, "1.0.1")
     assert not page_has_package_version(body, "1.0.10")
     assert page_has_package_version(
-        '<a href="octop-1.0.2.tar.gz">octop-1.0.2.tar.gz</a>',
+        '<a href="happyclaw-1.0.2.tar.gz">happyclaw-1.0.2.tar.gz</a>',
         "1.0.2",
     )
     assert page_has_package_version("any non-empty body", None)
@@ -339,10 +339,10 @@ def test_probe_index_classifies_missing_and_unreachable(
             return None
 
         def read(self) -> bytes:
-            return b'<a href="octop-0.9.0-py3-none-any.whl">x</a>'
+            return b'<a href="happyclaw-0.9.0-py3-none-any.whl">x</a>'
 
     monkeypatch.setattr(
-        "octop.infra.setup.self_update.urllib.request.urlopen",
+        "happyclaw.infra.setup.self_update.urllib.request.urlopen",
         lambda *_a, **_k: _Resp(),
     )
     missing = probe_index("https://mirrors.example/simple", version="1.0.1", timeout=1)
@@ -352,7 +352,7 @@ def test_probe_index_classifies_missing_and_unreachable(
     def _boom(*_a: object, **_k: object) -> None:
         raise TimeoutError("timed out")
 
-    monkeypatch.setattr("octop.infra.setup.self_update.urllib.request.urlopen", _boom)
+    monkeypatch.setattr("happyclaw.infra.setup.self_update.urllib.request.urlopen", _boom)
     bad = probe_index("https://down.example/simple", version="1.0.1", timeout=1)
     assert bad.status == "unreachable"
     assert bad.detail.startswith("timeout:")
@@ -361,7 +361,7 @@ def test_probe_index_classifies_missing_and_unreachable(
 def test_rank_install_indexes_skips_missing_prefers_fast_hit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     def fake_probe(
         index_url: str,
@@ -411,9 +411,9 @@ def test_all_mirrors_failed_enriches_error_with_install_detail() -> None:
 def test_run_managed_upgrade_uses_ranked_indexes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("OCTOP_FPK_SITE_PACKAGES", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     monkeypatch.setattr(self_update, "detect_installer", lambda: "uv")
     monkeypatch.setattr(self_update, "resolve_venv_python", lambda: "/venv/bin/python")
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.0")
@@ -463,12 +463,12 @@ def test_run_managed_upgrade_uses_ranked_indexes(
 
 @pytest.mark.parametrize("has_metadata", [True, False])
 def test_get_version_in_dir_does_not_use_other_installs(tmp_path: Path, has_metadata: bool) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     if has_metadata:
-        metadata = tmp_path / "octop-1.0.2b4.dist-info" / "METADATA"
+        metadata = tmp_path / "happyclaw-1.0.2b4.dist-info" / "METADATA"
         metadata.parent.mkdir()
-        metadata.write_text("Name: octop\nVersion: 1.0.2b4\n", encoding="utf-8")
+        metadata.write_text("Name: happyclaw\nVersion: 1.0.2b4\n", encoding="utf-8")
 
     assert self_update.get_version_in_dir(sys.executable, str(tmp_path)) is None
 
@@ -476,33 +476,33 @@ def test_get_version_in_dir_does_not_use_other_installs(tmp_path: Path, has_meta
 def test_get_local_version_falls_back_to_editable_install(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Desktop dev runtime: green target exists but is empty, venv provides octop."""
+    """Desktop dev runtime: green target exists but is empty, venv provides happyclaw."""
     from importlib.metadata import version as dist_version
 
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("OCTOP_FPK_SITE_PACKAGES", raising=False)
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
-    monkeypatch.setattr(self_update, "get_editable_path", lambda: "/repo/octop")
+    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setattr(self_update, "get_editable_path", lambda: "/repo/happyclaw")
 
     assert self_update.get_version_in_dir(sys.executable, str(tmp_path)) is None
-    assert self_update.get_local_version() == dist_version("octop")
+    assert self_update.get_local_version() == dist_version("happyclaw")
 
 
 def test_get_local_version_stays_zero_for_broken_green_target(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A green install with an empty target and no editable metadata is unknown."""
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("OCTOP_FPK_SITE_PACKAGES", raising=False)
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update, "get_editable_path", lambda: None)
 
     assert self_update.get_local_version() == "0.0.0"
 
 
-@pytest.mark.parametrize("target_env", ["OCTOP_GREEN_PACKAGES", "OCTOP_FPK_SITE_PACKAGES"])
+@pytest.mark.parametrize("target_env", ["HAPPYCLAW_GREEN_PACKAGES", "HAPPYCLAW_FPK_SITE_PACKAGES"])
 @pytest.mark.parametrize(
     "versions",
     [
@@ -515,53 +515,53 @@ def test_get_local_version_stays_zero_for_broken_green_target(
 def test_target_versions_load_package_despite_stale_metadata(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target_env: str, versions: list[str]
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("OCTOP_GREEN_PACKAGES", raising=False)
-    monkeypatch.delenv("OCTOP_FPK_SITE_PACKAGES", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_GREEN_PACKAGES", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     monkeypatch.setenv(target_env, str(tmp_path))
     for version in versions:
-        _write_octop_metadata(tmp_path, version)
+        _write_happyclaw_metadata(tmp_path, version)
     expected = max(versions, key=parse_version)
-    _write_octop_package(tmp_path, expected)
+    _write_happyclaw_package(tmp_path, expected)
     assert self_update.get_version_in_dir(sys.executable, str(tmp_path)) == expected
     assert self_update.get_local_version() == expected
 
 
-def _write_octop_metadata(target: Path, version: str) -> None:
-    metadata = target / f"octop-{version}.dist-info" / "METADATA"
+def _write_happyclaw_metadata(target: Path, version: str) -> None:
+    metadata = target / f"happyclaw-{version}.dist-info" / "METADATA"
     metadata.parent.mkdir(parents=True)
-    metadata.write_text(f"Name: octop\nVersion: {version}\n", encoding="utf-8")
+    metadata.write_text(f"Name: happyclaw\nVersion: {version}\n", encoding="utf-8")
 
 
-def _write_octop_package(target: Path, version: str) -> None:
-    package = target / "octop" / "__init__.py"
+def _write_happyclaw_package(target: Path, version: str) -> None:
+    package = target / "happyclaw" / "__init__.py"
     package.parent.mkdir(exist_ok=True)
     package.write_text(f"__version__ = {version!r}\n", encoding="utf-8")
     (package.parent / "__main__.py").write_text(
         "import sys\nfrom . import __version__\n"
         "assert sys.argv[1:] == ['--version']\n"
-        "print('octop v' + __version__)\nraise SystemExit(0)\n",
+        "print('happyclaw v' + __version__)\nraise SystemExit(0)\n",
         encoding="utf-8",
     )
 
 
 def _write_upgrade_wheel(directory: Path, metadata: str | None = None) -> Path:
-    wheel = directory / "octop-1.0.2b5-py3-none-any.whl"
+    wheel = directory / "happyclaw-1.0.2b5-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         archive.writestr(
-            "octop-1.0.2b5.dist-info/METADATA", metadata or "Name: octop\nVersion: 1.0.2b5\n"
+            "happyclaw-1.0.2b5.dist-info/METADATA", metadata or "Name: happyclaw\nVersion: 1.0.2b5\n"
         )
     return wheel
 
 
 @pytest.mark.parametrize("check_cli", [False, True])
 def test_target_probe_ignores_import_and_pth_output(tmp_path: Path, check_cli: bool) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    _write_octop_package(tmp_path, "1.0.2b5")
+    _write_happyclaw_package(tmp_path, "1.0.2b5")
     (tmp_path / "noise.pth").write_text("import sys; print('pth output')\n", encoding="utf-8")
-    with (tmp_path / "octop" / "__init__.py").open("a", encoding="utf-8") as output:
+    with (tmp_path / "happyclaw" / "__init__.py").open("a", encoding="utf-8") as output:
         output.write("print('import output', end='')\n")
     assert (
         self_update.get_version_in_dir(sys.executable, str(tmp_path), check_cli=check_cli)
@@ -573,14 +573,14 @@ def test_target_probe_ignores_import_and_pth_output(tmp_path: Path, check_cli: b
 def test_new_metadata_cannot_hide_old_or_broken_package(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken_import: bool
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
-    _write_octop_metadata(tmp_path, "1.0.2b5")
-    _write_octop_package(tmp_path, "1.0.2b4")
+    _write_happyclaw_metadata(tmp_path, "1.0.2b5")
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
     if broken_import:
-        (tmp_path / "octop" / "__init__.py").write_text(
+        (tmp_path / "happyclaw" / "__init__.py").write_text(
             "raise ImportError('missing dependency')\n", encoding="utf-8"
         )
     result = self_update._verify_upgrade("1.0.2b4", sys.executable, [], version="1.0.2b5")
@@ -589,14 +589,14 @@ def test_new_metadata_cannot_hide_old_or_broken_package(
 
 
 def test_target_version_loads_pth_dependencies(tmp_path: Path) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     dependency = tmp_path / "dependencies"
     dependency.mkdir()
     (dependency / "upgrade_fixture_dep.py").write_text("VERSION = '1.0.2b5'\n", encoding="utf-8")
     (tmp_path / "dependencies.pth").write_text("dependencies\n", encoding="utf-8")
-    _write_octop_package(tmp_path, "1.0.2b4")
-    (tmp_path / "octop" / "__init__.py").write_text(
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
+    (tmp_path / "happyclaw" / "__init__.py").write_text(
         "from upgrade_fixture_dep import VERSION as __version__\n", encoding="utf-8"
     )
     assert self_update.get_version_in_dir(sys.executable, str(tmp_path)) == "1.0.2b5"
@@ -605,12 +605,12 @@ def test_target_version_loads_pth_dependencies(tmp_path: Path) -> None:
 def test_target_version_prevents_downgrade_before_service_restart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import octop
-    from octop.infra.setup import self_update
+    import happyclaw
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setattr(octop, "__version__", "1.0.2b4")
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
-    _write_octop_package(tmp_path, "1.0.2b6")
+    monkeypatch.setattr(happyclaw, "__version__", "1.0.2b4")
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
+    _write_happyclaw_package(tmp_path, "1.0.2b6")
     assert self_update.get_local_version() == "1.0.2b6"
     result = run_upgrade(version="1.0.2b5", locale="en")
     assert not result.success
@@ -620,12 +620,12 @@ def test_target_version_prevents_downgrade_before_service_restart(
 def test_target_verification_exercises_cli_instead_of_accepting_import_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
-    _write_octop_package(tmp_path, "1.0.2b5")
-    (tmp_path / "octop" / "__main__.py").write_text(
+    _write_happyclaw_package(tmp_path, "1.0.2b5")
+    (tmp_path / "happyclaw" / "__main__.py").write_text(
         "raise ImportError('CLI dependency unavailable')\n", encoding="utf-8"
     )
     assert self_update.get_version_in_dir(sys.executable, str(tmp_path)) == "1.0.2b5"
@@ -651,7 +651,7 @@ def test_target_verification_exercises_cli_instead_of_accepting_import_alone(
 def test_application_only_checks_target_dependency_closure(
     tmp_path: Path, scenario: str, expected: bool
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     def metadata(name: str, version: str, requires: list[str]) -> Path:
         path = tmp_path / f"{name}-{version}.dist-info" / "METADATA"
@@ -668,8 +668,8 @@ def test_application_only_checks_target_dependency_closure(
         requirement = "absent>=1; python_version < '0'"
     elif scenario == "direct-url":
         requirement = "upgrade-dep @ https://example.com/dep.whl"
-    release = f"Name: octop\nVersion: 1.0.2b5\nRequires-Dist: {requirement}\n"
-    metadata("octop", "1.0.2b4", ["old-absent-dep>=1"])
+    release = f"Name: happyclaw\nVersion: 1.0.2b5\nRequires-Dist: {requirement}\n"
+    metadata("happyclaw", "1.0.2b4", ["old-absent-dep>=1"])
     if scenario != "missing":
         metadata(
             "upgrade_dep",
@@ -696,14 +696,14 @@ def test_application_only_checks_target_dependency_closure(
     "metadata",
     [
         "Name: other\nVersion: 1.0.2b5\n",
-        "Name: octop\nVersion: 1.0.2b6\n",
-        "Name: octop\nVersion: broken\n",
-        "Name: octop\n",
-        "Name: octop\nVersion: 1.0.2b5\nVersion: 1.0.2b4\n",
+        "Name: happyclaw\nVersion: 1.0.2b6\n",
+        "Name: happyclaw\nVersion: broken\n",
+        "Name: happyclaw\n",
+        "Name: happyclaw\nVersion: 1.0.2b5\nVersion: 1.0.2b4\n",
     ],
 )
 def test_preflight_rejects_wrong_or_ambiguous_release(tmp_path: Path, metadata: str) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     wheel = _write_upgrade_wheel(tmp_path, metadata)
     assert not self_update._target_dependencies_satisfied(tmp_path, wheel, version="1.0.2b5")
@@ -711,7 +711,7 @@ def test_preflight_rejects_wrong_or_ambiguous_release(tmp_path: Path, metadata: 
 
 @pytest.mark.parametrize("broken", ["invalid-zip", "missing-metadata", "duplicate-metadata"])
 def test_preflight_rejects_unreadable_wheel(tmp_path: Path, broken: str) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
     wheel = _write_upgrade_wheel(tmp_path)
     if broken == "invalid-zip":
@@ -721,7 +721,7 @@ def test_preflight_rejects_unreadable_wheel(tmp_path: Path, broken: str) -> None
             pass
     else:
         with zipfile.ZipFile(wheel, "a") as archive:
-            archive.writestr("other.dist-info/METADATA", "Name: octop\nVersion: 1.0.2b5\n")
+            archive.writestr("other.dist-info/METADATA", "Name: happyclaw\nVersion: 1.0.2b5\n")
     assert not self_update._target_dependencies_satisfied(tmp_path, wheel)
 
 
@@ -733,9 +733,9 @@ def test_legacy_pip_fast_path_falls_back_and_verifies_full_install(
     failure: str,
     full_install_success: bool,
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update, "detect_installer", lambda: "pip")
     monkeypatch.setattr(self_update, "has_pip", lambda _: True)
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
@@ -744,9 +744,9 @@ def test_legacy_pip_fast_path_falls_back_and_verifies_full_install(
     monkeypatch.setattr(
         self_update, "rank_install_indexes", lambda _: ([("https://one.example", "one")], [])
     )
-    _write_octop_package(tmp_path, "1.0.2b4")
-    _write_octop_metadata(tmp_path, "1.0.2b4")
-    original = (tmp_path / "octop" / "__init__.py").read_bytes()
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
+    _write_happyclaw_metadata(tmp_path, "1.0.2b4")
+    original = (tmp_path / "happyclaw" / "__init__.py").read_bytes()
     calls: list[tuple[str, float]] = []
     downloads: list[Path] = []
 
@@ -755,7 +755,7 @@ def test_legacy_pip_fast_path_falls_back_and_verifies_full_install(
             calls.append(("download", timeout))
             directory = Path(cmd[cmd.index("--dest") + 1])
             downloads.append(directory)
-            release = "Name: octop\nVersion: 1.0.2b5\n"
+            release = "Name: happyclaw\nVersion: 1.0.2b5\n"
             if failure == "dependency":
                 release += "Requires-Dist: missing-upgrade-dependency>=1\n"
             _write_upgrade_wheel(directory, release)
@@ -764,15 +764,15 @@ def test_legacy_pip_fast_path_falls_back_and_verifies_full_install(
         calls.append(("fast" if fast else "full", timeout))
         if failure == "dependency":
             assert not fast
-            assert (tmp_path / "octop" / "__init__.py").read_bytes() == original
+            assert (tmp_path / "happyclaw" / "__init__.py").read_bytes() == original
         if fast and failure == "install":
             return 1, "local wheel install failed"
         if not fast and not full_install_success:
             return 1, "dependency install failed"
         version = "1.0.2b4" if fast and failure == "version" else "1.0.2b5"
-        _write_octop_package(tmp_path, version)
+        _write_happyclaw_package(tmp_path, version)
         if fast and failure == "cli":
-            (tmp_path / "octop" / "__main__.py").write_text(
+            (tmp_path / "happyclaw" / "__main__.py").write_text(
                 "raise ImportError('missing CLI dependency')\n", encoding="utf-8"
             )
         return 0, ""
@@ -787,7 +787,7 @@ def test_legacy_pip_fast_path_falls_back_and_verifies_full_install(
     assert result.success is full_install_success
     assert all(not directory.exists() for directory in downloads)
     if failure == "dependency" and not full_install_success:
-        assert (tmp_path / "octop" / "__init__.py").read_bytes() == original
+        assert (tmp_path / "happyclaw" / "__init__.py").read_bytes() == original
         assert (
             self_update.get_version_in_dir(sys.executable, str(tmp_path), check_cli=True)
             == "1.0.2b4"
@@ -813,9 +813,9 @@ def test_verify_upgrade_requires_newer_requested_version(
     requested: str | None,
     success: bool,
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("OCTOP_GREEN_PACKAGES", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_GREEN_PACKAGES", raising=False)
     monkeypatch.setattr(self_update, "get_installed_version", lambda _: actual)
     monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
     result = self_update._verify_upgrade(
@@ -831,10 +831,10 @@ def test_verify_upgrade_requires_newer_requested_version(
 def test_verify_green_upgrade_reads_only_target(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, locale: str
 ) -> None:
-    from octop.i18n import tr
-    from octop.infra.setup import self_update
+    from happyclaw.i18n import tr
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
 
     def unexpected_global_read(_: str) -> str:
@@ -847,18 +847,18 @@ def test_verify_green_upgrade_reads_only_target(
     assert not missing.success
     assert missing.error == tr("update.version_unavailable", locale)
 
-    _write_octop_metadata(tmp_path, "1.0.2b4")
-    _write_octop_package(tmp_path, "1.0.2b4")
+    _write_happyclaw_metadata(tmp_path, "1.0.2b4")
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
     unchanged = self_update._verify_upgrade(
         "1.0.2b4", sys.executable, [], version="1.0.2b5", locale=locale
     )
     assert not unchanged.success
     assert unchanged.installed_version == "1.0.2b4"
 
-    metadata = tmp_path / "octop-1.0.2b5.dist-info" / "METADATA"
+    metadata = tmp_path / "happyclaw-1.0.2b5.dist-info" / "METADATA"
     metadata.parent.mkdir()
-    metadata.write_text("Name: octop\nVersion: 1.0.2b5\n", encoding="utf-8")
-    _write_octop_package(tmp_path, "1.0.2b5")
+    metadata.write_text("Name: happyclaw\nVersion: 1.0.2b5\n", encoding="utf-8")
+    _write_happyclaw_package(tmp_path, "1.0.2b5")
     installed = self_update._verify_upgrade("1.0.2b4", sys.executable, [], version="1.0.2b5")
     assert installed.success
     assert installed.installed_version == "1.0.2b5"
@@ -867,12 +867,12 @@ def test_verify_green_upgrade_reads_only_target(
 def test_pip_target_upgrade_with_stale_metadata_succeeds_without_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
-    monkeypatch.delenv("OCTOP_FPK_SITE_PACKAGES", raising=False)
-    _write_octop_metadata(tmp_path, "1.0.2b4")
-    _write_octop_package(tmp_path, "1.0.2b4")
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
+    _write_happyclaw_metadata(tmp_path, "1.0.2b4")
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
     monkeypatch.setattr(self_update, "detect_installer", lambda: "pip")
     monkeypatch.setattr(self_update, "has_pip", lambda _: True)
     monkeypatch.setattr(self_update, "stash_console_scripts", lambda _: [])
@@ -891,7 +891,7 @@ def test_pip_target_upgrade_with_stale_metadata_succeeds_without_retry(
         if "download" in cmd:
             assert kwargs["timeout"] == 90
             assert "--no-deps" in cmd and "--only-binary=:all:" in cmd
-            assert "--pre" in cmd and cmd[-1] == "octop==1.0.2b5"
+            assert "--pre" in cmd and cmd[-1] == "happyclaw==1.0.2b5"
             assert self_update.get_local_version() == "1.0.2b4"
             directory = Path(cmd[cmd.index("--dest") + 1])
             downloads.append(directory)
@@ -902,10 +902,10 @@ def test_pip_target_upgrade_with_stale_metadata_succeeds_without_retry(
         assert cmd[:4] == [sys.executable, "-m", "pip", "install"]
         assert cmd[cmd.index("--target") + 1] == str(tmp_path)
         assert "--no-index" in cmd and "--no-deps" in cmd
-        assert Path(cmd[-1]) == downloads[0] / "octop-1.0.2b5-py3-none-any.whl"
+        assert Path(cmd[-1]) == downloads[0] / "happyclaw-1.0.2b5-py3-none-any.whl"
         calls.append(label)
-        _write_octop_metadata(tmp_path, "1.0.2b5")
-        _write_octop_package(tmp_path, "1.0.2b5")
+        _write_happyclaw_metadata(tmp_path, "1.0.2b5")
+        _write_happyclaw_package(tmp_path, "1.0.2b5")
         return 0, ""
 
     monkeypatch.setattr(self_update, "_run_install_cmd", install)
@@ -920,12 +920,12 @@ def test_pip_target_upgrade_with_stale_metadata_succeeds_without_retry(
 def test_application_download_failure_retries_without_modifying_target(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update, "detect_installer", lambda: "pip")
     monkeypatch.setattr(self_update, "has_pip", lambda _: True)
-    _write_octop_package(tmp_path, "1.0.2b4")
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
     monkeypatch.setattr(
         self_update,
         "rank_install_indexes",
@@ -954,13 +954,13 @@ def test_application_download_failure_retries_without_modifying_target(
 def test_legacy_pip_fallback_window_is_shared_across_mirrors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exhaust_during_download: bool
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update, "detect_installer", lambda: "pip")
     monkeypatch.setattr(self_update, "has_pip", lambda _: True)
-    _write_octop_package(tmp_path, "1.0.2b4")
-    original = (tmp_path / "octop" / "__init__.py").read_bytes()
+    _write_happyclaw_package(tmp_path, "1.0.2b4")
+    original = (tmp_path / "happyclaw" / "__init__.py").read_bytes()
     monkeypatch.setattr(
         self_update,
         "rank_install_indexes",
@@ -984,7 +984,7 @@ def test_legacy_pip_fallback_window_is_shared_across_mirrors(
             elapsed += 80
             _write_upgrade_wheel(
                 Path(cmd[cmd.index("--dest") + 1]),
-                "Name: octop\nVersion: 1.0.2b5\nRequires-Dist: missing-upgrade-dependency>=1\n",
+                "Name: happyclaw\nVersion: 1.0.2b5\nRequires-Dist: missing-upgrade-dependency>=1\n",
             )
             return 0, ""
         assert "--no-deps" not in cmd
@@ -1005,7 +1005,7 @@ def test_legacy_pip_fallback_window_is_shared_across_mirrors(
         ]
     )
     assert elapsed == 980  # The first download precedes the single 900-second window.
-    assert (tmp_path / "octop" / "__init__.py").read_bytes() == original
+    assert (tmp_path / "happyclaw" / "__init__.py").read_bytes() == original
     assert (
         self_update.get_version_in_dir(sys.executable, str(tmp_path), check_cli=True) == "1.0.2b4"
     )
@@ -1016,15 +1016,15 @@ def test_legacy_pip_fallback_window_is_shared_across_mirrors(
 def test_fpk_verification_uses_target_and_rejects_missing_or_wrong_versions(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, actual: str | None
 ) -> None:
-    from octop.i18n import tr
-    from octop.infra.setup import self_update
+    from happyclaw.i18n import tr
+    from happyclaw.infra.setup import self_update
 
     monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
     if actual:
-        _write_octop_metadata(tmp_path, actual)
-        _write_octop_package(tmp_path, actual)
+        _write_happyclaw_metadata(tmp_path, actual)
+        _write_happyclaw_package(tmp_path, actual)
     if actual == "1.0.2b5":
-        _write_octop_metadata(tmp_path, "1.0.2b4")
+        _write_happyclaw_metadata(tmp_path, "1.0.2b4")
     result = self_update._verify_fpk_upgrade(
         "1.0.2b4", str(tmp_path), sys.executable, [], version="1.0.2b5", locale=locale
     )
@@ -1046,15 +1046,15 @@ def test_fpk_verification_uses_target_and_rejects_missing_or_wrong_versions(
 def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, fpk: bool, actual: str
 ) -> None:
-    from octop.i18n import loader
-    from octop.infra.setup import self_update
+    from happyclaw.i18n import loader
+    from happyclaw.infra.setup import self_update
 
     bundles = tmp_path / "i18n"
     bundles.mkdir()
     original = {}
     for language in ("en", "zh"):
         content = (
-            loader.resources.files("octop.i18n")
+            loader.resources.files("happyclaw.i18n")
             .joinpath(f"{language}.json")
             .read_text(encoding="utf-8")
         )
@@ -1062,8 +1062,8 @@ def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
         (bundles / f"{language}.json").write_text(content, encoding="utf-8")
     target = tmp_path / "packages"
     target.mkdir()
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(target))
-    monkeypatch.setenv("OCTOP_FPK_SITE_PACKAGES", str(target) if fpk else "")
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(target))
+    monkeypatch.setenv("HAPPYCLAW_FPK_SITE_PACKAGES", str(target) if fpk else "")
     monkeypatch.setattr(loader.resources, "files", lambda _: bundles)
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
     monkeypatch.setattr(self_update, "get_version_in_dir", lambda *args, **kwargs: actual)
@@ -1108,10 +1108,10 @@ def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
 def test_run_upgrade_rejects_non_newer_target_before_changes(
     monkeypatch: pytest.MonkeyPatch, locale: str, target: str, fpk: bool
 ) -> None:
-    from octop.i18n import tr
-    from octop.infra.setup import self_update
+    from happyclaw.i18n import tr
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_FPK_SITE_PACKAGES", "fpk-target" if fpk else "")
+    monkeypatch.setenv("HAPPYCLAW_FPK_SITE_PACKAGES", "fpk-target" if fpk else "")
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
 
     def unexpected(*args: object, **kwargs: object) -> None:
@@ -1130,9 +1130,9 @@ def test_run_upgrade_rejects_non_newer_target_before_changes(
 def test_run_managed_upgrade_retries_after_failed_verification(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("OCTOP_GREEN_PACKAGES", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_GREEN_PACKAGES", raising=False)
     monkeypatch.setattr(self_update, "detect_installer", lambda: "uv")
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
     monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
@@ -1164,9 +1164,9 @@ def test_run_managed_upgrade_retries_after_failed_verification(
 def test_cold_target_install_budget_preserves_regular_timeout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, portable: bool, installer: str
 ) -> None:
-    from octop.infra.setup import self_update
+    from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("OCTOP_GREEN_PACKAGES", str(tmp_path) if portable else "")
+    monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path) if portable else "")
     monkeypatch.setattr(self_update, "detect_installer", lambda: installer)
     monkeypatch.setattr(self_update, "has_pip", lambda _: True)
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
@@ -1186,7 +1186,7 @@ def test_cold_target_install_budget_preserves_regular_timeout(
         if "download" in cmd:
             _write_upgrade_wheel(
                 Path(cmd[cmd.index("--dest") + 1]),
-                "Name: octop\nVersion: 1.0.2b5\nRequires-Dist: absent>=1\n",
+                "Name: happyclaw\nVersion: 1.0.2b5\nRequires-Dist: absent>=1\n",
             )
         return (
             (0, "")

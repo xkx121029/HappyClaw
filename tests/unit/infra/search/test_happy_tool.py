@@ -6,11 +6,11 @@ import json
 
 import pytest
 
-from octop.infra.search import happy_tool
-from octop.infra.search.happy import status
-from octop.infra.search.happy import search as happy_search
-from octop.infra.search.happy.models import RawResult
-from octop.infra.search.happy.search import SearchOutcome
+from happyclaw.infra.search import happy_tool
+from happyclaw.infra.search.happy import status
+from happyclaw.infra.search.happy import search as happy_search
+from happyclaw.infra.search.happy.models import RawResult
+from happyclaw.infra.search.happy.search import SearchOutcome
 
 
 class _Repo:
@@ -116,7 +116,7 @@ async def test_tool_returns_json(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_status_is_read_only_and_reports_switch(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_HAPPYSEARCH_TOOL", "1")
+    monkeypatch.setenv("HAPPYCLAW_HAPPYSEARCH_TOOL", "1")
     snapshot = happy_tool.happysearch_status()
     assert snapshot["enabled"] is True
     assert snapshot["config"]["timeout_s"] == 8.0
@@ -124,10 +124,10 @@ def test_status_is_read_only_and_reports_switch(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_manager_mounts_exactly_one_free_tool(monkeypatch: pytest.MonkeyPatch) -> None:
-    from octop.infra.agents import manager as manager_module
+    from happyclaw.infra.agents import manager as manager_module
 
-    monkeypatch.delenv("OCTOP_HAPPYSEARCH_TOOL", raising=False)
-    monkeypatch.delenv("OCTOP_SEARCH_SOURCE", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_HAPPYSEARCH_TOOL", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_SEARCH_SOURCE", raising=False)
 
     default_tools = manager_module._search_tools(_Repo(), {})
     assert [t.name for t in default_tools] == ["happysearch_search"]
@@ -145,9 +145,9 @@ def test_manager_mounts_exactly_one_free_tool(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_catalog_availability_follows_source(monkeypatch: pytest.MonkeyPatch) -> None:
-    from octop.infra.agents.settings.tool_catalog import builtin_tool_available
+    from happyclaw.infra.agents.settings.tool_catalog import builtin_tool_available
 
-    monkeypatch.delenv("OCTOP_HAPPYSEARCH_TOOL", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_HAPPYSEARCH_TOOL", raising=False)
 
     assert builtin_tool_available("happysearch_search", agent_cfg={}) is True
     assert builtin_tool_available("searchfree_search", agent_cfg={}) is False

@@ -5,7 +5,7 @@ endpoints emit `text/event-stream`; chat turns use a WebSocket
 described in [Chat (WebSocket)](#chat-websocket).
 
 > **Interactive docs** (Scalar) live at `/api/docs` when
-> `enable_api_docs=true` (or `OCTOP_ENABLE_API_DOCS=1`). The schema
+> `enable_api_docs=true` (or `HAPPYCLAW_ENABLE_API_DOCS=1`). The schema
 > is at `/api/openapi.json`.
 
 ## Authentication
@@ -16,7 +16,7 @@ server side, and `/api/auth/me` returns that owner with `role: "admin"` so the
 dashboard exposes the full surface.
 
 > **Verification status (2026-11-12 07:06, local smoke):** verified against a
-> running server on a temporary `OCTOP_HOME` (fresh database, port 7462).
+> running server on a temporary `HAPPYCLAW_HOME` (fresh database, port 7462).
 > Observed: no credential is required for `/api/users` or `/api/teams`;
 > `/api/auth/me` returns the pre-provisioned `local-owner`; `/api/setup/status`
 > reports `setup_required: false`. Remaining schema differences are called out
@@ -130,7 +130,7 @@ Model calls retain LangChain's default retry eligibility and the configured
 retry budget/backoff. Exhausted calls raise and remain failed
 checkpoint tasks, without a synthetic assistant reply. WebUI, IM and team tasks
 display the failure separately. Team rooms publish an `error` frame followed by
-`done`; stored error bubbles carry `additional_kwargs.octop_stream_error` for
+`done`; stored error bubbles carry `additional_kwargs.happyclaw_stream_error` for
 history display. These diagnostics and automatic team failure notifications do
 not become long-term memory.
 
@@ -182,7 +182,7 @@ approval card. A park older than 30 minutes is discarded (`park_expired`).
 
 **Tool result blocks.** `tool_result` blocks in history (and `tool_result`
 frames on the chat WebSocket) carry the tool's return value in `output`. When a
-plugin returns a large `octop_ui` payload, the backend offloads the envelope's
+plugin returns a large `happyclaw_ui` payload, the backend offloads the envelope's
 `data` field: `output` then contains the slim envelope with
 `data_ref: "artifact"`, and the full payload is on the block's `artifact` key
 (absent otherwise). An explicit `data` key always takes precedence over
@@ -265,7 +265,7 @@ an optional display label; when omitted, the server derives one from
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `GET` | `/models/presets` | user | provider templates from `octop-harness` |
+| `GET` | `/models/presets` | user | provider templates from `happyclaw-harness` |
 | `GET` | `/models` | user | resolved models across enabled providers |
 | `GET` | `/models/active` | user | `{provider_name, model}` |
 | `PUT` | `/models/active` | admin | body `{provider_name, model}` |
@@ -305,7 +305,7 @@ reloads running agents so the image and video tools receive the new configuratio
 | `GET`    | `/personas` | user | `[{code}, ...]` (compat shim) |
 | `GET`    | `/personas/{code}` | user | rendered template (compat shim) |
 
-Persona content lives in `src/octop/infra/agents/persona/mbti_profiles.py` —
+Persona content lives in `src/happyclaw/infra/agents/persona/mbti_profiles.py` —
 see [Personas](./personas.md).
 
 ## Experts
@@ -316,7 +316,7 @@ see [Personas](./personas.md).
 | `GET`    | `/experts/{expert_id}` | user | full expert template (SOUL.md, skills, files, `task_examples`) |
 | `POST`   | `/agents/from-expert/{expert_id}` | user | body `{name, locale?, quick_prompts?, ...}` → `201`; optional `quick_prompts` overwrites workspace cards after seed |
 
-Bundled experts live in `src/octop/infra/agents/experts/library/`
+Bundled experts live in `src/happyclaw/infra/agents/experts/library/`
 (en/zh divisions); the catalog is locale-aware via
 `Accept-Language` / user preference.
 
@@ -381,7 +381,7 @@ version. The file save remains successful if the subsequent semantic check fails
 ### Current-expert memory storage maintenance
 
 SQLite restore requires a harness runtime with `MemoryMiddleware.pause_background`
-([octop-harness #69](https://github.com/TencentCloud/octop-harness/pull/69)). Older runtimes
+([happyclaw-harness #69](https://github.com/xkx121029/happyclaw-harness/pull/69)). Older runtimes
 reject restore before stopping the expert or changing its database. Independent retry
 controls also require this runtime; the extraction config API reports supported options.
 
@@ -417,7 +417,7 @@ because maintenance preserves history; concurrent background writes may affect t
 
 PostgreSQL limits every read/delete to the live expert's verified namespace and
 backs up exact target rows to a private JSONL file under
-`OCTOP_HOME/backups/memory-maintenance/` before committing a single transaction:
+`HAPPYCLAW_HOME/backups/memory-maintenance/` before committing a single transaction:
 
 - Rejected candidates decided more than 30 days ago, with no atom referencing them.
 - Operational journal entries older than 14 days (`extract_run`, `gc_*`,
@@ -434,7 +434,7 @@ namespace and row count; subsequent records contain table names and original row
 excluding generated search columns. PostgreSQL JSONL restore is not supported by this endpoint.
 
 To verify the PostgreSQL isolation/backup/rollback gate against a dedicated test
-database, set `OCTOP_MEMORY_MAINTENANCE_TEST_DSN` and run
+database, set `HAPPYCLAW_MEMORY_MAINTENANCE_TEST_DSN` and run
 `uv run pytest tests/integration/test_postgres_memory_storage.py -q`. Never point
 this gate at production: it creates test namespaces and a temporary failure trigger.
 
@@ -530,11 +530,11 @@ for servers that publish no metadata; both must be public HTTPS URLs. Register
 `<public base>/api/connectors/oauth/callback` as the redirect URI of the OAuth app. Changing
 the client drops the stored tokens, so the server asks for authorization again.
 
-## Internal MCP (octop-harness agents)
+## Internal MCP (happyclaw-harness agents)
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `POST`/`GET`/… | `/internal/mcp/*` | public (mTLS / network-isolated) | MCP gateway used by octop-harness agents (not the dashboard) |
+| `POST`/`GET`/… | `/internal/mcp/*` | public (mTLS / network-isolated) | MCP gateway used by happyclaw-harness agents (not the dashboard) |
 
 ## HappyClaw Agent MCP Gateway
 
@@ -550,11 +550,11 @@ The server exposes three tools:
 
 | Tool | Purpose |
 |------|---------|
-| `list_octop_experts` | List experts visible to the authenticated user |
-| `call_octop_expert` | Start a new isolated expert conversation, or continue one with `thread_id` |
-| `resume_octop_expert` | Resume a call that stopped for tool approval or user input |
+| `list_happyclaw_experts` | List experts visible to the authenticated user |
+| `call_happyclaw_expert` | Start a new isolated expert conversation, or continue one with `thread_id` |
+| `resume_happyclaw_expert` | Resume a call that stopped for tool approval or user input |
 
-`call_octop_expert` returns `thread_id`. Store this value in the external
+`call_happyclaw_expert` returns `thread_id`. Store this value in the external
 agent's working state. Pass it only when the next task must use the same HappyClaw
 conversation. Omit it for a new task. MCP threads cannot attach to dashboard,
 CLI, or IM threads.
@@ -562,18 +562,18 @@ CLI, or IM threads.
 When a tool needs approval, the call returns `status: "approval_required"` and
 an `approval` object. Read `approval.request.action_requests` and
 `approval.request.review_configs`. Send one allowed decision for each action to
-`resume_octop_expert`. A resumed call can return another approval request.
+`resume_happyclaw_expert`. A resumed call can return another approval request.
 
 Example client configuration:
 
 ```json
 {
   "mcpServers": {
-    "octop-agents": {
+    "happyclaw-agents": {
       "type": "streamable_http",
       "url": "http://127.0.0.1:8090/api/mcp/agents",
       "headers": {
-        "Authorization": "Bearer <octop-access-token>"
+        "Authorization": "Bearer <happyclaw-access-token>"
       }
     }
   }
@@ -613,7 +613,7 @@ endpoint (public, mounted directly in `api/app.py`).
 |--------|------|------|-------|
 | `WS`/`POST`/`GET`/… | `/agents/{aid}/terminal` | owner | AI-assisted remote PTY |
 | `GET` | `/agents/{aid}/terminal/context` | owner | recent terminal context for the AI helper |
-| `WS`/`POST`/`GET`/… | `/browser/...` | user | octop-browser sessions, live stream, record/replay |
+| `WS`/`POST`/`GET`/… | `/browser/...` | user | happyclaw-browser sessions, live stream, record/replay |
 | `POST` | `/browser/shutdown` | user | stop the current user's HappyClaw-managed Chrome |
 | `POST` | `/agents/{aid}/upload` | user | multipart upload → `{workspace}/inbound/` |
 | `POST` | `/agents/{aid}/files/access-urls` | user | refresh inbound media URLs (signed) |
@@ -664,8 +664,8 @@ Every non-2xx JSON response uses:
 { "error": { "code": "AGENT_NOT_FOUND", "message": "...", "details": { } } }
 ```
 
-`code` matches the `ErrorCode` enum in `octop.infra.errors`; the
-server-localized `message` is rendered by `OctopError.to_envelope`
+`code` matches the `ErrorCode` enum in `happyclaw.infra.errors`; the
+server-localized `message` is rendered by `HappyClawError.to_envelope`
 with the locale from `Accept-Language` (falling back to `en`). The
 dashboard mirrors every code under `apiErrors.*` in
 `dashboard/src/locales/{en,zh}.json`.

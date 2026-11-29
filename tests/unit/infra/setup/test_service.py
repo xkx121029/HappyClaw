@@ -1,4 +1,4 @@
-"""Tests for octop.infra.setup.service."""
+"""Tests for happyclaw.infra.setup.service."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.setup import service as service_mod
-from octop.infra.setup.service import (
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.setup import service as service_mod
+from happyclaw.infra.setup.service import (
     ServiceRuntime,
     install_service,
     launchd_bootstrap_target,
@@ -28,50 +28,50 @@ from octop.infra.setup.service import (
     stop_service,
     unit_path,
 )
-from octop.infra.utils import posix_compat as pwd
+from happyclaw.infra.utils import posix_compat as pwd
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX service management")
 
 
 def _runtime(tmp_path: Path) -> ServiceRuntime:
-    octop_bin = tmp_path / "bin" / "octop"
-    octop_bin.parent.mkdir(parents=True)
-    octop_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+    happyclaw_bin = tmp_path / "bin" / "happyclaw"
+    happyclaw_bin.parent.mkdir(parents=True)
+    happyclaw_bin.write_text("#!/bin/sh\n", encoding="utf-8")
     return ServiceRuntime(
         mode="systemd",
         host="0.0.0.0",
         port=9000,
         home=tmp_path,
-        octop_bin=octop_bin,
+        happyclaw_bin=happyclaw_bin,
         run_as_user=getpass.getuser(),
     )
 
 
-def test_resolve_octop_executable_falls_back_to_path(
+def test_resolve_happyclaw_executable_falls_back_to_path(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    fake_octop = tmp_path / "fake-octop"
-    fake_octop.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake_happyclaw = tmp_path / "fake-happyclaw"
+    fake_happyclaw.write_text("#!/bin/sh\n", encoding="utf-8")
     python_dir = tmp_path / "python-only"
     python_dir.mkdir()
     python = python_dir / "python"
     python.write_text("#!/bin/sh\n", encoding="utf-8")
 
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path / "empty-home"))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path / "empty-home"))
     monkeypatch.setattr(sys, "executable", str(python))
-    monkeypatch.setattr(shutil, "which", lambda _name: str(fake_octop))
+    monkeypatch.setattr(shutil, "which", lambda _name: str(fake_happyclaw))
 
-    assert service_mod.resolve_octop_executable() == fake_octop
+    assert service_mod.resolve_happyclaw_executable() == fake_happyclaw
 
 
 def test_render_systemd_unit_user_scope(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     unit = render_systemd_unit(runtime, user_unit=True)
-    assert "OCTOP_SERVICE_MODE=systemd" in unit
-    assert "OCTOP_SYSTEMD_USER=1" in unit
+    assert "HAPPYCLAW_SERVICE_MODE=systemd" in unit
+    assert "HAPPYCLAW_SYSTEMD_USER=1" in unit
     assert "WantedBy=default.target" in unit
     assert f"User={getpass.getuser()}" not in unit
-    assert f"ExecStart={runtime.octop_bin} run\n" in unit
+    assert f"ExecStart={runtime.happyclaw_bin} run\n" in unit
     assert "LimitNOFILE=" in unit
     assert "--host" not in unit
 
@@ -82,7 +82,7 @@ def test_render_systemd_unit_system_scope(tmp_path: Path) -> None:
     assert f"User={getpass.getuser()}" in unit
     assert 'Environment="HOME=' in unit
     assert "WantedBy=multi-user.target" in unit
-    assert "OCTOP_SYSTEMD_USER=1" not in unit
+    assert "HAPPYCLAW_SYSTEMD_USER=1" not in unit
     assert f"LimitNOFILE={service_mod.SERVICE_NOFILE_LIMIT}" in unit
 
 
@@ -104,7 +104,7 @@ def test_render_systemd_unit_system_scope_uses_runtime_scope_by_default(
     unit = render_systemd_unit(runtime)
     assert f"User={user}" in unit
     assert f'Environment="HOME={account_home}"' in unit
-    assert f"Environment=OCTOP_HOME={tmp_path}" in unit
+    assert f"Environment=HAPPYCLAW_HOME={tmp_path}" in unit
     assert "WorkingDirectory=" not in unit
     assert "WantedBy=multi-user.target" in unit
 
@@ -167,13 +167,13 @@ def test_install_service_systemd_user_uses_systemctl_user(
 
     assert install_service(runtime) is True
     assert calls[0] == ["daemon-reload"]
-    assert calls[1] == ["enable", "octop"]
+    assert calls[1] == ["enable", "happyclaw"]
 
 
 def test_install_service_does_not_rewrite_custom_unit_without_force(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Hand-edited ExecStart/User must survive `octop service start/restart`."""
+    """Hand-edited ExecStart/User must survive `happyclaw service start/restart`."""
     runtime = replace(_runtime(tmp_path), scope="user")
     writes: list[object] = []
     calls: list[list[str]] = []
@@ -232,7 +232,7 @@ def test_ensure_nofile_dropin_is_idempotent(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     runtime = replace(_runtime(tmp_path), scope="user")
-    dropin = tmp_path / "octop.service.d" / service_mod.NOFILE_DROPIN_NAME
+    dropin = tmp_path / "happyclaw.service.d" / service_mod.NOFILE_DROPIN_NAME
     monkeypatch.setattr(service_mod, "nofile_dropin_path", lambda _rt: dropin)
     monkeypatch.setattr(service_mod, "_nofile_limit_for", lambda _rt: 65535)
 
@@ -249,10 +249,10 @@ def test_install_service_adds_resource_limits_to_existing_unit(
     from types import SimpleNamespace
 
     runtime = replace(_runtime(tmp_path), scope=scope)
-    unit = tmp_path / "octop.service"
+    unit = tmp_path / "happyclaw.service"
     custom_unit = "[Service]\nExecStart=custom-launcher\nUser=custom-user\n"
     unit.write_text(custom_unit)
-    dropins = tmp_path / "octop.service.d"
+    dropins = tmp_path / "happyclaw.service.d"
     dropins.mkdir()
     override = dropins / "90-local.conf"
     override.write_text("[Service]\nMemoryMax=4G\n")
@@ -282,7 +282,7 @@ def test_resource_dropin_failure_does_not_block_restart(monkeypatch, tmp_path) -
     from types import SimpleNamespace
 
     runtime = _runtime(tmp_path)
-    unit = tmp_path / "octop.service"
+    unit = tmp_path / "happyclaw.service"
     unit.write_text("[Service]\nExecStart=custom-launcher\n")
     calls = []
 
@@ -301,7 +301,7 @@ def test_resource_dropin_failure_does_not_block_restart(monkeypatch, tmp_path) -
         ),
     )
     restart_service(runtime)
-    assert ("restart", "octop") in calls
+    assert ("restart", "happyclaw") in calls
     assert "custom-launcher" in unit.read_text()
 
 
@@ -333,11 +333,11 @@ def test_start_service_restarts_systemd_when_apply_unit(
     monkeypatch.setattr(service_mod, "_wait_for_startup", lambda: None)
 
     service_mod.start_service(runtime, apply_unit=True)
-    assert calls == [["restart", "octop"]]
+    assert calls == [["restart", "happyclaw"]]
 
     calls.clear()
     service_mod.start_service(runtime, apply_unit=False)
-    assert calls == [["start", "octop"]]
+    assert calls == [["start", "happyclaw"]]
 
 
 def test_restart_service_refreshes_unit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -367,8 +367,8 @@ def test_restart_service_refreshes_unit(monkeypatch: pytest.MonkeyPatch, tmp_pat
     restart_service(runtime)
     assert installs == [False]
     assert ["daemon-reload"] in calls
-    assert ["restart", "octop"] in calls
-    assert calls.index(["restart", "octop"]) > calls.index(["daemon-reload"])
+    assert ["restart", "happyclaw"] in calls
+    assert calls.index(["restart", "happyclaw"]) > calls.index(["daemon-reload"])
 
 
 def test_restart_service_still_restarts_when_install_fails(
@@ -397,14 +397,14 @@ def test_restart_service_still_restarts_when_install_fails(
     monkeypatch.setattr(service_mod, "_wait_for_startup", lambda: None)
 
     restart_service(runtime)
-    assert ["restart", "octop"] in calls
+    assert ["restart", "happyclaw"] in calls
 
 
 def test_ensure_nofile_dropin_caps_user_hard_limit(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     runtime = replace(_runtime(tmp_path), scope="user")
-    dropin = tmp_path / "octop.service.d" / service_mod.NOFILE_DROPIN_NAME
+    dropin = tmp_path / "happyclaw.service.d" / service_mod.NOFILE_DROPIN_NAME
     monkeypatch.setattr(service_mod, "nofile_dropin_path", lambda _rt: dropin)
     monkeypatch.setattr(service_mod, "_user_nofile_cap", lambda: 4096)
 
@@ -426,9 +426,9 @@ def test_ensure_nofile_dropin_skips_when_user_limit_unknown(
 def test_render_systemd_unit_includes_service_mode(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     unit = render_systemd_unit(runtime, user_unit=True)
-    assert "OCTOP_SERVICE_MODE=systemd" in unit
+    assert "HAPPYCLAW_SERVICE_MODE=systemd" in unit
     assert "ExecStart=" in unit
-    assert f"ExecStart={runtime.octop_bin} run\n" in unit
+    assert f"ExecStart={runtime.happyclaw_bin} run\n" in unit
     assert "LimitNOFILE=" in unit
     assert "--host" not in unit
     assert "--port" not in unit
@@ -437,7 +437,7 @@ def test_render_systemd_unit_includes_service_mode(tmp_path: Path) -> None:
 def test_render_launchd_plist_includes_service_mode(tmp_path: Path) -> None:
     runtime = replace(_runtime(tmp_path), mode="launchd")
     plist = render_launchd_plist(runtime)
-    assert "<key>OCTOP_SERVICE_MODE</key>" in plist
+    assert "<key>HAPPYCLAW_SERVICE_MODE</key>" in plist
     assert "<string>launchd</string>" in plist
     assert "<string>run</string>" in plist
     assert "<key>NumberOfFiles</key>" in plist
@@ -478,7 +478,7 @@ def test_install_service_launchd_force_reload(
     monkeypatch.setattr(service_mod, "_run_cmd", _fake_run_cmd)
 
     install_service(runtime, force=True)
-    assert ["launchctl", "bootout", "system/octop"] in calls
+    assert ["launchctl", "bootout", "system/happyclaw"] in calls
     assert any(cmd[:3] == ["launchctl", "bootstrap", "system"] for cmd in calls)
 
 
@@ -516,7 +516,7 @@ def test_install_service_launchd_force_reload_tolerates_unloaded(
     monkeypatch.setattr(service_mod, "_run_cmd", _fake_run_cmd)
 
     install_service(runtime, force=True)  # must not raise
-    assert any(cmd[:3] == ["launchctl", "bootout", "system/octop"] for cmd in calls)
+    assert any(cmd[:3] == ["launchctl", "bootout", "system/happyclaw"] for cmd in calls)
     # ... and bootstrap must still run afterwards.
     assert any(cmd[:3] == ["launchctl", "bootstrap", "system"] for cmd in calls)
 
@@ -571,17 +571,17 @@ def test_probe_health_with_retry_succeeds_on_second_attempt(
 
 
 def test_resolve_service_scope_honours_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "user")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "user")
     assert resolve_service_scope() == "user"
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "system")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "system")
     assert resolve_service_scope() == "system"
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "auto")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "auto")
     assert resolve_service_scope() in ("user", "system")  # depends on euid
 
 
 def test_resolve_service_scope_rejects_garbage(monkeypatch: pytest.MonkeyPatch) -> None:
     """Unknown values are treated as 'auto' rather than crashing the CLI."""
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "nonsense")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "nonsense")
     assert resolve_service_scope() in ("user", "system")
 
 
@@ -589,8 +589,8 @@ def test_launchd_domain_user_vs_system() -> None:
     """User agents run in the gui/$UID domain, system agents in system/."""
     user = launchd_domain("user")
     assert user.startswith("gui/")
-    assert user.endswith("/octop")
-    assert launchd_domain("system") == "system/octop"
+    assert user.endswith("/happyclaw")
+    assert launchd_domain("system") == "system/happyclaw"
 
 
 def test_launchd_bootstrap_target_must_be_qualified() -> None:
@@ -641,17 +641,17 @@ def test_unit_path_launchd_user_is_under_home(monkeypatch: pytest.MonkeyPatch) -
     import pwd
 
     monkeypatch.setattr(service_mod, "is_root", lambda: False)
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "user")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "user")
     path = unit_path("launchd")
     owner_home = Path(pwd.getpwnam(getpass.getuser()).pw_dir)
-    assert path == owner_home / "Library" / "LaunchAgents" / "octop.plist"
+    assert path == owner_home / "Library" / "LaunchAgents" / "happyclaw.plist"
 
 
 def test_unit_path_launchd_system_is_under_library(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service_mod, "is_root", lambda: True)
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "system")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "system")
     path = unit_path("launchd")
-    assert path == Path("/Library/LaunchDaemons/octop.plist")
+    assert path == Path("/Library/LaunchDaemons/happyclaw.plist")
 
 
 def test_render_launchd_plist_user_scope_omits_username(tmp_path: Path) -> None:
@@ -769,15 +769,15 @@ def test_resolve_run_as_user_root_always_returns_root(monkeypatch: pytest.Monkey
 def test_resolve_service_home_uses_passwd_not_effective_uid(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """sudo install as root must still target the invoking user's ~/.octop."""
-    monkeypatch.delenv("OCTOP_HOME", raising=False)
+    """sudo install as root must still target the invoking user's ~/.happyclaw."""
+    monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
     monkeypatch.setattr(service_mod, "is_root", lambda: True)
     monkeypatch.setenv("SUDO_USER", "ubuntu")
     assert resolve_service_home(run_as_user="ubuntu") == Path("/home/ubuntu") / ".octop"
 
 
 def test_resolve_service_home_root_session(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OCTOP_HOME", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
     assert resolve_service_home(run_as_user="root") == Path(pwd.getpwnam("root").pw_dir) / ".octop"
 
 
@@ -788,14 +788,14 @@ def test_build_runtime_root_always_system_scope(
     # not a user-scope unit for the original invoker.
     root_home = tmp_path / "root-home"
     root_home.mkdir()
-    octop_bin = root_home / ".octop" / "bin" / "octop"
-    octop_bin.parent.mkdir(parents=True)
-    octop_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+    happyclaw_bin = root_home / ".octop" / "bin" / "happyclaw"
+    happyclaw_bin.parent.mkdir(parents=True)
+    happyclaw_bin.write_text("#!/bin/sh\n", encoding="utf-8")
 
     monkeypatch.setattr(service_mod, "is_root", lambda: True)
     monkeypatch.setenv("SUDO_USER", "ubuntu")
     monkeypatch.setenv("USER", "root")
-    monkeypatch.delenv("OCTOP_HOME", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
     monkeypatch.setattr(
         service_mod.pwd,
         "getpwnam",
@@ -821,7 +821,7 @@ def test_systemctl_user_wraps_xdg_runtime_dir_for_root_install(
         "getpwnam",
         lambda _name: type("Pw", (), {"pw_uid": 1000, "pw_dir": "/home/ubuntu"})(),
     )
-    cmd = service_mod._systemctl("user", "enable", "octop", run_as_user="ubuntu")
+    cmd = service_mod._systemctl("user", "enable", "happyclaw", run_as_user="ubuntu")
     assert cmd == [
         "sudo",
         "-u",
@@ -831,7 +831,7 @@ def test_systemctl_user_wraps_xdg_runtime_dir_for_root_install(
         "systemctl",
         "--user",
         "enable",
-        "octop",
+        "happyclaw",
     ]
 
 
@@ -845,7 +845,7 @@ def test_auto_scope_root_always_system(
 
 
 def test_persist_bind_options_merges_config(tmp_path: Path) -> None:
-    home = tmp_path / "octop"
+    home = tmp_path / "happyclaw"
     home.mkdir()
     (home / "config.json").write_text('{"log_level": "debug"}', encoding="utf-8")
     service_mod.persist_bind_options(home, host="0.0.0.0", port=443)
@@ -859,9 +859,9 @@ def test_build_runtime_picks_user_scope_for_non_root(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(service_mod, "is_root", lambda: False)
-    monkeypatch.setenv("OCTOP_SERVICE_SCOPE", "auto")
+    monkeypatch.setenv("HAPPYCLAW_SERVICE_SCOPE", "auto")
     (tmp_path / "bin").mkdir()
-    (tmp_path / "bin" / "octop").write_text("#!/bin/sh\n", encoding="utf-8")
+    (tmp_path / "bin" / "happyclaw").write_text("#!/bin/sh\n", encoding="utf-8")
     monkeypatch.setattr(service_mod, "resolve_bind_options", lambda home=None: ("127.0.0.1", 8088))
 
     runtime = service_mod.build_runtime(home=tmp_path, mode="launchd")
@@ -915,7 +915,7 @@ def test_write_unit_sudo_path_creates_parent_dir_first(
 
 def test_needs_sudo_false_when_an_ancestor_is_writable(tmp_path: Path) -> None:
     """Missing drop-in directory under a writable home must not force sudo."""
-    nested = tmp_path / "systemd" / "user" / "octop.service.d" / "10-nofile.conf"
+    nested = tmp_path / "systemd" / "user" / "happyclaw.service.d" / "10-nofile.conf"
     assert service_mod._needs_sudo(nested) is False
 
 
@@ -941,11 +941,11 @@ class _FakeOs:
 
 def test_persist_bind_options_refuses_corrupt_config(tmp_path: Path) -> None:
     """issue #730: must not merge into an empty dict and wipe every other key."""
-    home = tmp_path / "octop"
+    home = tmp_path / "happyclaw"
     home.mkdir()
     corrupt = '{"bind_host": "0.0.0.0", "database": {"driver": "postgresql"},}'
     (home / "config.json").write_text(corrupt, encoding="utf-8")
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         service_mod.persist_bind_options(home, host="127.0.0.1", port=443)
     assert excinfo.value.code is ErrorCode.CONFIG_FILE_CORRUPT
     assert (home / "config.json").read_text(encoding="utf-8") == corrupt

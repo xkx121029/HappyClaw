@@ -1,4 +1,4 @@
-"""Applying a migration plan to Octop's stores and one expert workspace."""
+"""Applying a migration plan to HappyClaw's stores and one expert workspace."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ from typing import Any
 
 import pytest
 
-from octop.config import OctopConfig
-from octop.infra.connectors.service import ConnectorService
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.services import SharedServices, build_shared_services
-from octop.infra.migration.apply import MigrationReport, apply_plan
-from octop.infra.migration.plan import (
+from happyclaw.config import HappyClawConfig
+from happyclaw.infra.connectors.service import ConnectorService
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.services import SharedServices, build_shared_services
+from happyclaw.infra.migration.apply import MigrationReport, apply_plan
+from happyclaw.infra.migration.plan import (
     ChannelImport,
     FileImport,
     McpImport,
@@ -23,7 +23,7 @@ from octop.infra.migration.plan import (
     ProviderImport,
     SkillImport,
 )
-from octop.infra.utils.paths import PathLayout
+from happyclaw.infra.utils.paths import PathLayout
 
 AGENT = "agent-1"
 
@@ -50,9 +50,9 @@ class FakeWorkspace:
 
 @pytest.fixture
 def services(tmp_path: Path) -> Iterator[SharedServices]:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
-    built = build_shared_services(db=db, paths=PathLayout(tmp_path), config=OctopConfig())
+    built = build_shared_services(db=db, paths=PathLayout(tmp_path), config=HappyClawConfig())
     try:
         yield built
     finally:
@@ -194,7 +194,7 @@ async def test_second_run_skips_what_is_there(
     workspace = FakeWorkspace()
     plan = _plan(tmp_path)
     await _apply(plan, services, workspace, user_id)
-    workspace.files["SOUL.md"] = b"edited in octop"
+    workspace.files["SOUL.md"] = b"edited in happyclaw"
 
     again = await _apply(plan, services, workspace, user_id)
 
@@ -211,7 +211,7 @@ async def test_second_run_skips_what_is_there(
         ("telegram", "skipped", "exists", ""),
     ]
     assert again.count("migrated") == 0
-    assert workspace.files["SOUL.md"] == b"edited in octop"
+    assert workspace.files["SOUL.md"] == b"edited in happyclaw"
     assert len(services.channel_repo.list_by_agent(AGENT)) == 1
 
 

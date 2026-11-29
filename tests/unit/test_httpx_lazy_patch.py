@@ -1,12 +1,12 @@
-"""Guard: importing octop must not eagerly load httpx.
+"""Guard: importing happyclaw must not eagerly load httpx.
 
-The NO_PROXY CIDR patch (issue #1347) used to be installed at ``import octop``
+The NO_PROXY CIDR patch (issue #1347) used to be installed at ``import happyclaw``
 time, which pulled in the whole httpx stack (~1.1s) on every CLI meta-command,
 pytest collection and plugin scan.  It is now installed via a one-shot import
 hook the moment httpx is actually imported.  These guards lock in both halves
 of that contract:
 
-  1. ``import octop`` leaves httpx unloaded (the speed win).
+  1. ``import happyclaw`` leaves httpx unloaded (the speed win).
   2. a later ``import httpx`` still gets the patch before any Client is made
      (behavior unchanged), and CIDR bypass still works.
 
@@ -45,26 +45,26 @@ def _run(code: str) -> str:
     return proc.stdout
 
 
-def test_import_octop_does_not_load_httpx() -> None:
+def test_import_happyclaw_does_not_load_httpx() -> None:
     out = _run(
         """
 import sys
-import octop
+import happyclaw
 print("HTTPX_LOADED=" + str("httpx" in sys.modules))
 """
     )
-    assert "HTTPX_LOADED=False" in out, f"octop import pulled httpx: {out}"
+    assert "HTTPX_LOADED=False" in out, f"happyclaw import pulled httpx: {out}"
 
 
 def test_httpx_import_still_gets_cidr_patch() -> None:
     out = _run(
         """
 import os
-import octop  # registers the lazy hook
+import happyclaw  # registers the lazy hook
 os.environ["NO_PROXY"] = "192.168.0.0/16"
 import httpx
 from httpx._utils import URLPattern
-patched = getattr(URLPattern.matches, "_octop_cidr_no_proxy", False)
+patched = getattr(URLPattern.matches, "_happyclaw_cidr_no_proxy", False)
 client = httpx.Client()
 direct = client._transport_for_url(httpx.URL("http://192.168.5.5/x")) is client._transport
 print("PATCHED=" + str(patched))
@@ -79,8 +79,8 @@ def test_lazy_hook_install_is_idempotent() -> None:
     out = _run(
         """
 import sys
-import octop
-from octop.infra.utils.httpx_proxy import install_lazy_httpx_proxy_patch
+import happyclaw
+from happyclaw.infra.utils.httpx_proxy import install_lazy_httpx_proxy_patch
 install_lazy_httpx_proxy_patch()
 install_lazy_httpx_proxy_patch()
 hooks = [f for f in sys.meta_path if type(f).__name__ == "_HttpxPatchFinder"]

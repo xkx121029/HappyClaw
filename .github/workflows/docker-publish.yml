@@ -1,7 +1,7 @@
 name: Docker Publish
 
 # 仅在版本标签（v*）上构建并同步发布镜像到 Docker Hub 与 GHCR。
-# 文档与对外引用统一使用：ghcr.io/tencentcloud/octop
+# 文档与对外引用统一使用：ghcr.io/xkx121029/happyclaw
 # （Hub 仍用 DOCKERHUB_* secrets 同步推送。）
 #
 # 架构：ubuntu-latest 打 linux/amd64，ubuntu-24.04-arm 打 linux/arm64。
@@ -25,9 +25,9 @@ name: Docker Publish
 # FnOS FPK 由 Release 成功后自动 dispatch，并等待本工作流推送的 :{version} 就绪。
 #
 # 拉取示例：
-#   docker pull ghcr.io/tencentcloud/octop:latest
-#   docker pull ghcr.io/tencentcloud/octop:0.9.28
-#   docker pull ghcr.io/tencentcloud/octop:0.9.28-full
+#   docker pull ghcr.io/xkx121029/happyclaw:latest
+#   docker pull ghcr.io/xkx121029/happyclaw:0.9.28
+#   docker pull ghcr.io/xkx121029/happyclaw:0.9.28-full
 on:
   push:
     tags:
@@ -138,7 +138,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ env.DOCKERHUB_USER != '' && format('{0}/octop', env.DOCKERHUB_USER) || '' }}
+            ${{ env.DOCKERHUB_USER != '' && format('{0}/happyclaw', env.DOCKERHUB_USER) || '' }}
             ${{ needs.prepare.outputs.ghcr }}
           # 单架构中间 tag。lite → :{version}-{arch}；full → :{version}-full-{arch}。
           tags: |
@@ -157,9 +157,9 @@ jobs:
           sbom: false
           platforms: ${{ matrix.platform }}
           build-args: |
-            OCTOP_IMAGE_VARIANT=${{ matrix.variant }}
+            HAPPYCLAW_IMAGE_VARIANT=${{ matrix.variant }}
           tags: |
-            octop:ci-${{ matrix.variant }}
+            happyclaw:ci-${{ matrix.variant }}
             ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=docker-${{ matrix.variant }}-${{ matrix.arch }}
@@ -171,19 +171,19 @@ jobs:
 
       - name: Report image size
         run: |
-          docker image inspect "octop:ci-${{ matrix.variant }}" \
+          docker image inspect "happyclaw:ci-${{ matrix.variant }}" \
             --format '::notice::${{ matrix.variant }} ${{ matrix.arch }} {{.Size}} bytes'
 
       - name: Boot-test image before publish
         env:
-          OCTOP_TEST_IMAGE: octop:ci-${{ matrix.variant }}
-          OCTOP_IMAGE_VARIANT: ${{ matrix.variant }}
+          HAPPYCLAW_TEST_IMAGE: happyclaw:ci-${{ matrix.variant }}
+          HAPPYCLAW_IMAGE_VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
-          uv venv /tmp/octop-docker-test
-          uv pip install --python /tmp/octop-docker-test/bin/python pytest pytest-asyncio
-          # 启动测试只调 docker。--noconftest 避免加载 integration conftest（需要 httpx / octop）。
-          /tmp/octop-docker-test/bin/pytest \
+          uv venv /tmp/happyclaw-docker-test
+          uv pip install --python /tmp/happyclaw-docker-test/bin/python pytest pytest-asyncio
+          # 启动测试只调 docker。--noconftest 避免加载 integration conftest（需要 httpx / happyclaw）。
+          /tmp/happyclaw-docker-test/bin/pytest \
             tests/integration/test_docker_image_boot.py::test_docker_image_runs_on_this_cpu_and_stays_disabled \
             -q --tb=short --noconftest
 
@@ -229,7 +229,7 @@ jobs:
         env:
           VER: ${{ needs.prepare.outputs.version }}
           GHCR: ${{ needs.prepare.outputs.ghcr }}
-          HUB: ${{ env.DOCKERHUB_USER != '' && format('{0}/octop', env.DOCKERHUB_USER) || '' }}
+          HUB: ${{ env.DOCKERHUB_USER != '' && format('{0}/happyclaw', env.DOCKERHUB_USER) || '' }}
         run: |
           set -euo pipefail
           publish_variant() {

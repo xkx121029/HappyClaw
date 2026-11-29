@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from octop.infra.server import OctopServer
-from tests.support.app import write_octop_config
+from happyclaw.infra.server import HappyClawServer
+from tests.support.app import write_happyclaw_config
 from tests.support.auth import auth_header, bootstrap_admin
 
 
@@ -67,23 +67,23 @@ async def test_double_bootstrap_returns_410(patched_app_client: Any) -> None:
     assert r.json()["error"]["code"] == "SINGLE_USER_UNSUPPORTED"
 
 
-async def test_start_writes_wizard_password_when_no_users(tmp_octop_home: Path) -> None:
-    """Single-user boot never writes ``octop-login.txt``."""
-    srv = OctopServer(home=tmp_octop_home)
+async def test_start_writes_wizard_password_when_no_users(tmp_happyclaw_home: Path) -> None:
+    """Single-user boot never writes ``happyclaw-login.txt``."""
+    srv = HappyClawServer(home=tmp_happyclaw_home)
     await srv.start()
     try:
-        assert not (tmp_octop_home / "octop-login.txt").exists()
-        assert not (tmp_octop_home.parent / "octop-login.txt").exists()
+        assert not (tmp_happyclaw_home / "happyclaw-login.txt").exists()
+        assert not (tmp_happyclaw_home.parent / "happyclaw-login.txt").exists()
     finally:
         await srv.stop()
 
 
-async def test_start_skips_wizard_password_when_disabled(tmp_octop_home: Path) -> None:
-    write_octop_config(tmp_octop_home, require_setup_password=False)
-    srv = OctopServer(home=tmp_octop_home)
+async def test_start_skips_wizard_password_when_disabled(tmp_happyclaw_home: Path) -> None:
+    write_happyclaw_config(tmp_happyclaw_home, require_setup_password=False)
+    srv = HappyClawServer(home=tmp_happyclaw_home)
     await srv.start()
     try:
-        assert not (tmp_octop_home / "octop-login.txt").exists()
+        assert not (tmp_happyclaw_home / "happyclaw-login.txt").exists()
     finally:
         await srv.stop()
 
@@ -96,7 +96,7 @@ async def test_main_agent_seeds_happyclaw_workspace(patched_app_client: Any) -> 
     assert (ws / "SOUL.md").is_file()
     assert (ws / "AGENTS.md").is_file()
     # New agents use system_files_path=.octop — BackendWorkspace remaps skills/.
-    assert (ws / ".octop" / "skills" / "octop-assistant" / "SKILL.md").is_file()
+    assert (ws / ".octop" / "skills" / "happyclaw-assistant" / "SKILL.md").is_file()
     # `stock-info` shipped with the `stock-assistant` marketplace expert, which
     # #2777 removed from this repo; the happyclaw template never seeds it.
     assert not (ws / ".octop" / "skills" / "stock-info").exists()
@@ -104,7 +104,7 @@ async def test_main_agent_seeds_happyclaw_workspace(patched_app_client: Any) -> 
 
 async def test_main_agent_uses_fs_root_backend(patched_app_client: Any) -> None:
     """Default main uses the same FS-root local backend as dashboard-created agents."""
-    from octop.infra.utils.host_dirs import host_fs_tree_root
+    from happyclaw.infra.utils.host_dirs import host_fs_tree_root
 
     c, srv, home = patched_app_client
     await bootstrap_admin(c, home)

@@ -17,10 +17,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from octop.api.deps import current_user, get_server
-from octop.api.middleware.access_token import _connector_public
-from octop.api.routers import connector as R
-from octop.infra.control.connector import state as S
+from happyclaw.api.deps import current_user, get_server
+from happyclaw.api.middleware.access_token import _connector_public
+from happyclaw.api.routers import connector as R
+from happyclaw.infra.control.connector import state as S
 from tests.support.http import ws_connect
 
 
@@ -44,13 +44,13 @@ def _fake_server() -> SimpleNamespace:
 
 @pytest.fixture
 def app_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     S.reset_connector_state()
     server = _fake_server()
     app = FastAPI()
     app.include_router(R.router, prefix="/api")
     # WebSocket 路由从 app.state 取 server，HTTP 路由仍走依赖注入
-    app.state.octop_server = server
+    app.state.happyclaw_server = server
     app.dependency_overrides[get_server] = lambda: server
     app.dependency_overrides[current_user] = lambda: SimpleNamespace(id=1)
     yield app, server
@@ -299,11 +299,11 @@ async def test_websocket_rejects_bad_token(app_env):
 
 async def test_websocket_uses_real_server_dependency(tmp_path, monkeypatch):
     """生产环境没有 dependency_overrides：WS 不能依赖注入 Request。"""
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     S.reset_connector_state()
     app = FastAPI()
     app.include_router(R.router, prefix="/api")
-    app.state.octop_server = _fake_server()
+    app.state.happyclaw_server = _fake_server()
 
     store = S.connector_store()
     request = store.create_request(

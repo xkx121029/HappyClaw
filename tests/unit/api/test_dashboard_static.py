@@ -17,9 +17,9 @@ import httpx
 import pytest
 from tests.support.app import ensure_control_plane_bound
 
-import octop.api.app as app_module
-from octop.api.app import build_app
-from octop.infra.server import OctopServer
+import happyclaw.api.app as app_module
+from happyclaw.api.app import build_app
+from happyclaw.infra.server import HappyClawServer
 
 
 @pytest.fixture
@@ -27,12 +27,12 @@ async def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     dash = tmp_path / "dashboard"
     dash.mkdir()
     (dash / "index.html").write_text(
-        "<!doctype html><title>octop-shell</title>", encoding="utf-8"
+        "<!doctype html><title>happyclaw-shell</title>", encoding="utf-8"
     )
     monkeypatch.setattr(app_module, "default_dashboard_dir", lambda: dash)
     home = tmp_path / "home"
     home.mkdir()
-    srv = OctopServer(home=home)
+    srv = HappyClawServer(home=home)
     await srv.start()
     await ensure_control_plane_bound(srv)
     app = build_app(srv)
@@ -75,4 +75,4 @@ async def test_spa_deep_link_still_serves_shell(client) -> None:
     response = await c.get("/chat/threads/42")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "octop-shell" in response.text
+    assert "happyclaw-shell" in response.text

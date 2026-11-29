@@ -8,16 +8,16 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from octop.infra.agents.experts.catalog import ExpertCatalog
-from octop.infra.agents.experts.default_agent import (
+from happyclaw.infra.agents.experts.catalog import ExpertCatalog
+from happyclaw.infra.agents.experts.default_agent import (
     DEFAULT_EXPERT_ID,
     SETUP_DEFAULT_AGENT_ID,
     bootstrap_default_agent,
     default_home_local_backend,
     materialize_market_expert,
 )
-from octop.infra.errors import OctopError
-from octop.infra.utils.host_dirs import host_fs_tree_root
+from happyclaw.infra.errors import HappyClawError
+from happyclaw.infra.utils.host_dirs import host_fs_tree_root
 
 
 def _write_expert(root: Path, expert_id: str) -> None:
@@ -150,7 +150,7 @@ async def test_bootstrap_rejects_unknown_template(catalog: ExpertCatalog) -> Non
     registry = MagicMock()
     registry.get_row.return_value = None
     registry.list_agents.return_value = []
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await bootstrap_default_agent(registry, catalog, user_id=4, expert_id="missing-template")
     assert exc.value.code.value == "EXPERT_TEMPLATE_NOT_FOUND"
 
@@ -158,7 +158,7 @@ async def test_bootstrap_rejects_unknown_template(catalog: ExpertCatalog) -> Non
 async def test_materialize_returns_false_when_market_disabled(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "")
     catalog = ExpertCatalog(tmp_path)
     catalog.refresh()
     server = MagicMock()
@@ -177,5 +177,5 @@ async def test_bootstrap_requires_catalog() -> None:
     registry = MagicMock()
     registry.get_row.return_value = None
     registry.list_agents.return_value = []
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         await bootstrap_default_agent(registry, None, user_id=1, locale="zh")

@@ -9,17 +9,17 @@ from unittest import mock
 
 import pytest
 
-from octop.infra.agents.settings.langfuse import LangfuseSettingsStore, verify_langfuse_credentials
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.secrets import SecretRepo
-from octop.infra.db.repos.settings import SettingsRepo
-from octop.infra.errors import OctopError
+from happyclaw.infra.agents.settings.langfuse import LangfuseSettingsStore, verify_langfuse_credentials
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.secrets import SecretRepo
+from happyclaw.infra.db.repos.settings import SettingsRepo
+from happyclaw.infra.errors import HappyClawError
 
 
 @pytest.fixture
 def store(tmp_path: Path) -> LangfuseSettingsStore:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     return LangfuseSettingsStore(settings_repo=SettingsRepo(db), secret_repo=SecretRepo(db))
 
@@ -43,12 +43,12 @@ def test_langfuse_settings_roundtrip(store: LangfuseSettingsStore) -> None:
 
 
 def test_langfuse_requires_secret_when_enabling(store: LangfuseSettingsStore) -> None:
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         store.save(enabled=True, public_key="pk", host="http://x")
 
 
 def test_langfuse_harness_config(store: LangfuseSettingsStore) -> None:
-    from octop_harness.observability.langfuse import LangfuseConfig
+    from happyclaw_harness.observability.langfuse import LangfuseConfig
 
     assert store.harness_config() == LangfuseConfig(enabled=False)
     store.save(
@@ -66,7 +66,7 @@ def test_langfuse_harness_config(store: LangfuseSettingsStore) -> None:
 
 
 def test_verify_langfuse_credentials_accepts_legacy_project_shape() -> None:
-    payload = json.dumps({"data": [{"id": "proj-1", "name": "octop", "metadata": {}}]}).encode()
+    payload = json.dumps({"data": [{"id": "proj-1", "name": "happyclaw", "metadata": {}}]}).encode()
 
     class _Resp:
         status = 200

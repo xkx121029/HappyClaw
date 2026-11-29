@@ -7,19 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.settings import SettingsRepo
-from octop.infra.db.repos.voice_providers import VoiceProviderRepo, VoiceProviderRow
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.utils.tencent_asr_sign import DEFAULT_ENGINE
-from octop.infra.voice import adapters
-from octop.infra.voice.manager import VoiceManager
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.settings import SettingsRepo
+from happyclaw.infra.db.repos.voice_providers import VoiceProviderRepo, VoiceProviderRow
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.utils.tencent_asr_sign import DEFAULT_ENGINE
+from happyclaw.infra.voice import adapters
+from happyclaw.infra.voice.manager import VoiceManager
 
 
 @pytest.fixture
 def voice_mgr(tmp_path: Path) -> VoiceManager:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     settings = SettingsRepo(db)
     repo = VoiceProviderRepo(db)
@@ -28,7 +28,7 @@ def voice_mgr(tmp_path: Path) -> VoiceManager:
 
 @pytest.fixture
 def tencent_mgr(tmp_path: Path) -> tuple[VoiceManager, VoiceProviderRepo]:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     repo = VoiceProviderRepo(db)
     manager = VoiceManager(settings_repo=SettingsRepo(db), voice_provider_repo=repo)
@@ -65,21 +65,21 @@ def test_set_active_edge_tts_only(voice_mgr: VoiceManager) -> None:
 
 
 def test_edge_cannot_be_stt(voice_mgr: VoiceManager) -> None:
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         voice_mgr.set_active(stt="edge")
     assert exc.value.code == ErrorCode.VOICE_CAPABILITY_MISMATCH
 
 
 @pytest.mark.asyncio
 async def test_transcribe_browser_raises_browser_only(voice_mgr: VoiceManager) -> None:
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         await voice_mgr.transcribe(b"audio", mime="audio/webm")
     assert exc.value.code == ErrorCode.VOICE_BROWSER_ONLY
 
 
 @pytest.mark.asyncio
 async def test_synthesize_browser_raises_browser_only(voice_mgr: VoiceManager) -> None:
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         chunks = [c async for c in voice_mgr.synthesize("hello")]
         assert not chunks
     assert exc.value.code == ErrorCode.VOICE_BROWSER_ONLY

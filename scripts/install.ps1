@@ -2,7 +2,7 @@
 # Usage: irm <url>/install.ps1 | iex
 #    or: .\install.ps1 [-Version X.Y.Z] [-FromSource] [-SourceDir DIR] [-Extras "browser"]
 #
-# Installs HappyClaw into ~/.octop with a uv-managed Python environment.
+# Installs HappyClaw into ~/.happyclaw with a uv-managed Python environment.
 
 & {
 param(
@@ -16,15 +16,15 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$OctopHome     = if ($env:OCTOP_HOME) { $env:OCTOP_HOME } else { Join-Path $HOME ".octop" }
-$OctopVenv     = Join-Path $OctopHome "venv"
-$OctopBin      = Join-Path $OctopHome "bin"
+$HappyClawHome     = if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { Join-Path $HOME ".octop" }
+$HappyClawVenv     = Join-Path $HappyClawHome "venv"
+$HappyClawBin      = Join-Path $HappyClawHome "bin"
 $PythonVersion = "3.12"
-$OctopRepo     = if ($env:OCTOP_REPO) { $env:OCTOP_REPO } else { "https://github.com/TencentCloud/Octop.git" }
+$HappyClawRepo     = if ($env:HAPPYCLAW_REPO) { $env:HAPPYCLAW_REPO } else { "https://github.com/xkx121029/HappyClaw.git" }
 
-function Write-Info { param([string]$Message) Write-Host "[octop] " -ForegroundColor Green  -NoNewline; Write-Host $Message }
-function Write-Warn { param([string]$Message) Write-Host "[octop] " -ForegroundColor Yellow -NoNewline; Write-Host $Message }
-function Stop-WithError { param([string]$Message) Write-Host "[octop] ERROR: $Message" -ForegroundColor Red; exit 1 }
+function Write-Info { param([string]$Message) Write-Host "[happyclaw] " -ForegroundColor Green  -NoNewline; Write-Host $Message }
+function Write-Warn { param([string]$Message) Write-Host "[happyclaw] " -ForegroundColor Yellow -NoNewline; Write-Host $Message }
+function Stop-WithError { param([string]$Message) Write-Host "[happyclaw] ERROR: $Message" -ForegroundColor Red; exit 1 }
 
 if ($Help) {
     @"
@@ -45,13 +45,13 @@ to install it, or install later from the dashboard. If a system Chrome already
 exists, that download is skipped even with -Extras browser.
 
 Environment:
-  OCTOP_HOME            Installation directory (default: ~/.octop)
-  OCTOP_REPO            Git clone URL for -FromSource without -SourceDir
+  HAPPYCLAW_HOME            Installation directory (default: ~/.happyclaw)
+  HAPPYCLAW_REPO            Git clone URL for -FromSource without -SourceDir
 "@
     exit 0
 }
 
-Write-Host "[octop] Installing HappyClaw into $OctopHome" -ForegroundColor Green
+Write-Host "[happyclaw] Installing HappyClaw into $HappyClawHome" -ForegroundColor Green
 
 $policy = Get-ExecutionPolicy
 if ($policy -eq "Restricted") {
@@ -139,21 +139,21 @@ function Ensure-Uv {
 
 Ensure-Uv
 
-if (Test-Path $OctopVenv) {
+if (Test-Path $HappyClawVenv) {
     Write-Info "Existing environment found, upgrading..."
 } else {
     Write-Info "Creating Python $PythonVersion environment..."
 }
 
-uv venv $OctopVenv --python $PythonVersion --quiet --clear
+uv venv $HappyClawVenv --python $PythonVersion --quiet --clear
 if ($LASTEXITCODE -ne 0) { Stop-WithError "Failed to create virtual environment" }
 
-$VenvPython = Join-Path $OctopVenv "Scripts\python.exe"
+$VenvPython = Join-Path $HappyClawVenv "Scripts\python.exe"
 if (-not (Test-Path $VenvPython)) { Stop-WithError "Failed to create virtual environment" }
 $pyVersion = & $VenvPython --version 2>&1
 Write-Info "Python environment ready ($pyVersion)"
 
-# TEMP: mcp 2.x breaks langchain-mcp-adapters; pin until published octop pulls octop-harness>=0.9.18.
+# TEMP: mcp 2.x breaks langchain-mcp-adapters; pin until published happyclaw pulls happyclaw-harness>=0.9.18.
 function Pin-McpCompat {
     Write-Info "Pinning mcp<2 (langchain-mcp-adapters compat; temporary)..."
     uv pip install "mcp>=1.27.1,<2" --python $VenvPython --quiet
@@ -164,7 +164,7 @@ function Pin-McpCompat {
 
 function Test-Install {
     Write-Info "Verifying installation..."
-    & $VenvPython -c "from octop.infra.agents.manager import AgentManager" 2>$null
+    & $VenvPython -c "from happyclaw.infra.agents.manager import AgentManager" 2>$null
     if ($LASTEXITCODE -ne 0) { Stop-WithError "Install verification failed: core import error" }
     Write-Info "Install verification passed"
 }
@@ -183,7 +183,7 @@ $script:ConsoleAvailable = $false
 
 function Prepare-Console {
     param([string]$RepoDir)
-    $consoleDest = Join-Path $RepoDir "src\octop\dashboard"
+    $consoleDest = Join-Path $RepoDir "src\happyclaw\dashboard"
     if (Test-Path (Join-Path $consoleDest "index.html")) {
         $script:ConsoleAvailable = $true
         return
@@ -212,7 +212,7 @@ function Prepare-Console {
     }
 }
 
-$VenvOctop = Join-Path $OctopVenv "Scripts\octop.exe"
+$VenvHappyClaw = Join-Path $HappyClawVenv "Scripts\happyclaw.exe"
 
 if ($FromSource) {
     if ($SourceDir) {
@@ -224,9 +224,9 @@ if ($FromSource) {
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
             Stop-WithError "git required for -FromSource. Install from https://git-scm.com/"
         }
-        $cloneDir = Join-Path $env:TEMP "octop-install-$(Get-Random)"
+        $cloneDir = Join-Path $env:TEMP "happyclaw-install-$(Get-Random)"
         try {
-            git clone --depth 1 $OctopRepo $cloneDir
+            git clone --depth 1 $HappyClawRepo $cloneDir
             Prepare-Console $cloneDir
             uv pip install "${cloneDir}${ExtrasSuffix}" --python $VenvPython
         } finally {
@@ -235,8 +235,8 @@ if ($FromSource) {
     }
 } else {
     # PEP 508: extras must sit between name and version specifier
-    # (octop[browser]==x.y.z); octop==x.y.z[browser] is an invalid requirement.
-    $package = if ($Version) { "octop${ExtrasSuffix}==$Version" } else { "octop${ExtrasSuffix}" }
+    # (happyclaw[browser]==x.y.z); happyclaw==x.y.z[browser] is an invalid requirement.
+    $package = if ($Version) { "happyclaw${ExtrasSuffix}==$Version" } else { "happyclaw${ExtrasSuffix}" }
     Write-Info "Installing ${package} from PyPI..."
     $installArgs = @("--python", $VenvPython, "--quiet")
     if ($Version -match '(dev|a|b|rc)') { $installArgs += "--prerelease=explicit" }
@@ -246,18 +246,18 @@ if ($FromSource) {
 Pin-McpCompat
 Test-Install
 
-if (-not (Test-Path $VenvOctop)) { Stop-WithError "Installation failed: octop CLI not found in venv" }
+if (-not (Test-Path $VenvHappyClaw)) { Stop-WithError "Installation failed: happyclaw CLI not found in venv" }
 Write-Info "HappyClaw installed successfully"
 
 if (-not $script:ConsoleAvailable) {
-    $check = & $VenvPython -c "import importlib.resources, octop; p=importlib.resources.files('octop')/'dashboard'/'index.html'; print('yes' if p.is_file() else 'no')" 2>&1
+    $check = & $VenvPython -c "import importlib.resources, happyclaw; p=importlib.resources.files('happyclaw')/'dashboard'/'index.html'; print('yes' if p.is_file() else 'no')" 2>&1
     if ($check -eq "yes") { $script:ConsoleAvailable = $true }
 }
 
 function Find-SystemChrome {
-    # Prefer octop-browser's detector (same path used at runtime)
+    # Prefer happyclaw-browser's detector (same path used at runtime)
     try {
-        $p = & $VenvPython -c "from octop_browser.cdp.launcher import find_chrome; p=find_chrome(); print(p or '', end='')" 2>$null
+        $p = & $VenvPython -c "from happyclaw_browser.cdp.launcher import find_chrome; p=find_chrome(); print(p or '', end='')" 2>$null
         if ($p) { return $p }
     } catch { }
     # Common commands
@@ -304,36 +304,36 @@ if (-not $wantPlaywrightChromium) {
     }
 }
 
-New-Item -ItemType Directory -Path $OctopBin -Force | Out-Null
+New-Item -ItemType Directory -Path $HappyClawBin -Force | Out-Null
 
-$wrapperPs1 = Join-Path $OctopBin "octop.ps1"
+$wrapperPs1 = Join-Path $HappyClawBin "happyclaw.ps1"
 @'
 $ErrorActionPreference = "Stop"
-$OctopHome = if ($env:OCTOP_HOME) { $env:OCTOP_HOME } else { Join-Path $HOME ".octop" }
-$RealBin = Join-Path $OctopHome "venv\Scripts\octop.exe"
+$HappyClawHome = if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { Join-Path $HOME ".octop" }
+$RealBin = Join-Path $HappyClawHome "venv\Scripts\happyclaw.exe"
 if (-not (Test-Path $RealBin)) {
-    Write-Error "HappyClaw environment not found at $OctopHome\venv"
+    Write-Error "HappyClaw environment not found at $HappyClawHome\venv"
     exit 1
 }
 & $RealBin @args
 '@ | Set-Content -Path $wrapperPs1 -Encoding UTF8
 
-$cmdWrapper = Join-Path $OctopBin "octop.cmd"
+$cmdWrapper = Join-Path $HappyClawBin "happyclaw.cmd"
 @'
 @echo off
-set "OCTOP_HOME=%OCTOP_HOME%"
-if "%OCTOP_HOME%"=="" set "OCTOP_HOME=%USERPROFILE%\.octop"
-set "REAL_BIN=%OCTOP_HOME%\venv\Scripts\octop.exe"
+set "HAPPYCLAW_HOME=%HAPPYCLAW_HOME%"
+if "%HAPPYCLAW_HOME%"=="" set "HAPPYCLAW_HOME=%USERPROFILE%\.octop"
+set "REAL_BIN=%HAPPYCLAW_HOME%\venv\Scripts\happyclaw.exe"
 if not exist "%REAL_BIN%" (
-    echo Error: HappyClaw environment not found at %OCTOP_HOME%\venv >&2
+    echo Error: HappyClaw environment not found at %HAPPYCLAW_HOME%\venv >&2
     exit /b 1
 )
 "%REAL_BIN%" %*
 '@ | Set-Content -Path $cmdWrapper -Encoding UTF8
 
-Write-Info "Wrappers created in $OctopBin"
+Write-Info "Wrappers created in $HappyClawBin"
 
-$targetPath = $OctopBin
+$targetPath = $HappyClawBin
 $registryPath = "HKCU:\Environment"
 $pathSavedForNewSessions = $false
 try {
@@ -358,7 +358,7 @@ if ($env:Path -notlike "*$targetPath*") {
 Write-Host ""
 Write-Host "HappyClaw installed successfully!" -ForegroundColor Green
 Write-Host ""
-Write-Host "  Install location:  $OctopHome"
+Write-Host "  Install location:  $HappyClawHome"
 Write-Host "  Python:            $pyVersion"
 if ($script:ConsoleAvailable) {
     Write-Host "  Web UI:            available" -ForegroundColor Green
@@ -366,16 +366,16 @@ if ($script:ConsoleAvailable) {
     Write-Host "  Web UI:            not available" -ForegroundColor Yellow
 }
 Write-Host ""
-Write-Host "If 'octop' is not found in this session, run:"
+Write-Host "If 'happyclaw' is not found in this session, run:"
 Write-Host "  `$env:Path = `"$targetPath;`$env:Path`"" -ForegroundColor White
 if ($pathSavedForNewSessions) {
     Write-Host "(Saved to User PATH; new terminals pick it up automatically.)"
 }
 Write-Host ""
 Write-Host "Then run:"
-Write-Host "  octop init" -ForegroundColor White
-Write-Host "  octop run" -ForegroundColor White
-Write-Host "  octop service start" -ForegroundColor White
+Write-Host "  happyclaw init" -ForegroundColor White
+Write-Host "  happyclaw run" -ForegroundColor White
+Write-Host "  happyclaw service start" -ForegroundColor White
 Write-Host "  http://127.0.0.1:8088" -ForegroundColor White
 
 } @args

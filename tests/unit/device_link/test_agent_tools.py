@@ -18,8 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from octop.infra.control.device_link import agent_tools as A
-from octop.infra.agents.middleware import device_link_gate as G
+from happyclaw.infra.control.device_link import agent_tools as A
+from happyclaw.infra.agents.middleware import device_link_gate as G
 
 
 class _FakeManager:
@@ -44,7 +44,7 @@ def _config() -> SimpleNamespace:
 
 def _patch(monkeypatch, manager: _FakeManager) -> None:
     monkeypatch.setattr(
-        "octop.infra.control.device_link.manager.get_device_link_manager", lambda: manager
+        "happyclaw.infra.control.device_link.manager.get_device_link_manager", lambda: manager
     )
     monkeypatch.setattr(
         A, "get_config", lambda: {"configurable": {"user": "1", "user_is_admin": True}}

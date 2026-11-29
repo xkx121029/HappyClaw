@@ -8,7 +8,7 @@
 - `CHANGELOG.md`：面向用户的版本记录
 - `docs/release-manifest.schema.json`：发布清单 JSON Schema
 - `scripts/release_manifest.py`：从构建产物生成并校验发布清单
-- `src/octop/infra/setup/release_manifest.py` / `GET /api/update/check`：读取清单的只读更新检查
+- `src/happyclaw/infra/setup/release_manifest.py` / `GET /api/update/check`：读取清单的只读更新检查
 - `site/site.config.js`：官网下载区展示的产物列表（可选，与清单保持一致）
 
 ## 1. 版本号规则
@@ -157,10 +157,10 @@ GET /api/update/check?current_version=1.0.3b5&channel=stable
 
 | 环境变量 | 说明 |
 | --- | --- |
-| `OCTOP_RELEASE_MANIFEST_FILE` | 本地清单路径，优先级最高；适合内网/离线部署 |
-| `OCTOP_RELEASE_MANIFEST_URL` | 清单的 HTTP(S) 地址；回环地址会绕过系统代理 |
-| `OCTOP_RELEASE_MANIFEST_TTL_S` | 进程内缓存秒数，默认 600，范围 0–86400 |
-| `OCTOP_RELEASE_MANIFEST_TIMEOUT_S` | 拉取超时秒数，默认 6，范围 1–30 |
+| `HAPPYCLAW_RELEASE_MANIFEST_FILE` | 本地清单路径，优先级最高；适合内网/离线部署 |
+| `HAPPYCLAW_RELEASE_MANIFEST_URL` | 清单的 HTTP(S) 地址；回环地址会绕过系统代理 |
+| `HAPPYCLAW_RELEASE_MANIFEST_TTL_S` | 进程内缓存秒数，默认 600，范围 0–86400 |
+| `HAPPYCLAW_RELEASE_MANIFEST_TIMEOUT_S` | 拉取超时秒数，默认 6，范围 1–30 |
 
 清单应作为静态 JSON 托管在稳定地址；发布新版本时整体替换该文件（或把环境变量指向新路径）。
 
@@ -184,7 +184,7 @@ git push origin v1.0.4
 4. 运行 `release_manifest.py build` 生成 `release-manifest.json`
 5. 运行 `release_manifest.py validate --artifacts-dir ...`，必须退出码 `0`
 6. 上传产物与 manifest 到下载根，确认地址可访问、文件未被二次压缩
-7. 配置服务端 `OCTOP_RELEASE_MANIFEST_URL`（或 `_FILE`）指向新清单
+7. 配置服务端 `HAPPYCLAW_RELEASE_MANIFEST_URL`（或 `_FILE`）指向新清单
 8. 打标签并推送：`git tag -a v1.0.4 -m "HappyClaw 1.0.4"`、`git push origin v1.0.4`
 9. 验证：调用 `GET /api/update/check`，并在设置 → 高级设置 → 应用更新中点击「检查发布清单」
 10. 如需官网展示下载项，同步更新 `site/site.config.js` 的 `downloads`（留空则显示「待配置」）
@@ -192,6 +192,6 @@ git push origin v1.0.4
 ## 8. 回滚
 
 - 保留上一个可用 manifest 的副本（例如 `release-manifest.previous.json`）
-- 回滚时把 `OCTOP_RELEASE_MANIFEST_URL` 指回旧清单，或恢复旧文件；不要删除已发布的产物
+- 回滚时把 `HAPPYCLAW_RELEASE_MANIFEST_URL` 指回旧清单，或恢复旧文件；不要删除已发布的产物
 - 已经安装新版本的用户仍可继续使用；若需要强制迁移，提升 `minimum_supported_version` 并不能降级客户端，只会在检查时提示
 - 标签不移动；回滚通过“发布一个更高的修复版本”完成，而不是重写历史

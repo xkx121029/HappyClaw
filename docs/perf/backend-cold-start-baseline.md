@@ -6,10 +6,10 @@
 
 | 项 | 值 |
 | --- | --- |
-| 形态 | PyInstaller `onedir`（`octop.exe` + `_internal/`），入口 `octop.cli.main:cli` |
-| 产出方式 | `make package-backend` → `dist/backend/octop/` |
+| 形态 | PyInstaller `onedir`（`happyclaw.exe` + `_internal/`），入口 `happyclaw.cli.main:cli` |
+| 产出方式 | `make package-backend` → `dist/backend/happyclaw/` |
 | 构建耗时 | 2026-11-12 最终版（含强制前端重建）：dashboard 1720s + PyInstaller 930s + 自检，约 45 分钟（本机慢 CPU）。历史：`make package-backend` 1411s（复用分析缓存）；`--clean` 全量 1937s；numpy 修复后 2056s；discovery 裁剪后 2485s |
-| 产物 | 4 424 个文件 / 356.5 MB（`octop.exe` 63.3 MB 含 PYZ，`_internal` 4 423 文件 / 293.1 MB） |
+| 产物 | 4 424 个文件 / 356.5 MB（`happyclaw.exe` 63.3 MB 含 PYZ，`_internal` 4 423 文件 / 293.1 MB） |
 | 与上一版差异 | +14 文件 / +0.2 MB：dashboard 重建（508 → 509 文件，新增 `version.json`）+ exe 内 health/selfcheck 改动。相对起点 5 009 文件 / 454.3 MB 累计 −585 文件 / −97.8 MB |
 | 运行时依赖 | 无。不需要 Python / pip / venv / `.pyc` / VC++ 运行库（`python313.dll`、`VCRUNTIME140.dll`、`MSVCP140.dll` 已在内） |
 
@@ -30,7 +30,7 @@
 | --- | --- |
 | 机器 | 同一台 Windows 11 x64；E 盘是 iSCSI 网络块设备，CPU 约为普通机 1/5–1/8，冷读约 26 ms/文件 |
 | Python | 3.13.15（PyInstaller 6.22.3） |
-| home | `E:\HAPPYclaw\.octop-rebuild-check`（**同一个**已初始化 home，内含 1 个 `main` agent） |
+| home | `E:\HAPPYclaw\.happyclaw-rebuild-check`（**同一个**已初始化 home，内含 1 个 `main` agent） |
 | 冷态定义 | 每轮先 `robocopy` 一份**全新**的产物目录再执行，保证所有文件从未被读过；不做任何删除 |
 | 轮次 | 3 轮取中位数 |
 | 端口 | 8097 |
@@ -72,7 +72,7 @@
 
 ### 3.1 最终版（前端版本戳）冷启动实测
 
-最终产物 `dist/backend/octop`（4 424 文件 / 356.5 MB）与上一版（4 410 文件，无 `version.json`）在同一时间窗交叉测（A = 上一版，B = 最终版，各 3 轮，每轮全新 robocopy 目录）：
+最终产物 `dist/backend/happyclaw`（4 424 文件 / 356.5 MB）与上一版（4 410 文件，无 `version.json`）在同一时间窗交叉测（A = 上一版，B = 最终版，各 3 轮，每轮全新 robocopy 目录）：
 
 | 包 | health | agents | first_frame | all_routes | read_bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -123,19 +123,19 @@ onefile 否决原因：每次启动把 182.7 MB 解压到 `%TEMP%\_MEIxxxx`，�
 ## 6. 复现
 
 ```powershell
-cd E:\HAPPYclaw\Octop
+cd E:\HAPPYclaw\HappyClaw
 
 # 1) 产出 + 自检（自检见 scripts/packaging/verify_backend.py）
 make package-backend
 
 # 2) 冷启动三轮：每轮一份全新目录（不要复用，复用就是热态）
-robocopy dist\backend\octop E:\HAPPYclaw\.perf\cold\a\octop /E /MT:16 /NFL /NDL /NJH /NJS
+robocopy dist\backend\happyclaw E:\HAPPYclaw\.perf\cold\a\happyclaw /E /MT:16 /NFL /NDL /NJH /NJS
 & .venv\Scripts\python.exe E:\HAPPYclaw\.perf\boot_bench_frozen.py `
-    --exe E:\HAPPYclaw\.perf\cold\a\octop\octop.exe --rounds 1 --kind cold --label onedir-cold1
+    --exe E:\HAPPYclaw\.perf\cold\a\happyclaw\happyclaw.exe --rounds 1 --kind cold --label onedir-cold1
 
 # 3) 热态三轮（同一目录连跑，不拷贝）
 & .venv\Scripts\python.exe E:\HAPPYclaw\.perf\boot_bench_frozen.py `
-    --exe dist\backend\octop\octop.exe --rounds 3 --kind warm --label onedir-warm
+    --exe dist\backend\happyclaw\happyclaw.exe --rounds 3 --kind warm --label onedir-warm
 ```
 
 `boot_bench_frozen.py` 目前放在仓库外的 `E:\HAPPYclaw\.perf\`（测量工具，未入库）；它只写 E 盘、不删文件，每轮输出的 JSON 落在同目录。
@@ -149,20 +149,20 @@ robocopy dist\backend\octop E:\HAPPYclaw\.perf\cold\a\octop /E /MT:16 /NFL /NDL 
 | 目录 | 文件数 | 体积 | 内容 | 可压缩性 |
 | --- | ---: | ---: | --- | --- |
 | `botocore` | 1 804 | 16.0 MB | 约 400 个 AWS 服务的 JSON 模型 | 高（按需服务裁剪，见 7.2） |
-| `octop` | 1 138 | 57.5 MB | `dashboard` 509（assets 296 + monaco 151 + `version.json`）、`infra` 627（专家库/skills/migrations） | 低（业务数据，dashboard 属前端线） |
+| `happyclaw` | 1 138 | 57.5 MB | `dashboard` 509（assets 296 + monaco 151 + `version.json`）、`infra` 627（专家库/skills/migrations） | 低（业务数据，dashboard 属前端线） |
 | `tzdata` | 605 | 0.5 MB | IANA 时区库，一个时区一个文件 | 中（见 7.4） |
 | `googleapiclient` | 0 | 0 | 原 586 文件 / 97.7 MB，已裁剪（见 7.1） | 已完成 |
-| `octop_harness` | 157 | 2.0 MB | 模板 / 技能 / 子代理清单 | 低 |
+| `happyclaw_harness` | 157 | 2.0 MB | 模板 / 技能 / 子代理清单 | 低 |
 | `playwright` | 110 | 100.3 MB | driver（`node.exe`） | 无（浏览器能力依赖） |
 | 其余（含 dist-info 250 文件、根目录 DLL） | 609 | 116.8 MB | 扩展模块 / 运行库 | 低 |
 
 ### 7.1 `googleapiclient/discovery_cache/documents`（−586 文件 / −97.7 MB，已落地）
 
-`octop` 与 `octop_harness` 源码里**没有** `import googleapiclient`（它只是 `octop_harness` 的 `web-search-all` extra 依赖，被装进 venv 后被 PyInstaller 收进来）。真正会用到它的是 `langchain_community` 的 Gmail / Google Drive / YouTube loader。
+`happyclaw` 与 `happyclaw_harness` 源码里**没有** `import googleapiclient`（它只是 `happyclaw_harness` 的 `web-search-all` extra 依赖，被装进 venv 后被 PyInstaller 收进来）。真正会用到它的是 `langchain_community` 的 Gmail / Google Drive / YouTube loader。
 
-- 实现：`octop.spec` 在 **Analysis 之后**过滤 `a.datas` 里 `googleapiclient/discovery_cache/documents/` 开头的条目（hook 在 Analysis 阶段才把数据塞进来，过滤必须放在其后）。
-- 副作用处理：`googleapiclient.discovery.build()` 默认 `static_discovery=True`，文档缺失会抛 `UnknownApiNameOrVersion`。冻结包的 `discovery.py` 在 PYZ 里不可改写，因此新增 `src/octop/infra/utils/google_discovery.py`：用 `sys.meta_path` finder 在该模块首次 import 时包装 `build()`，静态文档缺失就自动以 `static_discovery=False` 重试（联网获取）；联网也失败时抛中文 `RuntimeError` 提示检查网络/代理。`server.py` preflight 里安装该 finder（零导入成本，不进入 health 关键路径）。
-- 验证：`octop selfcheck` 的输出带 `google_discovery: {"offline_documents": false, "network_fallback": true, "hint_zh": "…"}`；另用伪服务名 + 不可达 URL 测得中文提示路径（`E:\HAPPYclaw\.perf\test_google_fallback.py`）。
+- 实现：`happyclaw.spec` 在 **Analysis 之后**过滤 `a.datas` 里 `googleapiclient/discovery_cache/documents/` 开头的条目（hook 在 Analysis 阶段才把数据塞进来，过滤必须放在其后）。
+- 副作用处理：`googleapiclient.discovery.build()` 默认 `static_discovery=True`，文档缺失会抛 `UnknownApiNameOrVersion`。冻结包的 `discovery.py` 在 PYZ 里不可改写，因此新增 `src/happyclaw/infra/utils/google_discovery.py`：用 `sys.meta_path` finder 在该模块首次 import 时包装 `build()`，静态文档缺失就自动以 `static_discovery=False` 重试（联网获取）；联网也失败时抛中文 `RuntimeError` 提示检查网络/代理。`server.py` preflight 里安装该 finder（零导入成本，不进入 health 关键路径）。
+- 验证：`happyclaw selfcheck` 的输出带 `google_discovery: {"offline_documents": false, "network_fallback": true, "hint_zh": "…"}`；另用伪服务名 + 不可达 URL 测得中文提示路径（`E:\HAPPYclaw\.perf\test_google_fallback.py`）。
 - 代价：Gmail / Drive loader 首次调用需要联网下载 API 描述（离线环境下会失败并给出中文提示），这是裁剪换来的体积收益。
 
 ### 7.2 裁剪 `botocore/data` 到实际用到的服务（约 −1 700 文件 / −14 MB）
@@ -174,7 +174,7 @@ robocopy dist\backend\octop E:\HAPPYclaw\.perf\cold\a\octop /E /MT:16 /NFL /NDL 
 
 ### 7.3 裁剪 `dist-info`（−约 200 文件 / <1 MB）
 
-36 个 `.dist-info` 共 250 文件，绝大多数只为 `importlib.metadata.version()` 服务。可只保留 `octop` / `octop_harness` / `octop_memory` 等会被运行时查询的元数据。收益小、排查成本高（缺 metadata 的报错很隐晦），优先级低。
+36 个 `.dist-info` 共 250 文件，绝大多数只为 `importlib.metadata.version()` 服务。可只保留 `happyclaw` / `happyclaw_harness` / `happyclaw_memory` 等会被运行时查询的元数据。收益小、排查成本高（缺 metadata 的报错很隐晦），优先级低。
 
 ### 7.4 压缩 `tzdata`（−约 560 文件 / 体积不变）
 
@@ -192,21 +192,21 @@ robocopy dist\backend\octop E:\HAPPYclaw\.perf\cold\a\octop /E /MT:16 /NFL /NDL 
 | 项 | 内容 |
 | --- | --- |
 | 现象 | 装完能进主界面，发第一条消息时 `ModuleNotFoundError: No module named 'numpy'`（`langchain_aws/embeddings/bedrock.py` → `_create_bedrock_prompt_caching_middleware`） |
-| 根因 | `octop.spec` 的 `excludes` 里有 `numpy`。PyInstaller 静态分析把它排除，启动路径不导入它，所以 health / dashboard 都正常，直到 agent 构图才炸 |
+| 根因 | `happyclaw.spec` 的 `excludes` 里有 `numpy`。PyInstaller 静态分析把它排除，启动路径不导入它，所以 health / dashboard 都正常，直到 agent 构图才炸 |
 | 修复 | 从 `excludes` 移除 `numpy`；`hiddenimports` 补 `numpy`、`tqdm`、`tiktoken_ext`、`tiktoken_ext.openai_public` |
-| 防回归 | 新增 `octop selfcheck`（`src/octop/cli/commands/selfcheck.py`）：导入 20 个 agent 栈模块（`langchain*` 全家、`tiktoken*`、`tqdm`、`numpy`、Gmail/Drive loader）并用 `langgraph` 编译+调用一张一次性的图；`verify_backend.py` 在启动服务**之前**先跑它，失败则构建失败 |
+| 防回归 | 新增 `happyclaw selfcheck`（`src/happyclaw/cli/commands/selfcheck.py`）：导入 20 个 agent 栈模块（`langchain*` 全家、`tiktoken*`、`tqdm`、`numpy`、Gmail/Drive loader）并用 `langgraph` 编译+调用一张一次性的图；`verify_backend.py` 在启动服务**之前**先跑它，失败则构建失败 |
 | 冻结包实测 | `{"ok": true, "imports": [20 项], "failures": [], "graph": {"nodes": 1, "messages": 1}}`，55.4s（`make package-backend` 自检内） |
 
-numpy 带来的体积代价：+41 文件 / +27.7 MB（`numpy` 13 个 `.pyd` 6.0 MB + `numpy.libs` 2 个 DLL 20 MB + 24 个 dist-info 文件；纯 `.py` 进 `octop.exe` 的 PYZ，exe 62 → 63.3 MB）。
+numpy 带来的体积代价：+41 文件 / +27.7 MB（`numpy` 13 个 `.pyd` 6.0 MB + `numpy.libs` 2 个 DLL 20 MB + 24 个 dist-info 文件；纯 `.py` 进 `happyclaw.exe` 的 PYZ，exe 62 → 63.3 MB）。
 
 ## 9. 前端与后端产物一致性（2026-11-12）
 
 后端产物内嵌 dashboard 静态文件，但打包以前不会自动重建前端，所以“只改前端”可能装出旧界面且无人发现。现在：
 
 - `make package-backend` 依赖 `package-dashboard`：`scripts/packaging/build_dashboard.py` 先跑 `npm ci`（`node_modules` 缺失或 `package-lock.json` 更新时）和 `npm run build`，**任何失败都中止打包**；Vite `emptyOutDir=true`，不存在沿用旧产物的路径。
-- 构建完成后写 `src/octop/dashboard/version.json`：`git_commit`、`git_dirty`（**全仓**范围，`git_dirty_scope: "repo"`）、`git_dirty_count`/`git_dirty_paths`（未提交清单，最多 20 条）、`dashboard_built_at`（完成时间）、`index_sha256`、`build_seconds`，随包进入 `_internal/octop/dashboard/`。此前只统计 `dashboard/`，后端未提交改动会被误报为干净。
+- 构建完成后写 `src/happyclaw/dashboard/version.json`：`git_commit`、`git_dirty`（**全仓**范围，`git_dirty_scope: "repo"`）、`git_dirty_count`/`git_dirty_paths`（未提交清单，最多 20 条）、`dashboard_built_at`（完成时间）、`index_sha256`、`build_seconds`，随包进入 `_internal/happyclaw/dashboard/`。此前只统计 `dashboard/`，后端未提交改动会被误报为干净。
 - 运行时可查：`GET /api/health` 的 `build` 字段返回同一份内容，拿到安装包即可确认是哪一版前端。
-- 自检两道：`octop selfcheck` 校验包内 `index.html` 与其 `version.json` 的 sha256 一致；`verify_backend.py --dashboard-dir` 再把包内 `index.html` 与**本次**前端构建输出对比，并核对 `/api/health.build.index_sha256`。
+- 自检两道：`happyclaw selfcheck` 校验包内 `index.html` 与其 `version.json` 的 sha256 一致；`verify_backend.py --dashboard-dir` 再把包内 `index.html` 与**本次**前端构建输出对比，并核对 `/api/health.build.index_sha256`。
 - 本次实测：commit `0652610c`（dashboard 有 46 个未提交改动，`git_dirty=true`），前端构建 1720s（本机慢 CPU），`index.html` sha256 `c69f6a36…`。
-- 最终产物验证：`octop selfcheck` 返回 `dashboard.match=true`（`built_at` 2026-11-12T11:50:34+00:00，`stamp_sha256` 与包内 `index.html` 一致）；`verify_backend.py` 五项全过，含「dashboard 版本一致」与「health 版本戳」（`/api/health.build.index_sha256 = c69f6a36…`），且启动前后 `_internal` 保持 4 423 文件 / 307,388,702 B 不变。
+- 最终产物验证：`happyclaw selfcheck` 返回 `dashboard.match=true`（`built_at` 2026-11-12T11:50:34+00:00，`stamp_sha256` 与包内 `index.html` 一致）；`verify_backend.py` 五项全过，含「dashboard 版本一致」与「health 版本戳」（`/api/health.build.index_sha256 = c69f6a36…`），且启动前后 `_internal` 保持 4 423 文件 / 307,388,702 B 不变。
 

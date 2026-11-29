@@ -52,7 +52,7 @@ def test_prune_removes_bloat_and_keeps_product_files(tmp_path: Path) -> None:
     (packages / "numpy" / "random" / "tests" / "test_random.py").write_text(
         "x = 1\n", encoding="utf-8"
     )
-    subagent = packages / "octop" / "infra" / "agents" / "subagents" / "library" / "zh" / "testing"
+    subagent = packages / "happyclaw" / "infra" / "agents" / "subagents" / "library" / "zh" / "testing"
     subagent.mkdir(parents=True)
     (subagent / "SKILL.md").write_text("keep\n", encoding="utf-8")
     (packages / "playwright" / "driver" / "node").parent.mkdir(parents=True)

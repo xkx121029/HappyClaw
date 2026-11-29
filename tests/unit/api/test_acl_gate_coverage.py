@@ -5,9 +5,9 @@ from __future__ import annotations
 import ast
 import pathlib
 
-from octop.infra.users.permissions import ALL_PERMISSION_KEYS
+from happyclaw.infra.users.permissions import ALL_PERMISSION_KEYS
 
-API_ROOT = pathlib.Path("src/octop/api")
+API_ROOT = pathlib.Path("src/happyclaw/api")
 
 GATED_FILES = [
     "routers/users.py",
@@ -25,7 +25,7 @@ GATED_FILES = [
     "routers/search.py",
     "routers/ollama_models.py",
     "routers/onnx_models.py",
-    "routers/connectors.py",
+    "routers/connectors/cli_auth.py",
     "routers/bridge.py",
     "routers/knowledge_bases.py",
     "routers/browser/uninstall.py",
@@ -85,7 +85,7 @@ def test_gated_files_call_require_permission_with_known_keys() -> None:
 
 def test_as_user_still_requires_admin() -> None:
     """Cross-user impersonation must not become a module permission."""
-    agent = (pathlib.Path("src/octop/infra/agents/access.py")).read_text(encoding="utf-8")
+    agent = (pathlib.Path("src/happyclaw/infra/agents/access.py")).read_text(encoding="utf-8")
     usage = (API_ROOT / "routers/usage.py").read_text(encoding="utf-8")
     assert "as_user requires admin" in agent or "is_admin" in agent
     assert "as_user" in usage

@@ -11,8 +11,8 @@ wrapper noise that Windows emits on stderr, and reports:
 Usage::
 
     python scripts/profile_imports.py E:/HAPPYclaw/.perf/importtime-server.txt
-    python scripts/profile_imports.py a.txt b.txt --top 30 --group octop
-    python -X importtime -m octop 2> imports.txt && python scripts/profile_imports.py imports.txt
+    python scripts/profile_imports.py a.txt b.txt --top 30 --group happyclaw
+    python -X importtime -m happyclaw 2> imports.txt && python scripts/profile_imports.py imports.txt
 """
 
 from __future__ import annotations

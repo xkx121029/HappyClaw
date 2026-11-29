@@ -6,17 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.agents.settings.decision import DecisionSettingsStore
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.secrets import SecretRepo
-from octop.infra.db.repos.settings import SettingsRepo
-from octop.infra.errors import OctopError
+from happyclaw.infra.agents.settings.decision import DecisionSettingsStore
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.secrets import SecretRepo
+from happyclaw.infra.db.repos.settings import SettingsRepo
+from happyclaw.infra.errors import HappyClawError
 
 
 @pytest.fixture
 def store(tmp_path: Path) -> DecisionSettingsStore:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     return DecisionSettingsStore(settings_repo=SettingsRepo(db), secret_repo=SecretRepo(db))
 
@@ -187,7 +187,7 @@ def test_decision_settings_keeps_every_service(store: DecisionSettingsStore) -> 
 
 
 def test_decision_settings_requires_endpoint_and_model(store: DecisionSettingsStore) -> None:
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         store.save(
             enabled=True,
             provider="jev",
@@ -199,7 +199,7 @@ def test_decision_settings_requires_endpoint_and_model(store: DecisionSettingsSt
             threshold=0.6,
             tool_min_count=8,
         )
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         store.save(
             enabled=True,
             provider="jev",
@@ -223,7 +223,7 @@ async def test_probe_reports_when_the_endpoint_is_down(
         async def score_async(self, **_kwargs: object) -> dict[str, float]:
             raise ConnectionError("All connection attempts failed")
 
-    monkeypatch.setattr("octop_harness.decision.client.HttpDecisionClient", _Down)
+    monkeypatch.setattr("happyclaw_harness.decision.client.HttpDecisionClient", _Down)
     result = await store.probe(
         endpoint="http://127.0.0.1:8000/v1/systemone",
         api_key="",
@@ -259,7 +259,7 @@ async def test_probe_does_not_send_saved_key_to_another_endpoint(
         async def score_async(self, **_kwargs: object) -> dict[str, float]:
             return {"ping": 0.9}
 
-    monkeypatch.setattr("octop_harness.decision.client.HttpDecisionClient", _Probe)
+    monkeypatch.setattr("happyclaw_harness.decision.client.HttpDecisionClient", _Probe)
     result = await store.probe(
         endpoint="https://two.example.test/decisions",
         api_key=None,

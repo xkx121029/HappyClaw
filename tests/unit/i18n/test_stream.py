@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from octop.i18n.domains.stream import (
+from happyclaw.i18n.domains.stream import (
     INVALID_REQUEST,
     MODEL_CALL_FAILED,
     MODEL_RETRY_FAILURE_MARK,
@@ -39,7 +39,7 @@ def test_classify_stream_stall_prefers_inner_timeout() -> None:
 def test_classify_rate_limit() -> None:
     assert (
         classify_stream_error_message("Error code: 429 - {'error': {'type': 'rate_limit_error'}}")
-        == "octop:stream_errors.rate_limit"
+        == "happyclaw:stream_errors.rate_limit"
     )
 
 
@@ -48,21 +48,21 @@ def test_classify_insufficient_balance() -> None:
         "Error code: 402 - {'error': {'message': 'Insufficient Balance', "
         "'type': 'unknown_error', 'param': None, 'code': 'invalid_request_error'}}"
     )
-    assert classify_stream_error_message(msg) == "octop:stream_errors.insufficient_balance"
+    assert classify_stream_error_message(msg) == "happyclaw:stream_errors.insufficient_balance"
     assert (
         classify_stream_error_message("HTTP 402 POST https://api.example.com/v1/embeddings: quota")
-        == "octop:stream_errors.insufficient_balance"
+        == "happyclaw:stream_errors.insufficient_balance"
     )
     assert (
         classify_stream_error_message("You exceeded your current quota, please check billing")
-        == "octop:stream_errors.insufficient_balance"
+        == "happyclaw:stream_errors.insufficient_balance"
     )
 
 
 def test_classify_auth() -> None:
     assert (
         classify_stream_error_message("Error code: 401 - Incorrect API key provided")
-        == "octop:stream_errors.auth"
+        == "happyclaw:stream_errors.auth"
     )
 
 
@@ -76,7 +76,7 @@ def test_typed_auth_error_gets_guidance_without_error_keywords(wrapped: bool) ->
         outer.__cause__ = error
         error = outer
     assert format_stream_error(error, "zh") == stream_error_message(
-        "octop:stream_errors.auth", "zh"
+        "happyclaw:stream_errors.auth", "zh"
     )
 
 
@@ -94,11 +94,11 @@ def test_classify_invalid_request_mindie_422() -> None:
 def test_classify_provider_unavailable_http_status() -> None:
     assert (
         classify_stream_error_message("HTTP 503 POST https://api.example.com/v1/embeddings")
-        == "octop:stream_errors.provider_unavailable"
+        == "happyclaw:stream_errors.provider_unavailable"
     )
     assert (
         classify_stream_error_message("Error code: 502 - Bad Gateway")
-        == "octop:stream_errors.provider_unavailable"
+        == "happyclaw:stream_errors.provider_unavailable"
     )
 
 
@@ -107,7 +107,7 @@ def test_classify_context_length() -> None:
         classify_stream_error_message(
             "Error code: 400 - This model's maximum context length is 128000 tokens"
         )
-        == "octop:stream_errors.context_length"
+        == "happyclaw:stream_errors.context_length"
     )
 
 
@@ -141,7 +141,7 @@ def test_classify_model_call_failed_fallback() -> None:
 
 def test_classify_path_outside_root() -> None:
     msg = (
-        r"Path:D:\octop-data\data\文章存稿\x.md outside root directory: "
+        r"Path:D:\happyclaw-data\data\文章存稿\x.md outside root directory: "
         r"C:\Users\Administrator"
     )
     assert classify_stream_error_message(msg) == PATH_OUTSIDE_ROOT
@@ -150,7 +150,7 @@ def test_classify_path_outside_root() -> None:
 
 def test_format_path_outside_root_zh_guides_to_storage_root() -> None:
     msg = (
-        r"ValueError: Path:D:\octop-data\data\文章存稿\_核验与备选标题.md "
+        r"ValueError: Path:D:\happyclaw-data\data\文章存稿\_核验与备选标题.md "
         r"outside root directory: C:\Users\Administrator"
     )
     text = format_stream_error(msg, "zh")
@@ -195,7 +195,7 @@ def test_format_recursion_limit_zh_guides_to_config() -> None:
     assert "recursion_limit" not in text
 
 
-def test_stream_error_message_octop_key() -> None:
+def test_stream_error_message_happyclaw_key() -> None:
     assert "重试" in stream_error_message(STREAM_STALL, "zh")
 
 
@@ -208,7 +208,7 @@ def test_format_stream_error_unknown_keeps_actual_cause() -> None:
 def test_format_stream_error_passes_through_send_file_failures() -> None:
     msg = (
         "send_file_to_user: no such file: "
-        "/home/octop/.octop/agents/CS6ZRF/.octop/generated/expense_stats/x.xlsx"
+        "/home/happyclaw/.happyclaw/agents/CS6ZRF/.octop/generated/expense_stats/x.xlsx"
     )
     assert format_stream_error(msg, "zh") == msg
     assert format_stream_error(FileNotFoundError(msg), "en") == msg
@@ -242,17 +242,17 @@ def test_exception_display_message_empty_falls_back_to_type() -> None:
 
 
 def test_model_retry_on_failure_writes_server_log(caplog: logging.LogCaptureFixture) -> None:
-    from octop.infra.agents.manager import _model_retry_on_failure
+    from happyclaw.infra.agents.manager import _model_retry_on_failure
 
     err = RuntimeError(
         "Error code: 422 - {error:'Check open ai req parameter error',"
         "'error_type': 'Input Validation Error'}"
     )
-    from octop.infra.agents.security.hitl_session import hitl_thread_scope
-    from octop.infra.utils.turn_failure import turn_model_scope
+    from happyclaw.infra.agents.security.hitl_session import hitl_thread_scope
+    from happyclaw.infra.utils.turn_failure import turn_model_scope
 
     with (
-        caplog.at_level(logging.ERROR, logger="octop.infra.utils.turn_failure"),
+        caplog.at_level(logging.ERROR, logger="happyclaw.infra.utils.turn_failure"),
         hitl_thread_scope("th_mindie"),
         turn_model_scope("mindie/qwen"),
     ):

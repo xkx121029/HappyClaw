@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from octop.infra.control.device_link.today import items as I
+from happyclaw.infra.control.device_link.today import items as I
 
 NOW = datetime(2026, 11, 15, 10, 0, tzinfo=UTC)
 TODAY = int(datetime(2026, 11, 15, 12, 0, tzinfo=UTC).timestamp() * 1000)

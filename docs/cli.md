@@ -1,20 +1,20 @@
 # CLI Reference
 
-`octop` is a single Click app installed as `octop` on `pip install octop`.
-It is registered in `src/octop/cli/main.py`; commands are loaded
-lazily from `src/octop/cli/registry.py`.
+`happyclaw` is a single Click app installed as `happyclaw` on `pip install happyclaw`.
+It is registered in `src/happyclaw/cli/main.py`; commands are loaded
+lazily from `src/happyclaw/cli/registry.py`.
 
 ```
-$ octop --help
-Usage: octop [OPTIONS] COMMAND [ARGS]...
+$ happyclaw --help
+Usage: happyclaw [OPTIONS] COMMAND [ARGS]...
 
   HappyClaw command-line interface.
 
 Options:
-  -v, --version           Show the installed octop version.
+  -v, --version           Show the installed happyclaw version.
   --user TEXT             Compatibility flag; ignored in single-user mode.
-                          [env: OCTOP_USER]
-  --agent TEXT            Default --agent for subcommands. [env: OCTOP_AGENT]
+                          [env: HAPPYCLAW_USER]
+  --agent TEXT            Default --agent for subcommands. [env: HAPPYCLAW_AGENT]
   --json                  Emit machine-readable JSON for list-style commands.
   -h, --help              Show this message and exit.
 
@@ -24,10 +24,10 @@ Commands:
   agent      Agent lifecycle commands.
   backup     Export and restore HappyClaw backups.
   bridge     Manage remote HappyClaw bridge peers.
-  chat       [deprecated] Alias for `octop chats`.
+  chat       [deprecated] Alias for `happyclaw chats`.
   chats      Chat REPL and session management.
   channel    Channel management commands.
-  clean      Remove CLI state or wipe all of ~/.octop.
+  clean      Remove CLI state or wipe all of ~/.happyclaw.
   completion Shell completion utilities.
   config     CLI state (base URL, defaults).
   cron       Cron job management commands.
@@ -36,23 +36,23 @@ Commands:
   models     Model catalog and active-model settings.
   plugin     Install and manage plugins.
   provider   Provider management (admin write).
-  run        Run octop-server in the foreground.
+  run        Run happyclaw-server in the foreground.
   service    System service lifecycle (start/stop/restart/status).
   skills     Per-agent skill enable/disable.
   update     Check for and install a newer HappyClaw release.
   user       [deprecated] Account commands; no-op in single-user mode.
-  version    Show the installed octop version.
+  version    Show the installed happyclaw version.
 ```
 
 > **Tip.** Regenerate the per-subcommand listings below with
-> `make docs-cli` (each `octop <cmd> --help` is captured to stdout).
+> `make docs-cli` (each `happyclaw <cmd> --help` is captured to stdout).
 
 ## Global options
 
 | Option | Env | Effect |
 |--------|-----|--------|
-| `--user NAME` | `OCTOP_USER` | Compatibility flag. Single-user mode always uses the local owner, so this value is ignored. |
-| `--agent ID` | `OCTOP_AGENT` | Default `--agent` for subcommands |
+| `--user NAME` | `HAPPYCLAW_USER` | Compatibility flag. Single-user mode always uses the local owner, so this value is ignored. |
+| `--agent ID` | `HAPPYCLAW_AGENT` | Default `--agent` for subcommands |
 | `--json` | — | Emit machine-readable JSON for list-style commands |
 | `-v, --version` | — | Print version and exit |
 
@@ -64,52 +64,52 @@ the local owner directly.
 
 | Layer | When | Examples |
 |-------|------|----------|
-| **Offline** (local DB only) | Read/write `~/.octop` without a running server | `init`, `backup`, `plugin`, `agent list`, `chats list/get/create/update/delete`, `cron list`, `admin overview/audit`, `models presets/list/active`, `bridge list/get` |
-| **Attach** (HTTP / WS) | Need a live `octop run` process (IM, streams, model pulls) | `chats send/repl`, `channel test/probe`, `models ollama-*`, `skills enable/disable`, `provider test` |
-| **Embedded** (in-process) | CLI boots `OctopServer` for a single command | `octop acp`, `octop chats repl`, `octop chats send` (defaults to embedded), `octop agent create/from-expert/start/stop/reload` |
+| **Offline** (local DB only) | Read/write `~/.happyclaw` without a running server | `init`, `backup`, `plugin`, `agent list`, `chats list/get/create/update/delete`, `cron list`, `admin overview/audit`, `models presets/list/active`, `bridge list/get` |
+| **Attach** (HTTP / WS) | Need a live `happyclaw run` process (IM, streams, model pulls) | `chats send/repl`, `channel test/probe`, `models ollama-*`, `skills enable/disable`, `provider test` |
+| **Embedded** (in-process) | CLI boots `HappyClawServer` for a single command | `happyclaw acp`, `happyclaw chats repl`, `happyclaw chats send` (defaults to embedded), `happyclaw agent create/from-expert/start/stop/reload` |
 | **Embedded (bridge)** | In-process `BridgeManager` (no full server); CLI cannot keep the WS after exit | `bridge probe/create/patch/delete/connect/disconnect/agents` |
 
 The dashboard talks to the API directly; it does not share
-`~/.octop/cli_state.json` with the CLI.
+`~/.happyclaw/cli_state.json` with the CLI.
 
-## `octop init`
+## `happyclaw init`
 
 Bootstrap a fresh install (database migrations and runtime directories).
-Idempotent on the DB; pass `--force` to delete application state under `~/.octop` first. The install runtime (`venv/`, `bin/`) is kept.
+Idempotent on the DB; pass `--force` to delete application state under `~/.happyclaw` first. The install runtime (`venv/`, `bin/`) is kept.
 
 ```
-Usage: octop init [OPTIONS]
+Usage: happyclaw init [OPTIONS]
 
-  Bootstrap a HappyClaw server (~/.octop dir, DB migrations).
+  Bootstrap a HappyClaw server (~/.happyclaw dir, DB migrations).
 
 Options:
   --admin-username TEXT      [legacy] First admin username.
   --admin-password TEXT      [legacy] First admin password.
   --admin-display-name TEXT  [legacy] Optional display name.
-  --force                    Delete HappyClaw data under ~/.octop. Keeps venv/ and bin/.
+  --force                    Delete HappyClaw data under ~/.happyclaw. Keeps venv/ and bin/.
   --yes                      Skip all interactive prompts.
   -h, --help                 Show this message and exit.
 ```
 
-Single-user mode has no account to create. `octop init` only prepares the
-directory and database; the local owner is created on the first `octop run`.
+Single-user mode has no account to create. `happyclaw init` only prepares the
+directory and database; the local owner is created on the first `happyclaw run`.
 The `--admin-*` flags are kept for compatibility with existing install scripts
 and databases: they may still seed a row, but single-user mode never asks for
 those credentials and binds every request to the local owner.
 
-## `octop run`
+## `happyclaw run`
 
 Start the FastAPI app in the foreground (delegates to
-`octop.launch.run_foreground_blocking`).
+`happyclaw.launch.run_foreground_blocking`).
 
 ```
-Usage: octop run [OPTIONS]
+Usage: happyclaw run [OPTIONS]
 
   Start the HappyClaw server (foreground; uvicorn).
 
 Options:
-  --host TEXT                 Override OCTOP_BIND_HOST.
-  --port INTEGER RANGE        Override OCTOP_PORT (0-65535, 0 = OS-assigned).
+  --host TEXT                 Override HAPPYCLAW_BIND_HOST.
+  --port INTEGER RANGE        Override HAPPYCLAW_PORT (0-65535, 0 = OS-assigned).
   --reload / --no-reload      Enable uvicorn auto-reload (dev only).
   --ssl / --no-ssl            Enable HTTPS with a self-signed cert (or a real one).
   --certfile PATH             TLS certificate (PEM).
@@ -118,15 +118,15 @@ Options:
   -h, --help                  Show this message and exit.
 ```
 
-## `octop service`
+## `happyclaw service`
 
 Install and manage the HappyClaw system service. The backend is detected
 automatically (systemd on Linux, launchd on macOS); the scope
 (`user` vs `system`) can be forced via `--scope` or
-`OCTOP_SERVICE_SCOPE`.
+`HAPPYCLAW_SERVICE_SCOPE`.
 
 ```
-Usage: octop service [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw service [OPTIONS] COMMAND [ARGS]...
 
   Manage the HappyClaw system service (systemd on Linux, launchd on macOS).
 
@@ -141,27 +141,27 @@ Commands:
 on failure.
 
 On Linux, `start` and `restart` install a systemd drop-in
-(`octop.service.d/10-nofile.conf`) with `LimitNOFILE=65535` (user
+(`happyclaw.service.d/10-nofile.conf`) with `LimitNOFILE=65535` (user
 units are capped to the process hard rlimit so systemd cannot fail to
 spawn). The main unit file is not rewritten unless it is missing or
 you pass `--force-install`. `restart` always runs `systemctl restart`
 even if writing the drop-in fails, so an upgrade that only restarts
 still comes back. To undo: delete the drop-in, then
-`systemctl daemon-reload && systemctl restart octop`.
+`systemctl daemon-reload && systemctl restart happyclaw`.
 
-## `octop user` (deprecated)
+## `happyclaw user` (deprecated)
 
 Kept so existing scripts fail softly in single-user mode: reads return the
 local owner, writes return a Chinese message explaining that multiple accounts
 are not supported. There is nothing to log in to.
 
-## `octop agent`
+## `happyclaw agent`
 
 Lifecycle and templates. Most commands boot an embedded
-`OctopServer` to operate on the local DB without a remote round-trip.
+`HappyClawServer` to operate on the local DB without a remote round-trip.
 
 ```
-Usage: octop agent [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw agent [OPTIONS] COMMAND [ARGS]...
 
   Agent lifecycle commands.
 
@@ -179,16 +179,16 @@ Commands:
 
 `create` and `from-expert` accept `--user` for compatibility; single-user mode
 always creates the expert for the local owner. `use` writes the agent id into
-`~/.octop/cli_state.json` so subsequent commands default to it.
+`~/.happyclaw/cli_state.json` so subsequent commands default to it.
 
-## `octop chats`
+## `happyclaw chats`
 
 Thread CRUD + interactive REPL. The REPL and `send` use an embedded
-server (no separate `octop run` needed); `list` / `get` / `create` /
-`update` / `delete` work fully offline against `~/.octop/octop.db`.
+server (no separate `happyclaw run` needed); `list` / `get` / `create` /
+`update` / `delete` work fully offline against `~/.happyclaw/happyclaw.db`.
 
 ```
-Usage: octop chats [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw chats [OPTIONS] COMMAND [ARGS]...
 
   Thread list/history and interactive chat (CLI channel / local DB).
 
@@ -202,10 +202,10 @@ Commands:
   repl        Interactive chat REPL (embedded server + CLI gateway channel).
 ```
 
-`octop chat` is a deprecated alias that prints a stderr warning and
+`happyclaw chat` is a deprecated alias that prints a stderr warning and
 forwards to `chats`.
 
-## `octop bridge`
+## `happyclaw bridge`
 
 HappyClaw-to-HappyClaw peer links (same surface as Dashboard **远程桥接**).
 `--user` / pinned `default_user` are compatibility fields; the local owner is
@@ -213,10 +213,10 @@ always used. `--peer-user` is the **remote** peer's username. Single-user
 peers accept any username/password; older multi-user peers require a valid
 account. `probe` talks HTTP only; `create --connect` /
 `connect` / `agents` verify the Bridge WebSocket then close it — start
-`octop run` to keep a link alive (auto-reconnect).
+`happyclaw run` to keep a link alive (auto-reconnect).
 
 ```
-Usage: octop bridge [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw bridge [OPTIONS] COMMAND [ARGS]...
 
   Manage remote HappyClaw bridge peers (add / edit / probe / connect).
 
@@ -237,14 +237,14 @@ Commands:
 is omitted. `create` always needs the remote password: pass
 `--peer-password` or type it at the hidden prompt.
 
-## `octop channel`
+## `happyclaw channel`
 
 Local DB channel CRUD plus platform-specific bot creators. The
 `wecom` / `weixin` / `feishu-setup` subcommands drive the QR-code
 bot-creator flows; `config` is the offline config editor.
 
 ```
-Usage: octop channel [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw channel [OPTIONS] COMMAND [ARGS]...
 
   Channel management commands.
 
@@ -260,14 +260,14 @@ Commands:
   bind          Bind-group helper for WeCom / Weixin (QR login, etc.).
 ```
 
-## `octop cron`
+## `happyclaw cron`
 
-Local DB cron management. `run-now` requires a running `octop run`
+Local DB cron management. `run-now` requires a running `happyclaw run`
 because the actual fire is dispatched through the live
 `CronManager`.
 
 ```
-Usage: octop cron [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw cron [OPTIONS] COMMAND [ARGS]...
 
   Cron job management commands.
 
@@ -287,12 +287,12 @@ list. `--task-type text` pushes the prompt verbatim; `--task-type
 agent` (default) runs the LLM and pushes the reply. `--prompt` is
 required, must be non-empty and ≤ 2000 characters.
 
-## `octop provider`
+## `happyclaw provider`
 
 Local DB provider CRUD. `test` requires a running server.
 
 ```
-Usage: octop provider [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw provider [OPTIONS] COMMAND [ARGS]...
 
   Provider management commands (local DB).
 
@@ -303,17 +303,17 @@ Commands:
   test      Ping the provider (requires running server).
 ```
 
-## `octop models`
+## `happyclaw models`
 
 Provider presets and active model management.
 
 ```
-Usage: octop models [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw models [OPTIONS] COMMAND [ARGS]...
 
   Model catalog and active-model settings.
 
 Commands:
-  presets       List built-in provider templates from octop-harness.
+  presets       List built-in provider templates from happyclaw-harness.
   list          List all resolved models across enabled providers.
   active        Show or set the global default model (admin).
   config        Interactively create a provider from presets and set the active model.
@@ -322,14 +322,14 @@ Commands:
   ollama-rm     Remove a local Ollama model (requires a running server).
 ```
 
-## `octop skills`
+## `happyclaw skills`
 
 Per-agent skill enable / disable. All subcommands need a running
-server (the dashboard's Skill Hub and bundled `~/.octop/skills/`
+server (the dashboard's Skill Hub and bundled `~/.happyclaw/skills/`
 library are queried at boot).
 
 ```
-Usage: octop skills [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw skills [OPTIONS] COMMAND [ARGS]...
 
   Manage agent skills (enable / disable / list).
 
@@ -340,14 +340,14 @@ Commands:
   config    Show / edit the per-agent skills config.
 ```
 
-## `octop admin`
+## `happyclaw admin`
 
 Local DB admin operations: overview, audit log, and global providers.
 `rotate-jwt-secret` is kept for compatibility but has no effect in
 single-user mode (there is no token check).
 
 ```
-Usage: octop admin [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw admin [OPTIONS] COMMAND [ARGS]...
 
   Admin commands (local DB).
 
@@ -358,36 +358,36 @@ Commands:
   rotate-jwt-secret    Deprecated; no-op in single-user mode.
 ```
 
-## `octop captcha` (deprecated)
+## `happyclaw captcha` (deprecated)
 
 Captcha is disabled in single-user mode, so this command only clears legacy
 settings. It exists so old recovery scripts still run.
 
-## `octop backup`
+## `happyclaw backup`
 
 Export and restore HappyClaw backups. Works fully offline.
 
 ```
-Usage: octop backup [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw backup [OPTIONS] COMMAND [ARGS]...
 
   Backup and restore database + local agent workspaces.
 
 Commands:
   create     Create a backup archive (DB + workspaces + config).
-  restore    Restore a backup archive into ~/.octop.
+  restore    Restore a backup archive into ~/.happyclaw.
   auto       Automatic backup status and one-shot run.
 ```
 
-### `octop backup auto`
+### `happyclaw backup auto`
 
-Automatic backups are scheduled **inside** a running `octop run` process
+Automatic backups are scheduled **inside** a running `happyclaw run` process
 (via the same system-job mechanism as TLS renewal). Configure in
 `config.json` under `backup`, with env overrides
-`OCTOP_BACKUP_AUTO_ENABLED`, `OCTOP_BACKUP_SCHEDULE`,
-`OCTOP_BACKUP_RETENTION_COUNT`, or via the dashboard Backup settings.
+`HAPPYCLAW_BACKUP_AUTO_ENABLED`, `HAPPYCLAW_BACKUP_SCHEDULE`,
+`HAPPYCLAW_BACKUP_RETENTION_COUNT`, or via the dashboard Backup settings.
 
 ```
-Usage: octop backup auto [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw backup auto [OPTIONS] COMMAND [ARGS]...
 
 Commands:
   status  Print automatic backup settings from config.json.
@@ -395,17 +395,17 @@ Commands:
 ```
 
 Default schedule when enabled: `cron:0 4 * * *` (daily 04:00, server
-timezone). Automatic archives are named `octop-auto-backup-*.tar.gz`;
+timezone). Automatic archives are named `happyclaw-auto-backup-*.tar.gz`;
 retention only deletes those files and never touches manual
-`octop-backup-*.tar.gz` archives.
+`happyclaw-backup-*.tar.gz` archives.
 
-## `octop update`
+## `happyclaw update`
 
 Check for and install a newer HappyClaw release from the configured
 channel (PyPI by default).
 
 ```
-Usage: octop update [OPTIONS]
+Usage: happyclaw update [OPTIONS]
 
   Check for and install a newer HappyClaw release.
 
@@ -415,19 +415,19 @@ Options:
   -h, --help               Show this message and exit.
 ```
 
-## `octop plugin`
+## `happyclaw plugin`
 
-Install and manage third-party plugins (drop into `~/.octop/plugins/`).
+Install and manage third-party plugins (drop into `~/.happyclaw/plugins/`).
 The same plugin manager powers the dashboard's "Plugins" page.
 
-HappyClaw also **seeds bundled plugins** into `~/.octop/plugins/` during
-`octop init` and every `octop run` start. They are listed in Admin →
+HappyClaw also **seeds bundled plugins** into `~/.happyclaw/plugins/` during
+`happyclaw init` and every `happyclaw run` start. They are listed in Admin →
 Plugins but stay **globally disabled** until you turn them on. An id
 already recorded in `config.json` → `bundled_plugins_seeded` is not
 copied again after uninstall.
 
 ```
-Usage: octop plugin [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw plugin [OPTIONS] COMMAND [ARGS]...
 
   Install and manage plugins.
 
@@ -438,15 +438,15 @@ Commands:
   reload     Reload all installed plugins without restart.
 ```
 
-## `octop migrate`
+## `happyclaw migrate`
 
 Bring an existing OpenClaw or Hermes Agent setup into one HappyClaw expert. The
 source is read where it lives (`~/.openclaw`, `~/.hermes`, or `--from`) and is
 never modified.
 
 ```
-Usage: octop migrate openclaw [OPTIONS]
-       octop migrate hermes [OPTIONS]
+Usage: happyclaw migrate openclaw [OPTIONS]
+       happyclaw migrate hermes [OPTIONS]
 
 Options:
   --from DIRECTORY     Source home directory (default: auto-detect).
@@ -480,27 +480,27 @@ with `--dry-run`; root `--json` prints the same report as JSON. The command
 exits with status 1 when any item failed.
 
 ```text
-$ octop --agent <id> migrate openclaw --dry-run
-$ octop --agent <id> migrate hermes --from /srv/hermes --skip channels
+$ happyclaw --agent <id> migrate openclaw --dry-run
+$ happyclaw --agent <id> migrate hermes --from /srv/hermes --skip channels
 ```
 
 Like `agent create`, the command boots a short-lived in-process server; if
-`octop run` is already running, restart it afterwards to load the migrated
+`happyclaw run` is already running, restart it afterwards to load the migrated
 providers and channels.
 
-## `octop acp`
+## `happyclaw acp`
 
 Expose an HappyClaw agent as a stdio JSON-RPC ACP server. Boots a
-standalone `OctopServer` (reads `~/.octop`); does **not** require
-`octop run` to be running.
+standalone `HappyClawServer` (reads `~/.happyclaw`); does **not** require
+`happyclaw run` to be running.
 
 ```
-Usage: octop acp [OPTIONS]
+Usage: happyclaw acp [OPTIONS]
 
   Run HappyClaw agent as ACP server (stdio).
 
 Options:
-  --agent TEXT   Agent to expose (default: OCTOP_AGENT or first agent).
+  --agent TEXT   Agent to expose (default: HAPPYCLAW_AGENT or first agent).
   --debug        Log to stderr.
   -h, --help     Show this message and exit.
 ```
@@ -508,15 +508,15 @@ Options:
 See [ACP integration](./acp.md) for the Zed setup example and the
 runner object schema.
 
-## `octop clean`
+## `happyclaw clean`
 
-Reset CLI state, or delete HappyClaw data under `~/.octop`. `--all` keeps the
+Reset CLI state, or delete HappyClaw data under `~/.happyclaw`. `--all` keeps the
 install runtime (`venv/`, `bin/`). Destructive — read the help carefully.
 
 ```
-Usage: octop clean [OPTIONS]
+Usage: happyclaw clean [OPTIONS]
 
-  Remove CLI state, or delete HappyClaw data under ~/.octop (keeps venv/ and bin/).
+  Remove CLI state, or delete HappyClaw data under ~/.happyclaw (keeps venv/ and bin/).
 
 Options:
   --state / --all       What to remove.
@@ -524,12 +524,12 @@ Options:
   -h, --help            Show this message and exit.
 ```
 
-## `octop config`
+## `happyclaw config`
 
-Inspect / edit `~/.octop/cli_state.json` (default base URL and agent).
+Inspect / edit `~/.happyclaw/cli_state.json` (default base URL and agent).
 
 ```
-Usage: octop config [OPTIONS] COMMAND [ARGS]...
+Usage: happyclaw config [OPTIONS] COMMAND [ARGS]...
 
   CLI state (base URL, defaults).
 
@@ -538,17 +538,17 @@ Commands:
   set-user   [deprecated] Kept for compatibility; ignored.
 ```
 
-## `octop completion` / `octop version`
+## `happyclaw completion` / `happyclaw version`
 
 ```text
-$ octop completion show bash   # dump a shell snippet
-$ octop completion install     # append to ~/.zshrc / ~/.bashrc
-$ octop version                # print the installed octop version
+$ happyclaw completion show bash   # dump a shell snippet
+$ happyclaw completion install     # append to ~/.zshrc / ~/.bashrc
+$ happyclaw version                # print the installed happyclaw version
 ```
 
 ## CLI state file
 
-`~/.octop/cli_state.json` stores:
+`~/.happyclaw/cli_state.json` stores:
 
 ```json
 {
@@ -559,7 +559,7 @@ $ octop version                # print the installed octop version
 }
 ```
 
-The path is exposed as `octop.cli.support.state.default_state_path()`
-and can be overridden via `OCTOP_HOME`. `token` and `default_user` are kept
+The path is exposed as `happyclaw.cli.support.state.default_state_path()`
+and can be overridden via `HAPPYCLAW_HOME`. `token` and `default_user` are kept
 for compatibility; single-user mode ignores both. Delete the file to reset
 CLI defaults.

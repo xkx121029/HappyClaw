@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.agents.plugins.constants import DSH_DEFAULT_SOURCES, DSH_SOURCES_LIMIT
-from octop.infra.agents.plugins.manager import PluginManager
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.infra.agents.plugins.constants import DSH_DEFAULT_SOURCES, DSH_SOURCES_LIMIT
+from happyclaw.infra.agents.plugins.manager import PluginManager
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 
 def make_manager(tmp_path: Path) -> PluginManager:
@@ -66,7 +66,7 @@ def test_local_file_source_must_exist(tmp_path):
     manager = make_manager(tmp_path)
 
     assert str(index) in manager.add_dsh_source(str(index))
-    with pytest.raises(OctopError) as missing:
+    with pytest.raises(HappyClawError) as missing:
         manager.add_dsh_source(str(tmp_path / "absent.json"))
     assert missing.value.code is ErrorCode.PLUGIN_MARKET_SOURCE_INVALID
 
@@ -74,7 +74,7 @@ def test_local_file_source_must_exist(tmp_path):
 def test_rejects_relative_and_non_http_addresses(tmp_path):
     manager = make_manager(tmp_path)
     for value in ("", "   ", "index.json", "ftp://example/index.json"):
-        with pytest.raises(OctopError) as exc:
+        with pytest.raises(HappyClawError) as exc:
             manager.add_dsh_source(value)
         assert exc.value.code is ErrorCode.PLUGIN_MARKET_SOURCE_INVALID
 
@@ -88,7 +88,7 @@ def test_limit_and_remove(tmp_path):
     for position in range(DSH_SOURCES_LIMIT):
         manager.add_dsh_source(f"https://host.example/{position}.json")
 
-    with pytest.raises(OctopError) as exc:
+    with pytest.raises(HappyClawError) as exc:
         manager.add_dsh_source("https://host.example/overflow.json")
     assert exc.value.code is ErrorCode.PLUGIN_MARKET_SOURCE_INVALID
 

@@ -12,11 +12,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from octop.api.deps import current_user, get_server
-from octop.api.routers import backup as backup_router
-from octop.infra.backup.manifest import MANIFEST_VERSION, BackupManifest
-from octop.infra.backup.service import BackupService
-from octop.infra.errors import OctopError
+from happyclaw.api.deps import current_user, get_server
+from happyclaw.api.routers import backup as backup_router
+from happyclaw.infra.backup.manifest import MANIFEST_VERSION, BackupManifest
+from happyclaw.infra.backup.service import BackupService
+from happyclaw.infra.errors import HappyClawError
 
 
 class _Paths:
@@ -48,26 +48,26 @@ def _add_member(tf: tarfile.TarFile, name: str, data: bytes) -> None:
 def _write_archive(
     tmp_path: Path, *, with_manifest: bool = True, with_db: bool = True
 ) -> Path:
-    path = tmp_path / "octop-backup.tar.gz"
+    path = tmp_path / "happyclaw-backup.tar.gz"
     with tarfile.open(path, "w:gz") as tf:
         if with_manifest:
             manifest = BackupManifest(
                 manifest_version=MANIFEST_VERSION,
-                octop_version="1.0.0",
+                happyclaw_version="1.0.0",
                 schema_version=1,
                 created_at="2026-01-01T00:00:00Z",
                 home=str(tmp_path),
             )
             _add_member(tf, "manifest.json", manifest.to_json().encode("utf-8"))
         if with_db:
-            _add_member(tf, "db/octop.db", b"sqlite-bytes")
+            _add_member(tf, "db/happyclaw.db", b"sqlite-bytes")
     return path
 
 
 def test_verify_reports_manifest_facts(tmp_path: Path) -> None:
     _write_archive(tmp_path)
 
-    result = _service(tmp_path).verify_backup("octop-backup.tar.gz")
+    result = _service(tmp_path).verify_backup("happyclaw-backup.tar.gz")
 
     assert result["ok"] is True
     assert result["errors"] == []
@@ -80,7 +80,7 @@ def test_verify_reports_manifest_facts(tmp_path: Path) -> None:
 def test_verify_flags_missing_manifest(tmp_path: Path) -> None:
     _write_archive(tmp_path, with_manifest=False)
 
-    result = _service(tmp_path).verify_backup("octop-backup.tar.gz")
+    result = _service(tmp_path).verify_backup("happyclaw-backup.tar.gz")
 
     assert result["ok"] is False
     assert any("manifest.json" in err for err in result["errors"])
@@ -89,19 +89,19 @@ def test_verify_flags_missing_manifest(tmp_path: Path) -> None:
 def test_verify_flags_missing_database_member(tmp_path: Path) -> None:
     _write_archive(tmp_path, with_db=False)
 
-    result = _service(tmp_path).verify_backup("octop-backup.tar.gz")
+    result = _service(tmp_path).verify_backup("happyclaw-backup.tar.gz")
 
     assert result["ok"] is False
     assert any("database file" in err for err in result["errors"])
 
 
 def test_verify_missing_archive_raises_not_found(tmp_path: Path) -> None:
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         _service(tmp_path).verify_backup("nope.tar.gz")
 
 
 def test_verify_endpoint_returns_service_payload(monkeypatch: pytest.MonkeyPatch) -> None:
-    payload: dict[str, Any] = {"ok": True, "name": "octop-backup.tar.gz", "errors": []}
+    payload: dict[str, Any] = {"ok": True, "name": "happyclaw-backup.tar.gz", "errors": []}
     calls: list[str] = []
 
     async def _fake_verify(filename: str) -> dict[str, Any]:
@@ -119,9 +119,9 @@ def test_verify_endpoint_returns_service_payload(monkeypatch: pytest.MonkeyPatch
     app.dependency_overrides[get_server] = lambda: server
 
     response = TestClient(app).get(
-        "/api/admin/backup/verify", params={"filename": "octop-backup.tar.gz"}
+        "/api/admin/backup/verify", params={"filename": "happyclaw-backup.tar.gz"}
     )
 
     assert response.status_code == 200, response.text
     assert response.json() == payload
-    assert calls == ["octop-backup.tar.gz"]
+    assert calls == ["happyclaw-backup.tar.gz"]

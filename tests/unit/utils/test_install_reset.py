@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.utils.install_reset import (
+from happyclaw.infra.utils.install_reset import (
     InstallResetError,
     partition_install_root,
-    wipe_octop_state,
+    wipe_happyclaw_state,
 )
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="symlink semantics")
@@ -19,15 +19,15 @@ posix_only = pytest.mark.skipif(os.name != "posix", reason="symlink semantics")
 def test_wipe_removes_state_and_keeps_named_runtime(tmp_path: Path) -> None:
     root = tmp_path / ".octop"
     (root / "agents").mkdir(parents=True)
-    (root / "octop.db").write_text("db", encoding="utf-8")
+    (root / "happyclaw.db").write_text("db", encoding="utf-8")
     (root / "venv" / "bin").mkdir(parents=True)
-    (root / "venv" / "bin" / "octop").write_text("x", encoding="utf-8")
+    (root / "venv" / "bin" / "happyclaw").write_text("x", encoding="utf-8")
     (root / "bin").mkdir()
 
-    removed, kept = wipe_octop_state(root)
-    assert {path.name for path in removed} == {"agents", "octop.db"}
+    removed, kept = wipe_happyclaw_state(root)
+    assert {path.name for path in removed} == {"agents", "happyclaw.db"}
     assert {path.name for path in kept} == {"bin", "venv"}
-    assert (root / "venv" / "bin" / "octop").is_file()
+    assert (root / "venv" / "bin" / "happyclaw").is_file()
     assert not (root / "agents").exists()
 
 
@@ -40,7 +40,7 @@ def test_wipe_unlinks_symlink_without_following(tmp_path: Path) -> None:
     root.mkdir()
     (root / "link-out").symlink_to(outside)
 
-    wipe_octop_state(root)
+    wipe_happyclaw_state(root)
     assert not (root / "link-out").exists()
     assert (outside / "keep.txt").is_file()
 
@@ -51,18 +51,18 @@ def test_wipe_keeps_directory_that_holds_this_interpreter(
     root = tmp_path / ".octop"
     custom = root / "custom-runtime"
     custom.mkdir(parents=True)
-    (root / "octop.db").write_text("db", encoding="utf-8")
-    monkeypatch.setattr("octop.infra.utils.install_reset.sys.prefix", str(custom))
+    (root / "happyclaw.db").write_text("db", encoding="utf-8")
+    monkeypatch.setattr("happyclaw.infra.utils.install_reset.sys.prefix", str(custom))
 
-    _removed, kept = wipe_octop_state(root)
+    _removed, kept = wipe_happyclaw_state(root)
     assert custom in kept
-    assert not (root / "octop.db").exists()
+    assert not (root / "happyclaw.db").exists()
 
 
 def test_partition_refuses_when_root_is_the_prefix(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("octop.infra.utils.install_reset.sys.prefix", str(tmp_path))
+    monkeypatch.setattr("happyclaw.infra.utils.install_reset.sys.prefix", str(tmp_path))
     with pytest.raises(InstallResetError, match="install.sh"):
         partition_install_root(tmp_path)
 

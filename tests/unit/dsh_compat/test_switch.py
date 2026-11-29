@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from octop.infra.dsh.compat import switch
-from octop.infra.dsh.compat.errors import DshCompatCode, DshCompatError
-from octop.infra.dsh.compat.switch import allowed_plugins, compat_enabled, plugin_allowed
+from happyclaw.infra.dsh.compat import switch
+from happyclaw.infra.dsh.compat.errors import DshCompatCode, DshCompatError
+from happyclaw.infra.dsh.compat.switch import allowed_plugins, compat_enabled, plugin_allowed
 
 
 @pytest.fixture(autouse=True)

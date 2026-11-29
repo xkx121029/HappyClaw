@@ -2,8 +2,8 @@
 
 HappyClaw is a single-user, local AI assistant workspace with multiple agents,
 delivered as a single Python process.
-It glues three reusable libraries — `octop-harness` (LangGraph-based
-chat runtime), `octop-gateway` (IM channel pipeline), and a React
+It glues three reusable libraries — `happyclaw-harness` (LangGraph-based
+chat runtime), `happyclaw-gateway` (IM channel pipeline), and a React
 + TypeScript dashboard — into one wheel that ships with a CLI, an
 HTTP/WebSocket API, and a web UI.
 
@@ -23,7 +23,7 @@ HTTP/WebSocket API, and a web UI.
 │  Domain layer     │  AgentManager   Gateway   GlobalProcessor     │
 │                   │  CronManager    LocalOwner  SharedServices    │
 ├──────────────────────────────────────────────────────────────────┤
-│  Reusable libs    │  octop-harness   octop-gateway            │
+│  Reusable libs    │  happyclaw-harness   happyclaw-gateway            │
 ├──────────────────────────────────────────────────────────────────┤
 │  Storage          │  SQLite or PostgreSQL control plane + file workspaces│
 └──────────────────────────────────────────────────────────────────┘
@@ -35,13 +35,13 @@ provider the user configures.
 
 ## 2. Process model
 
-`OctopServer.start()` wires the runtime tree in dependency order. The
-composition root lives in `src/octop/infra/server.py`; FastAPI/uvicorn
-is attached from `src/octop/launch.py` (the only module that may import
+`HappyClawServer.start()` wires the runtime tree in dependency order. The
+composition root lives in `src/happyclaw/infra/server.py`; FastAPI/uvicorn
+is attached from `src/happyclaw/launch.py` (the only module that may import
 both `infra/server` and `api/app`).
 
 ```
-OctopServer.start()
+HappyClawServer.start()
  ├─ PathLayout.from_env()            (root + DB + secrets dirs)
  ├─ load_config(config.json)        (env overrides on top)
  ├─ open_database()                  (SQLite WAL or PostgreSQL via PostgresPool)
@@ -49,7 +49,7 @@ OctopServer.start()
  ├─ SharedServices (repos + factories)
  ├─ LocalOwner                       (resolve-or-create the single owner row)
  ├─ ExpertCatalog  / SubagentCatalog (bundled MD libraries)
- ├─ PluginManager.seed_bundled() then load_installed()  (~/.octop/plugins/*; bundled default off)
+ ├─ PluginManager.seed_bundled() then load_installed()  (~/.happyclaw/plugins/*; bundled default off)
  ├─ AgentManager (global registry — one per process)
  │    └─ for each agent row: builds HarnessAgentRuntime on demand
  │       ├─ HarnessAgent (LangGraph)
@@ -85,7 +85,7 @@ Three surfaces share the same agent runtime:
 | Surface | Wire | Session key (default) | Notes |
 |---------|------|-----------------------|-------|
 | Web UI | WebSocket `/api/agents/{aid}/chat/ws` | `<aid>:dashboard:local:dm` | Dashboard turn endpoint |
-| CLI | Embedded `OctopServer` (REPL) or WebSocket | `<aid>:cli:local:dm` | `octop chats send` / `chats repl` |
+| CLI | Embedded `HappyClawServer` (REPL) or WebSocket | `<aid>:cli:local:dm` | `happyclaw chats send` / `chats repl` |
 | IM channel | gateway `ChannelManager` | `<aid>:<channel_kind>:<platform_session>:<dm\|group>` | See `infra/gateway/process/message_keys.py` |
 | Cron job | APScheduler trigger → `Gateway.push_text_from_session` | row's `session_key` (defaults to `dashboard_key` of the owner) | `task_type=text\|agent` chooses direct-push vs run-AI-then-push |
 
@@ -105,14 +105,14 @@ see `infra/gateway/threads.py` for the full state machine.
 The **control plane** (local owner, agents, providers, channels, cron,
 sessions, audit) lives in either:
 
-* SQLite — default file under `~/.octop/` (legacy `octop.db` or
+* SQLite — default file under `~/.happyclaw/` (legacy `happyclaw.db` or
   `config.json` → `database.sqlite_path`), or
-* PostgreSQL — `config.json` / `OCTOP_DATABASE_*` / first-boot database config.
+* PostgreSQL — `config.json` / `HAPPYCLAW_DATABASE_*` / first-boot database config.
 
-Migrations: `src/octop/infra/db/migrations/NNN_*.sql` (SQLite) and
+Migrations: `src/happyclaw/infra/db/migrations/NNN_*.sql` (SQLite) and
 `NNN_*.pg.sql` (PostgreSQL). Connection PRAGMAs live on the SQLite pool;
 PostgreSQL extensions (e.g. `vector`) are docker/ops init, not app
-migrations. Agent memory DDL is owned by octop-memory. See
+migrations. Agent memory DDL is owned by happyclaw-memory. See
 [ADR 002](./adr/002-database-backends.md).
 
 The wheel ships the built dashboard SPA, so the entire stack is one
@@ -120,9 +120,9 @@ The wheel ships the built dashboard SPA, so the entire stack is one
 
 Per-agent workspace files (Markdown, skills, expert templates) are
 read and written through the agent's `BackendWorkspace`
-(`octop.infra.backend` → `octop_harness.backends`). The default
+(`happyclaw.infra.backend` → `happyclaw_harness.backends`). The default
 backend is a `filesystem` adapter rooted at
-`~/.octop/agents/<agent_id>/`; remote backends (S3, COS) are mounted
+`~/.happyclaw/agents/<agent_id>/`; remote backends (S3, COS) are mounted
 on top of the same root_dir and the HappyClaw service never reads
 content files via `Path.write_text` / `read_text` (see
 [agent-backend-file-io.md](./agent-backend-file-io.md) for the full
@@ -134,8 +134,8 @@ they are harness-managed.
 
 Server-owned strings (slash replies, IM status, API error messages,
 tool display names, CLI output) come from the bundles in
-`src/octop/i18n/{en,zh}.json` and helpers under
-`src/octop/i18n/domains/`. Locale resolution lives in
+`src/happyclaw/i18n/{en,zh}.json` and helpers under
+`src/happyclaw/i18n/domains/`. Locale resolution lives in
 `infra/utils/locale.py`: local owner preference → `Accept-Language`
 header → channel-type hint. The dashboard mirrors the codes under
 `dashboard/src/locales/{en,zh}.json → apiErrors.*` and may hydrate
@@ -157,7 +157,7 @@ checkpoint and are pushed to the dashboard / IM channel by
 
 - [AGENTS.md](../AGENTS.md) — module boundaries, hard bans, change workflow
 - [Architecture Decision Records](./adr/) — single-process, no queue (ADR 001)
-- [Configuration](configuration.md) — `~/.octop/` layout + env vars
+- [Configuration](configuration.md) — `~/.happyclaw/` layout + env vars
 - [API reference](api.md) — every route, body, and error
 - [CLI reference](cli.md) — every subcommand
 - [Personas](personas.md) — MBTI templates and the mbti_profiles data module

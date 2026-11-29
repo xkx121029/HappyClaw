@@ -1,16 +1,16 @@
-"""Discord routing and diagnostics through Octop's real gateway contracts."""
+"""Discord routing and diagnostics through HappyClaw's real gateway contracts."""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
 
 import pytest
-from octop_gateway.channels.discord import DiscordChannel, DiscordConfig
-from octop_gateway.models import ChannelSubject, InboundMessage, MessageEvent
+from happyclaw_gateway.channels.discord import DiscordChannel, DiscordConfig
+from happyclaw_gateway.models import ChannelSubject, InboundMessage, MessageEvent
 from tests.unit.gateway.test_gateway_runtime_status import _make_gateway
 
-from octop.infra.gateway.gateway import ChannelCreateSpec, ChannelKind, Gateway
-from octop.infra.gateway.process.message_keys import (
+from happyclaw.infra.gateway.gateway import ChannelCreateSpec, ChannelKind, Gateway
+from happyclaw.infra.gateway.process.message_keys import (
     resolve_user_id_for_message,
     sanitize_im_metadata,
     session_key_from_message,
@@ -73,8 +73,8 @@ async def test_discord_registration_forwards_config_and_routing(tmp_path, monkey
     import json
     from unittest.mock import AsyncMock, MagicMock
 
-    from octop_gateway.manager import ChannelManager
-    from octop_gateway.media import FileSystemMediaBackend
+    from happyclaw_gateway.manager import ChannelManager
+    from happyclaw_gateway.media import FileSystemMediaBackend
 
     async def processor(msg):
         yield MessageEvent.completed()

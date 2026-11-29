@@ -4,12 +4,12 @@ from typing import Any
 
 import pytest
 
-from octop.infra.market import clear_market_cache
+from happyclaw.infra.market import clear_market_cache
 
 
 @pytest.fixture(autouse=True)
 def _empty_portal(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "")
     clear_market_cache()
 
 

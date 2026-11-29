@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from octop.infra.bao.followup import BaoFollowupService, FOLLOWUP_PROMPT
+from happyclaw.infra.bao.followup import BaoFollowupService, FOLLOWUP_PROMPT
 
 
 def _task(**overrides: Any):
@@ -119,7 +119,7 @@ def test_redispatch_enqueues_on_the_registered_dashboard_channel(monkeypatch) ->
     import asyncio
     from unittest.mock import AsyncMock
 
-    from octop.infra.gateway.ws.ws_channel import WS_CHANNEL_ID
+    from happyclaw.infra.gateway.ws.ws_channel import WS_CHANNEL_ID
 
     calls: list[str] = []
 
@@ -145,11 +145,11 @@ def test_redispatch_enqueues_on_the_registered_dashboard_channel(monkeypatch) ->
         user_repo=_Users(),
     )
     monkeypatch.setattr(
-        "octop.infra.gateway.process.dashboard_turn.prepare_dashboard_turn",
+        "happyclaw.infra.gateway.process.dashboard_turn.prepare_dashboard_turn",
         AsyncMock(return_value="prepared"),
     )
     monkeypatch.setattr(
-        "octop.infra.gateway.process.dashboard_turn.build_dashboard_inbound",
+        "happyclaw.infra.gateway.process.dashboard_turn.build_dashboard_inbound",
         lambda **kwargs: kwargs,
     )
 

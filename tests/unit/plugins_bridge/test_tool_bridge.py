@@ -1,4 +1,4 @@
-"""Tests for the DSH → Octop tool bridge."""
+"""Tests for the DSH → HappyClaw tool bridge."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from collections.abc import Mapping
 from typing import Any
 
 import pytest
-from octop_harness.plugins import PluginRegistry, build_plugin_tools
+from happyclaw_harness.plugins import PluginRegistry, build_plugin_tools
 
-from octop.infra.plugins.bridge import (
+from happyclaw.infra.plugins.bridge import (
     ApprovalOutcome,
     DshToolErrorCode,
     DshToolRegistry,
@@ -22,7 +22,7 @@ from octop.infra.plugins.bridge import (
     describe_exception,
     text_content,
 )
-from octop.infra.plugins.runtime.contract import CapabilityKind, PluginErrorCode, PluginRequirement
+from happyclaw.infra.plugins.runtime.contract import CapabilityKind, PluginErrorCode, PluginRequirement
 
 ADD_PARAMETERS: dict[str, Any] = {
     "type": "object",
@@ -73,7 +73,7 @@ async def _add(args: Mapping[str, Any], _ctx: Any) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
-def _clean_octop_registry() -> Any:
+def _clean_happyclaw_registry() -> Any:
     PluginRegistry.reset()
     yield
     PluginRegistry.reset()
@@ -99,7 +99,7 @@ async def test_full_chain_register_dispatch_validate_writeback() -> None:
     pipeline = registry.build_pipeline(
         on_event=lambda kind, record: events.append((kind, record)),
     )
-    plugin_id = registry.register_into_octop(pipeline=pipeline)
+    plugin_id = registry.register_into_happyclaw(pipeline=pipeline)
     assert plugin_id == "dsh:demo"
 
     tools = build_plugin_tools(agent_plugins={}, global_plugins={})
@@ -120,7 +120,7 @@ async def test_full_chain_register_dispatch_validate_writeback() -> None:
     assert result_record.is_error is False
     assert result_record.error is None
 
-    assert registry.unregister_from_octop(plugin_id=plugin_id) is True
+    assert registry.unregister_from_happyclaw(plugin_id=plugin_id) is True
     assert build_plugin_tools(agent_plugins={}, global_plugins={}) == []
 
 
@@ -336,13 +336,13 @@ def test_envelope_uses_contract_ids_and_tool_capability() -> None:
     registry.register(_add_definition(_add))
     envelope = registry.to_envelope(
         version="1.2.0",
-        requires=(PluginRequirement(plugin_id="octop:core", constraint=">=0.1"),),
+        requires=(PluginRequirement(plugin_id="happyclaw:core", constraint=">=0.1"),),
     )
 
     assert envelope.id == "dsh:demo"
     assert envelope.native_id == "demo"
     assert envelope.capabilities == (CapabilityKind.TOOL,)
-    assert envelope.requires[0].plugin_id == "octop:core"
+    assert envelope.requires[0].plugin_id == "happyclaw:core"
     assert envelope.metadata["tools"] == ["dsh__demo__add"]
     assert envelope.metadata["native_id"] == "demo"
 

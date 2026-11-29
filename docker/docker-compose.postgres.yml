@@ -6,31 +6,31 @@
 #   docker compose -f docker/docker-compose.postgres.yml down
 #
 # Connection (default):
-#   postgresql://octop:octop@127.0.0.1:5432/octop
+#   postgresql://happyclaw:happyclaw@127.0.0.1:5432/happyclaw
 #
 # For pytest / HappyClaw:
-#   export OCTOP_TEST_DATABASE_URL='postgresql://octop:octop@127.0.0.1:5432/octop'
-#   export OCTOP_DATABASE_URL='postgresql://octop:octop@127.0.0.1:5432/octop'
+#   export HAPPYCLAW_TEST_DATABASE_URL='postgresql://happyclaw:happyclaw@127.0.0.1:5432/happyclaw'
+#   export HAPPYCLAW_DATABASE_URL='postgresql://happyclaw:happyclaw@127.0.0.1:5432/happyclaw'
 #
 # Init layers (ADR 002):
 #   - Control-plane schema → HappyClaw migrate (NNN_*.pg.sql), not this compose
 #   - CREATE EXTENSION vector → postgres/init-vector.sql (initdb.d only)
-#   - Agent memory tables → octop-memory at runtime
+#   - Agent memory tables → happyclaw-memory at runtime
 # =============================================================================
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: octop-postgres
+    container_name: happyclaw-postgres
     restart: unless-stopped
     ports:
-      - "${OCTOP_PG_PORT:-5432}:5432"
+      - "${HAPPYCLAW_PG_PORT:-5432}:5432"
     environment:
-      POSTGRES_USER: ${OCTOP_PG_USER:-octop}
-      POSTGRES_PASSWORD: ${OCTOP_PG_PASSWORD:-octop}
-      POSTGRES_DB: ${OCTOP_PG_DB:-octop}
+      POSTGRES_USER: ${HAPPYCLAW_PG_USER:-happyclaw}
+      POSTGRES_PASSWORD: ${HAPPYCLAW_PG_PASSWORD:-happyclaw}
+      POSTGRES_DB: ${HAPPYCLAW_PG_DB:-happyclaw}
     volumes:
-      - octop_pgdata:/var/lib/postgresql/data
+      - happyclaw_pgdata:/var/lib/postgresql/data
       - ./postgres/init-vector.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -39,4 +39,4 @@ services:
       retries: 10
 
 volumes:
-  octop_pgdata:
+  happyclaw_pgdata:

@@ -11,10 +11,10 @@ from typing import Any, Iterator
 
 import pytest
 
-from octop.infra.agents.plugins.manager import PluginManager
-from octop.infra.plugins.market import DshSource
-from octop.infra.plugins.market.errors import IndexFormatError
-from octop.infra.plugins.profile.market_source import MarketInstallSource
+from happyclaw.infra.agents.plugins.manager import PluginManager
+from happyclaw.infra.plugins.market import DshSource
+from happyclaw.infra.plugins.market.errors import IndexFormatError
+from happyclaw.infra.plugins.profile.market_source import MarketInstallSource
 
 from .conftest import dsh_package, make_tgz
 
@@ -73,9 +73,9 @@ def http_base() -> Iterator[tuple[str, dict[str, bytes]]]:
 
 @pytest.fixture
 def manager(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PluginManager:
-    monkeypatch.setenv("OCTOP_DSH_MARKET_ROOT", str(tmp_path / "market"))
-    monkeypatch.delenv("OCTOP_DSH_EXEC_PLUGINS", raising=False)
-    monkeypatch.delenv("OCTOP_DSH_NPM_REGISTRY", raising=False)
+    monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(tmp_path / "market"))
+    monkeypatch.delenv("HAPPYCLAW_DSH_EXEC_PLUGINS", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_DSH_NPM_REGISTRY", raising=False)
     config = tmp_path / "config.json"
     # Explicit empty list: these tests exercise user sources only and must
     # never reach the built-in public indexes.
@@ -112,7 +112,7 @@ def test_list_separates_sources_and_reports_runtime(
 ) -> None:
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
 
     view = manager.list_dsh_market()
@@ -140,7 +140,7 @@ def test_install_upgrade_uninstall_and_cleanup(
 ) -> None:
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
 
     installed = manager.install_dsh_market("dsh:dsh-plugin-demo", version="1.0.0")
@@ -183,7 +183,7 @@ def test_scoped_package_is_visible_and_legacy_ledger_still_reads(
 ) -> None:
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
 
     # Catalog id ``demo__scoped-plugin`` must stay visible even though the
@@ -236,7 +236,7 @@ def test_missing_npm_dependency_closure_is_reported(
             "index.js": "export const name = 'needs'\n",
         }
     )
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/needs/index.json")
 
     result = manager.install_dsh_market("dsh:dsh-plugin-needs-dep")
@@ -328,7 +328,7 @@ def test_dependency_closure_and_probe_make_bundle_usable(
             "index.js": "module.exports = (value) => value\n",
         }
     )
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/needs/index.json")
 
     result = manager.install_dsh_market("dsh:dsh-plugin-with-dep")
@@ -354,7 +354,7 @@ def test_install_survives_unreachable_mirror(
 
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
     # Port 9 refuses immediately, so the dead source costs no wait budget.
     manager.add_dsh_source("http://127.0.0.1:9/index.json")
@@ -374,7 +374,7 @@ def test_unreachable_source_serves_cached_index_as_stale(
 
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
 
     first = manager.list_dsh_market()
@@ -401,7 +401,7 @@ def test_missing_entry_and_engine_are_reported(
 ) -> None:
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
     manager.install_dsh_market("dsh:dsh-plugin-demo", version="1.0.0")
 
@@ -452,7 +452,7 @@ def test_missing_entry_and_engine_are_reported(
 def test_bad_indexes_surface_code_and_path(
     manager: PluginManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", "https://registry.npmjs.org")
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", "https://registry.npmjs.org")
     manager.add_dsh_source(str(FIXTURES / "index-bad-format.json"))
     manager.add_dsh_source(str(FIXTURES / "index-bad-row.json"))
     manager.add_dsh_source(str(FIXTURES / "index-bad-icon.json"))
@@ -477,7 +477,7 @@ def test_market_search_and_paging(
 ) -> None:
     base, routes = http_base
     _publish_fixture_index(base, routes)
-    monkeypatch.setenv("OCTOP_DSH_NPM_REGISTRY", base)
+    monkeypatch.setenv("HAPPYCLAW_DSH_NPM_REGISTRY", base)
     manager.add_dsh_source(f"{base}/index.json")
 
     first = manager.list_dsh_market(page=1, page_size=1)

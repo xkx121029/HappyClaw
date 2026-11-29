@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.control.adb import runner as R
-from octop.infra.control.adb import tools as T
+from happyclaw.infra.control.adb import runner as R
+from happyclaw.infra.control.adb import tools as T
 
 PNG_HEAD = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0d" + b"IHDR"
 

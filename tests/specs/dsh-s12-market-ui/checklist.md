@@ -5,8 +5,8 @@
 - [x] DSH 源可多条、可增删、可持久化：`config.json` → `plugin_market.dsh_sources`，实测重启后源仍在。
 - [x] 提供 `GET /plugins/market/dsh`、`POST/DELETE /plugins/market/dsh/sources`、`POST /plugins/market/dsh/refresh`。
 - [x] 安装/升级/卸载复用市集 pipeline，安装在 `<market_root>/dsh/<native>/<version>`，账本 `index.json`。
-- [x] octop 市场接口 `/plugins/market` 与 `/plugins/market/{id}/install` 行为不变（回归测试与既有实现未改）。
-- [x] DSH 与 octop 在数据结构上分离：DSH 走 `dsh_market_view`（sources/entries/runtime），不混入 `plugins.market` 列表。
+- [x] happyclaw 市场接口 `/plugins/market` 与 `/plugins/market/{id}/install` 行为不变（回归测试与既有实现未改）。
+- [x] DSH 与 happyclaw 在数据结构上分离：DSH 走 `dsh_market_view`（sources/entries/runtime），不混入 `plugins.market` 列表。
 
 ## 前端
 
@@ -29,7 +29,7 @@
 - [x] 本地 fixture 索引 + 动态 tgz（`tests/fixtures/dsh_market/serve.py`），未编造官方地址。
 - [x] 完整流程：添加源 → 看到 2 个条目 → 安装 1.0.0 → 状态 visible → 升级 1.1.0 → 卸载（残留 1.0.0，cleaned=false）→ 卸载 1.0.0（cleaned=true，目录删除）。
 - [x] 后端 8098 + 前端 5173 同时运行，页面模块经 dev server 编译通过。
-- [x] `npx vite build` 更新 `src/octop/dashboard/assets`，产物包含 DSH 面板与文案 chunk。
+- [x] `npx vite build` 更新 `src/happyclaw/dashboard/assets`，产物包含 DSH 面板与文案 chunk。
 - [x] `pip wheel .` 产出的 wheel 内含最新 assets 与 `market/sources/dsh.py`。
 - [ ] 浏览器内逐项点击验收：本会话浏览器能力不可用（`browser_navigate` 返回 "inactive execution round"，子代理返回 "client does not support browser subagent isolation"），改为接口级 + 构建产物级验证，未声称已点击。
 - [x] 未 commit、未 push。

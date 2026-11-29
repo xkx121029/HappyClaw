@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.errors import OctopError
-from octop.infra.setup.password_file import read_password
-from octop.infra.users.password import _COMMON_PASSWORDS, validate_password_policy
+from happyclaw.infra.errors import HappyClawError
+from happyclaw.infra.setup.password_file import read_password
+from happyclaw.infra.users.password import _COMMON_PASSWORDS, validate_password_policy
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="bash entrypoint helpers")
 # Same tests, but runnable anywhere a *working* bash is on PATH (e.g. Git Bash on Windows).
@@ -60,7 +60,7 @@ def _bash_path(path: Path) -> str:
 
 
 def _source_helpers() -> str:
-    return f'OCTOP_ENTRYPOINT_LIB=1; source "{_bash_path(ENTRYPOINT)}"'
+    return f'HAPPYCLAW_ENTRYPOINT_LIB=1; source "{_bash_path(ENTRYPOINT)}"'
 
 
 def _bash(script: str, *, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -85,8 +85,8 @@ def _bash(script: str, *, env: dict[str, str] | None = None) -> subprocess.Compl
 @posix_only
 def test_entrypoint_common_passwords_match_python() -> None:
     text = ENTRYPOINT.read_text(encoding="utf-8")
-    match = re.search(r'^_OCTOP_COMMON_PASSWORDS="([^"]+)"$', text, re.MULTILINE)
-    assert match, "entrypoint must declare _OCTOP_COMMON_PASSWORDS"
+    match = re.search(r'^_HAPPYCLAW_COMMON_PASSWORDS="([^"]+)"$', text, re.MULTILINE)
+    assert match, "entrypoint must declare _HAPPYCLAW_COMMON_PASSWORDS"
     shell_set = set(match.group(1).split())
     assert shell_set == set(_COMMON_PASSWORDS)
 
@@ -97,7 +97,7 @@ _VALID_PASSWORDS = (
     "GoodPass1",
     "abcdefgh1",
     "A1b2c3d4",
-    "MyOctop2026",
+    "MyHappyClaw2026",
 )
 
 _INVALID_PASSWORDS = (
@@ -118,10 +118,10 @@ _INVALID_PASSWORDS = (
     "welcome1",
     "letmein1",
     "changeme1",
-    "octop123",
+    "happyclaw123",
     "abc12345",
     "iloveyou1",
-    "Octop123",
+    "HappyClaw123",
     "ADMIN123",
     "PASSWORD1",
     "Welcome1",
@@ -132,7 +132,7 @@ _INVALID_PASSWORDS = (
 @pytest.mark.parametrize("password", _VALID_PASSWORDS)
 def test_entrypoint_accepts_passwords_that_meet_policy(password: str) -> None:
     validate_password_policy(password)
-    result = _bash(_source_helpers() + f"\noctop_validate_password {password!r}\n")
+    result = _bash(_source_helpers() + f"\nhappyclaw_validate_password {password!r}\n")
     assert result.returncode == 0, result.stderr
 
 
@@ -140,9 +140,9 @@ def test_entrypoint_accepts_passwords_that_meet_policy(password: str) -> None:
 @pytest.mark.parametrize("password", _INVALID_PASSWORDS)
 def test_entrypoint_rejects_passwords_that_miss_policy(password: str) -> None:
     if password:
-        with pytest.raises(OctopError):
+        with pytest.raises(HappyClawError):
             validate_password_policy(password)
-    result = _bash(_source_helpers() + f"\noctop_validate_password {password!r}\n")
+    result = _bash(_source_helpers() + f"\nhappyclaw_validate_password {password!r}\n")
     assert result.returncode != 0
     assert result.stderr.strip()
 
@@ -150,24 +150,24 @@ def test_entrypoint_rejects_passwords_that_miss_policy(password: str) -> None:
 @posix_only
 def test_seed_wizard_password_writes_volume_and_home_link(tmp_path: Path) -> None:
     home = tmp_path / "data"
-    octop_home = home / ".octop"
+    happyclaw_home = home / ".octop"
     home.mkdir()
-    script = _source_helpers() + "\noctop_seed_wizard_password\noctop_write_setup_hint\n"
+    script = _source_helpers() + "\nhappyclaw_seed_wizard_password\nhappyclaw_write_setup_hint\n"
     result = _bash(
         script,
         env={
             "HOME": str(home),
-            "OCTOP_HOME": str(octop_home),
+            "HAPPYCLAW_HOME": str(happyclaw_home),
             "PORT": "8088",
         },
     )
     assert result.returncode == 0, result.stderr
-    wizard = octop_home / "octop-login.txt"
+    wizard = happyclaw_home / "happyclaw-login.txt"
     assert wizard.is_file()
     pw = wizard.read_text(encoding="utf-8").strip()
     assert pw
     assert read_password(home) == pw
-    hint = (octop_home / "credential.txt").read_text(encoding="utf-8")
+    hint = (happyclaw_home / "credential.txt").read_text(encoding="utf-8")
     assert "Setup Required" in hint
     assert pw in hint
     assert "Username:" not in hint
@@ -177,7 +177,7 @@ def test_seed_wizard_password_writes_volume_and_home_link(tmp_path: Path) -> Non
 def test_entrypoint_does_not_retry_init_with_random_admin() -> None:
     text = ENTRYPOINT.read_text(encoding="utf-8")
     assert "改用随机密码重试" not in text
-    assert "octop_start_setup_wizard" in text
+    assert "happyclaw_start_setup_wizard" in text
     assert "不自动创建管理员" in text
 
 
@@ -189,13 +189,13 @@ def _run_first_boot(
     args: str = "true",
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     home = tmp_path / "data"
-    octop_home = home / ".octop"
+    happyclaw_home = home / ".octop"
     home.mkdir(exist_ok=True)
     stub = (
         run_init
         or """
-octop_run_init() {
-  printf '%s' "$1" > "$OCTOP_HOME/init-password.txt"
+happyclaw_run_init() {
+  printf '%s' "$1" > "$HAPPYCLAW_HOME/init-password.txt"
   : > "$2"
   return 0
 }
@@ -203,26 +203,26 @@ octop_run_init() {
     )
     env = {
         "HOME": str(home),
-        "OCTOP_HOME": str(octop_home),
+        "HAPPYCLAW_HOME": str(happyclaw_home),
         "PORT": "8088",
-        "OCTOP_ADMIN_USERNAME": "admin",
-        "OCTOP_DEFAULT_PASSWORD": "" if password is None else password,
+        "HAPPYCLAW_ADMIN_USERNAME": "admin",
+        "HAPPYCLAW_DEFAULT_PASSWORD": "" if password is None else password,
     }
-    script = _source_helpers() + "\n" + stub + f"\noctop_entrypoint_main {args}\n"
-    return _bash(script, env=env), octop_home
+    script = _source_helpers() + "\n" + stub + f"\nhappyclaw_entrypoint_main {args}\n"
+    return _bash(script, env=env), happyclaw_home
 
 
 @posix_only
 @pytest.mark.parametrize("password", _VALID_PASSWORDS)
 def test_first_boot_valid_password_creates_admin(tmp_path: Path, password: str) -> None:
-    result, octop_home = _run_first_boot(tmp_path, password=password)
+    result, happyclaw_home = _run_first_boot(tmp_path, password=password)
     assert result.returncode == 0, result.stderr + result.stdout
-    assert (octop_home / "init-password.txt").read_text(encoding="utf-8") == password
-    cred = (octop_home / "credential.txt").read_text(encoding="utf-8")
+    assert (happyclaw_home / "init-password.txt").read_text(encoding="utf-8") == password
+    cred = (happyclaw_home / "credential.txt").read_text(encoding="utf-8")
     assert "HappyClaw Login Credential" in cred
     assert f"Password: {password}" in cred
     assert "Username: admin" in cred
-    assert not (octop_home / "octop-login.txt").exists()
+    assert not (happyclaw_home / "happyclaw-login.txt").exists()
 
 
 @posix_only
@@ -235,34 +235,34 @@ def test_first_boot_valid_password_creates_admin(tmp_path: Path, password: str) 
         "abcdefgh",
         "12345678",
         "password1",
-        "Octop123",
+        "HappyClaw123",
         "ADMIN123",
     ],
 )
 def test_first_boot_invalid_or_missing_password_starts_wizard(
     tmp_path: Path, password: str | None
 ) -> None:
-    result, octop_home = _run_first_boot(tmp_path, password=password)
+    result, happyclaw_home = _run_first_boot(tmp_path, password=password)
     assert result.returncode == 0, result.stderr + result.stdout
-    assert not (octop_home / "init-password.txt").exists()
-    wizard = octop_home / "octop-login.txt"
+    assert not (happyclaw_home / "init-password.txt").exists()
+    wizard = happyclaw_home / "happyclaw-login.txt"
     assert wizard.is_file()
-    hint = (octop_home / "credential.txt").read_text(encoding="utf-8")
+    hint = (happyclaw_home / "credential.txt").read_text(encoding="utf-8")
     assert "Setup Required" in hint
     assert "Username:" not in hint
     if password:
         assert "未通过密码策略" in result.stdout
     else:
-        assert "未设置 OCTOP_DEFAULT_PASSWORD" in result.stdout
+        assert "未设置 HAPPYCLAW_DEFAULT_PASSWORD" in result.stdout
 
 
 @posix_only
 def test_first_boot_init_policy_rejection_falls_back_to_wizard(tmp_path: Path) -> None:
-    result, octop_home = _run_first_boot(
+    result, happyclaw_home = _run_first_boot(
         tmp_path,
         password="GoodPass1",
         run_init="""
-octop_run_init() {
+happyclaw_run_init() {
   printf '%s\\n' "Error: password is too common" > "$2"
   return 1
 }
@@ -270,17 +270,17 @@ octop_run_init() {
     )
     assert result.returncode == 0, result.stderr + result.stdout
     assert "改为启动设置向导" in result.stdout
-    assert (octop_home / "octop-login.txt").is_file()
-    assert "Setup Required" in (octop_home / "credential.txt").read_text(encoding="utf-8")
+    assert (happyclaw_home / "happyclaw-login.txt").is_file()
+    assert "Setup Required" in (happyclaw_home / "credential.txt").read_text(encoding="utf-8")
 
 
 @posix_only
 def test_first_boot_non_policy_init_failure_exits(tmp_path: Path) -> None:
-    result, octop_home = _run_first_boot(
+    result, happyclaw_home = _run_first_boot(
         tmp_path,
         password="GoodPass1",
         run_init="""
-octop_run_init() {
+happyclaw_run_init() {
   printf '%s\\n' "database is locked" > "$2"
   return 1
 }
@@ -288,18 +288,18 @@ octop_run_init() {
     )
     assert result.returncode != 0
     assert "不是密码策略问题" in result.stderr
-    assert not (octop_home / "octop-login.txt").exists()
+    assert not (happyclaw_home / "happyclaw-login.txt").exists()
 
 
 @posix_only
 def test_existing_db_skips_password_init(tmp_path: Path) -> None:
     home = tmp_path / "data"
-    octop_home = home / ".octop"
-    octop_home.mkdir(parents=True)
-    (octop_home / "octop.db").write_text("stub", encoding="utf-8")
+    happyclaw_home = home / ".octop"
+    happyclaw_home.mkdir(parents=True)
+    (happyclaw_home / "happyclaw.db").write_text("stub", encoding="utf-8")
     result, _ = _run_first_boot(tmp_path, password="GoodPass1")
     assert result.returncode == 0, result.stderr + result.stdout
-    assert not (octop_home / "init-password.txt").exists()
+    assert not (happyclaw_home / "init-password.txt").exists()
 
 
 @posix_only
@@ -307,9 +307,9 @@ def test_random_wizard_password_meets_policy() -> None:
     script = (
         _source_helpers()
         + """
-pw="$(octop_random_password)"
+pw="$(happyclaw_random_password)"
 printf '%s\\n' "$pw"
-octop_validate_password "$pw"
+happyclaw_validate_password "$pw"
 """
     )
     result = _bash(script)
@@ -321,24 +321,24 @@ octop_validate_password "$pw"
 
 # ---------------------------------------------------------------------------
 # Init guard across restarts (issue #1866). PostgreSQL / external backends
-# never create ``octop.db`` in the data volume, so "already bootstrapped"
+# never create ``happyclaw.db`` in the data volume, so "already bootstrapped"
 # must be tracked with a backend-agnostic marker written by the entrypoint
-# after a successful ``octop init``.
+# after a successful ``happyclaw init``.
 # ---------------------------------------------------------------------------
 
-_STUB_OCTOP = r"""#!/bin/sh
+_STUB_HAPPYCLAW = r"""#!/bin/sh
 # POSIX sh, not `#!/usr/bin/env bash`: on Windows the latter resolves `bash`
 # through PATH and can pick System32\bash.exe (the WSL launcher) before a
 # msys/Git Bash, which fails with a WSL MountDisk error. The stub body is
 # POSIX-sh compatible on Linux CI, Git Bash, and msys64 alike.
-printf '%s\n' "$*" >> "$OCTOP_STUB_LOG"
+printf '%s\n' "$*" >> "$HAPPYCLAW_STUB_LOG"
 if [ "$1" = "init" ]; then
-    if [ "${OCTOP_STUB_INIT_FAIL:-0}" = "1" ]; then
+    if [ "${HAPPYCLAW_STUB_INIT_FAIL:-0}" = "1" ]; then
         echo "unexpected database error" >&2
         exit 1
     fi
-    if [ "${OCTOP_STUB_INIT_ALREADY_EXISTS:-0}" = "1" ]; then
-        printf "  admin user 'octop' already exists, skipping.\n"
+    if [ "${HAPPYCLAW_STUB_INIT_ALREADY_EXISTS:-0}" = "1" ]; then
+        printf "  admin user 'happyclaw' already exists, skipping.\n"
     fi
 fi
 exit 0
@@ -355,26 +355,26 @@ def _run_entrypoint(
     extra_env: dict[str, str] | None = None,
     args: tuple[str, ...] = (),
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
-    """Run the real entrypoint with a stub ``octop`` on PATH; return (result, octop argv lines)."""
+    """Run the real entrypoint with a stub ``happyclaw`` on PATH; return (result, happyclaw argv lines)."""
     assert bash_exe is not None
     home = tmp_path / "data"
     stub_dir = tmp_path / "stub-bin"
     stub_dir.mkdir(exist_ok=True)
-    stub = stub_dir / "octop"
+    stub = stub_dir / "happyclaw"
     if not stub.exists():
-        stub.write_text(_STUB_OCTOP, encoding="utf-8", newline="\n")
+        stub.write_text(_STUB_HAPPYCLAW, encoding="utf-8", newline="\n")
         stub.chmod(0o755)
-    log = tmp_path / "octop-calls.log"
+    log = tmp_path / "happyclaw-calls.log"
     log.write_text("", encoding="utf-8")
     env = os.environ.copy()
     env.update(
         {
             "HOME": str(home),
-            "OCTOP_HOME": str(home / ".octop"),
+            "HAPPYCLAW_HOME": str(home / ".octop"),
             "PATH": str(stub_dir) + os.pathsep + env.get("PATH", ""),
-            "OCTOP_STUB_LOG": str(log),
-            "OCTOP_DEFAULT_PASSWORD": "Str0ngPass1",
-            "OCTOP_PORT": "8088",
+            "HAPPYCLAW_STUB_LOG": str(log),
+            "HAPPYCLAW_DEFAULT_PASSWORD": "Str0ngPass1",
+            "HAPPYCLAW_PORT": "8088",
         }
     )
     if extra_env:
@@ -394,16 +394,16 @@ def _run_entrypoint(
 
 @bash_only
 def test_entrypoint_restart_skips_init_for_external_db(tmp_path: Path) -> None:
-    """Issue #1866: with PostgreSQL there is no octop.db; a restart must not re-run init."""
+    """Issue #1866: with PostgreSQL there is no happyclaw.db; a restart must not re-run init."""
     pg_env = {
-        "OCTOP_DATABASE_DRIVER": "postgresql",
-        "OCTOP_DATABASE_URL": "postgresql://octop:octop@postgres:5432/octop",
+        "HAPPYCLAW_DATABASE_DRIVER": "postgresql",
+        "HAPPYCLAW_DATABASE_URL": "postgresql://happyclaw:happyclaw@postgres:5432/happyclaw",
     }
     first, calls = _run_entrypoint(tmp_path, extra_env=pg_env)
     assert first.returncode == 0, first.stderr
     assert any(call.startswith("init ") for call in calls), calls
     assert any(call.startswith("run --host") for call in calls), calls
-    assert not (tmp_path / "data" / ".octop" / "octop.db").exists()
+    assert not (tmp_path / "data" / ".octop" / "happyclaw.db").exists()
     assert _init_marker(tmp_path).is_file(), first.stdout
 
     second, calls = _run_entrypoint(tmp_path, extra_env=pg_env)
@@ -414,10 +414,10 @@ def test_entrypoint_restart_skips_init_for_external_db(tmp_path: Path) -> None:
 
 @bash_only
 def test_entrypoint_sqlite_install_skips_init_without_marker(tmp_path: Path) -> None:
-    """Backward compat: an existing octop.db still short-circuits the guard."""
-    octop_home = tmp_path / "data" / ".octop"
-    octop_home.mkdir(parents=True)
-    (octop_home / "octop.db").write_text("", encoding="utf-8")
+    """Backward compat: an existing happyclaw.db still short-circuits the guard."""
+    happyclaw_home = tmp_path / "data" / ".octop"
+    happyclaw_home.mkdir(parents=True)
+    (happyclaw_home / "happyclaw.db").write_text("", encoding="utf-8")
 
     result, calls = _run_entrypoint(tmp_path)
     assert result.returncode == 0, result.stderr
@@ -428,12 +428,12 @@ def test_entrypoint_sqlite_install_skips_init_without_marker(tmp_path: Path) -> 
 @bash_only
 def test_entrypoint_adopts_existing_admin_without_rewriting_credentials(tmp_path: Path) -> None:
     """Upgrade path: init now no-ops on an already-bootstrapped DB; the credential card must survive."""
-    octop_home = tmp_path / "data" / ".octop"
-    octop_home.mkdir(parents=True)
-    credential = octop_home / "credential.txt"
+    happyclaw_home = tmp_path / "data" / ".octop"
+    happyclaw_home.mkdir(parents=True)
+    credential = happyclaw_home / "credential.txt"
     credential.write_text("ORIGINAL CREDENTIALS\n", encoding="utf-8")
 
-    result, _ = _run_entrypoint(tmp_path, extra_env={"OCTOP_STUB_INIT_ALREADY_EXISTS": "1"})
+    result, _ = _run_entrypoint(tmp_path, extra_env={"HAPPYCLAW_STUB_INIT_ALREADY_EXISTS": "1"})
     assert result.returncode == 0, result.stderr
     assert credential.read_text(encoding="utf-8") == "ORIGINAL CREDENTIALS\n"
     assert _init_marker(tmp_path).is_file()
@@ -445,7 +445,7 @@ def test_entrypoint_adopts_existing_admin_without_rewriting_credentials(tmp_path
 
 @bash_only
 def test_entrypoint_init_failure_leaves_no_marker_and_retries_next_boot(tmp_path: Path) -> None:
-    first, _ = _run_entrypoint(tmp_path, extra_env={"OCTOP_STUB_INIT_FAIL": "1"})
+    first, _ = _run_entrypoint(tmp_path, extra_env={"HAPPYCLAW_STUB_INIT_FAIL": "1"})
     assert first.returncode == 1, first.stdout
     assert not _init_marker(tmp_path).exists()
 
@@ -461,13 +461,13 @@ def _df_stub(size: int) -> str:
 
 @bash_only
 def test_entrypoint_warns_when_desktop_shm_is_default(tmp_path: Path) -> None:
-    conf = tmp_path / "octop-desktop"
+    conf = tmp_path / "happyclaw-desktop"
     conf.mkdir()
     script = (
         _source_helpers()
         + "\n"
         + _df_stub(67108864)
-        + f'octop_warn_small_shm "{_bash_path(conf)}"\n'
+        + f'happyclaw_warn_small_shm "{_bash_path(conf)}"\n'
     )
     result = _bash(script)
     assert result.returncode == 0, result.stderr
@@ -477,15 +477,15 @@ def test_entrypoint_warns_when_desktop_shm_is_default(tmp_path: Path) -> None:
 
 @bash_only
 def test_entrypoint_stays_quiet_when_shm_is_enough(tmp_path: Path) -> None:
-    conf = tmp_path / "octop-desktop"
+    conf = tmp_path / "happyclaw-desktop"
     conf.mkdir()
     missing = tmp_path / "missing"
     script = (
         _source_helpers()
         + "\n"
         + _df_stub(1073741824)
-        + f'octop_warn_small_shm "{_bash_path(conf)}"\n'
-        + f'octop_warn_small_shm "{_bash_path(missing)}"\n'
+        + f'happyclaw_warn_small_shm "{_bash_path(conf)}"\n'
+        + f'happyclaw_warn_small_shm "{_bash_path(missing)}"\n'
     )
     result = _bash(script)
     assert result.returncode == 0, result.stderr
@@ -497,7 +497,7 @@ def test_entrypoint_arm_prepare_skips_non_arm() -> None:
     script = (
         _source_helpers()
         + "\nunset OPENBLAS_CORETYPE\n"
-        + 'octop_prepare_arm_runtime\nprintf "%s" "${OPENBLAS_CORETYPE:-}"\n'
+        + 'happyclaw_prepare_arm_runtime\nprintf "%s" "${OPENBLAS_CORETYPE:-}"\n'
     )
     result = _bash(script)
     if platform.machine().lower() in {"aarch64", "arm64"}:
@@ -512,5 +512,5 @@ def test_init_skip_message_couples_entrypoint_and_init_command() -> None:
     """The entrypoint greps init output for this message — keep both sides in sync."""
     marker_text = "already exists, skipping"
     assert marker_text in ENTRYPOINT.read_text(encoding="utf-8")
-    init_cmd = REPO / "src" / "octop" / "cli" / "commands" / "init.py"
+    init_cmd = REPO / "src" / "happyclaw" / "cli" / "commands" / "init.py"
     assert marker_text in init_cmd.read_text(encoding="utf-8")

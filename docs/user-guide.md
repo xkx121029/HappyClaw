@@ -1,7 +1,7 @@
 # HappyClaw 用户帮助文档
 
 > 本机单人使用。装好、启动、打开浏览器即可，不需要注册、登录，也没有账号与权限配置。
-> 所有运行时数据默认存放在 `~/.octop/`（可通过 `OCTOP_HOME` 覆盖）。
+> 所有运行时数据默认存放在 `~/.happyclaw/`（可通过 `HAPPYCLAW_HOME` 覆盖）。
 
 ---
 
@@ -39,7 +39,7 @@
 ### 2.1 环境要求
 
 - 操作系统：**macOS / Linux / Windows**（Windows 10/11 64 位）。
-- **无需**预先安装 Python —— 安装脚本会通过 [uv](https://docs.astral.sh/uv/) 在 `~/.octop/` 下自动创建隔离的 Python 3.12 虚拟环境。
+- **无需**预先安装 Python —— 安装脚本会通过 [uv](https://docs.astral.sh/uv/) 在 `~/.happyclaw/` 下自动创建隔离的 Python 3.12 虚拟环境。
 - 需要可访问外网，用于下载安装包与依赖。
 - 建议预留 2 GB 以上内存；磁盘空间用于数据库、专家工作区与文档语料。
 
@@ -48,13 +48,13 @@
 **Windows（PowerShell）**
 
 ```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 | iex
 ```
 
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh | bash
 ```
 
 安装完成后，**打开一个新终端**或重新加载 shell 配置，使 PATH 生效：
@@ -65,18 +65,18 @@ source ~/.zshrc   # Zsh
 source ~/.bashrc  # Bash
 ```
 
-安装脚本会把 `octop` 命令放入 `~/.octop/bin` 并加入 PATH，并在 `~/.octop/venv` 创建隔离环境；**不会改动系统 Python**。
+安装脚本会把 `happyclaw` 命令放入 `~/.happyclaw/bin` 并加入 PATH，并在 `~/.happyclaw/venv` 创建隔离环境；**不会改动系统 Python**。
 
 > **可选附加组件**：浏览器自动化需要 Chromium，可加 `--extras browser`；国内网络可用 `--mirror <url>` 指定 PyPI 镜像。更多选项见 [scripts/README.md](../scripts/README.md)。
 
 ### 2.3 验证安装
 
 ```bash
-octop --version
-octop run --help
+happyclaw --version
+happyclaw run --help
 ```
 
-若提示找不到 `octop` 命令，请确认已重新加载 shell，或检查 `~/.octop/bin` 是否在 PATH 中。
+若提示找不到 `happyclaw` 命令，请确认已重新加载 shell，或检查 `~/.happyclaw/bin` 是否在 PATH 中。
 
 ### 2.4 Docker 安装
 
@@ -94,7 +94,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 ### 3.1 启动服务
 
 ```bash
-octop run       # 前台启动 API + Web 控制台
+happyclaw run       # 前台启动 API + Web 控制台
 ```
 
 首次启动会自动创建运行目录、SQLite 数据库和本机使用者，无需手动初始化，也不会要求输入密码。
@@ -102,7 +102,7 @@ octop run       # 前台启动 API + Web 控制台
 若希望服务在后台常驻：
 
 ```bash
-octop service start   # Linux(systemd) / macOS(launchd)
+happyclaw service start   # Linux(systemd) / macOS(launchd)
 ```
 
 启动后打开 **http://127.0.0.1:8088**，直接进入工作台。
@@ -110,10 +110,10 @@ octop service start   # Linux(systemd) / macOS(launchd)
 ### 3.2 自定义监听地址与端口
 
 ```bash
-octop run --host 0.0.0.0 --port 8090
+happyclaw run --host 0.0.0.0 --port 8090
 ```
 
-等价的环境变量是 `OCTOP_BIND_HOST` 与 `OCTOP_PORT`。默认只监听 `127.0.0.1`；改成 `0.0.0.0` 会把控制台暴露给局域网，请自行确认网络环境。
+等价的环境变量是 `HAPPYCLAW_BIND_HOST` 与 `HAPPYCLAW_PORT`。默认只监听 `127.0.0.1`；改成 `0.0.0.0` 会把控制台暴露给局域网，请自行确认网络环境。
 
 ### 3.3 验证跑通
 
@@ -173,9 +173,9 @@ HappyClaw 通过**供应商（Provider）**接入大模型。每个专家可使�
 ### 4.5 通过 CLI 配置
 
 ```bash
-octop models              # 查看供应商预设与模型解析
-octop provider list       # 列出已配置供应商
-octop provider --help     # 供应商增删改查
+happyclaw models              # 查看供应商预设与模型解析
+happyclaw provider list       # 列出已配置供应商
+happyclaw provider --help     # 供应商增删改查
 ```
 
 ---
@@ -231,7 +231,7 @@ octop provider --help     # 供应商增删改查
 1. **入站** —— 让外部工具（Zed、OpenCode 等）使用你的 HappyClaw 专家：
 
    ```bash
-   octop acp --agent main
+   happyclaw acp --agent main
    ```
 
 2. **出站** —— 在对话中把编码任务委派给外部 Agent（OpenCode、CodeBuddy、Claude Code、Codex）：
@@ -244,11 +244,11 @@ octop provider --help     # 供应商增删改查
 
 - **模型** — 供应商、模型、生成模型。
 - **备份** — 自动备份计划与保留份数。
-- **安全** — 工具审批、Shell 命令护栏（`~/.octop/security/tool_guard/`）。
+- **安全** — 工具审批、Shell 命令护栏（`~/.happyclaw/security/tool_guard/`）。
 - **系统** — 监听地址、端口、日志级别、时区。
 - **TLS** — 配置 HTTPS（自签或自有证书）。
 
-配置也可以直接编辑 `~/.octop/config.json`，或用环境变量覆盖（如 `OCTOP_PORT`、`OCTOP_BIND_HOST`）。详见 [docs/configuration.md](configuration.md)。
+配置也可以直接编辑 `~/.happyclaw/config.json`，或用环境变量覆盖（如 `HAPPYCLAW_PORT`、`HAPPYCLAW_BIND_HOST`）。详见 [docs/configuration.md](configuration.md)。
 
 ![图 5.5 — 设置页面](assets/use-06-settings.png)
 
@@ -277,12 +277,12 @@ octop provider --help     # 供应商增删改查
 命令行最直接：
 
 ```bash
-octop backup create --include-chats -o D:\backup\happyclaw-full.tar.gz   # 全量留档
-octop backup restore D:\backup\happyclaw-full.tar.gz --yes               # 停服务后恢复
-octop backup auto status                                                 # 看自动备份是否开启
+happyclaw backup create --include-chats -o D:\backup\happyclaw-full.tar.gz   # 全量留档
+happyclaw backup restore D:\backup\happyclaw-full.tar.gz --yes               # 停服务后恢复
+happyclaw backup auto status                                                 # 看自动备份是否开启
 ```
 
-图形界面在 **设置 → 备份**：可以创建备份、上传归档导入、从列表恢复，也能看到自动备份计划和保留份数。恢复会替换数据库，操作前先 `Ctrl+C` 停掉 `octop run`；细节与失败回退见 [单机迁移与恢复](migration-and-restore.md)。
+图形界面在 **设置 → 备份**：可以创建备份、上传归档导入、从列表恢复，也能看到自动备份计划和保留份数。恢复会替换数据库，操作前先 `Ctrl+C` 停掉 `happyclaw run`；细节与失败回退见 [单机迁移与恢复](migration-and-restore.md)。
 
 **快捷键（mod = macOS 的 ⌘，其他平台 Ctrl）**
 
@@ -299,7 +299,7 @@ octop backup auto status                                                 # 看�
 
 **三条省事习惯**
 
-1. 自动备份默认关闭，建议在设置里打开，再每隔一段时间手动 `octop backup create --include-chats` 留一份可搬走的全量包。
+1. 自动备份默认关闭，建议在设置里打开，再每隔一段时间手动 `happyclaw backup create --include-chats` 留一份可搬走的全量包。
 2. 长期项目单独建专家，会话按项目分开，搜索和备份时都更容易定位。
 3. 常用操作记住 `mod + K` 一个入口就够，不用背全部快捷键。
 
@@ -310,44 +310,44 @@ octop backup auto status                                                 # 看�
 ### 6.1 数据目录
 
 ```
-~/.octop/
+~/.happyclaw/
 ├── config.json              # 进程配置（地址、端口、TLS、database …）
 ├── env                      # 可选环境变量（API Key 等）
-├── octop.db                 # 默认 SQLite 控制面（专家、通道、定时任务 …）
+├── happyclaw.db                 # 默认 SQLite 控制面（专家、通道、定时任务 …）
 ├── secrets/                 # 腾讯云授权缓存（cloud/、cloud.key）
 ├── agents/<agent_id>/       # 各专家工作区（SOUL.md、skills …）
 ├── security/tool_guard/     # Shell 命令允许 / 拒绝规则
 ├── logs/                    # 运行日志
-├── backups/                 # octop backup create 的归档
+├── backups/                 # happyclaw backup create 的归档
 ├── venv/                    # 安装脚本创建的 Python 环境
-└── bin/octop                # 命令入口
+└── bin/happyclaw                # 命令入口
 ```
 
-用 `OCTOP_HOME` 可以把整个数据目录改到其他磁盘。
+用 `HAPPYCLAW_HOME` 可以把整个数据目录改到其他磁盘。
 
 ### 6.2 备份
 
 ```bash
-octop backup create                                # 生成归档（数据库 + 工作区 + 配置）
-octop backup create --include-chats                # 连聊天历史一起打包
-octop backup create -o ~/backup/happyclaw.tar.gz   # 指定输出位置
-octop backup auto status                           # 查看自动备份配置
-octop backup auto run                              # 立即执行一次自动备份
+happyclaw backup create                                # 生成归档（数据库 + 工作区 + 配置）
+happyclaw backup create --include-chats                # 连聊天历史一起打包
+happyclaw backup create -o ~/backup/happyclaw.tar.gz   # 指定输出位置
+happyclaw backup auto status                           # 查看自动备份配置
+happyclaw backup auto run                              # 立即执行一次自动备份
 ```
 
-默认输出到 `~/.octop/backups/`，文件名形如 `octop-backup-20261111T120000Z.tar.gz`（UTC）。归档包含数据库、`config.json`、`env`、专家工作区、技能包、插件与知识库；`secrets/`、`security/`、`ssl/`、`logs/` 不进归档，需要时手工复制。默认不含聊天历史，完整迁移加 `--include-chats`。
+默认输出到 `~/.happyclaw/backups/`，文件名形如 `happyclaw-backup-20261111T120000Z.tar.gz`（UTC）。归档包含数据库、`config.json`、`env`、专家工作区、技能包、插件与知识库；`secrets/`、`security/`、`ssl/`、`logs/` 不进归档，需要时手工复制。默认不含聊天历史，完整迁移加 `--include-chats`。
 
-自动备份默认**关闭**（`backup.auto_enabled: false`），开启后在 `octop run` 进程内按 `backup.schedule` 执行，默认每天 04:00，默认保留 7 份。自动归档以 `octop-auto-backup-` 开头，保留策略不会删除手动备份。用 `octop backup auto status` 查看当前值。
+自动备份默认**关闭**（`backup.auto_enabled: false`），开启后在 `happyclaw run` 进程内按 `backup.schedule` 执行，默认每天 04:00，默认保留 7 份。自动归档以 `happyclaw-auto-backup-` 开头，保留策略不会删除手动备份。用 `happyclaw backup auto status` 查看当前值。
 
 ### 6.3 恢复
 
 ```bash
-octop backup create -o ~/backup/before-restore.tar.gz   # 恢复前先留一份现场
-octop backup restore <归档文件>                          # 会先要求确认
-octop backup restore <归档文件> --yes                    # 跳过确认
+happyclaw backup create -o ~/backup/before-restore.tar.gz   # 恢复前先留一份现场
+happyclaw backup restore <归档文件>                          # 会先要求确认
+happyclaw backup restore <归档文件> --yes                    # 跳过确认
 ```
 
-恢复前必须停止正在运行的服务（前台 Ctrl+C，或 `octop service stop`）。恢复会替换数据库；归档里没有聊天历史时，当前聊天记录会先保存再写回。SQLite 与 PostgreSQL 的备份不能跨引擎互恢；归档 schema 版本高于当前程序时会被拒绝，需要先升级 HappyClaw。PostgreSQL 的备份与恢复还要求 `pg_dump` / `pg_restore` 在 PATH 中。
+恢复前必须停止正在运行的服务（前台 Ctrl+C，或 `happyclaw service stop`）。恢复会替换数据库；归档里没有聊天历史时，当前聊天记录会先保存再写回。SQLite 与 PostgreSQL 的备份不能跨引擎互恢；归档 schema 版本高于当前程序时会被拒绝，需要先升级 HappyClaw。PostgreSQL 的备份与恢复还要求 `pg_dump` / `pg_restore` 在 PATH 中。
 
 逐步命令与失败回退见 [单机迁移与恢复](migration-and-restore.md)。
 
@@ -355,10 +355,10 @@ octop backup restore <归档文件> --yes                    # 跳过确认
 
 完整步骤（含换目录、PostgreSQL、失败回退）见 [单机迁移与恢复](migration-and-restore.md)。最短路径：
 
-1. 旧机器 `octop backup create --include-chats -o D:\backup\happyclaw-full.tar.gz`。
+1. 旧机器 `happyclaw backup create --include-chats -o D:\backup\happyclaw-full.tar.gz`。
 2. 把归档文件拷贝到新机器。
-3. 新机器安装 HappyClaw，停止服务，执行 `octop backup restore D:\backup\happyclaw-full.tar.gz --yes`。
-4. 启动 `octop run`，检查专家、通道与模型配置是否完整。
+3. 新机器安装 HappyClaw，停止服务，执行 `happyclaw backup restore D:\backup\happyclaw-full.tar.gz --yes`。
+4. 启动 `happyclaw run`，检查专家、通道与模型配置是否完整。
 
 ---
 
@@ -366,36 +366,36 @@ octop backup restore <归档文件> --yes                    # 跳过确认
 
 ### 7.1 日志位置
 
-- 前台运行：直接输出到终端，同时写入 `~/.octop/logs/octop.log`。
-- 系统服务：日志同样在 `~/.octop/logs/`，按日期轮转为 `octop.YYYY-MM-DD.log`。
-- Linux 可查看 journal：`journalctl --user -u octop -f`。
+- 前台运行：直接输出到终端，同时写入 `~/.happyclaw/logs/happyclaw.log`。
+- 系统服务：日志同样在 `~/.happyclaw/logs/`，按日期轮转为 `happyclaw.YYYY-MM-DD.log`。
+- Linux 可查看 journal：`journalctl --user -u happyclaw -f`。
 
 ### 7.2 停止服务
 
 ```bash
 # 前台运行时按 Ctrl+C
-octop service stop      # 已注册为系统服务时
+happyclaw service stop      # 已注册为系统服务时
 ```
 
 ### 7.3 卸载
 
-1. 先备份需要保留的数据：`octop backup create`。
-2. 停止服务并删除系统服务注册：`octop service stop`。
+1. 先备份需要保留的数据：`happyclaw backup create`。
+2. 停止服务并删除系统服务注册：`happyclaw service stop`。
 3. 删除安装与数据目录：
    - Windows：删除 `%USERPROFILE%\.octop`
-   - macOS / Linux：`rm -rf ~/.octop`
-4. 从 PATH 中移除 `~/.octop/bin`（安装脚本添加的那一行）。
+   - macOS / Linux：`rm -rf ~/.happyclaw`
+4. 从 PATH 中移除 `~/.happyclaw/bin`（安装脚本添加的那一行）。
 
-> 删除 `~/.octop` 会连同数据库、专家工作区、密钥与备份一起删除。确认归档已另行保存后再执行。
+> 删除 `~/.happyclaw` 会连同数据库、专家工作区、密钥与备份一起删除。确认归档已另行保存后再执行。
 
 ---
 
 ## 八、常见问题
 
 **Q：访问 http://127.0.0.1:8088 打不开？**
-- 确认 `octop run` 仍在运行且终端无报错。
+- 确认 `happyclaw run` 仍在运行且终端无报错。
 - 若改过端口，请访问对应地址。
-- 已注册系统服务时，用 `octop service status` 查看状态。
+- 已注册系统服务时，用 `happyclaw service status` 查看状态。
 
 **Q：需要登录吗？忘记密码怎么办？**
 - 不需要登录，也没有密码。启动后直接以本机使用者身份进入控制台。
@@ -404,26 +404,26 @@ octop service stop      # 已注册为系统服务时
 - 检查 API Key、Base URL、网络连通性与账户配额。
 
 **Q：如何修改监听地址让局域网访问？**
-- `octop run --host 0.0.0.0 --port 8088`，或设置 `OCTOP_BIND_HOST=0.0.0.0`、`OCTOP_PORT=8088`。
+- `happyclaw run --host 0.0.0.0 --port 8088`，或设置 `HAPPYCLAW_BIND_HOST=0.0.0.0`、`HAPPYCLAW_PORT=8088`。
 
 **Q：局域网访问不了插件市场和专家市场？**
-- 这两处默认请求公网 `octop.cloud`。内网自建方式见 [内网自建市场](private-market.md)。
+- 这两处默认都不请求公网；设置 `HAPPYCLAW_PORTAL_ORIGIN` 后才启用远端目录。内网自建方式见 [内网自建市场](private-market.md)。
 
 **Q：局域网访问不了技能市场？**
 - 技能页默认请求 `https://api.skillhub.cn`。按同一接口自建并设置 `SKILL_MARKET_ORIGIN`，见 [技能市场](skill-market.md)。
 
 **Q：如何升级？**
-- `octop update`；升级前先 `octop backup create`。数据库结构会在下次启动时自动迁移。
+- `happyclaw update`；升级前先 `happyclaw backup create`。数据库结构会在下次启动时自动迁移。
 
 **Q：数据目录丢了，或者要换一台机器怎么办？**
-- 数据目录就是 `~/.octop/`（Windows 下是 `C:\Users\你的用户名\.octop\`），配置、会话数据库、专家工作区、密钥和备份都放在这里。
+- 数据目录就是 `~/.happyclaw/`（Windows 下是 `C:\Users\你的用户名\.octop\`），配置、会话数据库、专家工作区、密钥和备份都放在这里。
 - 如果这个目录被删除或清空，下次启动不会报错，程序会自动建出一套全新的空目录。看起来能正常打开，但原来的会话、专家和配置都不在了。
-- 空目录里没有历史数据可以恢复。想找回内容，只能依靠之前做过的备份：`~/.octop/backups/` 里的归档，或你另存到其他磁盘的备份包。
-- 正确做法是先停掉服务，不要在残缺目录里继续操作；确认最近一次备份的位置，再按 [单机迁移与恢复](migration-and-restore.md) 恢复。换机器时，整目录拷贝或先执行 `octop backup create --include-chats`，到新机器再恢复。
+- 空目录里没有历史数据可以恢复。想找回内容，只能依靠之前做过的备份：`~/.happyclaw/backups/` 里的归档，或你另存到其他磁盘的备份包。
+- 正确做法是先停掉服务，不要在残缺目录里继续操作；确认最近一次备份的位置，再按 [单机迁移与恢复](migration-and-restore.md) 恢复。换机器时，整目录拷贝或先执行 `happyclaw backup create --include-chats`，到新机器再恢复。
 - 之后建议打开自动备份，并把重要备份另存到别的磁盘。
 
 **Q：数据会传到云端吗？**
-- 不会。配置、对话、工作区与凭据都在 `~/.octop/`；只有你主动配置的模型供应商与 Connector 会收到相应请求。
+- 不会。配置、对话、工作区与凭据都在 `~/.happyclaw/`；只有你主动配置的模型供应商与 Connector 会收到相应请求。
 
 ---
 

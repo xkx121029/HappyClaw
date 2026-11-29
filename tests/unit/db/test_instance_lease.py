@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 from tests.support.postgresql import requires_postgresql
 
-from octop.infra.db.lease import LEASE_SECONDS
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.agents import AgentRepo
-from octop.infra.db.repos.channels import ChannelRepo
-from octop.infra.db.repos.cron import CronJobRepo
-from octop.infra.db.repos.users import UserRepo
+from happyclaw.infra.db.lease import LEASE_SECONDS
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.agents import AgentRepo
+from happyclaw.infra.db.repos.channels import ChannelRepo
+from happyclaw.infra.db.repos.cron import CronJobRepo
+from happyclaw.infra.db.repos.users import UserRepo
 
 
 def _seed(db: SqlitePool) -> tuple[str, str]:
@@ -45,7 +45,7 @@ def _seed(db: SqlitePool) -> tuple[str, str]:
 
 
 def test_cron_claim_is_exclusive_and_fenced(tmp_path: Path) -> None:
-    path = tmp_path / "octop.db"
+    path = tmp_path / "happyclaw.db"
     first = SqlitePool(path)
     run_migrations(first)
     second = SqlitePool(path)
@@ -84,7 +84,7 @@ def test_cron_claim_is_exclusive_and_fenced(tmp_path: Path) -> None:
 
 
 def test_concurrent_cron_claims_have_one_winner(tmp_path: Path) -> None:
-    path = tmp_path / "octop.db"
+    path = tmp_path / "happyclaw.db"
     first = SqlitePool(path)
     run_migrations(first)
     second = SqlitePool(path)
@@ -111,7 +111,7 @@ def test_concurrent_cron_claims_have_one_winner(tmp_path: Path) -> None:
 
 
 def test_channel_generation_invalidates_old_owner(tmp_path: Path) -> None:
-    path = tmp_path / "octop.db"
+    path = tmp_path / "happyclaw.db"
     first = SqlitePool(path)
     run_migrations(first)
     second = SqlitePool(path)
@@ -148,9 +148,9 @@ def _postgres_pools() -> tuple[object, object, str]:
     import psycopg
     from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-    from octop.infra.db.pool import PostgresPool
+    from happyclaw.infra.db.pool import PostgresPool
 
-    url = os.environ["OCTOP_TEST_DATABASE_URL"]
+    url = os.environ["HAPPYCLAW_TEST_DATABASE_URL"]
     schema = "lease_" + uuid.uuid4().hex[:12]
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(f'CREATE SCHEMA "{schema}"')
@@ -166,7 +166,7 @@ def test_postgres_cron_claim_has_one_winner() -> None:
     import psycopg
 
     first, second, schema = _postgres_pools()
-    url = os.environ["OCTOP_TEST_DATABASE_URL"]
+    url = os.environ["HAPPYCLAW_TEST_DATABASE_URL"]
     try:
         run_migrations(first)  # type: ignore[arg-type]
         cron_id, _channel_id = _seed(first)  # type: ignore[arg-type]

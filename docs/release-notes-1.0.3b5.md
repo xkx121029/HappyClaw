@@ -5,7 +5,7 @@
 
 ## 一句话概括
 
-去掉了登录、邀请、成员账号和权限配置；数据仍然全部留在本机；升级不会清空 `~/.octop`，并新增了默认带会话的备份、退出守卫、快捷键和数据目录入口。
+去掉了登录、邀请、成员账号和权限配置；数据仍然全部留在本机；升级不会清空 `~/.happyclaw`，并新增了默认带会话的备份、退出守卫、快捷键和数据目录入口。
 
 ## 这一版去掉了什么
 
@@ -19,24 +19,24 @@
 
 ## 首次启动是什么体验
 
-1. 安装或解压后启动（桌面端双击图标，或命令行 `octop run`）。
+1. 安装或解压后启动（桌面端双击图标，或命令行 `happyclaw run`）。
 2. 没有登录页，也没有设置向导；浏览器打开 `http://localhost:8088` 直接进入聊天。
-3. 服务端在首次启动时自动建库、绑定本地 SQLite，并创建本机使用者 `local-owner`。`/api/setup/status` 会返回 `setup_required: false`。如果 `~/.octop` 不存在（新机器、换路径或目录被清理），启动时会自行创建配置、数据库、日志与备份目录，不需要手工建目录。
+3. 服务端在首次启动时自动建库、绑定本地 SQLite，并创建本机使用者 `local-owner`。`/api/setup/status` 会返回 `setup_required: false`。如果 `~/.happyclaw` 不存在（新机器、换路径或目录被清理），启动时会自行创建配置、数据库、日志与备份目录，不需要手工建目录。
 4. 桌面端首次打开会有一个两步引导：
    - 第一步说明「这台机器上没有账号」，并给出数据目录位置，可直接打开；
    - 第二步介绍托盘、唤起窗口与新建会话的快捷键，以及「登录时自动启动」开关（默认关闭）。
    - 之后可从菜单「帮助 → 首次引导」重看。
-5. 日志在 `~/.octop/logs/octop.log`，按天轮转成 `octop.YYYY-MM-DD.log`。
+5. 日志在 `~/.happyclaw/logs/happyclaw.log`，按天轮转成 `happyclaw.YYYY-MM-DD.log`。
 
 ## 老用户升级会不会丢数据
 
-不会因为升级本身删除数据。升级只替换程序文件，`~/.octop` 原地保留：
+不会因为升级本身删除数据。升级只替换程序文件，`~/.happyclaw` 原地保留：
 
 - SQLite 数据库、会话与消息、专家与工作区、知识库文件、通道配置、定时任务、模型与插件配置都会保留；
 - 启动时会自动完成数据库结构迁移，不需要手动执行脚本；
 - 旧的账号、角色、邀请表仍留在数据库里作为兼容数据，但不再参与登录，也不会再出现账号切换；
 - 旧书签 `/admin/users`、`/admin/sso` 会自动跳回聊天页；`/login`、`/invite` 已不存在，会落到 404 提示，重新打开根地址即可；
-- Docker 部署的数据卷 `/data/.octop` 不变，`OCTOP_DEFAULT_PASSWORD`、`OCTOP_ADMIN_USERNAME` 这类旧环境变量不再需要。
+- Docker 部署的数据卷 `/data/.octop` 不变，`HAPPYCLAW_DEFAULT_PASSWORD`、`HAPPYCLAW_ADMIN_USERNAME` 这类旧环境变量不再需要。
 
 两点提醒：
 
@@ -44,18 +44,18 @@
 - 升级前建议留一份可搬走的备份：
 
 ```bash
-octop backup create --include-chats -o D:\backup\before-1.0.3b5.tar.gz
+happyclaw backup create --include-chats -o D:\backup\before-1.0.3b5.tar.gz
 ```
 
 ## 这一版新增/变化的东西
 
-- **备份默认带会话**：自动备份和托盘菜单里的「立即备份」默认包含聊天历史（`backup.include_chats: true`）。命令行 `octop backup create` 仍是精简备份，需要 `--include-chats` 才打包会话。
+- **备份默认带会话**：自动备份和托盘菜单里的「立即备份」默认包含聊天历史（`backup.include_chats: true`）。命令行 `happyclaw backup create` 仍是精简备份，需要 `--include-chats` 才打包会话。
 - **退出守卫**：有对话或任务正在跑时，从菜单退出会先提示，确认后才结束；关窗口默认只是收进托盘，不会打断正在生成的内容。
 - **托盘菜单**：打开窗口、立即备份、退出。备份完成后可直接打开备份文件夹。
 - **快捷键**：
   - 工作台：`mod + K` 命令面板、`mod + Shift + O` 新建会话、`mod + Shift + M` 切换模型、`mod + ,` 设置、`mod + B` 导航栏、`mod + Shift + B` 会话栏（`mod` 为 macOS 的 ⌘，其他平台 Ctrl）；
   - 桌面端：唤起窗口、新建会话的全局快捷键以首次引导页显示的为准（帮助 → 首次引导可重看）。
-- **数据目录入口**：菜单「帮助 → 打开数据目录」，首次引导页也有「打开」按钮；备份完成提示里可以直接定位到 `~/.octop/backups/`。
+- **数据目录入口**：菜单「帮助 → 打开数据目录」，首次引导页也有「打开」按钮；备份完成提示里可以直接定位到 `~/.happyclaw/backups/`。
 - **图形化备份**：设置 → 备份，可以创建、上传归档、从列表恢复，并查看自动备份计划与保留份数。
 
 ## 已知边界
@@ -67,7 +67,7 @@ octop backup create --include-chats -o D:\backup\before-1.0.3b5.tar.gz
 ## 升级建议步骤
 
 1. 停掉正在运行的服务（桌面端从托盘退出）。
-2. 执行上面的 `octop backup create --include-chats`。
+2. 执行上面的 `happyclaw backup create --include-chats`。
 3. 安装/替换 1.0.3b5，重新启动。
 4. 打开 `http://localhost:8088/api/health`，确认返回 `{"ok": true, ...}`。
 5. 检查常用专家、最近会话、模型与通道是否正常；有问题按 [单机迁移与恢复](migration-and-restore.md) 回退。

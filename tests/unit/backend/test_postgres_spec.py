@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from octop.infra.backend.postgres_spec import (
+from happyclaw.infra.backend.postgres_spec import (
     normalize_postgres_spec,
     parse_postgres_conninfo,
     split_host_port,
 )
-from octop.infra.db.repos.backends import BackendRow
+from happyclaw.infra.db.repos.backends import BackendRow
 
 
 def test_split_host_port() -> None:
@@ -50,16 +50,16 @@ def test_normalize_postgres_spec_drops_uri_and_unknown_keys() -> None:
 def test_mapped_spec_is_accepted_by_postgres_config() -> None:
     from deepagents_backends import PostgresConfig
 
-    from octop.infra.backend.adapter import row_to_backend_spec
+    from happyclaw.infra.backend.adapter import row_to_backend_spec
 
     row = BackendRow(
         id=1,
         name="pg",
         kind="postgres",
         endpoint="localhost:5432",
-        access_key="octop",
+        access_key="happyclaw",
         secret_key="secret",
-        bucket="octop",
+        bucket="happyclaw",
         region="public",
         config_json=None,
         note=None,
@@ -73,11 +73,11 @@ def test_mapped_spec_is_accepted_by_postgres_config() -> None:
     config = PostgresConfig(**kwargs)
     assert config.host == "localhost"
     assert config.port == 5432
-    assert config.user == "octop"
+    assert config.user == "happyclaw"
 
 
 def test_row_discrete_fields_override_uri() -> None:
-    from octop.infra.backend.postgres_spec import row_to_postgres_spec
+    from happyclaw.infra.backend.postgres_spec import row_to_postgres_spec
 
     row = BackendRow(
         id=1,

@@ -1,4 +1,4 @@
-"""End-to-end protocol checks for the external Octop Agent MCP Gateway."""
+"""End-to-end protocol checks for the external HappyClaw Agent MCP Gateway."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
-from octop.infra.gateway.threads import ThreadRegistry
+from happyclaw.infra.gateway.threads import ThreadRegistry
 
 
 def _rpc(
@@ -56,9 +56,9 @@ async def test_agent_mcp_initializes_and_lists_tools(
     )
     names = {tool["name"] for tool in listed.json()["result"]["tools"]}
     assert names == {
-        "list_octop_experts",
-        "call_octop_expert",
-        "resume_octop_expert",
+        "list_happyclaw_experts",
+        "call_happyclaw_expert",
+        "resume_happyclaw_expert",
     }
 
 
@@ -75,7 +75,7 @@ async def test_agent_mcp_calls_expert_and_continues_only_its_own_thread(
         headers=auth,
         json=_rpc(
             "tools/call",
-            params={"name": "list_octop_experts", "arguments": {}},
+            params={"name": "list_happyclaw_experts", "arguments": {}},
         ),
     )
     experts = listed.json()["result"]["structuredContent"]["experts"]
@@ -88,7 +88,7 @@ async def test_agent_mcp_calls_expert_and_continues_only_its_own_thread(
             "tools/call",
             request_id=2,
             params={
-                "name": "call_octop_expert",
+                "name": "call_happyclaw_expert",
                 "arguments": {"expert_id": agent_id, "message": "do the task"},
             },
         ),
@@ -109,7 +109,7 @@ async def test_agent_mcp_calls_expert_and_continues_only_its_own_thread(
             "tools/call",
             request_id=3,
             params={
-                "name": "call_octop_expert",
+                "name": "call_happyclaw_expert",
                 "arguments": {
                     "expert_id": agent_id,
                     "message": "continue",
@@ -138,7 +138,7 @@ async def test_agent_mcp_calls_expert_and_continues_only_its_own_thread(
             "tools/call",
             request_id=4,
             params={
-                "name": "call_octop_expert",
+                "name": "call_happyclaw_expert",
                 "arguments": {
                     "expert_id": agent_id,
                     "message": "take over the dashboard",
@@ -180,7 +180,7 @@ async def test_agent_mcp_hitl_lifecycle_and_followup_approval(
         json=_rpc(
             "tools/call",
             params={
-                "name": "call_octop_expert",
+                "name": "call_happyclaw_expert",
                 "arguments": {"expert_id": agent_id, "message": "request approval"},
             },
         ),
@@ -226,7 +226,7 @@ async def test_agent_mcp_hitl_lifecycle_and_followup_approval(
             "tools/call",
             request_id=2,
             params={
-                "name": "resume_octop_expert",
+                "name": "resume_happyclaw_expert",
                 "arguments": {
                     "expert_id": agent_id,
                     "thread_id": thread_id,
@@ -249,7 +249,7 @@ async def test_agent_mcp_hitl_lifecycle_and_followup_approval(
             "tools/call",
             request_id=3,
             params={
-                "name": "resume_octop_expert",
+                "name": "resume_happyclaw_expert",
                 "arguments": {
                     "expert_id": agent_id,
                     "thread_id": thread_id,
@@ -293,7 +293,7 @@ async def test_agent_mcp_hitl_lifecycle_and_followup_approval(
             "tools/call",
             request_id=4,
             params={
-                "name": "resume_octop_expert",
+                "name": "resume_happyclaw_expert",
                 "arguments": {
                     "expert_id": agent_id,
                     "thread_id": thread_id,

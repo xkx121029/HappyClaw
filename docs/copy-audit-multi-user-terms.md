@@ -9,7 +9,7 @@
 | 位置 | 命中 | 其中建议改 | 说明 |
 |------|------|-----------|------|
 | `dashboard/src/locales/zh.json` | 200 | 约 40 个 key | 大部分是「专家团队」产品词；多用户残留集中在分享面板、插件/知识库错误提示、已下线页面 |
-| `docs/` | 130（12 个文件） | ✅ 已处理 | `ldap.md`、`user-guide.html`、`octop-introduction.html` 已标注历史；`projects.md` 已整体改为单人语义 |
+| `docs/` | 130（12 个文件） | ✅ 已处理 | `ldap.md`、`user-guide.html`、`happyclaw-introduction.html` 已标注历史；`projects.md` 已整体改为单人语义 |
 | `README.md` / `README_CN.md` | 7 | ✅ 已改 | 第 31 行已改为「成员账号与权限配置」，不再与专家团队冲突 |
 
 最重要的判断：**「团队」「成员」「角色」有三种含义，不能一律删**——
@@ -55,7 +55,7 @@
 | `account.role` / `account.roleAdmin` | 2 | 仅测试引用；账号抽屉不展示角色 |
 | `models.cannotDeleteSharedDesc` / `models.sharedProviders` / `models.groupAccessHint` | 3 | 仅语言包，无界面引用 |
 | `storage.featureAccessHint`、`remoteDesktop.adminOnlyTitle/Desc`、`toolFeedback.actions.contact_administrator`、`memory.storage.blocked_postgres` | 5 | 检索不到直接引用；若后续恢复功能，先改文案再上线 |
-| `adminProviders.pageDescription` | 1 | `Settings/octop/Providers.tsx` 组件未被任何路由引用 |
+| `adminProviders.pageDescription` | 1 | `Settings/happyclaw/Providers.tsx` 组件未被任何路由引用 |
 
 ## 三、保留（产品功能语义，不是多用户残留）
 
@@ -74,9 +74,9 @@
 |------|------|------|
 | `docs/expert-teams.md` | 52 | 全部为 AI 专家团队语义，保留 |
 | `docs/ldap.md` | 25 | 顶部已标注「单人模式下已停用」，历史兼容，保留 |
-| `docs/user-guide.html` | 17 | 第 134 行已有「旧版多用户文档的 HTML 快照」横幅；但正文第 397 行仍写默认管理员密码 `octop`。已标注失效，建议不再对外发布或直接删除 |
+| `docs/user-guide.html` | 17 | 第 134 行已有「旧版多用户文档的 HTML 快照」横幅；但正文第 397 行仍写默认管理员密码 `happyclaw`。已标注失效，建议不再对外发布或直接删除 |
 | `docs/projects.md` | 13 | 团队=AI 专家团队；已整体改为单人语义（准入、可见性、任务归属、知识库/连接器授权），并在开头加了设计说明 |
-| `docs/octop-introduction.html` | 5 | 第 463–465 行已有「产品定位已更新 / 旧版介绍快照」横幅；第 526 行「团队披露」、第 742 行「团队治理」仍建议改为「专家团队」语义 |
+| `docs/happyclaw-introduction.html` | 5 | 第 463–465 行已有「产品定位已更新 / 旧版介绍快照」横幅；第 526 行「团队披露」、第 742 行「团队治理」仍建议改为「专家团队」语义 |
 | `docs/RELEASE-CHECKLIST.md` | 5 | 检查项中的「管理员密码 / 账号」，属于历史检查项，保留 |
 | `docs/plugin-package.md` / `expert-package.md` | 4 / 3 | 「成员」指包内条目，保留 |
 | `docs/discord-channel.md` | 2 | Discord 的邀请与角色，保留 |
@@ -120,7 +120,7 @@
 | FE-18 | `account.role`、`account.roleAdmin` | 仅测试引用 | 删除测试断言中的引用 |
 | FE-19 | `models.cannotDeleteSharedDesc`、`models.sharedProviders`、`models.groupAccessHint` | 仅语言包，无界面引用 | `zh.json` / `en.json` 同步删除 |
 | FE-20 | `storage.featureAccessHint`、`remoteDesktop.adminOnlyTitle/Desc`、`toolFeedback.actions.contact_administrator`、`memory.storage.blocked_postgres` | 检索不到直接引用；若功能恢复需先改文案 | 同上 |
-| FE-21 | `adminProviders.pageDescription` 及 `Settings/octop/Providers.tsx` | 组件未被任何路由引用 | 删除组件与语言包，或补路由前先改文案 |
+| FE-21 | `adminProviders.pageDescription` 及 `Settings/happyclaw/Providers.tsx` | 组件未被任何路由引用 | 删除组件与语言包，或补路由前先改文案 |
 
 ### FE-P2 保留（勿删）
 
@@ -139,7 +139,7 @@
 |----|------|------|
 | DOC-01 | `README.md:31` / `README_CN.md:31` 改为「成员账号与权限配置」 | ✅ 2026-11-12 已改 |
 | DOC-02 | `projects.md` 准入与分组语义改单人 | ✅ 已整体改为单人语义（原第 26/82/96/101 行及关联段落） |
-| DOC-03 | `octop-introduction.html` 历史快照横幅 | ✅ 已有（463–465 行），无需新增 |
+| DOC-03 | `happyclaw-introduction.html` 历史快照横幅 | ✅ 已有（463–465 行），无需新增 |
 | DOC-04 | 发布说明挂 CHANGELOG | ✅ 见 `docs/release-notes-1.0.3b5.md` |
 | DOC-05 | `user-guide.md` / `quickstart.md` 的「无需预置管理员密码」 | 待办，低优先级，可改为「无需账号」 |
 
@@ -163,7 +163,7 @@
 
 ## 七、错误码对齐记录（2026-11-12）
 
-`tests/unit/i18n/test_errors.py` 要求 `dashboard/src/locales/*.json` 的 `apiErrors` 与后端 `src/octop/i18n/*.json` 的 `errors` 键集完全一致。此前两侧差 17 个键，处理方式如下。
+`tests/unit/i18n/test_errors.py` 要求 `dashboard/src/locales/*.json` 的 `apiErrors` 与后端 `src/happyclaw/i18n/*.json` 的 `errors` 键集完全一致。此前两侧差 17 个键，处理方式如下。
 
 ### 保留（未删，仍被真实抛出）
 

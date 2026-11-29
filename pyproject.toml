@@ -3,13 +3,13 @@ requires = ["hatchling>=1.18"]
 build-backend = "hatchling.build"
 
 [project]
-name = "octop"
+name = "happyclaw"
 version = "1.0.3b5"
-description = "Smarter self-hosted AI assistant for multiple users and agents, built on octop-harness"
+description = "Self-hosted single-user AI assistant workspace: one local owner, multiple agents, built on happyclaw-harness"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.12"
-authors = [{name = "octop contributors"}]
+authors = [{name = "happyclaw contributors"}]
 dependencies = [
     "fastapi>=0.110",
     "uvicorn[standard]>=0.27",
@@ -21,10 +21,10 @@ dependencies = [
     "apscheduler>=3.10,<4",
     "argon2-cffi>=23.1",
     "pyjwt>=2.8",
-    "octop-harness[all]>=1.0.9",
-    "octop-memory>=1.0.4",
+    "happyclaw-harness[all]>=1.0.14",
+    "happyclaw-memory>=1.0.9",
     "lark-oapi>=1.7.3",
-    "octop-gateway>=1.0.3",
+    "happyclaw-gateway>=1.0.6",
     "cryptography>=41",
     "scalar-fastapi>=1.0",
     "edge-tts>=6.1",
@@ -37,7 +37,7 @@ dependencies = [
     "acme>=5.6.0",
     "josepy>=2.2.0",
     "boto3>=1.40.61",
-    "octop-browser>=1.0.0",
+    "happyclaw-browser>=1.0.2",
     "playwright>=1.40",
     "psycopg[binary]>=3.2",
     "langgraph-checkpoint-postgres>=2.0",
@@ -104,29 +104,43 @@ dev = [
     "xlwt>=1.3",
 ]
 
+[tool.uv.sources]
+# The four HappyClaw libraries are not on PyPI. They ship as wheels vendored under
+# vendor/happyclaw-libs/ so `uv sync --frozen` needs no index or network for them.
+# Rebuild a wheel from the library repo's release tag and replace the file here.
+happyclaw-harness = { path = "vendor/happyclaw-libs/happyclaw_harness-1.0.14-py3-none-any.whl" }
+happyclaw-memory = { path = "vendor/happyclaw-libs/happyclaw_memory-1.0.9-py3-none-any.whl" }
+happyclaw-gateway = { path = "vendor/happyclaw-libs/happyclaw_gateway-1.0.6-py3-none-any.whl" }
+happyclaw-browser = { path = "vendor/happyclaw-libs/happyclaw_browser-1.0.2-py3-none-any.whl" }
+
 [project.scripts]
-octop = "octop.cli.main:cli"
+# `happyclaw` is the product command; `octop` stays as an alias so existing
+# scripts and docs keep working.
+happyclaw = "happyclaw.cli.main:cli"
+# Deprecated alias, kept for one release: machine scripts, the docker entrypoint
+# and the fnOS packages all invoke `octop`.
+octop = "happyclaw.cli.main:cli"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/octop"]
+packages = ["src/happyclaw"]
 
 [tool.hatch.build]
 include = [
-    "src/octop/**/*.py",
-    "src/octop/**/*.json",
-    "src/octop/**/*.md",
-    "src/octop/**/*.sql",
-    "src/octop/**/*.sh",
-    "src/octop/**/*.png",
-    "src/octop/dashboard/**/*",
-    "src/octop/infra/agents/experts/library/**/*",
-    "src/octop/infra/agents/plugins/bundled/**/*",
-    "src/octop/infra/agents/subagents/library/**/*",
-    "src/octop/infra/agents/subagents/divisions.json",
-    "src/octop/infra/control/desktop/scripts/**/*",
+    "src/happyclaw/**/*.py",
+    "src/happyclaw/**/*.json",
+    "src/happyclaw/**/*.md",
+    "src/happyclaw/**/*.sql",
+    "src/happyclaw/**/*.sh",
+    "src/happyclaw/**/*.png",
+    "src/happyclaw/dashboard/**/*",
+    "src/happyclaw/infra/agents/experts/library/**/*",
+    "src/happyclaw/infra/agents/plugins/bundled/**/*",
+    "src/happyclaw/infra/agents/subagents/library/**/*",
+    "src/happyclaw/infra/agents/subagents/divisions.json",
+    "src/happyclaw/infra/control/desktop/scripts/**/*",
 ]
 artifacts = [
-    "src/octop/dashboard/**/*",
+    "src/happyclaw/dashboard/**/*",
 ]
 
 [tool.ruff]
@@ -141,18 +155,18 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B011"]
-"src/octop/api/**" = ["B008"]
+"src/happyclaw/api/**" = ["B008"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
-files = ["src/octop"]
+files = ["src/happyclaw"]
 exclude = [
-    "src/octop/dashboard/",
-    "src/octop/infra/agents/experts/library/",
-    "src/octop/infra/agents/plugins/bundled/",
-    "src/octop/infra/agents/subagents/library/",
+    "src/happyclaw/dashboard/",
+    "src/happyclaw/infra/agents/experts/library/",
+    "src/happyclaw/infra/agents/plugins/bundled/",
+    "src/happyclaw/infra/agents/subagents/library/",
 ]
 
 [[tool.mypy.overrides]]
@@ -160,55 +174,55 @@ module = "tests.*"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.auth"
+module = "happyclaw.api.routers.auth"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.health"
+module = "happyclaw.api.routers.health"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.setup"
+module = "happyclaw.api.routers.setup"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.users"
+module = "happyclaw.api.routers.users"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.agents"
+module = "happyclaw.api.routers.agents"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.providers"
+module = "happyclaw.api.routers.providers"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.chat"
+module = "happyclaw.api.routers.chat"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.channels"
+module = "happyclaw.api.routers.channels"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.cron"
+module = "happyclaw.api.routers.cron"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.routers.admin"
+module = "happyclaw.api.routers.admin"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.api.app"
+module = "happyclaw.api.app"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "octop.infra.utils.posix_compat"
+module = "happyclaw.infra.utils.posix_compat"
 disable_error_code = ["attr-defined"]
 
 [[tool.mypy.overrides]]
-module = "octop.infra.utils.subprocess_io_win"
+module = "happyclaw.infra.utils.subprocess_io_win"
 disable_error_code = ["attr-defined"]
 
 [tool.pytest.ini_options]
@@ -217,7 +231,7 @@ asyncio_mode = "auto"
 markers = [
     "live: tests that hit real LLM / external services (skipped by default)",
     "slow: expensive tests (integration boot, real harness, browser); skipped by make test-fast",
-    "postgresql: tests that need a live PostgreSQL (set OCTOP_TEST_DATABASE_URL)",
+    "postgresql: tests that need a live PostgreSQL (set HAPPYCLAW_TEST_DATABASE_URL)",
 ]
 # The project pins a starlette fork (1.3.1) whose TestClient prefers a
 # private ``httpx2`` build that is not installable from PyPI. When ``httpx2``

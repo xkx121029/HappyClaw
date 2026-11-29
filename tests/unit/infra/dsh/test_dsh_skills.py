@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.dsh.skills import (
+from happyclaw.infra.dsh.skills import (
     DshSkillCatalog,
     DshSkillErrorCode,
     DshSkillFrontmatterError,
@@ -66,11 +66,11 @@ def test_discover_directory_bundle_and_flat_skill(tmp_path: Path) -> None:
     assert alpha.resource_base == root / "alpha"
     assert summaries[1].resource_base == root
 
-    octop_row = alpha.to_octop_summary()
-    assert octop_row["slug"] == "alpha"
-    assert octop_row["kind"] == "dsh"
-    assert octop_row["source"] == "project-dsh"
-    assert octop_row["resources"] == ["references/notes.md"]
+    happyclaw_row = alpha.to_happyclaw_summary()
+    assert happyclaw_row["slug"] == "alpha"
+    assert happyclaw_row["kind"] == "dsh"
+    assert happyclaw_row["source"] == "project-dsh"
+    assert happyclaw_row["resources"] == ["references/notes.md"]
 
 
 def test_skill_resource_path_escape_is_rejected(tmp_path: Path) -> None:

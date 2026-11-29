@@ -10,7 +10,7 @@ from langchain.agents.middleware import ModelRequest
 from langchain_core.messages import HumanMessage
 from langgraph.config import var_child_runnable_config
 
-from octop.infra.agents.middleware.quick_chat_guard import (
+from happyclaw.infra.agents.middleware.quick_chat_guard import (
     QUICK_CHAT_HIDDEN_TOOLS,
     QUICK_CHAT_TOOL_ERROR,
     QuickChatGuardMiddleware,

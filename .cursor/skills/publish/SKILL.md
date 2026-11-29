@@ -1,7 +1,7 @@
 ---
 name: publish
 description: >-
-  Publish the Octop Python package: cut a release branch from develop, bump
+  Publish the HappyClaw Python package: cut a release branch from develop, bump
   version, update CHANGELOG, open a PR to main; after merge, Actions tag on
   main (PyPI / Docker Hub + GHCR) and sync main into develop. Use when the user asks
   to publish, release, bump version, cut a release, or run /publish.
@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 # Publish
 
-自动化 Octop Python 包的完整发布流程。
+自动化 HappyClaw Python 包的完整发布流程。
 
 **开始时宣告：** "正在使用 publish 技能发布版本 {VERSION}。"
 
@@ -24,7 +24,7 @@ disable-model-invocation: true
 | `VERSION_FILE` | `pyproject.toml` | 包含版本号的文件 |
 | `VERSION_PATTERN` | `^\s*version\s*=\s*"[^"]+"` | 匹配版本行的正则表达式 |
 | `README_GLOB` | `README*.md` | 含 shields.io 版本徽标的 README（含多语言变体，如 `README.md`、`README_CN.md`）；全部同步升级 |
-| `INIT_VERSION_FILE` | `src/octop/__init__.py` | 含运行时常量 `__version__` 的文件（缺失则跳过并提示） |
+| `INIT_VERSION_FILE` | `src/happyclaw/__init__.py` | 含运行时常量 `__version__` 的文件（缺失则跳过并提示） |
 | `TAG_PREFIX` | `v` | Git tag 前缀；工作流监听 `v*`，生成 `v0.1.14` 风格标签 |
 | `REMOTE` | `origin` | Git 远程仓库名 |
 | `INTEGRATION_BRANCH` | `develop` | 日常集成分支；release 必须从最新 tip 切出 |
@@ -194,16 +194,16 @@ git checkout -B {RELEASE_BRANCH_PREFIX}{version} {REMOTE}/{INTEGRATION_BRANCH}
    # `version-X.Y.Z-orange` → `version-A.B.C-orange`
    ```
    当前仓库至少包括 `README.md` 与 `README_CN.md`。全部未命中则提示并继续。
-3. `INIT_VERSION_FILE`（`src/octop/__init__.py`）— 运行时常量 `__version__`：
+3. `INIT_VERSION_FILE`（`src/happyclaw/__init__.py`）— 运行时常量 `__version__`：
    ```bash
-   grep -n '__version__' src/octop/__init__.py
+   grep -n '__version__' src/happyclaw/__init__.py
    # `__version__ = "X.Y.Z"` → `"A.B.C"`
    ```
-4. `uv.lock` 里可编辑包 `octop` 的版本（漏改会导致 lock 与 pyproject 不一致）：
+4. `uv.lock` 里可编辑包 `happyclaw` 的版本（漏改会导致 lock 与 pyproject 不一致）：
    ```bash
-   grep -n -A2 'name = "octop"' uv.lock | head -5
+   grep -n -A2 'name = "happyclaw"' uv.lock | head -5
    # 将该包的 `version = "X.Y.Z"` 改为 `"A.B.C"`
-   # 或在改完 pyproject.toml 后执行 `uv lock`，只接受 octop 版本行变化
+   # 或在改完 pyproject.toml 后执行 `uv lock`，只接受 happyclaw 版本行变化
    ```
 
 **扫尾（必做）：** 全库搜索旧号，把漏网的「当前版本钉死」一并改掉：
@@ -228,7 +228,7 @@ git grep -n --fixed-strings "X.Y.Z"
 
 ```bash
 git grep -n --fixed-strings "X.Y.Z" -- \
-  pyproject.toml src/octop/__init__.py \
+  pyproject.toml src/happyclaw/__init__.py \
   README.md README_CN.md \
   uv.lock
 ```
@@ -355,6 +355,6 @@ git checkout {original_branch}
 - 发版后删除 `release/*`；`main → develop` 由 `sync-main-to-develop.yml` 自动同步（失败时再手动补）
 - 中止前展示完整错误输出
 - 插入新版本条目后保持 `[Unreleased]` 为空
-- 把旧版本号 `X.Y.Z` 换成 `A.B.C`：`pyproject.toml`、`__version__`、多语言 README 徽标、`uv.lock` 的 octop 包版本；提交前 `git grep` 必改清单确认无旧号。`fnos/docker/manifest`、`fnos/native/manifest` 的 `version` 和 `fnos/docker/app/docker/docker-compose.yaml` 的 `image` 保持占位 `0.0.0`，不要改
+- 把旧版本号 `X.Y.Z` 换成 `A.B.C`：`pyproject.toml`、`__version__`、多语言 README 徽标、`uv.lock` 的 happyclaw 包版本；提交前 `git grep` 必改清单确认无旧号。`fnos/docker/manifest`、`fnos/native/manifest` 的 `version` 和 `fnos/docker/app/docker/docker-compose.yaml` 的 `image` 保持占位 `0.0.0`，不要改
 - 勿改 CHANGELOG 历史章节、测试夹具里的旧版本比较、workflow 示例号
 - 推送 tag 后提示用户关注 GitHub Actions 的发布结果

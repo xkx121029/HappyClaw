@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from octop.infra.dsh.compat.client_asset import client_asset, resolve_client_file, slot_map
-from octop.infra.dsh.compat.errors import DshCompatCode
-from octop.infra.dsh.compat.probe import classify_static, map_slot
+from happyclaw.infra.dsh.compat.client_asset import client_asset, resolve_client_file, slot_map
+from happyclaw.infra.dsh.compat.errors import DshCompatCode
+from happyclaw.infra.dsh.compat.probe import classify_static, map_slot
 
 HOST_ENTRY = """
 export const inject = ['webServer', 'tools'];
@@ -55,7 +55,12 @@ def test_map_slot_covers_host_slots_only() -> None:
     assert map_slot("conversation.view") == "conversation.view"
     assert map_slot("settings.section") == "settings.section"
     assert map_slot("plugins.bundle.config") == "settings.section"
-    assert map_slot("main") is None
+    assert map_slot("settings.plugins.tab") == "settings.plugins.tab"
+    assert map_slot("plugins.detail.section") == "plugins.detail.section"
+    assert map_slot("main") == "main"
+    assert map_slot("main.conversation") == "main.conversation"
+    assert map_slot("main.conversation.header") == "main.conversation"
+    assert map_slot("unknown.slot") is None
     assert slot_map()["conversation.input.left"] == "conversation.input.left"
 
 

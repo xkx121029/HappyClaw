@@ -6,7 +6,7 @@
 - [x] `PathLayout.market_dir` + `default_market_root()`。
 - [x] `PluginManager.dsh_source_urls/add_dsh_source/remove_dsh_source`，写入 `config.json.plugin_market.dsh_sources`（原子合并）。
 - [x] 校验：http(s) 或存在的绝对路径、去重、上限 20、非法值报错。
-- 验收：临时 `OCTOP_HOME` 下增删后重启仍保留（`.tmp/s12-home/config.json` 实测保留）。
+- 验收：临时 `HAPPYCLAW_HOME` 下增删后重启仍保留（`.tmp/s12-home/config.json` 实测保留）。
 
 ## T2 运行态探针
 - [x] `_node_dependency_gaps(slot)`：`package.json.dependencies` vs `node_modules/<dep>`。
@@ -41,7 +41,7 @@
 - [x] `POST /plugins/market/dsh/refresh`
 - [x] `MarketError.details` 完整透出；错误码映射写入 `details.market_code`。
 - [x] 安装/卸载后 `agent_registry.reload_all()`（仅当 `app_runtime` 存在）。
-- 验收：FastAPI TestClient 覆盖成功与失败路径；octop `/plugins/market` 回归测试不变。
+- 验收：FastAPI TestClient 覆盖成功与失败路径；happyclaw `/plugins/market` 回归测试不变。
 
 ## T5 前端 API 与类型
 - [x] `plugins.ts` 新增类型与方法（spec §3.6）。
@@ -51,7 +51,7 @@
 - [x] `DshMarketPanel.tsx`：空态、源管理、错误 Alert、条目卡片、版本选择、安装/升级/卸载。
 - [x] 安装后 `runtime.status !== "visible"` → warning + 错误码/原因，不显示成功 toast。
 - [x] 卸载确认与 `cleaned=false` 提示。
-- [x] `PluginMarketPanel.tsx` 顶部接入，octop 列表不改。
+- [x] `PluginMarketPanel.tsx` 顶部接入，happyclaw 列表不改。
 - [x] 样式追加到 `index.module.less`。
 - [ ] 验收：5173 实际点击通过 —— 本会话浏览器不可用（`browser_navigate` = inactive execution round；browser_use 子代理 = client does not support browser subagent isolation），未完成点击，仅验证 dev server 模块编译与接口。
 
@@ -89,10 +89,10 @@
 
 ### 本轮修复（均为最小改动，未提交、未打包、未动暂存区）
 
-1. `src/octop/infra/plugins/market/envelope.py`：`_capabilities()` 改为同时读取 `package.json` 顶层
+1. `src/happyclaw/infra/plugins/market/envelope.py`：`_capabilities()` 改为同时读取 `package.json` 顶层
    `capabilities`（`str` 逗号分隔或 `list`）与旧的 `dsh.bundle.capabilities`，新增 `_capability_list()`。
    修掉 `test_plan.py` 四例「装完 capabilities 为空 → 能力扩张保护失效」。
-2. `tests/unit/infra/dsh/test_tools_switch.py`：两条断言 skip 列表的用例改为把 `OCTOP_DSH_MARKET_ROOT`
+2. `tests/unit/infra/dsh/test_tools_switch.py`：两条断言 skip 列表的用例改为把 `HAPPYCLAW_DSH_MARKET_ROOT`
    指向一个**已存在但为空**的临时目录，避免 `market_root_missing` 混入。
    依据：`tests/specs/dsh-s2-tools/spec.md:92` 明确「market_root 不存在 → `market_root_missing`，返回空候选，不抛」，
    且 `tests/unit/infra/dsh/test_tools_discovery.py:57` 已固定该行为——属既定设计，测试期望落后于实现。

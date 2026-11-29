@@ -1,4 +1,4 @@
-"""Unit tests for octop-harness plugin loader."""
+"""Unit tests for happyclaw-harness plugin loader."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 from langchain_core.tools import StructuredTool
-from octop_harness.plugins import (
+from happyclaw_harness.plugins import (
     PluginRegistry,
     build_plugin_tools,
     collect_plugin_tool_configs,
     load_plugin_dir,
 )
 
-from octop.infra.agents.plugins.plugin_tool_names import (
+from happyclaw.infra.agents.plugins.plugin_tool_names import (
     sanitize_plugin_tool_name,
     sanitize_plugin_tool_names,
 )
@@ -51,8 +51,8 @@ def test_build_plugin_tools_respects_enabled_flag() -> None:
 
 
 def test_expand_plugin_tools_default_on_without_agent_config() -> None:
-    """Octop default-on expansion makes tools bind without an agent opt-in."""
-    from octop.infra.agents.plugins.plugin_tool_defaults import expand_plugin_tools_default_on
+    """HappyClaw default-on expansion makes tools bind without an agent opt-in."""
+    from happyclaw.infra.agents.plugins.plugin_tool_defaults import expand_plugin_tools_default_on
 
     load_plugin_dir(_FIXTURE, install_deps=False)
     expanded = expand_plugin_tools_default_on(
@@ -192,8 +192,8 @@ def test_sanitize_plugin_tools_reserved_names() -> None:
 
 def test_build_plugin_tools_then_sanitize_keeps_config_keys_original() -> None:
     pytest.importorskip("pypinyin")
-    from octop_harness.plugins.manifest import PluginManifest
-    from octop_harness.plugins.registry import LoadedPlugin, ToolRegistration
+    from happyclaw_harness.plugins.manifest import PluginManifest
+    from happyclaw_harness.plugins.registry import LoadedPlugin, ToolRegistration
 
     manifest = PluginManifest(id="demo", version="1.0.0", name="Demo", kind="tool", entry="main.py")
     PluginRegistry().register(

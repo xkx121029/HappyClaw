@@ -7,4 +7,4 @@ entry: main.py
 permissions:
   - network
 requires:
-  - octop:profile-base>=1.0.0
+  - happyclaw:profile-base>=1.0.0

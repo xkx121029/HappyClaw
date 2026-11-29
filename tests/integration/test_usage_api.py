@@ -21,8 +21,8 @@ from typing import Any
 import httpx
 import pytest
 
-from octop.infra.server import OctopServer
-from tests.support.app import octop_client
+from happyclaw.infra.server import HappyClawServer
+from tests.support.app import happyclaw_client
 from tests.support.auth import auth_header, bootstrap_admin
 
 
@@ -38,11 +38,11 @@ async def env(env_usage):
 
 @pytest.fixture
 async def solo_usage_env(
-    tmp_octop_home: Path,
-) -> AsyncIterator[tuple[httpx.AsyncClient, OctopServer, dict[str, str]]]:
+    tmp_happyclaw_home: Path,
+) -> AsyncIterator[tuple[httpx.AsyncClient, HappyClawServer, dict[str, str]]]:
     """Admin-only single-user client (no second account, unlike ``env``)."""
-    async with octop_client(tmp_octop_home) as (client, srv):
-        await bootstrap_admin(client, tmp_octop_home)
+    async with happyclaw_client(tmp_happyclaw_home) as (client, srv):
+        await bootstrap_admin(client, tmp_happyclaw_home)
         auth = await auth_header(client)
         yield client, srv, auth
 
@@ -578,7 +578,7 @@ async def test_window_presets_today_yesterday_rolling(env: Any) -> None:
     from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    from octop.infra.db.repos.usage import resolve_usage_window
+    from happyclaw.infra.db.repos.usage import resolve_usage_window
 
     c, srv, admin_auth, _alice_auth, ctx = env
     repo = srv.services.usage_repo
@@ -638,7 +638,7 @@ async def test_window_presets_today_yesterday_rolling(env: Any) -> None:
 
 
 def test_extract_usage_from_chunk_direct() -> None:
-    from octop.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
+    from happyclaw.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
 
     chunk = {"usage": {"input_tokens": 7, "output_tokens": 3}}
     usage = _extract_usage_from_chunk(chunk)
@@ -650,7 +650,7 @@ def test_extract_usage_from_chunk_direct() -> None:
 
 
 def test_extract_usage_from_state_snapshot_dict_message() -> None:
-    from octop.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
+    from happyclaw.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
 
     chunk = {
         "type": "state_snapshot",
@@ -682,7 +682,7 @@ def test_extract_usage_from_state_snapshot_dict_message() -> None:
 
 
 def test_usage_tracker_accumulates_calls_and_replaces_duplicate_call() -> None:
-    from octop.infra.gateway.process.usage_record import UsageTracker
+    from happyclaw.infra.gateway.process.usage_record import UsageTracker
 
     tracker = UsageTracker()
     tracker.observe(
@@ -740,7 +740,7 @@ def test_usage_tracker_accumulates_calls_and_replaces_duplicate_call() -> None:
 
 
 def test_usage_tracker_explicit_events_supersede_legacy_snapshots() -> None:
-    from octop.infra.gateway.process.usage_record import UsageTracker
+    from happyclaw.infra.gateway.process.usage_record import UsageTracker
 
     tracker = UsageTracker()
     snapshot = {
@@ -771,7 +771,7 @@ def test_usage_tracker_explicit_events_supersede_legacy_snapshots() -> None:
 
 
 def test_extract_usage_from_state_snapshot_sums_turn_calls() -> None:
-    from octop.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
+    from happyclaw.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
 
     chunk = {
         "type": "state_snapshot",
@@ -798,7 +798,7 @@ def test_extract_usage_from_state_snapshot_sums_turn_calls() -> None:
 
 
 def test_extract_usage_returns_none_when_absent() -> None:
-    from octop.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
+    from happyclaw.api.routers.chat.turn import extract_usage_from_chunk as _extract_usage_from_chunk
 
     assert _extract_usage_from_chunk({"type": "token", "content": "hi"}) is None
     assert _extract_usage_from_chunk({"type": "state_snapshot", "data": {}}) is None

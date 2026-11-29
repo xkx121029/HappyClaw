@@ -1,4 +1,4 @@
-"""Tests for `octop clean`."""
+"""Tests for `happyclaw clean`."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from octop.cli.main import cli
+from happyclaw.cli.main import cli
 
 
 @pytest.fixture
@@ -17,10 +17,10 @@ def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_clean_default_removes_only_cli_state(fake_home: Path) -> None:
-    state = fake_home / ".octop" / "cli_state.json"
+    state = fake_home / ".happyclaw" / "cli_state.json"
     state.parent.mkdir(parents=True)
     state.write_text("{}")
-    db = fake_home / ".octop" / "octop.db"
+    db = fake_home / ".happyclaw" / "happyclaw.db"
     db.write_text("DB-CONTENT")
 
     runner = CliRunner()
@@ -32,11 +32,11 @@ def test_clean_default_removes_only_cli_state(fake_home: Path) -> None:
 
 
 def test_clean_all_requires_confirmation(fake_home: Path) -> None:
-    root = fake_home / ".octop"
-    db = root / "octop.db"
+    root = fake_home / ".happyclaw"
+    db = root / "happyclaw.db"
     db.parent.mkdir(parents=True)
     db.write_text("DB-CONTENT")
-    runtime = root / "venv" / "bin" / "octop"
+    runtime = root / "venv" / "bin" / "happyclaw"
     runtime.parent.mkdir(parents=True)
     runtime.write_text("launcher", encoding="utf-8")
     (root / "bin").mkdir()
@@ -51,7 +51,7 @@ def test_clean_all_requires_confirmation(fake_home: Path) -> None:
 
 
 def test_clean_dry_run_lists_targets(fake_home: Path) -> None:
-    state = fake_home / ".octop" / "cli_state.json"
+    state = fake_home / ".happyclaw" / "cli_state.json"
     state.parent.mkdir(parents=True)
     state.write_text("{}")
 

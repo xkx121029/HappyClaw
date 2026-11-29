@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.agents.plugins.constants import PLUGIN_UI_SLOTS
-from octop.infra.agents.plugins.manager import PluginManager
-from octop.infra.agents.plugins.metadata import _parse_ui_surfaces, parse_plugin_ui_meta
-from octop.infra.errors import OctopError
+from happyclaw.infra.agents.plugins.constants import PLUGIN_UI_SLOTS
+from happyclaw.infra.agents.plugins.manager import PluginManager
+from happyclaw.infra.agents.plugins.metadata import _parse_ui_surfaces, parse_plugin_ui_meta
+from happyclaw.infra.errors import HappyClawError
 
 
 def _write_plugin(root: Path, ui_body: str) -> Path:
@@ -76,6 +76,10 @@ def test_plugin_ui_slots_are_the_ones_the_dashboard_mounts() -> None:
         "conversation.input.left",
         "conversation.input.overlay",
         "settings.section",
+        "settings.plugins.tab",
+        "plugins.detail.section",
+        "main",
+        "main.conversation",
     )
 
 
@@ -83,5 +87,5 @@ def test_install_bundled_rejects_path_traversal(tmp_path: Path) -> None:
     mgr = PluginManager(
         plugins_dir=tmp_path / "plugins", config_path=tmp_path / "config.json"
     )
-    with pytest.raises(OctopError):
+    with pytest.raises(HappyClawError):
         mgr.install_bundled("../outside")

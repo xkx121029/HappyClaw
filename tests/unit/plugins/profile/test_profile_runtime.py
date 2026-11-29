@@ -1,6 +1,6 @@
 """Offline profile tests over real adapter-discovered envelopes.
 
-Every envelope here comes from ``OctopPluginLoader().discover`` reading the
+Every envelope here comes from ``HappyClawPluginLoader().discover`` reading the
 fixture plugins under ``tests/fixtures/plugins/profile``: one plugin requires
 another, one requires a version that is absent, and one declares no permissions.
 No envelope is hand-built in this module.
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.plugins.market.pipeline import MarketplaceIndex, uninstall
-from octop.infra.plugins.market.sources.octop import OctopSource
-from octop.infra.plugins.profile import (
+from happyclaw.infra.plugins.market.pipeline import MarketplaceIndex, uninstall
+from happyclaw.infra.plugins.market.sources.happyclaw import HappyClawSource
+from happyclaw.infra.plugins.profile import (
     LoadMode,
     MarketInstallSource,
     PluginStatus,
@@ -26,7 +26,7 @@ from octop.infra.plugins.profile import (
     ProfileRuntime,
     ProfileStore,
 )
-from octop.infra.plugins.runtime.contract import (
+from happyclaw.infra.plugins.runtime.contract import (
     ActivationContext,
     InvalidManifestError,
     MissingDependencyError,
@@ -39,16 +39,16 @@ from octop.infra.plugins.runtime.contract import (
     PluginRequirement,
     VersionConflictError,
 )
-from octop.infra.plugins.runtime.octop_plugin import OctopPluginLoader
+from happyclaw.infra.plugins.runtime.happyclaw_plugin import HappyClawPluginLoader
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PROFILE_FIXTURES = _REPO_ROOT / "tests" / "fixtures" / "plugins" / "profile"
 
-BASE = "octop:profile-base"
-DEPENDENT = "octop:profile-dependent"
-CONFLICT = "octop:profile-conflict"
-ORPHAN = "octop:profile-orphan"
-BARE = "octop:profile-bare"
+BASE = "happyclaw:profile-base"
+DEPENDENT = "happyclaw:profile-dependent"
+CONFLICT = "happyclaw:profile-conflict"
+ORPHAN = "happyclaw:profile-orphan"
+BARE = "happyclaw:profile-bare"
 
 
 class FakeClock:
@@ -65,17 +65,17 @@ class FakeClock:
 
 
 class CostedLoader:
-    """Real Octop loader wrapper that records calls and simulates load cost.
+    """Real HappyClaw loader wrapper that records calls and simulates load cost.
 
-    Discovery and activation semantics stay in ``OctopPluginLoader``; only the
+    Discovery and activation semantics stay in ``HappyClawPluginLoader``; only the
     timing source and the failure injection are test-controlled.
     """
 
-    kind = PluginKind.OCTOP
+    kind = PluginKind.HAPPYCLAW
 
     def __init__(
         self,
-        inner: OctopPluginLoader,
+        inner: HappyClawPluginLoader,
         clock: FakeClock,
         *,
         costs: Mapping[str, float] | None = None,
@@ -107,7 +107,7 @@ class CostedLoader:
 
 @pytest.fixture()
 def envelopes() -> dict[str, PluginEnvelope]:
-    discovered = OctopPluginLoader().discover(roots=[_PROFILE_FIXTURES])
+    discovered = HappyClawPluginLoader().discover(roots=[_PROFILE_FIXTURES])
     return {envelope.id: envelope for envelope in discovered}
 
 
@@ -121,13 +121,13 @@ def make_runtime(
 ) -> tuple[ProfileRuntime, CostedLoader]:
     tick = clock or FakeClock()
     loader = CostedLoader(
-        OctopPluginLoader(),
+        HappyClawPluginLoader(),
         tick,
         costs=costs,
         failing=failing,
     )
     runtime = ProfileRuntime(
-        loaders={PluginKind.OCTOP: loader},
+        loaders={PluginKind.HAPPYCLAW: loader},
         envelopes=list(envelopes.values()),
         store=store,
         clock=tick.now,
@@ -159,7 +159,7 @@ def test_real_envelope_missing_dependency_is_identifiable(
     envelopes: Mapping[str, PluginEnvelope],
 ) -> None:
     assert envelopes[ORPHAN].requires == (
-        PluginRequirement("octop:profile-missing", ">=1.0.0"),
+        PluginRequirement("happyclaw:profile-missing", ">=1.0.0"),
     )
     runtime, loader = make_runtime(envelopes)
 
@@ -167,7 +167,7 @@ def test_real_envelope_missing_dependency_is_identifiable(
         runtime.switch(Profile("missing", (ProfileEntry(ORPHAN),)))
 
     assert caught.value.code is PluginErrorCode.DEPENDENCY_MISSING
-    assert "octop:profile-missing" in caught.value.message
+    assert "happyclaw:profile-missing" in caught.value.message
     assert "未被发现" in caught.value.message
     assert caught.value.details["plugin_id"] == ORPHAN
     assert loader.activated == []
@@ -371,8 +371,8 @@ def test_active_pointer_persists_and_rollback_restores_previous(
 # by ``MarketInstallSource`` from the market's own ``<kind>/<native>/<version>``
 # layout. No envelope is constructed by hand here either.
 
-MARKET_BASE = "octop:mkt-base"
-MARKET_DEPENDENT = "octop:mkt-dependent"
+MARKET_BASE = "happyclaw:mkt-base"
+MARKET_DEPENDENT = "happyclaw:mkt-dependent"
 
 
 def _zip(files: Mapping[str, str]) -> bytes:
@@ -415,7 +415,7 @@ def _catalog_index(
 ) -> tuple[MarketplaceIndex, dict[str, bytes]]:
     """Build an offline catalog plus the downloadable archives it advertises.
 
-    ``requires`` is what the catalog row says (always an ``octop:``/``dsh:``
+    ``requires`` is what the catalog row says (always an ``happyclaw:``/``dsh:``
     prefixed plugin id) while ``native_requires`` is what ``plugin.yaml``
     declares (the real range), so a test can model the two disagreeing the way
     real packages do.
@@ -443,14 +443,14 @@ def _catalog_index(
                 "requires": list(deps.get(native_id, ())),
             }
         )
-    source = OctopSource(loader=lambda: items, transport=archives.__getitem__)
+    source = HappyClawSource(loader=lambda: items, transport=archives.__getitem__)
     return MarketplaceIndex([source]), archives
 
 
 def _market_runtime(dest: Path) -> tuple[ProfileRuntime, MarketInstallSource]:
     source = MarketInstallSource(dest)
     runtime = ProfileRuntime(
-        loaders={PluginKind.OCTOP: OctopPluginLoader()},
+        loaders={PluginKind.HAPPYCLAW: HappyClawPluginLoader()},
         envelopes=[],
         envelope_provider=source.envelopes,
     )
@@ -462,7 +462,7 @@ def test_composition_discovers_and_uses_plugins_from_market_root(
 ) -> None:
     index, _archives = _catalog_index(
         [("mkt-base", "1.0.0"), ("mkt-dependent", "1.0.0")],
-        requires={"mkt-dependent": ["octop:mkt-base"]},
+        requires={"mkt-dependent": ["happyclaw:mkt-base"]},
         permissions={"mkt-base": ["fs.read"]},
     )
     dest = tmp_path / "market"
@@ -472,7 +472,7 @@ def test_composition_discovers_and_uses_plugins_from_market_root(
     runtime, source = _market_runtime(dest)
 
     assert set(source.envelopes()) == {MARKET_BASE, MARKET_DEPENDENT}
-    assert source.slot_for(MARKET_BASE) == dest / "octop" / "mkt-base" / "1.0.0"
+    assert source.slot_for(MARKET_BASE) == dest / "happyclaw" / "mkt-base" / "1.0.0"
 
     result = runtime.switch(Profile("market", (ProfileEntry(MARKET_DEPENDENT),)))
 
@@ -525,7 +525,7 @@ def test_upgrade_swaps_version_and_rechecks_profile_constraints(
     # The catalog records a bare dependency; plugin.yaml carries the real pin.
     index_v1, _v1 = _catalog_index(
         [("mkt-base", "1.0.0"), ("mkt-dependent", "1.0.0")],
-        requires={"mkt-dependent": ["octop:mkt-base"]},
+        requires={"mkt-dependent": ["happyclaw:mkt-base"]},
         native_requires={"mkt-dependent": [f"{MARKET_BASE}>=1.0.0,<2.0.0"]},
     )
     dest = tmp_path / "market"

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="880" viewBox="0 0 1280 880" role="img" aria-labelledby="archTitle archDesc">
   <title id="archTitle">HappyClaw architecture</title>
-  <desc id="archDesc">One Python process: dashboard, CLI, HTTP/WS, IM channels and cron on top of FastAPI, the OctopServer domain layer, octop-harness and octop-gateway, with SQLite or PostgreSQL storage.</desc>
+  <desc id="archDesc">One Python process: dashboard, CLI, HTTP/WS, IM channels and cron on top of FastAPI, the HappyClawServer domain layer, happyclaw-harness and happyclaw-gateway, with SQLite or PostgreSQL storage.</desc>
   <style>
     :root{--bg:#FFFFFF;--panel:#FFFBF9;--card:#FFFFFF;--sub:#FFF6F2;--line:#F1E2DA;--ink:#1B1E26;--muted:#5B6270;--faint:#98A0AC;--brand:#FF6B4A;}
     @media (prefers-color-scheme: dark){:root{--bg:#0F1117;--panel:#12151C;--card:#181C24;--sub:#1E171B;--line:#2B313D;--ink:#F2F4F8;--muted:#A7AEBB;--faint:#7B8390;--brand:#FF7A5C;}}
@@ -34,11 +34,11 @@
     <text class="ink" x="64" y="148" font-size="15" font-weight="700">Dashboard</text>
     <text class="faint" x="64" y="172" font-size="11.5">React console</text>
     <text class="ink" x="252" y="148" font-size="15" font-weight="700">CLI</text>
-    <text class="faint mono" x="252" y="172" font-size="11">octop …</text>
+    <text class="faint mono" x="252" y="172" font-size="11">happyclaw …</text>
     <text class="ink" x="440" y="148" font-size="15" font-weight="700">HTTP / WS</text>
     <text class="faint" x="440" y="172" font-size="11.5">FastAPI API</text>
     <text class="ink" x="628" y="148" font-size="15" font-weight="700">IM channels</text>
-    <text class="faint mono" x="628" y="172" font-size="11">octop-gateway</text>
+    <text class="faint mono" x="628" y="172" font-size="11">happyclaw-gateway</text>
     <text class="ink" x="816" y="148" font-size="15" font-weight="700">Cron</text>
     <text class="faint" x="816" y="172" font-size="11.5">APScheduler</text>
   </g>
@@ -99,9 +99,9 @@
     <rect x="48" y="682" width="440" height="66" rx="12"/>
     <rect x="528" y="682" width="422" height="66" rx="12"/>
   </g>
-  <text class="mono ink" x="68" y="710" font-size="13.5" font-weight="700">octop-harness</text>
+  <text class="mono ink" x="68" y="710" font-size="13.5" font-weight="700">happyclaw-harness</text>
   <text class="txt faint" x="68" y="730" font-size="11">LangGraph chat runtime</text>
-  <text class="mono ink" x="548" y="710" font-size="13.5" font-weight="700">octop-gateway</text>
+  <text class="mono ink" x="548" y="710" font-size="13.5" font-weight="700">happyclaw-gateway</text>
   <text class="txt faint" x="548" y="730" font-size="11">IM channel pipeline</text>
 
   <path class="arrow" d="M268 748 V786" marker-end="url(#arrowHead)"/>
@@ -110,7 +110,7 @@
   <!-- Storage -->
   <text class="txt faint" x="48" y="774" font-size="11" letter-spacing="1.6">STORAGE</text>
   <rect class="card" x="48" y="786" width="922" height="34" rx="10"/>
-  <text class="txt muted" x="68" y="808" font-size="11.5">SQLite (WAL) or PostgreSQL control plane  +  <tspan class="mono">~/.octop/agents</tspan> file workspaces</text>
+  <text class="txt muted" x="68" y="808" font-size="11.5">SQLite (WAL) or PostgreSQL control plane  +  <tspan class="mono">~/.happyclaw/agents</tspan> file workspaces</text>
 
   <!-- External systems -->
   <text class="txt faint" x="1000" y="230" font-size="11" letter-spacing="1.6">EXTERNAL</text>

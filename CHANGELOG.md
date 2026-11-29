@@ -14,33 +14,33 @@
   - 新增 `docs/RELEASE-CHECKLIST.md`：依赖版本、端口、数据迁移、备份、日志、卸载与安全边界的人工/自动检查项
   - `docs/api.md`、`docs/configuration.md`、`docs/architecture.md`、`docs/cli.md` 改为单人语义；`user` / `login` / JWT / captcha / LDAP 等入口标注为兼容保留或无效
   - `docs/ldap.md` 与旧版 HTML 指南加停用/快照标注，未删除文件
-  - `docker/`：Compose 与部署文档改为单人默认路径；`OCTOP_DEFAULT_PASSWORD`、`OCTOP_ADMIN_USERNAME` 等标注为 legacy，入口脚本逻辑暂不动以避免与镜像启动冲突（后续单独提交）
+  - `docker/`：Compose 与部署文档改为单人默认路径；`HAPPYCLAW_DEFAULT_PASSWORD`、`HAPPYCLAW_ADMIN_USERNAME` 等标注为 legacy，入口脚本逻辑暂不动以避免与镜像启动冲突（后续单独提交）
   - `scripts/`：新增 `release-check.ps1`（版本一致性、文案残留、端口、数据目录、脚本语法、Compose、明文密钥）与 `smoke_local.ps1`（临时数据目录启动并检查 `/api/health`）
-  - 品牌收口：各安装脚本（`install.ps1` / `install.bat` / `install.sh` / `install-octop.sh` / FnOS 脚本）与 Docker 元数据里面向用户的 `Octop` 文案改为 `HappyClaw`；`octop` 命令、`~/.octop/`、`OCTOP_*` 环境变量与发布产物名保持不变
+  - 品牌收口：各安装脚本（`install.ps1` / `install.bat` / `install.sh` / `install-happyclaw.sh` / FnOS 脚本）与 Docker 元数据里面向用户的 `HappyClaw` 文案改为 `HappyClaw`；`happyclaw` 命令、`~/.happyclaw/`、`HAPPYCLAW_*` 环境变量与发布产物名保持不变
   - 根目录 `AGENTS.md` / `CONTRIBUTING.md` / `SECURITY.md` 与 `fnos/README.md` 改为单人语义：去掉多用户定位、管理员账号与 JWT / 改密职责，FnOS 向导账号标注为旧版兼容
-  - 新增 `docs/migration-and-restore.md`：数据目录与归档范围、备份校验、换机步骤、恢复参数、失败回退（含手工提取 `db/octop.db`）与自检清单
+  - 新增 `docs/migration-and-restore.md`：数据目录与归档范围、备份校验、换机步骤、恢复参数、失败回退（含手工提取 `db/happyclaw.db`）与自检清单
   - `README.md` / `README_CN.md` 增加文档索引，指向 quickstart、user-guide、迁移手册、配置、CLI、API、架构、Connector 与发布清单
   - 新增 `docs/release-notes-1.0.3b5.md`：面向使用者的单人版发布说明（去掉什么、首次启动、升级数据、新功能、已知边界），并挂到 1.0.3b5 版本下
   - 新增 `docs/copy-audit-multi-user-terms.md`：扫描 docs、README 与 dashboard 文案中的「团队/邀请/成员/角色/管理员」，区分建议改、历史兼容与产品功能语义；末尾附按责任方拆分的派活清单（FE-P0/P1/P2、DOC、DESK、BE）
   - `README.md` / `README_CN.md` 第 31 行由「没有团队」改为「没有成员账号与权限配置」，保留专家团队介绍
   - `docs/projects.md` 的准入、可见性、任务归属与知识库/连接器授权整体改为单人语义，并加设计说明
-- 备份文档区分手动与自动：`octop backup create` 默认不含会话，需 `--include-chats`；自动备份与托盘「立即备份」默认包含（`backup.include_chats: true`）
+- 备份文档区分手动与自动：`happyclaw backup create` 默认不含会话，需 `--include-chats`；自动备份与托盘「立即备份」默认包含（`backup.include_chats: true`）
 - 安装脚本说明补充：Windows 无 `-Mirror`，需通过 `UV_DEFAULT_INDEX` 指定镜像
 
 ### 修复
 - 文档中的健康检查示例改为实际返回结构（`{"ok": true, ...}`）
-- 发布清单新增 3.7「空目录自建」阻断项：安装/升级不得依赖 `~/.octop` 已存在，首次启动必须能在空目录创建全部结构
-- 更正备份归档目录与命名：默认 `~/.octop/backups/octop-backup-<UTC>.tar.gz`；日志位置改为 `~/.octop/logs/octop.log`（轮转 `octop.YYYY-MM-DD.log`）
+- 发布清单新增 3.7「空目录自建」阻断项：安装/升级不得依赖 `~/.happyclaw` 已存在，首次启动必须能在空目录创建全部结构
+- 更正备份归档目录与命名：默认 `~/.happyclaw/backups/happyclaw-backup-<UTC>.tar.gz`；日志位置改为 `~/.happyclaw/logs/happyclaw.log`（轮转 `happyclaw.YYYY-MM-DD.log`）
 - 更正自动备份默认值：`backup.auto_enabled` 默认 `false`，开启后默认每天 04:00、保留 7 份
-- `~/.octop/secrets/` 注释更正为「腾讯云授权缓存（`cloud/`、`cloud.key`）」，不再描述为全部通道 Token
-- `docs/personas.md` 删除旧版 `Authorization: Bearer` 调用示例；`docs/acp.md` 的 `octop user login` 改为 `octop agent use`
+- `~/.happyclaw/secrets/` 注释更正为「腾讯云授权缓存（`cloud/`、`cloud.key`）」，不再描述为全部通道 Token
+- `docs/personas.md` 删除旧版 `Authorization: Bearer` 调用示例；`docs/acp.md` 的 `happyclaw user login` 改为 `happyclaw agent use`
 - `docs/bridge.md` 中 6 处指向不存在 `docs/assets/*.png` 的图片链接改为文字图注；ADR 文档中的仓外源码链接改为行内路径引用
 - `docs/api.md` 的账号接口段按 2026-11-12 07:06 实测回填：`/api/setup/status` 返回 `setup_required:false`、无 `Authorization` 可访问 `/api/users` 与 `/api/teams`、`/auth/me` 为 `local-owner`（`role:"local"`）；澄清 `role`、`passwordless_login`、`providers` 等字段差异
 - 发布清单 7.8 已补 `bash -n`：用 Git Bash 5.2.37 校验 12 个仓库内脚本，全部通过；记录于 7.8 说明
 - 发布清单 7.9 更新复核进展：`setup` 与 JWT 已实测达成，`/api/auth/*` 兼容端点行为与文档一致；`/api/admin` 与旧 `infra/users` 内部面仍未实测
 - 发布清单 7.2 冒烟记录填入真实结果：`release-check.ps1` 11 通过 / 0 警告 / 0 失败（退出码 0）；`smoke_local.ps1` 首次 `/api/health` 52.1s（临时 home、端口 3320）
 - `docs/user-guide.md` 新增 5.9「单人使用技巧」：会话/模型搜索入口、运行轨迹 JSONL 导出、备份恢复命令与图形入口、`mod+K` 等快捷键表
-- 发布清单 5.2 日志路径更正为 `~/.octop/logs/octop.log`（按天轮转），并说明旧路径首次启动自动迁移
+- 发布清单 5.2 日志路径更正为 `~/.happyclaw/logs/happyclaw.log`（按天轮转），并说明旧路径首次启动自动迁移
 - `scripts/smoke_local.ps1` 在健康检查通过后输出首次可用耗时，便于记录冷启动表现
 
 ## [1.0.3b5] - 2026-11-11
@@ -48,20 +48,20 @@
 ### 发布说明（单人版，面向用户）
 用户向说明见 [docs/release-notes-1.0.3b5.md](docs/release-notes-1.0.3b5.md)：
 - 去掉账号、登录、邀请、成员与角色权限、JWT；首次启动直接进入工作台，自动创建本机使用者
-- 升级保留 `~/.octop` 数据并自动迁移；旧账号表与兼容接口保留但不再参与登录
-- 自动备份与托盘「立即备份」默认包含会话历史；命令行 `octop backup create` 仍需 `--include-chats`
+- 升级保留 `~/.happyclaw` 数据并自动迁移；旧账号表与兼容接口保留但不再参与登录
+- 自动备份与托盘「立即备份」默认包含会话历史；命令行 `happyclaw backup create` 仍需 `--include-chats`
 - 新增退出守卫、托盘菜单（含立即备份）、工作台快捷键与「打开数据目录」入口
 
 ### 新增
 - 桌面客户端改为 Electron 壳，登录过期后自动续上
 - 自定义 MCP 可填写 OAuth 应用凭证并完成授权
-- 新增 `octop migrate openclaw` / `octop migrate hermes`，把原有助手迁到一个专家
+- 新增 `happyclaw migrate openclaw` / `happyclaw migrate hermes`，把原有助手迁到一个专家
 - 知识库内的文档和文件夹可以移动。共享专家上可以分享对话
 - 专家市场默认打开「精选」。管理员可按用户查看用量
 
 ### 变更
 - 桌面端不再使用 Wails
-- 升级 octop-harness 至 1.0.9、octop-memory 至 1.0.4
+- 升级 happyclaw-harness 至 1.0.9、happyclaw-memory 至 1.0.4
 
 ### 修复
 - 下线 history v2，启动时把已有归档迁回原有历史表
@@ -85,7 +85,7 @@
 - 云服务器页移到工作台末尾，并注明目前只支持腾讯云 CVM
 - 默认 Docker 标签改为精简版，完整版使用 `:<version>-full` 和 `:full`
 - 连接器可按类别筛选，大额 token 用量会缩写
-- 升级 octop-harness 至 1.0.8
+- 升级 happyclaw-harness 至 1.0.8
 
 ## [1.0.3b3] - 2026-11-04
 
@@ -103,7 +103,7 @@
 - IM 通道的对话请求也会带上配置的推理强度，和 Dashboard 路径一致
 
 ### 变更
-- 升级 octop-harness 至 1.0.7
+- 升级 happyclaw-harness 至 1.0.7
 - 内置专家并入专家市场，安装包不再自带市场目录
 
 ## [1.0.3b2] - 2026-11-01
@@ -122,7 +122,7 @@
 ### 变更
 - 通行密钥登录默认关闭，要在应用设置里打开。修改密码放在「账户安全」里
 - 虚拟桌面和系统浏览器默认不启动。未选 MBTI 时显示「未设置」
-- 升级 octop-harness 1.0.6
+- 升级 happyclaw-harness 1.0.6
 
 ## [1.0.3b1] - 2026-10-25
 
@@ -185,7 +185,7 @@
 - 新增业务流程专家模板，涵盖 SOP、操作手册、流程优化、风险评估、供应商评估和运营报告；中文界面默认使用中文，基于用户提供的材料工作，无需连接器。
 - 自建技能可以单个或批量导出为一个 ZIP；技能包也可以整包导出为同一个 ZIP 格式，再导入到其他专家或技能包（#260）。技能包可以关闭打包下载，关闭后其他用户不能导出 ZIP，创建者和管理员仍可下载
 - 记忆页新增「用户档案」Tab 手动编辑 USER.md，与「强记忆」复用编辑器和会话快照；Agent 文件工具只读。保存后核对 USER.md／MEMORY.md 与普通记忆：手动文档优先，明确冲突转候选审核并提示用户，重复内容避免重复召回。停止的 Agent 也可检查，语义检查不确定或不可用时明确提示，旧版本候选禁止采纳。
-- 记忆页新增「强记忆」Tab，用户可手动编辑 MEMORY.md，支持停止状态的 Agent。每个会话首次加载全文快照并持续复用，修改对新会话生效。用户说「记住」通过 memory_save 保存到 octop-memory，Agent 不再自动改写 MEMORY.md。
+- 记忆页新增「强记忆」Tab，用户可手动编辑 MEMORY.md，支持停止状态的 Agent。每个会话首次加载全文快照并持续复用，修改对新会话生效。用户说「记住」通过 memory_save 保存到 happyclaw-memory，Agent 不再自动改写 MEMORY.md。
 - 聊天侧栏置顶专家；业务流程专家；技能与技能包导出 ZIP
 - 记忆页可手改用户档案与强记忆，冲突转入审核
 - 技能、工具与团队的决策模型；通道插件；模型健康切换
@@ -201,7 +201,7 @@
 
 ### 变更
 - 用户消息的复制、编辑按钮一直显示
-- 升级 octop-memory 1.0.2、octop-harness 1.0.4、octop-gateway 1.0.3
+- 升级 happyclaw-memory 1.0.2、happyclaw-harness 1.0.4、happyclaw-gateway 1.0.3
 
 ## [1.0.2b8] - 2026-10-14
 
@@ -218,7 +218,7 @@
 - App 内下载、输入法回车误提交、命令行默认模型说明
 
 ### 变更
-- 升级 octop-harness 1.0.3 与 octop-gateway 1.0.2
+- 升级 happyclaw-harness 1.0.3 与 happyclaw-gateway 1.0.2
 
 ## [1.0.2b7] - 2026-10-12
 
@@ -241,7 +241,7 @@
 
 ### 变更
 - 头像、技能卡片、个人设置抽屉与登录页外观
-- 升级 octop-harness 与 octop-memory；README 加入 HappyClaw Pet
+- 升级 happyclaw-harness 与 happyclaw-memory；README 加入 HappyClaw Pet
 
 ### 新增
 - 模型配置支持显式选择 OpenAI Chat Completions 或 Responses API，并可按模型启用受限的 Responses → Chat Completions 协议回退
@@ -257,9 +257,9 @@
 - 邮箱连接器读取含裸非 ASCII 字节邮件头（如未 MIME 编码的中文发件人/主题）时崩溃 `Object of type Header is not JSON serializable`：`search_emails`/`read_email` 改用 `email.policy.default` 解析并统一 `str()` 转换，同时自动解码 MIME 编码头为可读文本；正文中声明未知字符集（如 `unknown-8bit`）时回退 UTF-8 而非抛 `LookupError`。影响所有基于该通用 IMAP/SMTP 适配器的邮箱（QQ/网易/Gmail 等）。
 ### 新增
 - 专家可配置默认对话模式（Ask / Plan / Craft）：新建 / 编辑专家及从专家创建时可选，新建对话与无模式粘性的线程（含 IM / CLI / cron 渠道）按该默认解析，缺省为 Craft；已有对话保持各自粘性的模式不变（Fixes #1310）。
-- 记忆提炼调用参数可配置：记忆设置页新增提炼输出预算、单次提炼/批量整理等待超时；API 另支持 `extract_extra_body` 传递思考开关等厂商参数。参数经 agent 配置透传到 harness 的记忆辅助调用，与提炼时机（空闲/间隔）相互独立，深度思考的本地模型不再必然撑爆默认 120 秒读取超时（Fixes #1360，需配套 octop-harness / octop-memory 的同名变更）。
+- 记忆提炼调用参数可配置：记忆设置页新增提炼输出预算、单次提炼/批量整理等待超时；API 另支持 `extract_extra_body` 传递思考开关等厂商参数。参数经 agent 配置透传到 harness 的记忆辅助调用，与提炼时机（空闲/间隔）相互独立，深度思考的本地模型不再必然撑爆默认 120 秒读取超时（Fixes #1360，需配套 happyclaw-harness / happyclaw-memory 的同名变更）。
 ### 变更
-- octop-harness 升到 1.0.1；飞牛安装改为建账号向导
+- happyclaw-harness 升到 1.0.1；飞牛安装改为建账号向导
 
 ### 修复
 - 修复远程 Embedding 服务返回乱序结果时向量与文本错位的问题
@@ -308,7 +308,7 @@
 - 团队产物、工具轨迹与主持人收尾；管理员批量策略与令牌
 
 ### 变更
-- 运行时依赖切换为 octop-harness / octop-gateway / octop-memory / octop-browser 1.0.0
+- 运行时依赖切换为 happyclaw-harness / happyclaw-gateway / happyclaw-memory / happyclaw-browser 1.0.0
 
 ### 修复
 - 团队聊天与 IM：思考仅在团队房间默认折叠，工具状态改为通用提示
@@ -346,7 +346,7 @@
 - 专家清单生成读取技能元数据改用共享 frontmatter 解析器：模块内自带的解析只认首行 `---` 并按 `:` 逐行切分，导致 `description: >-` 折叠块被当成字面量 `'>-'`、前导 HTML 注释会让整段 frontmatter 失效——技能描述以空值/错值进入生成提示词，进而写坏专家清单的 `description` 与 `welcome_message`
 - `date:` 定时触发与 `cron:` 一样使用 `default_timezone`，裸 ISO 时间不再回落宿主系统时区
 - HITL resume 流失败时将 pending 标为 `expired`（不再像成功批准），避免错误状态误导排查
-- SQLite 写事务改用 `BEGIN IMMEDIATE`：多 worker（`octop run --workers N`）或 CLI 与服务并发写入时，先读后写的事务不再因快照过期而立即报 `database is locked`
+- SQLite 写事务改用 `BEGIN IMMEDIATE`：多 worker（`happyclaw run --workers N`）或 CLI 与服务并发写入时，先读后写的事务不再因快照过期而立即报 `database is locked`
 - 登录页「忘记密码」改为按需展开：优先提示联系管理员，本机 CLI 重置作为次要说明（#869）
 - iOS PWA 状态栏不再虚化遮挡内容：顶栏改为不透明、去掉 backdrop-filter；登录页与设置向导补 `safe-area-inset` 内边距（#874）
 - 知识库纯文本/Markdown/CSV 在 UTF-8 失败时回退 GB18030，避免 Windows GBK 文档被替换成乱码后入库
@@ -370,7 +370,7 @@
 
 ### 修复
 
-- Windows 自升级：`octop.exe` 运行中也可完成升级
+- Windows 自升级：`happyclaw.exe` 运行中也可完成升级
 - 同一线程回合串行，避免 HITL 与普通回合交错污染会话
 - agent 配置 PATCH 不再丢掉 `workspace_dir`；cron / 系统任务按时区触发
 - iOS PWA 状态栏与 safe-area；无网络启动错误提示；旧版 Chromium 启动兼容
@@ -386,7 +386,7 @@
 ### 新增
 
 - 飞书 / 钉钉 / 企业微信 OAuth SSO 登录与绑定
-- 可选登录验证码（滑块及多家云验证码），并提供 `octop captcha reset`
+- 可选登录验证码（滑块及多家云验证码），并提供 `happyclaw captcha reset`
 - 容器工作区默认、专家头像，以及聊天 HITL / 技能选择体验优化
 - 模型列表搜索；ACP 纳入个性化「工具」页签
 
@@ -431,7 +431,7 @@
 - 语音探测按界面语言返回中文/英文错误（含腾讯云 SecretId 等常见鉴权失败）
 - 语音探测失败直接展示错误，不再返回 500；录音上传前转码为 WAV
 - `/compact` 回复隐藏本机绝对路径
-- `octop run` 正确应用 `OCTOP_PORT` / `OCTOP_BIND_HOST`
+- `happyclaw run` 正确应用 `HAPPYCLAW_PORT` / `HAPPYCLAW_BIND_HOST`
 
 ## [0.9.34] - 2026-09-12
 
@@ -519,8 +519,8 @@
 
 ### 变更
 
-- 语音与搜索设置迁到模型页；控制台改用 OctopSpinner
-- 默认管理员凭据改为首次运行写入 `~/octop-login.txt`
+- 语音与搜索设置迁到模型页；控制台改用 HappyClawSpinner
+- 默认管理员凭据改为首次运行写入 `~/happyclaw-login.txt`
 
 ## [0.9.31] - 2026-09-01
 
@@ -560,7 +560,7 @@
 - 数据库 v10 迁移遗漏 thread projection 表
 - 飞牛 FPK 无效在线升级与原生版启动加载；长会话相关问题
 - 通道弹框文案统一为「通道」，新建默认实时过程
-- `octop acp` 启动即崩溃（CLI 注册表属性应对齐 `acp_cmd`）
+- `happyclaw acp` 启动即崩溃（CLI 注册表属性应对齐 `acp_cmd`）
 
 ## [0.9.29] - 2026-08-27
 
@@ -578,7 +578,7 @@
 
 - 无更新权限时隐藏检查更新入口
 - `/compact` 兼容 `.octop/conversation_history/` 卸载路径
-- FnOS 镜像改为 Docker Hub `jubaoliang/octop`
+- FnOS 镜像改为 Docker Hub `jubaoliang/happyclaw`
 
 ### 新增
 
@@ -589,7 +589,7 @@
 ### 新增
 
 - 内置插件随包装分发（默认关闭，卸载后升级不重建）
-- 可配置上传上限（`max_upload_mb` / `OCTOP_MAX_UPLOAD_MB`，默认 100MB）
+- 可配置上传上限（`max_upload_mb` / `HAPPYCLAW_MAX_UPLOAD_MB`，默认 100MB）
 - Dashboard 推送通知（定时任务与主动关怀 toast）
 - 聊天音视频附件预览播放，并扩展 inbound 附件 MIME
 - 火山方舟 Seedream / Seedance 生成模型配置、测试与结果展示
@@ -646,7 +646,7 @@
 
 - 技能：修复编辑已导入技能并保存后，技能内其余文件与文件夹（README.md、references/ 等）被整体清除的问题——内容编辑（仅 SKILL.md）现原地覆盖清单文件、保留全部同级文件；携带完整 `files` 载荷的更新仍整目录替换（与覆盖重装语义一致）
 - Harness usage 事件按稳定调用 ID 去重，避免流重放重复计费；上下文环保留路由模型的真实窗口上限，并将构成拆分明确显示为近似估算。
-- Admin 环境变量未进入正在运行的 Agent：本地 shell 默认不继承进程 env，Docker exec 也不传 env，工作区 `.env` 只落盘不注入。现本地 shell 每次 execute 继承当前进程环境（含 `~/.octop/env`）并 overlay 工作区 `.env`；Docker 热读全局文件 + 工作区 `.env` + 最小 PATH（不含完整宿主机环境）。保存 Admin 列表会从进程环境删除已去掉的键；仅搜索类 key 变化时后台 reload Agent。MCP stdio 只注入 SDK 安全子集 + 全局/连接器 env，不再灌入整份 `os.environ`。
+- Admin 环境变量未进入正在运行的 Agent：本地 shell 默认不继承进程 env，Docker exec 也不传 env，工作区 `.env` 只落盘不注入。现本地 shell 每次 execute 继承当前进程环境（含 `~/.happyclaw/env`）并 overlay 工作区 `.env`；Docker 热读全局文件 + 工作区 `.env` + 最小 PATH（不含完整宿主机环境）。保存 Admin 列表会从进程环境删除已去掉的键；仅搜索类 key 变化时后台 reload Agent。MCP stdio 只注入 SDK 安全子集 + 全局/连接器 env，不再灌入整份 `os.environ`。
 - Token 用量账本每轮只记下最后一次模型调用，工具循环中前面若干次调用被丢弃，页面合计会远低于聊天里看到的用量；现按该轮全部 AI 调用的 `usage_metadata` 累加，以 `state_snapshot` 为权威终值（snapshot 之后的增量不再相加），畸形 usage 字段跳过以免打断对话
 - 插件工具使用中文等非 ASCII 名称时 LLM 调用失败：主流 API 要求工具名匹配 `^[a-zA-Z0-9_-]{1,64}$`，现自动将非法名称转写为合法拼音名（`pypinyin` 缺失时退回下划线替换），冲突追加 `_2`/`_3` 后缀，并在工具描述前缀 `[原名: …]` 保留原名映射；`config_json.plugins` 配置键与插件内部仍使用原始名称，路由不受影响
 - 修复聊天页在"生成中"时于输入框持续打字导致消息列表上下轻微抖动的问题：输入框高度测量改为在离屏克隆节点上进行，不再瞬态改变页面布局
@@ -683,12 +683,12 @@
 ## [0.9.23] - 2026-08-13
 
 ### 修复
-- 取消首次引导时删除 `octop-login.txt` 引导密码文件的逻辑，避免引导密码意外丢失
+- 取消首次引导时删除 `happyclaw-login.txt` 引导密码文件的逻辑，避免引导密码意外丢失
 - 修复安装脚本版本显示问题，并将安装输出调整为英文
 
 ### 新增
 
-- Octop-owned built-in `skill-manager` for conversational Skill lifecycle
+- HappyClaw-owned built-in `skill-manager` for conversational Skill lifecycle
   management from uploaded files, archives, Git/GitHub or web URLs, and
   SkillHub. It is seeded into every agent instance without modifying
   harness-agent and installs user Skills only under that agent's `skills/`.
@@ -718,7 +718,7 @@
 
 ### 变更
 - 依赖 `orcakit-harness-agent[all]>=0.9.20`；FilesystemGuard / ModelSettings 由 harness 自动挂载（HappyClaw 仅保留 BinaryReadGuard 与 runtime_limits）
-- 专家 `workspace_dir`：创建时写入 `config_json.workspace_dir`（默认 `{OCTOP_HOME}/agents/<id>/`），所有 backend 共用；Docker 在容器内镜像同名路径为专家工作区，宿主同路径放 sessions/memory/checkpoints
+- 专家 `workspace_dir`：创建时写入 `config_json.workspace_dir`（默认 `{HAPPYCLAW_HOME}/agents/<id>/`），所有 backend 共用；Docker 在容器内镜像同名路径为专家工作区，宿主同路径放 sessions/memory/checkpoints
 - Docker：`sandbox_scope`（agent/user/fixed）+ `sandbox_prefix`（默认 `octop_sandbox`）；删专家不删容器；专家工作区在 running 时可预览；Admin 存储 `previewable` 仅控制浏览（默认仅 fixed）；探测用 test 沙箱做真实读写
 - 删除被专家 `named` 引用的存储后端时返回 `STORAGE_BACKEND_REFERENCED` 并列出引用专家
 - 将 IM 频道定时任务从 ACE 迁移至 HappyClaw cron
@@ -731,13 +731,13 @@
 ## [0.9.20] - 2026-08-09
 
 ### 新增
-- QQ 频道二维码扫码绑定，支持群聊上下文（仪表盘频道抽屉 + `octop channel` CLI）(#160)
+- QQ 频道二维码扫码绑定，支持群聊上下文（仪表盘频道抽屉 + `happyclaw channel` CLI）(#160)
 - 语音接入小米 MiMo STT / TTS 供应商（`mimo-v2.5-asr` / `mimo-v2.5-tts`），设置页可选择计费端点与 9 种预置音色，TTS 标注限免 (#186)
 - 仪表盘自定义品牌配色：8 套调色板（玫瑰 / 科技 / 靛蓝 / 青绿 / 紫罗兰 / 翠绿 / 琥珀 / 石墨），与浅色 / 深色模式正交且本地持久化
 
 ### 修复
 - Windows 下新建 agent 时，本地后端 `root_dir:"/"` 被解析为当前盘根目录，导致读取工作区（通常位于另一盘符）时抛 `Path ... outside root directory`；现在后端规格解析会在 Windows 上将主机根 `/` 的 `root_dir` 改写为工作区路径（保留原 `type` 等字段）
-- 删除专家时同步清理 `~/.octop/agents/<id>/` 工作区目录（rmtree 移出事件循环执行）；清理失败不阻断数据库删除；仪表盘与 CLI 删除确认提示工作区将永久删除且不可恢复
+- 删除专家时同步清理 `~/.happyclaw/agents/<id>/` 工作区目录（rmtree 移出事件循环执行）；清理失败不阻断数据库删除；仪表盘与 CLI 删除确认提示工作区将永久删除且不可恢复
 - 乐享连接器 MCP URL 补充 `preset=meta` 参数并简化快捷授权链接 (#213)
 - 专家卡片的编辑 / 删除按钮默认可见，不再仅在悬停时显示 (#187, #193)
 - 登录页滑动验证通过后，提示文案居中显示在滑块左侧的可见区域 (#185)
@@ -760,7 +760,7 @@
 
 ### 变更
 - `make all` 先执行前后端 `format-all`（Ruff + Prettier）；pre-commit 在 format 后回写已暂存文件并构建 dashboard (#143)
-- harness runtime 诊断日志写入 `~/.octop/logs`（与 `octop.log` 并排），不再落到各 agent workspace 的 `logs/`；行内带 `[agent=…]`
+- harness runtime 诊断日志写入 `~/.happyclaw/logs`（与 `happyclaw.log` 并排），不再落到各 agent workspace 的 `logs/`；行内带 `[agent=…]`
 - 依赖 `orcakit-harness-agent>=0.9.19`、`harness-gateway>=0.9.1`（scoped root execute jail）
 - 企业微信客户群二维码与文档有效期更新至 2026-08-08 (#149)
 
@@ -808,7 +808,7 @@
 ### 修复
 - 修复自定义提供商弹窗 TypeScript 错误（未使用导入 / 可选 `input`），恢复 release 构建
 - 从 GitHub URL 导入技能时保留完整技能目录（含引用文件与脚本），并加固归档下载的分支名、文件数与体积限制 (#92)
-- 浏览器配置不再对系统路径执行 chmod，改为使用共享目录 `~/.octop/browser-profiles` (#87)
+- 浏览器配置不再对系统路径执行 chmod，改为使用共享目录 `~/.happyclaw/browser-profiles` (#87)
 - 部署后静态资源哈希不匹配导致白屏时，自动软刷新一次并防止重载死循环 (#88)
 - 修正网易邮箱 IMAP 主机解析，并在登录前发送 IMAP ID；同时加固 QQ / 网易 / Gmail 邮件主机预设与探测 (#89)
 

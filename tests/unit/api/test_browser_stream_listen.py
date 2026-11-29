@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from octop.api.routers.browser import stream as stream_mod
-from octop.api.routers.browser.harness import resolve_harness_session
+from happyclaw.api.routers.browser import stream as stream_mod
+from happyclaw.api.routers.browser.harness import resolve_harness_session
 
 
 class _ListenProbe:
@@ -102,7 +102,7 @@ async def test_resolve_harness_session_create_false_returns_none() -> None:
     hb = SimpleNamespace(BrowserSession=object, tool_interface=tool_iface)
     with patch.dict(
         sys.modules,
-        {"octop_browser": hb, "octop_browser.tool_interface": tool_iface},
+        {"happyclaw_browser": hb, "happyclaw_browser.tool_interface": tool_iface},
     ):
         result = await resolve_harness_session("default", create=False)
     assert result is None
@@ -115,7 +115,7 @@ async def test_resolve_harness_session_never_falls_back_to_another_profile() -> 
     hb = SimpleNamespace(BrowserSession=object, tool_interface=tool_iface)
     with patch.dict(
         sys.modules,
-        {"octop_browser": hb, "octop_browser.tool_interface": tool_iface},
+        {"happyclaw_browser": hb, "happyclaw_browser.tool_interface": tool_iface},
     ):
         result = await resolve_harness_session("user-1", create=False)
     assert result is None
@@ -123,7 +123,7 @@ async def test_resolve_harness_session_never_falls_back_to_another_profile() -> 
 
 @pytest.mark.asyncio
 async def test_resolve_harness_session_create_true_rejects_empty_hint() -> None:
-    from octop.infra.errors import OctopError
+    from happyclaw.infra.errors import HappyClawError
 
     fake_registry: dict[str, Any] = {"user-2": object()}
     tool_iface = SimpleNamespace(_registry=fake_registry)
@@ -131,8 +131,8 @@ async def test_resolve_harness_session_create_true_rejects_empty_hint() -> None:
     with (
         patch.dict(
             sys.modules,
-            {"octop_browser": hb, "octop_browser.tool_interface": tool_iface},
+            {"happyclaw_browser": hb, "happyclaw_browser.tool_interface": tool_iface},
         ),
-        pytest.raises(OctopError, match="browser profile is required"),
+        pytest.raises(HappyClawError, match="browser profile is required"),
     ):
         await resolve_harness_session("auto", create=True)

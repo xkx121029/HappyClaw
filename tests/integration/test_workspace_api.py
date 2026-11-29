@@ -100,10 +100,10 @@ async def test_tree_for_unknown_agent_404(env: Any) -> None:
 # --- conversation-scoped workspaces -----------------------------------------
 
 
-async def test_tree_and_file_follow_project_thread(env: Any, tmp_octop_home: Any) -> None:
+async def test_tree_and_file_follow_project_thread(env: Any, tmp_happyclaw_home: Any) -> None:
     """A thread in a project sees that project's folder, not the expert home."""
     c, srv, auth, aid = env
-    project_root = tmp_octop_home / "external-project"
+    project_root = tmp_happyclaw_home / "external-project"
     project_root.mkdir(parents=True)
     (project_root / "project-note.md").write_text("from project", encoding="utf-8")
 
@@ -140,14 +140,14 @@ async def test_tree_and_file_follow_project_thread(env: Any, tmp_octop_home: Any
     assert file.json()["content"] == "from project"
 
 
-async def test_tree_follows_session_workspace(env: Any, tmp_octop_home: Any) -> None:
+async def test_tree_follows_session_workspace(env: Any, tmp_happyclaw_home: Any) -> None:
     """Files bound to ``sessions/<thread_id>`` show up in that thread's tree."""
     c, srv, auth, aid = env
     created = await c.post(f"/api/agents/{aid}/threads", headers=auth)
     assert created.status_code == 201, created.text
     tid = created.json()["thread_id"]
 
-    session_dir = tmp_octop_home / "sessions" / tid
+    session_dir = tmp_happyclaw_home / "sessions" / tid
     session_dir.mkdir(parents=True)
     (session_dir / "draft.md").write_text("session file", encoding="utf-8")
     srv.services.thread_repo.set_workspace(

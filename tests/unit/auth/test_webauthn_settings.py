@@ -6,15 +6,15 @@ import json
 
 import pytest
 
-from octop.infra.auth.mfa.service import MfaService
-from octop.infra.auth.mfa.settings import (
+from happyclaw.infra.auth.mfa.service import MfaService
+from happyclaw.infra.auth.mfa.settings import (
     SETTINGS_KEY,
     load_view,
     passkey_block_reason,
     passwordless_login_enabled,
     save_settings,
 )
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 
 class _Settings:
@@ -27,12 +27,12 @@ class _Settings:
         return self.raw
 
 
-def _configured(origin: str, rp_id: str = "octop.example.com") -> _Settings:
+def _configured(origin: str, rp_id: str = "happyclaw.example.com") -> _Settings:
     return _Settings(json.dumps({"rp_id": rp_id, "origins": [origin]}))
 
 
 def test_unset_public_host_is_unconfigured() -> None:
-    assert passkey_block_reason(_Settings(None), "https://octop.example.com") == "unconfigured"
+    assert passkey_block_reason(_Settings(None), "https://happyclaw.example.com") == "unconfigured"
 
 
 def test_localhost_works_without_settings() -> None:
@@ -44,7 +44,7 @@ def test_ip_host_is_blocked() -> None:
 
 
 def test_matching_origin_is_ready() -> None:
-    origin = "https://octop.example.com"
+    origin = "https://happyclaw.example.com"
     assert passkey_block_reason(_configured(origin), origin) is None
 
 
@@ -68,14 +68,14 @@ def test_passwordless_login_defaults_off_and_round_trips() -> None:
         store,
         {
             "passwordless_login": True,
-            "rp_id": "octop.example.com",
-            "origins": ["https://octop.example.com"],
+            "rp_id": "happyclaw.example.com",
+            "origins": ["https://happyclaw.example.com"],
         },
     )
     assert saved["passwordless_login"] is True
     assert passwordless_login_enabled(store) is True
 
-    again = save_settings(store, {"rp_id": "octop.example.com"})
+    again = save_settings(store, {"rp_id": "happyclaw.example.com"})
     assert again["passwordless_login"] is True
 
     off = save_settings(store, {"passwordless_login": False})
@@ -94,10 +94,10 @@ def test_passwordless_login_is_rejected_until_enabled() -> None:
         settings_repo = _Settings(None)
 
     svc = MfaService(_Services())  # type: ignore[arg-type]
-    with pytest.raises(OctopError) as options_exc:
+    with pytest.raises(HappyClawError) as options_exc:
         svc.passkey_login_options(origin="http://localhost:8080")
     assert options_exc.value.code is ErrorCode.WEBAUTHN_LOGIN_DISABLED
-    with pytest.raises(OctopError) as verify_exc:
+    with pytest.raises(HappyClawError) as verify_exc:
         svc.passkey_login_verify(
             credential={},
             origin="http://localhost:8080",
@@ -109,8 +109,8 @@ def test_passwordless_login_is_rejected_until_enabled() -> None:
 def test_different_origin_is_rejected() -> None:
     assert (
         passkey_block_reason(
-            _configured("https://octop.example.com"),
-            "http://octop.example.com",
+            _configured("https://happyclaw.example.com"),
+            "http://happyclaw.example.com",
         )
         == "origin"
     )

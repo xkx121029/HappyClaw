@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.gateway.media.backend_files import (
+from happyclaw.infra.gateway.media.backend_files import (
     file_url_to_abs_path,
     is_allowed_host_download_abs_path,
     is_host_absolute_path,
@@ -55,8 +55,8 @@ def test_denied_harness_browser(tmp_path: Path) -> None:
     assert is_allowed_host_download_abs_path(str(path), workspace=tmp_path) is False
 
 
-def test_denied_octop_browser(tmp_path: Path) -> None:
-    path = tmp_path / ".octop-browser" / "screenshots" / "x.png"
+def test_denied_happyclaw_browser(tmp_path: Path) -> None:
+    path = tmp_path / ".happyclaw-browser" / "screenshots" / "x.png"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"x")
     assert is_allowed_host_download_abs_path(str(path), workspace=tmp_path) is False

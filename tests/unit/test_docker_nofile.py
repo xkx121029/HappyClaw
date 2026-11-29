@@ -16,10 +16,10 @@ import yaml
         "fnos/docker/app/docker/docker-compose.yaml",
     ],
 )
-def test_octop_container_has_explicit_nofile_limit(relative_path):
+def test_happyclaw_container_has_explicit_nofile_limit(relative_path):
     root = Path(__file__).resolve().parents[2]
     compose = yaml.safe_load((root / relative_path).read_text(encoding="utf-8"))
-    limit = compose["services"]["octop"]["ulimits"]["nofile"]
+    limit = compose["services"]["happyclaw"]["ulimits"]["nofile"]
     assert limit["soft"] >= 65535
     assert limit["hard"] >= limit["soft"]
-    assert compose["services"]["octop"]["shm_size"] == "1gb"
+    assert compose["services"]["happyclaw"]["shm_size"] == "1gb"

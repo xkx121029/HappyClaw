@@ -10,9 +10,9 @@ from typing import Any, Iterator
 
 import pytest
 
-from octop.infra.agents.plugins.constants import DSH_STATUS_SCHEMA_VERSION
-from octop.infra.agents.plugins.manager import PluginManager
-from octop.infra.dsh.diagnostics import clear_failures, record_failure
+from happyclaw.infra.agents.plugins.constants import DSH_STATUS_SCHEMA_VERSION
+from happyclaw.infra.agents.plugins.manager import PluginManager
+from happyclaw.infra.dsh.diagnostics import clear_failures, record_failure
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "dsh_market"
 
@@ -60,15 +60,15 @@ def _isolated_diagnostics() -> Iterator[None]:
 
 @pytest.fixture
 def manager(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PluginManager:
-    monkeypatch.setenv("OCTOP_DSH_MARKET_ROOT", str(tmp_path / "market"))
+    monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(tmp_path / "market"))
     for name in (
-        "OCTOP_DSH_RUNTIME",
-        "OCTOP_DSH_TOOLS",
-        "OCTOP_DSH_HITL",
-        "OCTOP_DSH_EXEC",
-        "OCTOP_DSH_SHADOW",
-        "OCTOP_DSH_LLM",
-        "OCTOP_DSH_SKILLS_PROMPTS",
+        "HAPPYCLAW_DSH_RUNTIME",
+        "HAPPYCLAW_DSH_TOOLS",
+        "HAPPYCLAW_DSH_HITL",
+        "HAPPYCLAW_DSH_EXEC",
+        "HAPPYCLAW_DSH_SHADOW",
+        "HAPPYCLAW_DSH_LLM",
+        "HAPPYCLAW_DSH_SKILLS_PROMPTS",
     ):
         monkeypatch.delenv(name, raising=False)
     config = tmp_path / "config.json"
@@ -81,7 +81,7 @@ def manager(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PluginManager:
 def test_disabled_runtime_reports_codes_without_touching_sources(
     manager: PluginManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OCTOP_DSH_RUNTIME", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_RUNTIME", "1")
 
     status = manager.dsh_status()
 
@@ -99,7 +99,7 @@ def test_disabled_runtime_reports_codes_without_touching_sources(
 def test_master_switch_off_is_distinguishable(
     manager: PluginManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OCTOP_DSH_TOOLS", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_TOOLS", "1")
 
     status = manager.dsh_status()
 
@@ -116,8 +116,8 @@ def test_master_switch_off_is_distinguishable(
 def test_ready_runtime_and_stage_metadata(
     manager: PluginManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OCTOP_DSH_RUNTIME", "1")
-    monkeypatch.setenv("OCTOP_DSH_TOOLS", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_RUNTIME", "1")
+    monkeypatch.setenv("HAPPYCLAW_DSH_TOOLS", "1")
 
     status = manager.dsh_status()
 
@@ -129,7 +129,7 @@ def test_ready_runtime_and_stage_metadata(
         "version": None,
     }
     tools = {stage["name"]: stage for stage in status["stages"]}["tools"]
-    assert tools["env"] == "OCTOP_DSH_TOOLS"
+    assert tools["env"] == "HAPPYCLAW_DSH_TOOLS"
     assert tools["effective"] is True
 
 

@@ -8,8 +8,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from octop.api.routers import bao
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.api.routers import bao
+from happyclaw.api.routers.chat import turn as chat_turn
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 
 def _agent(agent_id: str, name: str, *, state: str = "stopped", error: str | None = None):
@@ -39,7 +40,7 @@ def _thread(thread_id: str, agent_id: str, title: str, last_active: int):
 
 def _server(*, active: set[str] | None = None, pending: set[str] | None = None):
     server = MagicMock()
-    server.paths.agents_dir = Path("E:/octop/agents")
+    server.paths.agents_dir = Path("E:/happyclaw/agents")
     gateway = server.app_runtime.gateway
     gateway.ws_hub.is_turn_active.side_effect = lambda tid: tid in (active or set())
     gateway.processor.hitl_coordinator.store.pending_thread_ids.side_effect = (
@@ -62,7 +63,7 @@ def _user():
 
 async def test_overview_groups_default_and_explicit_projects(monkeypatch):
     server = _server(active={"t2"}, pending={"t1"})
-    monkeypatch.setattr(bao, "host_path_text", lambda path: str(path))
+    monkeypatch.setattr(bao.snapshot, "host_path_text", lambda path: str(path))
     rows = [
         _agent("a1", "A1", state="running"),
         _agent("a2", "A2", state="stopped", error="model missing"),
@@ -73,12 +74,12 @@ async def test_overview_groups_default_and_explicit_projects(monkeypatch):
         if agent_id == "a1"
         else [_thread("t2", "a2", "会话二", 200)]
     )
-    monkeypatch.setattr(bao, "_visible_agent_rows", lambda server, user: rows)
+    monkeypatch.setattr(bao.snapshot, "_visible_agent_rows", lambda server, user: rows)
     monkeypatch.setattr(
-        bao,
+        bao.snapshot,
         "_agent_workspace",
         lambda server, row: (
-            "E:/octop/agents/a1" if row.agent_id == "a1" else "E:/work/alpha"
+            "E:/happyclaw/agents/a1" if row.agent_id == "a1" else "E:/work/alpha"
         ),
     )
 
@@ -98,7 +99,7 @@ async def test_overview_groups_default_and_explicit_projects(monkeypatch):
     assert default_project["sessions"][0]["thread_id"] == "t1"
     assert default_project["sessions"][0]["awaiting_user"] is True
     alpha = payload["projects"][1]
-    assert alpha["key"] == bao.project_identity("E:/work/alpha", "E:/octop/agents")[0]
+    assert alpha["key"] == bao.project_identity("E:/work/alpha", "E:/happyclaw/agents")[0]
     assert alpha["name"] == "alpha"
     assert alpha["sessions"][0]["turn_active"] is True
     assert alpha["failed_agents"] == 1
@@ -106,7 +107,7 @@ async def test_overview_groups_default_and_explicit_projects(monkeypatch):
 
 async def test_overview_empty_state(monkeypatch):
     server = _server()
-    monkeypatch.setattr(bao, "_visible_agent_rows", lambda server, user: [])
+    monkeypatch.setattr(bao.snapshot, "_visible_agent_rows", lambda server, user: [])
 
     payload = await bao.get_overview(session_limit=20, user=_user(), server=server)
 
@@ -116,12 +117,12 @@ async def test_overview_empty_state(monkeypatch):
 
 async def test_dispatch_enqueues_with_thread_session_key(monkeypatch):
     server = _server()
-    monkeypatch.setattr(bao, "host_path_text", lambda path: str(path))
+    monkeypatch.setattr(bao.routes_dispatch, "host_path_text", lambda path: str(path))
     row = _agent("a1", "A1")
     thread = _thread("t1", "a1", "会话一", 100)
     server.app_runtime.gateway.thread_registry.get_thread.return_value = thread
-    monkeypatch.setattr(bao, "require_agent_row", lambda *args, **kwargs: row)
-    monkeypatch.setattr(bao, "_agent_workspace", lambda server, row: "E:/work/alpha")
+    monkeypatch.setattr(bao.routes_dispatch, "require_agent_row", lambda *args, **kwargs: row)
+    monkeypatch.setattr(bao.routes_dispatch, "_agent_workspace", lambda server, row: "E:/work/alpha")
     captured: dict = {}
 
     async def fake_prepare(server, *, agent_id, user, turn):
@@ -129,9 +130,11 @@ async def test_dispatch_enqueues_with_thread_session_key(monkeypatch):
         captured["turn"] = turn
         return SimpleNamespace(thread_id=turn.thread_id, session_key=turn.session_key)
 
-    monkeypatch.setattr(bao, "prepare_dashboard_turn", fake_prepare)
+    # ``_dispatch_core`` imports these on demand from chat.turn, so the stub
+    # must land on the source module rather than on the bao package.
+    monkeypatch.setattr(chat_turn, "prepare_dashboard_turn", fake_prepare)
     monkeypatch.setattr(
-        bao,
+        chat_turn,
         "build_dashboard_inbound",
         lambda **kwargs: {"inbound": kwargs},
     )
@@ -143,12 +146,12 @@ async def test_dispatch_enqueues_with_thread_session_key(monkeypatch):
     )
 
     assert result["dispatched"] is True
-    assert result["project_key"] == bao.project_identity("E:/work/alpha", "E:/octop/agents")[0]
+    assert result["project_key"] == bao.project_identity("E:/work/alpha", "E:/happyclaw/agents")[0]
     assert captured["turn"].text == "帮我跑一下"
     assert captured["turn"].session_key == thread.session_key
     assert captured["turn"].conversation_mode == "craft"
     inbound = server.app_runtime.gateway.channel_manager.enqueue.call_args.args
-    assert inbound[0] == "octop-dashboard"
+    assert inbound[0] == "happyclaw-dashboard"
     assert inbound[1]["inbound"]["prepared"].thread_id == "t1"
 
 
@@ -159,17 +162,17 @@ async def test_dispatch_creates_conversation_when_thread_id_omitted(monkeypatch)
     thread_registry = server.app_runtime.gateway.thread_registry
     thread_registry.create_thread.return_value = "t-new"
     thread_registry.get_thread.return_value = created_thread
-    monkeypatch.setattr(bao, "require_agent_row", lambda *args, **kwargs: row)
-    monkeypatch.setattr(bao, "_agent_workspace", lambda server, row: "E:/work/alpha")
-    monkeypatch.setattr(bao, "host_path_text", lambda path: str(path))
+    monkeypatch.setattr(bao.routes_dispatch, "require_agent_row", lambda *args, **kwargs: row)
+    monkeypatch.setattr(bao.routes_dispatch, "_agent_workspace", lambda server, row: "E:/work/alpha")
+    monkeypatch.setattr(bao.routes_dispatch, "host_path_text", lambda path: str(path))
     captured: dict = {}
 
     async def fake_prepare(server, *, agent_id, user, turn):
         captured["turn"] = turn
         return SimpleNamespace(thread_id=turn.thread_id, session_key=turn.session_key)
 
-    monkeypatch.setattr(bao, "prepare_dashboard_turn", fake_prepare)
-    monkeypatch.setattr(bao, "build_dashboard_inbound", lambda **kwargs: {"inbound": kwargs})
+    monkeypatch.setattr(chat_turn, "prepare_dashboard_turn", fake_prepare)
+    monkeypatch.setattr(chat_turn, "build_dashboard_inbound", lambda **kwargs: {"inbound": kwargs})
 
     result = await bao.dispatch_task(
         bao.BaoDispatchBody(agent_id="a1", text="新建会话跑一下"),
@@ -191,13 +194,13 @@ async def test_dispatch_creates_conversation_when_thread_id_omitted(monkeypatch)
 
 
 def _setup_overview(monkeypatch, server, *, alpha_sessions=True, no_sessions=False):
-    monkeypatch.setattr(bao, "host_path_text", lambda path: str(path))
+    monkeypatch.setattr(bao.snapshot, "host_path_text", lambda path: str(path))
     rows = [
         _agent("a1", "小通", state="running"),
         _agent("a2", "小写", state="running"),
     ]
     thread_registry = server.app_runtime.gateway.thread_registry
-    alpha = bao.project_identity("E:/work/alpha", "E:/octop/agents")[0]
+    alpha = bao.project_identity("E:/work/alpha", "E:/happyclaw/agents")[0]
 
     def list_threads(agent_id, **_):
         if no_sessions:
@@ -209,12 +212,12 @@ def _setup_overview(monkeypatch, server, *, alpha_sessions=True, no_sessions=Fal
         return []
 
     thread_registry.list_visible_threads.side_effect = list_threads
-    monkeypatch.setattr(bao, "_visible_agent_rows", lambda server, user: rows)
+    monkeypatch.setattr(bao.snapshot, "_visible_agent_rows", lambda server, user: rows)
     monkeypatch.setattr(
-        bao,
+        bao.snapshot,
         "_agent_workspace",
         lambda server, row: (
-            "E:/octop/agents/a1" if row.agent_id == "a1" else "E:/work/alpha"
+            "E:/happyclaw/agents/a1" if row.agent_id == "a1" else "E:/work/alpha"
         ),
     )
     return alpha
@@ -244,7 +247,7 @@ async def test_route_deterministic_decision_skips_model(monkeypatch):
     async def must_not_run(*args, **kwargs):
         raise AssertionError("model fallback must not run for a deterministic match")
 
-    monkeypatch.setattr(bao, "_model_route", must_not_run)
+    monkeypatch.setattr(bao.routes_routing, "_model_route", must_not_run)
 
     decision = await bao.route_task(
         bao.BaoRouteBody(text="请跟进 会话二 的进度"), user=_user(), server=server
@@ -296,7 +299,7 @@ async def test_route_global_without_sessions_asks_for_target(monkeypatch):
     async def unsure(server, *, text, projects):
         return None, {"tried": True, "code": "model_unsure", "detail": "no clear target"}
 
-    monkeypatch.setattr(bao, "_model_route", unsure)
+    monkeypatch.setattr(bao.routes_routing, "_model_route", unsure)
 
     decision = await bao.route_task(
         bao.BaoRouteBody(text="帮我做点事"), user=_user(), server=server
@@ -336,7 +339,7 @@ async def test_route_model_fallback_decides(monkeypatch):
             "detail": "a1 -> a2",
         }
 
-    monkeypatch.setattr(bao, "_model_route", fallback)
+    monkeypatch.setattr(bao.routes_routing, "_model_route", fallback)
 
     decision = await bao.route_task(
         bao.BaoRouteBody(text="把那个东西同步一下"), user=_user(), server=server
@@ -388,7 +391,7 @@ async def test_model_route_validates_and_builds_decision(monkeypatch):
             '"confidence":0.88,"reason":"提到了会话一"}\n```'
         )
 
-    monkeypatch.setattr(bao, "ainvoke_text", fake_invoke)
+    monkeypatch.setattr(bao.routes_routing, "ainvoke_text", fake_invoke)
 
     decision, attempt = await bao._model_route(
         server, text="继续推进会话一", projects=projects
@@ -427,7 +430,7 @@ async def test_model_route_rejects_low_confidence_or_unknown_agent(monkeypatch):
     async def low_confidence(*args, **kwargs):
         return '{"agent_id":"a1","create_thread":true,"confidence":0.2,"reason":"猜的"}'
 
-    monkeypatch.setattr(bao, "ainvoke_text", low_confidence)
+    monkeypatch.setattr(bao.routes_routing, "ainvoke_text", low_confidence)
     decision, attempt = await bao._model_route(server, text="随便", projects=projects)
     assert decision is None
     assert attempt["code"] == "model_unsure"
@@ -435,7 +438,7 @@ async def test_model_route_rejects_low_confidence_or_unknown_agent(monkeypatch):
     async def unknown_agent(*args, **kwargs):
         return '{"agent_id":"ghost","create_thread":true,"confidence":0.99,"reason":"x"}'
 
-    monkeypatch.setattr(bao, "ainvoke_text", unknown_agent)
+    monkeypatch.setattr(bao.routes_routing, "ainvoke_text", unknown_agent)
     decision, attempt = await bao._model_route(server, text="随便", projects=projects)
     assert decision is None
     assert attempt["code"] == "model_unsure"
@@ -452,20 +455,20 @@ def _fake_task(task_id: str = "task-1", status: str = "running"):
 
 async def test_dispatch_persists_task_before_enqueue(monkeypatch):
     server = _server()
-    monkeypatch.setattr(bao, "host_path_text", lambda path: str(path))
+    monkeypatch.setattr(bao.routes_dispatch, "host_path_text", lambda path: str(path))
     row = _agent("a1", "A1")
     thread = _thread("t1", "a1", "会话一", 100)
     server.app_runtime.gateway.thread_registry.get_thread.return_value = thread
-    monkeypatch.setattr(bao, "require_agent_row", lambda *args, **kwargs: row)
-    monkeypatch.setattr(bao, "_agent_workspace", lambda server, row: "E:/work/alpha")
+    monkeypatch.setattr(bao.routes_dispatch, "require_agent_row", lambda *args, **kwargs: row)
+    monkeypatch.setattr(bao.routes_dispatch, "_agent_workspace", lambda server, row: "E:/work/alpha")
     task = _fake_task()
     server.services.bao_task_repo.create.return_value = task
 
     async def fake_prepare(server, *, agent_id, user, turn):
         return SimpleNamespace(thread_id=turn.thread_id, session_key=turn.session_key)
 
-    monkeypatch.setattr(bao, "prepare_dashboard_turn", fake_prepare)
-    monkeypatch.setattr(bao, "build_dashboard_inbound", lambda **kwargs: {"inbound": kwargs})
+    monkeypatch.setattr(chat_turn, "prepare_dashboard_turn", fake_prepare)
+    monkeypatch.setattr(chat_turn, "build_dashboard_inbound", lambda **kwargs: {"inbound": kwargs})
 
     result = await bao.dispatch_task(
         bao.BaoDispatchBody(
@@ -526,7 +529,7 @@ async def test_import_tasks_is_delegated():
 
 async def test_route_empty_workspace(monkeypatch):
     server = _server()
-    monkeypatch.setattr(bao, "_visible_agent_rows", lambda server, user: [])
+    monkeypatch.setattr(bao.snapshot, "_visible_agent_rows", lambda server, user: [])
 
     decision = await bao.route_task(
         bao.BaoRouteBody(text="继续"), user=_user(), server=server
@@ -542,9 +545,9 @@ async def test_dispatch_rejects_busy_thread(monkeypatch):
     server.app_runtime.gateway.thread_registry.get_thread.return_value = _thread(
         "t1", "a1", "会话一", 100
     )
-    monkeypatch.setattr(bao, "require_agent_row", lambda *args, **kwargs: row)
+    monkeypatch.setattr(bao.routes_dispatch, "require_agent_row", lambda *args, **kwargs: row)
 
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         await bao.dispatch_task(
             bao.BaoDispatchBody(agent_id="a1", thread_id="t1", text="跑一下"),
             user=_user(),
@@ -561,9 +564,9 @@ async def test_dispatch_rejects_pending_approval(monkeypatch):
     server.app_runtime.gateway.thread_registry.get_thread.return_value = _thread(
         "t1", "a1", "会话一", 100
     )
-    monkeypatch.setattr(bao, "require_agent_row", lambda *args, **kwargs: row)
+    monkeypatch.setattr(bao.routes_dispatch, "require_agent_row", lambda *args, **kwargs: row)
 
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         await bao.dispatch_task(
             bao.BaoDispatchBody(agent_id="a1", thread_id="t1", text="跑一下"),
             user=_user(),
@@ -581,14 +584,14 @@ def _team_setup(monkeypatch, server):
     member = _agent("a2", "小写")
     member.kind = "expert"
     rows = [_agent("a1", "小通"), member, team]
-    monkeypatch.setattr(bao, "host_path_text", lambda path: str(path))
+    monkeypatch.setattr(bao.snapshot, "host_path_text", lambda path: str(path))
     monkeypatch.setattr(bao, "host_text", lambda path: str(path), raising=False)
     monkeypatch.setattr(
-        bao,
+        bao.snapshot,
         "_agent_workspace",
         lambda server, row: "E:/work/alpha" if row.agent_id in ("a1", "a2") else "",
     )
-    monkeypatch.setattr(bao, "_visible_agent_rows", lambda inner_server, user: rows)
+    monkeypatch.setattr(bao.snapshot, "_visible_agent_rows", lambda inner_server, user: rows)
     server.app_runtime.gateway.thread_registry.list_visible_threads.return_value = []
     server.app_runtime.agent_registry.teams.visible_member_ids.side_effect = (
         lambda team_id: ["a2"] if team_id == "team1" else []
@@ -635,9 +638,9 @@ async def test_route_blocks_team_member_with_reason(monkeypatch):
 async def test_dispatch_rejects_team_member_before_409(monkeypatch):
     server = _server()
     _team_setup(monkeypatch, server)
-    monkeypatch.setattr(bao, "require_agent_row", lambda *args, **kwargs: _agent("a2", "小写"))
+    monkeypatch.setattr(bao.routes_dispatch, "require_agent_row", lambda *args, **kwargs: _agent("a2", "小写"))
 
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         await bao.dispatch_task(
             bao.BaoDispatchBody(agent_id="a2", text="跑一下"),
             user=_user(),
@@ -718,7 +721,7 @@ def _chat_server(monkeypatch, tasks: _FakeTasks, messages: _FakeMessages):
     server.services.bao_task_repo = tasks
     server.services.user_repo.get.return_value = SimpleNamespace(preferences_json="{}")
     monkeypatch.setattr(
-        bao,
+        bao.routes_chat,
         "_overview_payload",
         lambda inner_server, user, limit: {
             "projects": [
@@ -763,8 +766,8 @@ async def test_chat_five_turns_remember_references(monkeypatch):
             "task": dict(task),
         }
 
-    monkeypatch.setattr(bao, "route_task", fake_route)
-    monkeypatch.setattr(bao, "_dispatch_core", fake_dispatch)
+    monkeypatch.setattr(bao.routes_chat, "route_task", fake_route)
+    monkeypatch.setattr(bao.routes_chat, "_dispatch_core", fake_dispatch)
 
     first = await bao.chat(
         bao.BaoChatBody(text="看看现在有哪些项目"), user=_user(), server=server
@@ -813,7 +816,7 @@ async def test_chat_asks_for_target_then_dispatches_it(monkeypatch):
     messages = _FakeMessages()
     server = _chat_server(monkeypatch, tasks, messages)
     monkeypatch.setattr(
-        bao,
+        bao.snapshot,
         "_visible_agent_rows",
         lambda inner_server, user: [_agent("a1", "小写")],
     )
@@ -837,8 +840,8 @@ async def test_chat_asks_for_target_then_dispatches_it(monkeypatch):
             "task": dict(task),
         }
 
-    monkeypatch.setattr(bao, "route_task", unsure_route)
-    monkeypatch.setattr(bao, "_dispatch_core", fake_dispatch)
+    monkeypatch.setattr(bao.routes_chat, "route_task", unsure_route)
+    monkeypatch.setattr(bao.routes_chat, "_dispatch_core", fake_dispatch)
 
     clarify = await bao.chat(
         bao.BaoChatBody(text="把发布流程跑一遍"), user=_user(), server=server
@@ -870,7 +873,7 @@ async def test_chat_explains_team_member_instead_of_dispatching(monkeypatch):
             },
         }
 
-    monkeypatch.setattr(bao, "route_task", blocked_route)
+    monkeypatch.setattr(bao.routes_chat, "route_task", blocked_route)
 
     result = await bao.chat(
         bao.BaoChatBody(text="让小写处理一下"), user=_user(), server=server

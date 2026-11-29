@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.server import OctopServer
+from happyclaw.infra.server import HappyClawServer
 
 
 @pytest.mark.asyncio
-async def test_deferred_start_exposes_config_for_listen(tmp_octop_home: Path, monkeypatch) -> None:
-    """``octop run`` reads bind host/port from config after startup."""
-    from octop.infra import server as server_module
+async def test_deferred_start_exposes_config_for_listen(tmp_happyclaw_home: Path, monkeypatch) -> None:
+    """``happyclaw run`` reads bind host/port from config after startup."""
+    from happyclaw.infra import server as server_module
 
     guarded = []
     monkeypatch.setattr(server_module, "ensure_nofile_limit", lambda: guarded.append(True))
@@ -23,7 +23,7 @@ async def test_deferred_start_exposes_config_for_listen(tmp_octop_home: Path, mo
         return original_load_config(path)
 
     monkeypatch.setattr(server_module, "load_config", load)
-    srv = OctopServer(home=tmp_octop_home)
+    srv = HappyClawServer(home=tmp_happyclaw_home)
     await srv.start()
     try:
         # Single-user boot always binds SQLite, so services exist right away.

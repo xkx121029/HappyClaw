@@ -1,10 +1,10 @@
-"""Service validation tests for the Octop Agent MCP Gateway."""
+"""Service validation tests for the HappyClaw Agent MCP Gateway."""
 
 from __future__ import annotations
 
 import pytest
 
-from octop.infra.agent_mcp.service import AgentMcpGatewayService
+from happyclaw.infra.agent_mcp.service import AgentMcpGatewayService
 
 
 @pytest.mark.parametrize(

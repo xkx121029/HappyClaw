@@ -12,7 +12,7 @@ from langchain.agents.middleware import ModelRequest
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.config import var_child_runnable_config
 
-from octop.infra.agents.middleware.conversation_context import (
+from happyclaw.infra.agents.middleware.conversation_context import (
     ConversationContextMiddleware,
 )
 
@@ -96,12 +96,12 @@ def _request(system: str | None = "base") -> ModelRequest:
 
 
 def test_project_scope_and_recent_files_are_rendered(tmp_path: Path) -> None:
-    workspace = tmp_path / "Octop"
+    workspace = tmp_path / "HappyClaw"
     workspace.mkdir()
     (workspace / "agent_tools.py").write_text("x", encoding="utf-8")
     (workspace / "AGENTS.md").write_text("skip me", encoding="utf-8")
     thread = SimpleNamespace(project_id="prj_1", workspace_kind="project", workspace_dir=None)
-    project = SimpleNamespace(project_id="prj_1", name="Octop", root_dir=str(workspace))
+    project = SimpleNamespace(project_id="prj_1", name="HappyClaw", root_dir=str(workspace))
     mw = _middleware(workspace=workspace, thread=thread, project=project)
 
     with _configurable(thread_id="thr_1", locale="zh", timezone="Asia/Shanghai"):
@@ -109,7 +109,7 @@ def test_project_scope_and_recent_files_are_rendered(tmp_path: Path) -> None:
 
     assert "<conversation-context>" in text
     assert "expert: HappyClaw" in text
-    assert "scope: project Octop" in text
+    assert "scope: project HappyClaw" in text
     assert f"workspace: {workspace}" in text
     assert "agent_tools.py" in text
     assert "AGENTS.md" not in text

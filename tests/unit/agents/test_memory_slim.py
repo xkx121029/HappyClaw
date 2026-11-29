@@ -13,13 +13,13 @@ import pytest
 from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from octop.infra.agents.manager import AgentManager
-from octop.infra.agents.memory.slim import MemorySlimCoordinator
-from octop.infra.agents.memory.slim_control import MemorySlimControl, request_memory_slim
+from happyclaw.infra.agents.manager import AgentManager
+from happyclaw.infra.agents.memory.slim import MemorySlimCoordinator
+from happyclaw.infra.agents.memory.slim_control import MemorySlimControl, request_memory_slim
 
 
 def make_manager(tmp_path):
-    from octop_memory import Memory
+    from happyclaw_memory import Memory
 
     path = tmp_path / "memory.sqlite"
     conn = sqlite3.connect(path)
@@ -49,7 +49,7 @@ def make_manager(tmp_path):
 
 @pytest.mark.asyncio
 async def test_live_job_waits_for_turn_and_releases_gate(tmp_path, monkeypatch):
-    from octop_memory.application import checkpoint_maintenance
+    from happyclaw_memory.application import checkpoint_maintenance
 
     coordinator, registry, memory, cfg, cp = make_manager(tmp_path)
     entered, release = threading.Event(), threading.Event()
@@ -83,7 +83,7 @@ async def test_live_job_waits_for_turn_and_releases_gate(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_live_failure_releases_gate_and_keeps_error(tmp_path, monkeypatch):
-    from octop_memory.application import checkpoint_maintenance
+    from happyclaw_memory.application import checkpoint_maintenance
 
     coordinator, registry, memory, _, _ = make_manager(tmp_path)
 
@@ -104,7 +104,7 @@ async def test_live_failure_releases_gate_and_keeps_error(tmp_path, monkeypatch)
 
 @pytest.mark.asyncio
 async def test_cancellation_does_not_release_gate_before_worker_finishes(tmp_path, monkeypatch):
-    from octop_memory.application import checkpoint_maintenance
+    from happyclaw_memory.application import checkpoint_maintenance
 
     coordinator, registry, memory, _, _ = make_manager(tmp_path)
     entered, release = threading.Event(), threading.Event()
@@ -131,7 +131,7 @@ async def test_cancellation_does_not_release_gate_before_worker_finishes(tmp_pat
 
 @pytest.mark.asyncio
 async def test_manager_shutdown_waits_for_maintenance_before_closing_agents(tmp_path, monkeypatch):
-    from octop_memory.application import checkpoint_maintenance
+    from happyclaw_memory.application import checkpoint_maintenance
 
     coordinator, registry, memory, _, _ = make_manager(tmp_path)
     entered, release = threading.Event(), threading.Event()
@@ -177,10 +177,10 @@ async def test_manager_shutdown_waits_for_maintenance_before_closing_agents(tmp_
 def test_cli_prints_localized_progress_without_booting_another_host(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
-    from octop.cli.commands import memory as command
-    from octop.cli.main import cli
+    from happyclaw.cli.commands import memory as command
+    from happyclaw.cli.main import cli
 
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     monkeypatch.setattr(command, "resolve_cli_locale", lambda: "zh")
 
     def events(root, agent_id, *, locale, remove_directories=False):
@@ -206,10 +206,10 @@ def test_cli_prints_localized_progress_without_booting_another_host(tmp_path, mo
 
 @pytest.mark.parametrize("phase", ["backing_up", "deduplicating", "compacting"])
 def test_memory_dashboard_rejects_busy_before_opening_database(phase, monkeypatch):
-    # Patch the implementation module: ``octop.api.common.memory_client`` is a
+    # Patch the implementation module: ``happyclaw.api.common.memory_client`` is a
     # re-export shim, so patching it would not reach the running code.
-    from octop.infra.agents.memory import client as memory_client
-    from octop.infra.errors import ErrorCode, OctopError
+    from happyclaw.infra.agents.memory import client as memory_client
+    from happyclaw.infra.errors import ErrorCode, HappyClawError
 
     monkeypatch.setattr(memory_client, "require_agent_owner_row", lambda *args, **kwargs: None)
     opened = []
@@ -234,7 +234,7 @@ def test_memory_dashboard_rejects_busy_before_opening_database(phase, monkeypatc
         "as_user": None,
         "server": host,
     }
-    with pytest.raises(OctopError) as error:
+    with pytest.raises(HappyClawError) as error:
         memory_client.call_memory_rpc(**kwargs)
     assert error.value.code == ErrorCode.AGENT_BUSY
     assert not opened
@@ -279,10 +279,10 @@ async def test_local_control_authenticates_and_streams_completion(tmp_path):
 def test_cli_selects_by_number_and_shows_counts(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
-    from octop.cli.commands import memory as command
-    from octop.cli.main import cli
+    from happyclaw.cli.commands import memory as command
+    from happyclaw.cli.main import cli
 
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     monkeypatch.setattr(command, "resolve_cli_locale", lambda: "zh")
     monkeypatch.setattr(command, "resolve_agent", lambda _: None)
     monkeypatch.setattr(
@@ -318,10 +318,10 @@ def test_cli_selects_by_number_and_shows_counts(tmp_path, monkeypatch):
 def test_discovery_never_starts_maintenance(tmp_path, monkeypatch, args):
     from click.testing import CliRunner
 
-    from octop.cli.commands import memory as command
-    from octop.cli.main import cli
+    from happyclaw.cli.commands import memory as command
+    from happyclaw.cli.main import cli
 
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     monkeypatch.setattr(command, "resolve_agent", lambda _: None)
     monkeypatch.setattr(command, "resolve_cli_locale", lambda: "zh")
     monkeypatch.setattr(
@@ -345,10 +345,10 @@ def test_discovery_never_starts_maintenance(tmp_path, monkeypatch, args):
 def test_empty_discovery_exits_without_a_prompt(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
-    from octop.cli.commands import memory as command
-    from octop.cli.main import cli
+    from happyclaw.cli.commands import memory as command
+    from happyclaw.cli.main import cli
 
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
     monkeypatch.setattr(command, "resolve_agent", lambda _: None)
     monkeypatch.setattr(command, "resolve_cli_locale", lambda: "zh")
     monkeypatch.setattr(command, "list_memory_slim_agents", lambda *args, **kwargs: [])
@@ -359,7 +359,7 @@ def test_empty_discovery_exits_without_a_prompt(tmp_path, monkeypatch):
 
 
 def test_live_discovery_filters_unavailable_agents_without_opening_memory(tmp_path):
-    from octop.infra.errors import ErrorCode, OctopError
+    from happyclaw.infra.errors import ErrorCode, HappyClawError
 
     coordinator, registry, memory, _, _ = make_manager(tmp_path)
     compatible = registry.get_agent("a")
@@ -369,7 +369,7 @@ def test_live_discovery_filters_unavailable_agents_without_opening_memory(tmp_pa
 
     def get_agent(agent_id):
         if agent_id == "stopped":
-            raise OctopError(ErrorCode.AGENT_NOT_RUNNING, "stopped")
+            raise HappyClawError(ErrorCode.AGENT_NOT_RUNNING, "stopped")
         return compatible if agent_id == "a" else SimpleNamespace()
 
     registry.get_agent = get_agent
@@ -384,9 +384,9 @@ def test_live_discovery_filters_unavailable_agents_without_opening_memory(tmp_pa
 
 @pytest.mark.asyncio
 async def test_control_discovery_and_heartbeat_during_unchanged_phase(tmp_path, monkeypatch):
-    from octop_memory.application import checkpoint_maintenance
+    from happyclaw_memory.application import checkpoint_maintenance
 
-    from octop.infra.agents.memory.slim_control import list_memory_slim_agents
+    from happyclaw.infra.agents.memory.slim_control import list_memory_slim_agents
 
     coordinator, registry, memory, _, _ = make_manager(tmp_path)
     registry.list_rows = lambda: [SimpleNamespace(agent_id="a", name="助手")]
@@ -442,11 +442,11 @@ async def test_control_discovery_and_heartbeat_during_unchanged_phase(tmp_path, 
 def batch_cli(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
-    from octop.cli.commands import memory as command
-    from octop.cli.main import cli
+    from happyclaw.cli.commands import memory as command
+    from happyclaw.cli.main import cli
 
-    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
-    monkeypatch.delenv("OCTOP_AGENT", raising=False)
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path))
+    monkeypatch.delenv("HAPPYCLAW_AGENT", raising=False)
     monkeypatch.setattr(command, "resolve_cli_locale", lambda: "zh")
     monkeypatch.setattr(
         command,
@@ -680,7 +680,7 @@ def test_chat_preview_has_no_job_reservation_or_database_writes(tmp_path):
 
 @pytest.mark.parametrize("phase", ["done", "failed", "skipped"])
 def test_status_api_preserves_manual_terminal_result(phase):
-    from octop.api.routers.agents import _memory_maintenance_status
+    from happyclaw.api.routers.agents import _memory_maintenance_status
 
     state = {"phase": phase, "kind": "memory_slim"}
     host = SimpleNamespace(
@@ -693,9 +693,9 @@ def test_status_api_preserves_manual_terminal_result(phase):
 
 @pytest.mark.parametrize("reason", ["postgres", "disabled", "stopped", "upgrade"])
 def test_preview_reports_specific_ineligibility_without_starting(tmp_path, monkeypatch, reason):
-    from octop_memory.application import checkpoint_maintenance
+    from happyclaw_memory.application import checkpoint_maintenance
 
-    from octop.infra.errors import ErrorCode, OctopError
+    from happyclaw.infra.errors import ErrorCode, HappyClawError
 
     coordinator, registry, memory, _, _ = make_manager(tmp_path)
     chat_registry(registry)
@@ -718,7 +718,7 @@ def test_preview_reports_specific_ineligibility_without_starting(tmp_path, monke
         elif reason == "stopped":
 
             def stopped(_):
-                raise OctopError(ErrorCode.AGENT_NOT_RUNNING, "stopped")
+                raise HappyClawError(ErrorCode.AGENT_NOT_RUNNING, "stopped")
 
             registry.get_agent = stopped
             expected = "尚未启动"

@@ -5,24 +5,24 @@
 ## 产物
 
 ```
-dist/backend/octop/
-├── octop.exe          # 63.3 MB，含全部纯 Python 模块（PYZ 归档）
+dist/backend/happyclaw/
+├── happyclaw.exe          # 63.3 MB，含全部纯 Python 模块（PYZ 归档）
 └── _internal/         # 4 423 个文件，约 293 MB：.pyd/.dll、dashboard 静态资源、技能库
 ```
 
-总计 4 424 个文件 / 356.5 MB。`octop.exe` **按相对路径**找 `_internal`，两者必须同级、不可改名。
+总计 4 424 个文件 / 356.5 MB。`happyclaw.exe` **按相对路径**找 `_internal`，两者必须同级、不可改名。
 
 ## 打包会自动重建前端（重要）
 
-后端产物内嵌 dashboard 的静态文件（Vite 输出到 `src/octop/dashboard`）。`make package-backend` 现在会先跑 `package-dashboard`：
+后端产物内嵌 dashboard 的静态文件（Vite 输出到 `src/happyclaw/dashboard`）。`make package-backend` 现在会先跑 `package-dashboard`：
 
 1. `node_modules` 缺失或 `package-lock.json` 比它新时执行 `npm ci`，然后 `npm run build`；
-2. 前端构建**失败就中止打包**，不会沿用上一次留在 `src/octop/dashboard` 的旧产物；
-3. 构建成功后在输出目录写 `version.json`（git commit、构建时间、`index.html` 的 sha256），随包进入 `_internal/octop/dashboard/`。
+2. 前端构建**失败就中止打包**，不会沿用上一次留在 `src/happyclaw/dashboard` 的旧产物；
+3. 构建成功后在输出目录写 `version.json`（git commit、构建时间、`index.html` 的 sha256），随包进入 `_internal/happyclaw/dashboard/`。
 
 > `git_dirty` 按**全仓**判定（`git_dirty_scope: "repo"`），后端有未提交改动也会标记为脏，不再出现「后端脏但版本戳说干净」。
 
-> **只改前端也必须重打后端**。桌面壳重打安装包前不要复用旧的 `dist/backend/octop`；`verify_backend.py` 会把包内 `index.html` 的哈希与本次前端构建输出对比，不一致直接判失败。
+> **只改前端也必须重打后端**。桌面壳重打安装包前不要复用旧的 `dist/backend/happyclaw`；`verify_backend.py` 会把包内 `index.html` 的哈希与本次前端构建输出对比，不一致直接判失败。
 
 运行时确认包里是哪版前端：`GET /api/health` 的 `build` 字段。
 
@@ -35,17 +35,17 @@ dist/backend/octop/
 
 ## 安装器需要做的
 
-1. 把 `octop.exe` 和 `_internal/` **一起**放进同一个程序目录（例如 `C:\Program Files\Octop\backend\`）。
-2. 升级时**整目录替换**：先解到临时目录再切换，不要只覆盖 `octop.exe` —— 新 exe 配旧 `_internal` 会缺扩展模块，属于最难查的一类故障。
-3. 启动方式：`octop.exe run --port <端口>`（与 `pip install octop` 后的 `octop run` 完全一致）。
-4. 数据目录通过环境变量 `OCTOP_HOME` 指定；不设则用 `~/.octop`。日志固定写在 `<OCTOP_HOME>/logs/octop.log`。
+1. 把 `happyclaw.exe` 和 `_internal/` **一起**放进同一个程序目录（例如 `C:\Program Files\HappyClaw\backend\`）。
+2. 升级时**整目录替换**：先解到临时目录再切换，不要只覆盖 `happyclaw.exe` —— 新 exe 配旧 `_internal` 会缺扩展模块，属于最难查的一类故障。
+3. 启动方式：`happyclaw.exe run --port <端口>`（与 `pip install happyclaw` 后的 `happyclaw run` 完全一致）。
+4. 数据目录通过环境变量 `HAPPYCLAW_HOME` 指定；不设则用 `~/.happyclaw`。日志固定写在 `<HAPPYCLAW_HOME>/logs/happyclaw.log`。
 5. 程序目录按**只读**处理：运行期不写 `_internal`，不生成 `.pyc`（已自检，见下）。
 
 ### 目标机器不需要
 
 - 不需要 Python、pip、venv、`.pyc`、`site-packages`
 - 不需要 VC++ 运行库：`python313.dll`、`VCRUNTIME140.dll`、`VCRUNTIME140_1.dll`、`MSVCP140.dll` 及 `api-ms-win-crt-*` 已随包
-- 不需要 npm / dashboard 构建产物：`_internal/octop/dashboard/` 已是构建好的静态文件
+- 不需要 npm / dashboard 构建产物：`_internal/happyclaw/dashboard/` 已是构建好的静态文件
 
 ### 平台限制
 
@@ -70,32 +70,32 @@ PyInstaller 产物**不跨平台、不跨 Python 小版本**：这份包只能�
 ## 自检（改完 spec 后跑一遍）
 
 ```powershell
-cd E:\HAPPYclaw\Octop
+cd E:\HAPPYclaw\HappyClaw
 make package-backend     # 构建 + 自动跑 scripts/packaging/verify_backend.py
 ```
 
 自检覆盖以下项目（任一项失败，`make` 以非 0 退出）：
 
-0. **agent 栈自检**：跑 `octop.exe selfcheck`，导入 20 个 agent 相关模块（`langchain*` 全家、`langchain_aws.embeddings.bedrock`、`tiktoken*`、`tqdm`、`numpy`、Gmail/Drive loader）并用 `langgraph` 编译+调用一张一次性的图。这一条专门防“包能启动、发第一条消息才炸”的懒加载依赖缺失（numpy 那次就是这么漏的）。
-1. `OCTOP_HOME` 自定义路径生效（DB / 日志 / 数据落在该目录）
+0. **agent 栈自检**：跑 `happyclaw.exe selfcheck`，导入 20 个 agent 相关模块（`langchain*` 全家、`langchain_aws.embeddings.bedrock`、`tiktoken*`、`tqdm`、`numpy`、Gmail/Drive loader）并用 `langgraph` 编译+调用一张一次性的图。这一条专门防“包能启动、发第一条消息才炸”的懒加载依赖缺失（numpy 那次就是这么漏的）。
+1. `HAPPYCLAW_HOME` 自定义路径生效（DB / 日志 / 数据落在该目录）
 2. dashboard 静态资源可返回（SPA 外壳、`index.html`、`/assets/*`），且包内 `index.html` 的 sha256 与本次前端构建输出一致（防旧界面），`/api/health` 的 `build` 版本戳与之匹配
 3. 版本戳范围必须是全仓（`git_dirty_scope: "repo"`），并把「全仓状态 + 版本戳」两类信息都打印到出包记录里
 4. Playwright 路径可解析（缺失时给中文提示 `hint_zh`，不崩）
 5. 设备直连路由已挂载：`/api/device-link/status` 必须不是 404（401/403 视为已挂载，防“模块能导入但整组没挂”）
-6. 包内存在 happyclaw 默认专家：`_internal/octop/infra/agents/experts/library/happyclaw/manifest.json`
+6. 包内存在 happyclaw 默认专家：`_internal/happyclaw/infra/agents/experts/library/happyclaw/manifest.json`
 7. 日志写在 home 下，且启动前后 `_internal` 文件数与字节数不变
 
 单独跑自检（不重新构建）：
 
 ```powershell
 .venv\Scripts\python.exe scripts\packaging\verify_backend.py `
-    --exe dist\backend\octop\octop.exe --port 8117
+    --exe dist\backend\happyclaw\happyclaw.exe --port 8117
 ```
 
 只查 agent 栈（秒级失败定位）：
 
 ```powershell
-dist\backend\octop\octop.exe selfcheck
+dist\backend\happyclaw\happyclaw.exe selfcheck
 ```
 
 > `numpy` 是 `langchain_aws` 在 agent 构图时导入的隐式依赖，已写进 `hiddenimports`，**不要把它加回 `excludes`**。
@@ -104,9 +104,9 @@ dist\backend\octop\octop.exe selfcheck
 
 | 文件 | 作用 |
 | --- | --- |
-| `scripts/packaging/entry_octop.py` | 冻结入口，等价于 console script `octop` |
+| `scripts/packaging/entry_happyclaw.py` | 冻结入口，等价于 console script `happyclaw` |
 | `scripts/packaging/build_dashboard.py` | 打包前强制重建前端，写 `version.json`（commit / 构建时间 / index.html sha256） |
-| `scripts/packaging/octop.spec` | PyInstaller 配置：收集 `octop*` 子模块与数据、排除测试与未用 optional |
+| `scripts/packaging/happyclaw.spec` | PyInstaller 配置：收集 `happyclaw*` 子模块与数据、排除测试与未用 optional |
 | `scripts/packaging/verify_backend.py` | 产物自检（agent 栈 + 上述各项 + 版本戳范围 + 设备直连/默认专家探测 + 前端版本一致性） |
 | `Makefile` 的 `package-backend` | 先 `package-dashboard` 再构建 + 自检，产物落 `dist/backend/` |
 | `Makefile` 的 `package-dashboard` | 单独重建前端（不打包后端时用） |

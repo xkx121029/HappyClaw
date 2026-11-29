@@ -34,15 +34,15 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from octop.infra.control.device_link import protocol as P
-from octop.infra.control.device_link import wire
-from octop.infra.control.device_link.client import (
+from happyclaw.infra.control.device_link import protocol as P
+from happyclaw.infra.control.device_link import wire
+from happyclaw.infra.control.device_link.client import (
     CLOSED_BY_DEVICE,
     CLOSED_BY_SERVER,
     DeviceLinkClient,
     DeviceLinkError,
 )
-from octop.infra.control.device_link.manager import DeviceLinkManager
+from happyclaw.infra.control.device_link.manager import DeviceLinkManager
 
 # 设备仓库 protocol/spec/protocol.json 的校验和；两端同步的唯一硬约束
 EXPECTED_SPEC_SHA256 = "57e02fd1c4347cecb18b4af0e67344c1e741cb692893fa096b5766e9a8ca6312"

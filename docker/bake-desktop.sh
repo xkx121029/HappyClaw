@@ -7,7 +7,7 @@
 # The Android container is a separate multi-gigabyte image and is not included.
 set -euo pipefail
 
-SCRIPT="/app/src/octop/infra/control/desktop/scripts/linux/v1.0/install.sh"
+SCRIPT="/app/src/happyclaw/infra/control/desktop/scripts/linux/v1.0/install.sh"
 if [ ! -f "$SCRIPT" ]; then
     echo "desktop install script missing: $SCRIPT" >&2
     exit 1
@@ -31,9 +31,9 @@ else
     echo "desktop browser missing after desktop install" >&2
     exit 1
 fi
-test -x /opt/octop-desktop/start-openbox.sh
-test -x /opt/octop-desktop/start-session.sh
-test -f /etc/octop-desktop/rfbauth
+test -x /opt/happyclaw-desktop/start-openbox.sh
+test -x /opt/happyclaw-desktop/start-session.sh
+test -f /etc/happyclaw-desktop/rfbauth
 
 for cmd in /proc/[0-9]*/cmdline; do
     [ -r "$cmd" ] || continue
@@ -43,8 +43,8 @@ for cmd in /proc/[0-9]*/cmdline; do
     fi
 done
 
-mkdir -p /etc/octop
-cat > /etc/octop/bundled-components.json << EOF
+mkdir -p /etc/happyclaw
+cat > /etc/happyclaw/bundled-components.json << EOF
 {"desktop": true, "browser": ${browser_flag}, "laya": false}
 EOF
 

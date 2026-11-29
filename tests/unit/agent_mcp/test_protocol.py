@@ -1,4 +1,4 @@
-"""Protocol dispatch tests for the Octop Agent MCP Gateway."""
+"""Protocol dispatch tests for the HappyClaw Agent MCP Gateway."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from octop.infra.agent_mcp.protocol import handle_agent_mcp_request
-from octop.infra.users.identity import User
+from happyclaw.infra.agent_mcp.protocol import handle_agent_mcp_request
+from happyclaw.infra.users.identity import User
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ async def test_resume_tool_dispatches_structured_decisions(user: User) -> None:
             "id": 9,
             "method": "tools/call",
             "params": {
-                "name": "resume_octop_expert",
+                "name": "resume_happyclaw_expert",
                 "arguments": {
                     "expert_id": "expert-1",
                     "thread_id": "thr-1",

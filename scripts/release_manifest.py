@@ -2,7 +2,7 @@
 """Build and validate the HappyClaw release manifest.
 
 The manifest is consumed by ``GET /api/update/check`` (see
-``src/octop/infra/setup/release_manifest.py``) and by the static site's
+``src/happyclaw/infra/setup/release_manifest.py``) and by the static site's
 download section. Both the API and this script implement the same schema; the
 JSON Schema lives in ``docs/release-manifest.schema.json``.
 

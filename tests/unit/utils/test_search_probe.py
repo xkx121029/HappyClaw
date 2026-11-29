@@ -7,7 +7,7 @@ import json
 import httpx
 import pytest
 
-from octop.infra.utils import search_probe
+from happyclaw.infra.utils import search_probe
 
 
 def _patch_client(monkeypatch: pytest.MonkeyPatch, handler: httpx.MockTransport) -> None:
@@ -141,7 +141,7 @@ async def test_yuanbao_ok(monkeypatch: pytest.MonkeyPatch) -> None:
         assert request.url.path == "/SearchPro"
         assert request.headers.get("Authorization") == "Bearer sk-test"
         body = json.loads(request.content)
-        assert body["Query"] == "octop connectivity probe"
+        assert body["Query"] == "happyclaw connectivity probe"
         assert body["Cnt"] == 10
         return httpx.Response(
             200,

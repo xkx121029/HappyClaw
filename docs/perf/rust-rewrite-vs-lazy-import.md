@@ -18,7 +18,7 @@
 
 | 类型 | 模块 | 耗时 | 说明 |
 | --- | --- | --- | --- |
-| cumulative | `octop.infra.server` → `octop_harness` → `deepagents`/`langchain` | ~13.5s | 拖入整棵 LangChain 树 |
+| cumulative | `happyclaw.infra.server` → `happyclaw_harness` → `deepagents`/`langchain` | ~13.5s | 拖入整棵 LangChain 树 |
 | self | `apscheduler.schedulers.base` | 1.19s | 自身初始化重 |
 | self | `mcp.types` | 1.16s | Pydantic 模型构建 |
 | self | `langsmith.schemas` | 650ms | — |
@@ -40,14 +40,14 @@
 | 指标 | 改造前 | 改造后 |
 | --- | --- | --- |
 | `import gateway` + `wecom_creds` 累计 | ~8.8s（另 wecom_creds 33s） | **1.83s** |
-| 启动期加载 langchain_core / octop_harness / cryptography | 全部加载 | **均不加载** |
+| 启动期加载 langchain_core / happyclaw_harness / cryptography | 全部加载 | **均不加载** |
 | 导入模块数 | 2221 | 316 |
 
 验证：`tests/unit/connectors/` + `gateway/test_gateway.py` **314 passed, 1 skipped**；加密加解密往返正常。
 
 ## 3b. 第二轮：httpx NO_PROXY 补丁惰性化（2026-11-17 深夜）
 
-用真实 wall-clock A/B 复测发现的新大头：`octop/__init__.py` 顶层调用
+用真实 wall-clock A/B 复测发现的新大头：`happyclaw/__init__.py` 顶层调用
 `install_httpx_cidr_no_proxy()`，而该函数一进来就 `import httpx._client`——
 **每个进程、每条 CLI 命令、每次 pytest 收集**都要为此付约 1.1~1.6s，哪怕
 根本不发网络请求。注意 `-X importtime` 的 cumulative 是嵌套导入树的累计
@@ -58,7 +58,7 @@
 - `httpx_proxy.py` 新增 `install_lazy_httpx_proxy_patch()`：注册一次性 import
   hook，在 **httpx 首次被 import 时**才装 CIDR 补丁；hook 本身纯 stdlib、
   注册耗时≈0，装完自动从 `sys.meta_path` 移除。
-- `octop/__init__.py` 改为注册 hook 而非即时安装。
+- `happyclaw/__init__.py` 改为注册 hook 而非即时安装。
 - 契约不变：任何 `import httpx` 的路径在构造 `Client` 前补丁都已就位；
   `install_httpx_cidr_no_proxy()` 保持幂等供测试/显式调用。
 
@@ -66,21 +66,21 @@
 
 | 场景 | 改动前 | 改动后 | 收益 |
 | --- | --- | --- | --- |
-| fresh `import octop` | 2.069s | 0.487s | **-1.58s（-76%）** |
-| fresh `import octop.api.app` | 4.246s | 2.974s | **-1.27s（-30%）** |
+| fresh `import happyclaw` | 2.069s | 0.487s | **-1.58s（-76%）** |
+| fresh `import happyclaw.api.app` | 4.246s | 2.974s | **-1.27s（-30%）** |
 
-守卫：`tests/unit/test_httpx_lazy_patch.py`（独立子进程断言 octop 导入不加载
+守卫：`tests/unit/test_httpx_lazy_patch.py`（独立子进程断言 happyclaw 导入不加载
 httpx、后续导入仍打补丁、CIDR 绕代理有效、hook 幂等）。相关单测 20 passed。
 
-**收益边界（诚实说明）**：`octop run` 主流程本来就要 import httpx 发 LLM 请求，
+**收益边界（诚实说明）**：`happyclaw run` 主流程本来就要 import httpx 发 LLM 请求，
 这部分延迟只是从「进程启动」移到「首次请求前」，总时长不变；真正省下的是
 不发网络的路径——CLI 元命令（`--help`/`--version`）、pytest 收集、插件扫描、
-以及任何只 import octop 做配置/检查的场景。
+以及任何只 import happyclaw 做配置/检查的场景。
 
 ## 3c. 第三轮：i18n domains 惰性导出（2026-11-18）
 
 继续分解 CLI 启动链发现第二条隐藏导入树：`cli/support/errors.py` →
-`octop.infra.errors` → `octop.i18n` → **`domains/stream.py` 顶层 import
+`happyclaw.infra.errors` → `happyclaw.i18n` → **`domains/stream.py` 顶层 import
 `langchain_core.exceptions`（2.25s）**。根因是 `i18n/domains/__init__.py`
 顶层 eager 导入了全部子域（含 stream），而任何错误处理/CLI 命令只需要
 `error_message`（来自轻量的 `domains/errors.py`）却被迫拉进整棵 LangChain。
@@ -89,16 +89,16 @@ httpx、后续导入仍打补丁、CIDR 绕代理有效、hook 幂等）。相�
 
 - `domains/__init__.py` 改 PEP 562 `__getattr__` 惰性导出，25 个符号按映射表
   按需加载；`slash_tr` 是 `slash.tr` 的别名，特判处理。
-- 无任何代码 `from octop.i18n.domains import X`（grep 确认为空），直接子模块
-  导入（如 `from octop.i18n.domains.stream import ...`）完全不受影响。
+- 无任何代码 `from happyclaw.i18n.domains import X`（grep 确认为空），直接子模块
+  导入（如 `from happyclaw.i18n.domains.stream import ...`）完全不受影响。
 
 **收益**（同环境、git worktree 隔离快照，各 3 次均值）：
 
 | 导入路径 | 改动前 | 改动后 | 收益 |
 | --- | --- | --- | --- |
-| `import octop.i18n.domains` | 1.250s | 0.785s | **-465ms** |
-| `from octop.infra.errors import OctopError` | 1.219s | 0.817s | **-401ms** |
-| `import octop.cli.commands.run` | 1.479s | 1.013s | **-466ms** |
+| `import happyclaw.i18n.domains` | 1.250s | 0.785s | **-465ms** |
+| `from happyclaw.infra.errors import HappyClawError` | 1.219s | 0.817s | **-401ms** |
+| `import happyclaw.cli.commands.run` | 1.479s | 1.013s | **-466ms** |
 
 所有上述路径改造后不再加载 `langchain_core`。守卫
 `tests/unit/i18n/test_domains_lazy.py`（4 子进程断言）。跨三轮守卫全集 10 passed。
@@ -108,14 +108,14 @@ httpx、后续导入仍打补丁、CIDR 绕代理有效、hook 幂等）。相�
 
 ## 3d. 第四轮：cron 交付链惰性导入（2026-11-18）
 
-`_prepare_runtime()` 在监听后逐个 import 运行时模块，其中 `import octop.infra.cron.manager`
+`_prepare_runtime()` 在监听后逐个 import 运行时模块，其中 `import happyclaw.infra.cron.manager`
 实测 **7.62s**，是 `post_listen.imports` 里仅次于 harness 主树的第二块。用 `-X importtime`
 拆开发现根因不在 apscheduler（仅 ~0.28s），而在 `cron/manager.py` 顶层导入
 `CronDeliveryService` → `cron/delivery.py` 顶层导入了 `langchain_core.messages`、
-`octop.infra.gateway.process`、`octop.infra.history.projection`、`knowledge.default_open`，
+`happyclaw.infra.gateway.process`、`happyclaw.infra.history.projection`、`knowledge.default_open`，
 把 deepagents/langchain 整棵树拖进来（cumulative 5.3–6.3s）。
 
-改动（`src/octop/infra/cron/delivery.py`）：上述重符号全部改为在用到它们的
+改动（`src/happyclaw/infra/cron/delivery.py`）：上述重符号全部改为在用到它们的
 `_deliver_text` / `_deliver_agent` / `_build_agent_request` / `_attach_turn_knowledge_config`
 内部局部导入；模块顶层只保留 i18n、errors、`gateway.threads`、轻量 utils。
 
@@ -123,10 +123,10 @@ httpx、后续导入仍打补丁、CIDR 绕代理有效、hook 幂等）。相�
 
 | 导入路径 | 改动前 | 改动后 | 收益 |
 | --- | ---: | ---: | ---: |
-| `import octop.infra.cron.delivery` | 6.88s | 1.78s | **-5.10s（-74%）** |
-| `import octop.infra.cron.manager` | 7.62s | 2.12s | **-5.50s（-72%）** |
+| `import happyclaw.infra.cron.delivery` | 6.88s | 1.78s | **-5.10s（-74%）** |
+| `import happyclaw.infra.cron.manager` | 7.62s | 2.12s | **-5.50s（-72%）** |
 
-剩余 1.6s 来自 `gateway.threads` → `db.repos.sessions` → `octop_gateway.models`（aiohttp/pydantic），
+剩余 1.6s 来自 `gateway.threads` → `db.repos.sessions` → `happyclaw_gateway.models`（aiohttp/pydantic），
 属共享基础设施，本轮不动。守卫：`tests/unit/test_import_lightweight.py` 新增
 「cron manager 不拉 agent 栈」与「惰性化后符号仍可解析」两项；`tests/unit/cron` 157 passed。
 
@@ -141,12 +141,12 @@ httpx、后续导入仍打补丁、CIDR 绕代理有效、hook 幂等）。相�
 ## 3e. 第五轮：auth tokens 的 jwt 惰性导入（2026-11-19 凌晨）
 
 对当前树重新 `-X importtime` 测绘发现，启动关键路径上还剩一条重链：
-`octop.api.app` → `api.deps` → `infra.auth.tokens` 顶层 `import jwt`，把
+`happyclaw.api.app` → `api.deps` → `infra.auth.tokens` 顶层 `import jwt`，把
 jwt + cryptography 整棵树（`cryptography.hazmat.bindings._rust` 等 40+ 模块）
 拖进 app 工厂导入。SSO/MFA/captcha 模块不在启动链中（测绘确认无出现），
 `tokens.py` 是启动路径上唯一的 jwt 入口。
 
-改动（`src/octop/infra/auth/tokens.py`）：顶层 `import jwt` 移除，改为在
+改动（`src/happyclaw/infra/auth/tokens.py`）：顶层 `import jwt` 移除，改为在
 `sign_token` / `decode_token` 内部局部导入；异常类捕获（`ExpiredSignatureError` /
 `InvalidTokenError`）随局部导入走，模块顶层只保留 stdlib。
 
@@ -154,15 +154,15 @@ jwt + cryptography 整棵树（`cryptography.hazmat.bindings._rust` 等 40+ 模�
 
 | 模块累计 | 改动前 | 改动后 | 收益 |
 | --- | ---: | ---: | ---: |
-| `octop.infra.auth.tokens` | 245.3ms | **4.1ms** | 树整体移出 |
-| `octop.api.deps` | 324.5ms | **110.7ms** | −213.8ms |
+| `happyclaw.infra.auth.tokens` | 245.3ms | **4.1ms** | 树整体移出 |
+| `happyclaw.api.deps` | 324.5ms | **110.7ms** | −213.8ms |
 
 改后捕获中 jwt/cryptography 相关行**零出现**。jwt 树连同 cryptography 不再
-进入 `import octop.api.app` 的启动路径（对冻结包冷启动收益更大——冷态测绘中
+进入 `import happyclaw.api.app` 的启动路径（对冻结包冷启动收益更大——冷态测绘中
 该树累计 42.5s，几乎全是磁盘冷读；PYZ 内同样省去 40+ 模块的首次读取）。
 
 **Wall-clock 说明（诚实记录）**：本轮 A/B 期间前端 vitest 全量测试正在同一台
-机器上运行，fresh 进程 `import octop.api.app` 绝对值在 3.2–4.8s 间波动，
+机器上运行，fresh 进程 `import happyclaw.api.app` 绝对值在 3.2–4.8s 间波动，
 前后中位数不可比；参照第四轮的处理方式，以 importtime 结构数据与守卫不变式
 为准，待机器空闲后可复测绝对值。
 
@@ -175,16 +175,16 @@ jwt/cryptography 栈」与「tokens 签名/解码往返 + 篡改拒绝仍正常�
 ## 3f. 第六轮：DSH 默认关闭时的技能/提示词树惰性化（2026-11-19 凌晨）
 
 对 `_prepare_runtime` 逐模块计时（单进程顺序 import）得到聊天天花板分布：
-`octop.infra.agents.manager` **12.41s**、`cron.manager` 1.91s，其余均 <0.5s。
+`happyclaw.infra.agents.manager` **12.41s**、`cron.manager` 1.91s，其余均 <0.5s。
 用 `-X importtime` 拆 manager 后，本仓库自有代码里最大的一块是
-`octop.infra.dsh.integration`（300ms）及其拉起的 `dsh.skills.*`（约 270ms）——
+`happyclaw.infra.dsh.integration`（300ms）及其拉起的 `dsh.skills.*`（约 270ms）——
 而 DSH 技能/提示词默认关闭，启动时根本用不到。
 
 改动：
 
 - `dsh/switches.py` 新增 `skills_prompts_enabled()`（纯 stdlib 环境变量读取）；
   `dsh/integration.py` 改为从该模块再导出 `dsh_skills_prompts_enabled`，
-  单一事实来源，语义不变（仍然独立于 `OCTOP_DSH_RUNTIME` 主开关）。
+  单一事实来源，语义不变（仍然独立于 `HAPPYCLAW_DSH_RUNTIME` 主开关）。
 - `agents/manager.py` 移除顶层 `dsh.integration` / `dsh.prompts.skills_injection`
   导入；`DshPromptSessionStore` 改为首次使用时的 `_dsh_prompt_store()` 懒建；
   删除/停机/会话结束的游标清理都先判空，不再为了清理而触发导入。
@@ -196,7 +196,7 @@ jwt/cryptography 栈」与「tokens 签名/解码往返 + 篡改拒绝仍正常�
 
 | 指标 | 改动前 | 改动后 | 收益 |
 | --- | ---: | ---: | ---: |
-| `import octop.infra.agents.manager` 累计 | 10.41s | **9.69s** | **-720ms（-7%）** |
+| `import happyclaw.infra.agents.manager` 累计 | 10.41s | **9.69s** | **-720ms（-7%）** |
 | 导入模块数 | 1977 | **1942** | -35 |
 
 验证：`tests/unit/test_import_lightweight.py` 8 passed；
@@ -210,16 +210,16 @@ jwt/cryptography 栈」与「tokens 签名/解码往返 + 篡改拒绝仍正常�
 
 | 场景 | 冷态首跑 | 热态（第 2/3 跑） | 热态均值 |
 | --- | ---: | ---: | ---: |
-| `import octop` | 1.00s | 0.22s / 0.19s | **0.21s** |
-| `import octop.api.app` | 10.42s | 1.72s / 1.66s | **1.69s** |
-| `import octop.infra.cron.manager` | — | 2.17s / 2.22s / 2.27s | **2.22s** |
+| `import happyclaw` | 1.00s | 0.22s / 0.19s | **0.21s** |
+| `import happyclaw.api.app` | 10.42s | 1.72s / 1.66s | **1.69s** |
+| `import happyclaw.infra.cron.manager` | — | 2.17s / 2.22s / 2.27s | **2.22s** |
 
-同机 `-X importtime` 重测 `import octop.api.app`：self 总时长 1.72s，其中本仓库自有代码
+同机 `-X importtime` 重测 `import happyclaw.api.app`：self 总时长 1.72s，其中本仓库自有代码
 self 仅 **107.5ms（6%）**；大头是 fastapi 466.2ms、pydantic 162.7ms、anyio 98.7ms、
 stdlib asyncio 79.5ms。即 import 路径上已无可观的本地优化目标。
 
 守卫与健康度复核（同一时间窗口）：`test_import_lightweight` + `test_httpx_lazy_patch` +
-`i18n/test_domains_lazy` 共 15 passed；`import octop.api.app` 的守卫不变式仍成立。
+`i18n/test_domains_lazy` 共 15 passed；`import happyclaw.api.app` 的守卫不变式仍成立。
 
 **结论**：Python 导入树这条线到此为止，继续裁剪属于运行库侧议题；下一步只剩 launcher
 感知优化（见 §5）与产品侧 chat-ready 判定调整。
@@ -232,19 +232,19 @@ stdlib asyncio 79.5ms。即 import 路径上已无可观的本地优化目标。
 - `apscheduler`（1.19s self）这条线未动：其顶层导入点 `infra/cron/manager.py` 有在途改动，避免制造冲突。
 - 惰性化的收益在「首次真正用到该符号」时会以导入延迟的形式回来，但那时已在服务运行中、对 splash 无感。
 - 第六轮后 `agents.manager` 剩余 9.69s 里约 8.4s 来自第三方/运行库
-  （langsmith、mcp、langchain_core、octop_harness、deepagents），本仓库自有代码
+  （langsmith、mcp、langchain_core、happyclaw_harness、deepagents），本仓库自有代码
   已降到亚秒级；继续在 Python 导入树上做裁剪的边际收益很低，后续若要再降，
   应视为「运行库侧」议题或重新评估 chat-ready 的判定时机（需产品决策）。
 
 ## 5. 下一步（方案 2）
 
-Rust 启动器 `tools/octop-launcher`：极速起进程 + 健康检查前置 + 后台预热，让 dashboard splash 更早切换，对外感知的「启动时间」进一步缩短。见后续提交。
+Rust 启动器 `tools/happyclaw-launcher`：极速起进程 + 健康检查前置 + 后台预热，让 dashboard splash 更早切换，对外感知的「启动时间」进一步缩短。见后续提交。
 
 ## 6. 复现
 
 ```bash
 # 测绘
-.venv/Scripts/python.exe -X importtime -c "import octop.infra.connectors.gateway" 2> imports.txt
+.venv/Scripts/python.exe -X importtime -c "import happyclaw.infra.connectors.gateway" 2> imports.txt
 .venv/Scripts/python.exe scripts/profile_imports.py imports.txt --top 25
 
 # 守卫测试（三轮全部）
@@ -252,17 +252,17 @@ Rust 启动器 `tools/octop-launcher`：极速起进程 + 健康检查前置 + �
   tests/unit/test_httpx_lazy_patch.py tests/unit/i18n/test_domains_lazy.py -q
 
 # 验证 i18n 惰性导出：导入不拉 langchain，符号仍可解析
-.venv/Scripts/python.exe -c "import sys; import octop.infra.errors; \
+.venv/Scripts/python.exe -c "import sys; import happyclaw.infra.errors; \
   assert 'langchain_core' not in sys.modules; \
-  import octop.i18n.domains as d; assert all(hasattr(d,s) for s in d.__all__); print('OK')"
+  import happyclaw.i18n.domains as d; assert all(hasattr(d,s) for s in d.__all__); print('OK')"
 
 # 验证 httpx 惰性补丁契约
-.venv/Scripts/python.exe -c "import sys, octop; assert 'httpx' not in sys.modules; \
+.venv/Scripts/python.exe -c "import sys, happyclaw; assert 'httpx' not in sys.modules; \
   import httpx; from httpx._utils import URLPattern; \
-  assert getattr(URLPattern.matches, '_octop_cidr_no_proxy', False); print('OK')"
+  assert getattr(URLPattern.matches, '_happyclaw_cidr_no_proxy', False); print('OK')"
 
-# fresh 进程 import octop 耗时（应 ~0.5s，改造前 ~2s）
+# fresh 进程 import happyclaw 耗时（应 ~0.5s，改造前 ~2s）
 .venv/Scripts/python.exe -c "import subprocess,time; \
-  t=time.perf_counter(); subprocess.run(['.venv/Scripts/python.exe','-c','import octop']); \
+  t=time.perf_counter(); subprocess.run(['.venv/Scripts/python.exe','-c','import happyclaw']); \
   print('%.2fs' % (time.perf_counter()-t))"
 ```

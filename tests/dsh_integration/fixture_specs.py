@@ -1,9 +1,9 @@
 """Fixture manifests and their contract-aligned ``PluginEnvelope`` objects.
 
-The fixtures keep each ecosystem's native manifest (``plugin.yaml`` for Octop,
+The fixtures keep each ecosystem's native manifest (``plugin.yaml`` for HappyClaw,
 ``package.json`` for DSH). This module is the scaffold-side adapter: it turns
 those manifests into the envelopes defined by
-``octop.infra.plugins.runtime.contract``, so the fixture half of the contract is
+``happyclaw.infra.plugins.runtime.contract``, so the fixture half of the contract is
 verified even while the runtime adapters are still unimplemented.
 """
 
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from octop.infra.plugins.runtime import (
+from happyclaw.infra.plugins.runtime import (
     PluginEnvelope,
     PluginKind,
     PluginSource,
@@ -22,15 +22,15 @@ from octop.infra.plugins.runtime import (
 )
 
 PLUGINS_ROOT = Path(__file__).resolve().parent / "fixtures" / "plugins"
-OCTOP_FIXTURE_DIR = PLUGINS_ROOT / "octop_fixture"
+HAPPYCLAW_FIXTURE_DIR = PLUGINS_ROOT / "happyclaw_fixture"
 DSH_FIXTURE_DIR = PLUGINS_ROOT / "dsh_fixture"
 DSH_BARE_FIXTURE_DIR = PLUGINS_ROOT / "dsh_bare_fixture"
 
-OCTOP_FIXTURE_ID = "octop:fixture-octop-tool"
+HAPPYCLAW_FIXTURE_ID = "happyclaw:fixture-happyclaw-tool"
 DSH_FIXTURE_ID = "dsh:dsh-fixture-tool"
 DSH_BARE_FIXTURE_ID = "dsh:dsh-fixture-bare"
 EXPECTED_IDS: tuple[str, ...] = (
-    OCTOP_FIXTURE_ID,
+    HAPPYCLAW_FIXTURE_ID,
     DSH_FIXTURE_ID,
     DSH_BARE_FIXTURE_ID,
 )
@@ -51,11 +51,11 @@ class FixtureSpec:
 
 def load_fixture_specs() -> tuple[FixtureSpec, ...]:
     """Load every fixture; raises when a manifest does not fit the contract."""
-    return _octop_spec(), _dsh_spec(DSH_FIXTURE_DIR), _dsh_spec(DSH_BARE_FIXTURE_DIR)
+    return _happyclaw_spec(), _dsh_spec(DSH_FIXTURE_DIR), _dsh_spec(DSH_BARE_FIXTURE_DIR)
 
 
-def _octop_spec() -> FixtureSpec:
-    manifest_path = OCTOP_FIXTURE_DIR / "plugin.yaml"
+def _happyclaw_spec() -> FixtureSpec:
+    manifest_path = HAPPYCLAW_FIXTURE_DIR / "plugin.yaml"
     manifest = _read_scalar_yaml(manifest_path)
     for key in ("id", "version", "entry", "kind"):
         if not manifest.get(key):
@@ -64,8 +64,8 @@ def _octop_spec() -> FixtureSpec:
     capabilities = _split_capabilities(declared or manifest["kind"])
     capabilities_declared = bool(declared or manifest["kind"])
     envelope = PluginEnvelope(
-        id=f"octop:{manifest['id']}",
-        kind=PluginKind.OCTOP,
+        id=f"happyclaw:{manifest['id']}",
+        kind=PluginKind.HAPPYCLAW,
         version=manifest["version"],
         entry=manifest["entry"],
         source=PluginSource(kind=PluginSourceKind.LOCAL, reference=str(manifest_path)),
@@ -79,7 +79,7 @@ def _octop_spec() -> FixtureSpec:
             "capabilities_source": "manifest" if capabilities_declared else "undeclared",
         },
     )
-    return FixtureSpec(envelope=envelope, root=OCTOP_FIXTURE_DIR, manifest_path=manifest_path)
+    return FixtureSpec(envelope=envelope, root=HAPPYCLAW_FIXTURE_DIR, manifest_path=manifest_path)
 
 
 def _dsh_spec(fixture_dir: Path) -> FixtureSpec:
@@ -149,8 +149,8 @@ __all__ = [
     "DSH_FIXTURE_ID",
     "EXPECTED_IDS",
     "FixtureSpec",
-    "OCTOP_FIXTURE_DIR",
-    "OCTOP_FIXTURE_ID",
+    "HAPPYCLAW_FIXTURE_DIR",
+    "HAPPYCLAW_FIXTURE_ID",
     "PLUGINS_ROOT",
     "load_fixture_specs",
 ]

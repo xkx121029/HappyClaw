@@ -1,4 +1,4 @@
-"""Unit tests for Octop plugin manager."""
+"""Unit tests for HappyClaw plugin manager."""
 
 from __future__ import annotations
 
@@ -10,18 +10,18 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from octop_harness.plugins import PluginRegistry
+from happyclaw_harness.plugins import PluginRegistry
 
-from octop.infra.agents.plugins.manager import (
+from happyclaw.infra.agents.plugins.manager import (
     PluginManager,
     normalize_plugin_download_url,
 )
-from octop.infra.agents.plugins.metadata import (
+from happyclaw.infra.agents.plugins.metadata import (
     parse_plugin_group,
     parse_plugin_icon,
     parse_plugin_ui_meta,
 )
-from octop.infra.errors import ErrorCode, OctopError
+from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "plugins" / "echo-tool"
 
@@ -87,17 +87,17 @@ def test_set_enabled_roundtrip(tmp_path: Path) -> None:
 
 
 def test_normalize_github_blob_url() -> None:
-    blob = "https://github.com/veenyi/octop-plugins/blob/main/octop-toolkit.zip"
+    blob = "https://github.com/veenyi/happyclaw-plugins/blob/main/happyclaw-toolkit.zip"
     assert (
         normalize_plugin_download_url(blob)
-        == "https://raw.githubusercontent.com/veenyi/octop-plugins/main/octop-toolkit.zip"
+        == "https://raw.githubusercontent.com/veenyi/happyclaw-plugins/main/happyclaw-toolkit.zip"
     )
-    raw_page = "https://github.com/veenyi/octop-plugins/raw/main/octop-toolkit.zip"
+    raw_page = "https://github.com/veenyi/happyclaw-plugins/raw/main/happyclaw-toolkit.zip"
     assert (
         normalize_plugin_download_url(raw_page)
-        == "https://raw.githubusercontent.com/veenyi/octop-plugins/main/octop-toolkit.zip"
+        == "https://raw.githubusercontent.com/veenyi/happyclaw-plugins/main/happyclaw-toolkit.zip"
     )
-    already_raw = "https://raw.githubusercontent.com/veenyi/octop-plugins/main/octop-toolkit.zip"
+    already_raw = "https://raw.githubusercontent.com/veenyi/happyclaw-plugins/main/happyclaw-toolkit.zip"
     assert normalize_plugin_download_url(already_raw) == already_raw
 
 
@@ -119,10 +119,10 @@ def test_install_url_rejects_non_zip(tmp_path: Path, monkeypatch: pytest.MonkeyP
             return b"<!DOCTYPE html><html>blob page</html>"
 
     monkeypatch.setattr(
-        "octop.infra.agents.plugins.manager.urllib.request.urlopen",
+        "happyclaw.infra.agents.plugins.manager.urllib.request.urlopen",
         lambda *args, **kwargs: FakeResponse(),
     )
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         mgr.install_url("https://example.com/not-a-plugin.zip")
     assert excinfo.value.code is ErrorCode.PLUGIN_INVALID_ARCHIVE
     assert excinfo.value.status == 400
@@ -156,7 +156,7 @@ def test_install_url_accepts_valid_zip(tmp_path: Path, monkeypatch: pytest.Monke
             return chunk
 
     monkeypatch.setattr(
-        "octop.infra.agents.plugins.manager.urllib.request.urlopen",
+        "happyclaw.infra.agents.plugins.manager.urllib.request.urlopen",
         lambda *args, **kwargs: FakeResponse(),
     )
     loaded = mgr.install_url("https://example.com/echo-tool.zip", force=True)
@@ -185,8 +185,8 @@ def test_install_archive_rejects_too_many_entries(
     with zipfile.ZipFile(archive, "w") as zf:
         zf.writestr("plugin.yaml", "id: echo-tool\nversion: 1.0.0\nname: Echo\nkind: tool\n")
         zf.writestr("extra.txt", "x")
-    monkeypatch.setattr("octop.infra.agents.plugins.manager._MAX_PLUGIN_ZIP_ENTRIES", 1)
-    with pytest.raises(OctopError, match="too many entries"):
+    monkeypatch.setattr("happyclaw.infra.agents.plugins.manager._MAX_PLUGIN_ZIP_ENTRIES", 1)
+    with pytest.raises(HappyClawError, match="too many entries"):
         mgr.install_archive(archive)
 
 
@@ -197,7 +197,7 @@ def test_install_archive_rejects_path_traversal(tmp_path: Path) -> None:
     archive = tmp_path / "traversal.zip"
     with zipfile.ZipFile(archive, "w") as zf:
         zf.writestr("../escape.txt", "x")
-    with pytest.raises(OctopError, match="path traversal"):
+    with pytest.raises(HappyClawError, match="path traversal"):
         mgr.install_archive(archive)
 
 
@@ -220,12 +220,12 @@ def test_install_url_rejects_download_over_limit(
         def read(self, _size: int) -> bytes:
             return b"x" * 8
 
-    monkeypatch.setattr("octop.infra.agents.plugins.manager._MAX_PLUGIN_ARCHIVE_BYTES", 4)
+    monkeypatch.setattr("happyclaw.infra.agents.plugins.manager._MAX_PLUGIN_ARCHIVE_BYTES", 4)
     monkeypatch.setattr(
-        "octop.infra.agents.plugins.manager.urllib.request.urlopen",
+        "happyclaw.infra.agents.plugins.manager.urllib.request.urlopen",
         lambda *args, **kwargs: FakeResponse(),
     )
-    with pytest.raises(OctopError, match="download exceeds"):
+    with pytest.raises(HappyClawError, match="download exceeds"):
         mgr.install_url("https://example.com/plugin.zip")
 
 
@@ -235,7 +235,7 @@ def test_install_archive_rejects_non_zip(tmp_path: Path) -> None:
     mgr = PluginManager(plugins_dir=tmp_path / "plugins", config_path=config_path)
     archive = tmp_path / "not-a-zip.zip"
     archive.write_text("not a zip", encoding="utf-8")
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         mgr.install_archive(archive)
     assert excinfo.value.code is ErrorCode.PLUGIN_INVALID_ARCHIVE
     assert excinfo.value.status == 400
@@ -246,7 +246,7 @@ def test_install_path_already_exists(tmp_path: Path) -> None:
     config_path.write_text("{}", encoding="utf-8")
     mgr = PluginManager(plugins_dir=tmp_path / "plugins", config_path=config_path)
     mgr.install_path(_FIXTURE, force=True)
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         mgr.install_path(_FIXTURE, force=False)
     assert excinfo.value.code is ErrorCode.PLUGIN_ALREADY_EXISTS
     assert excinfo.value.status == 409
@@ -299,7 +299,7 @@ def test_parse_plugin_ui_meta_and_list(tmp_path: Path) -> None:
     }
     resolved = mgr.resolve_ui_file("with-ui", "dist/index.js")
     assert resolved.name == "index.js"
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         mgr.resolve_ui_file("with-ui", "../plugin.yaml")
     assert excinfo.value.code is ErrorCode.NOT_FOUND
 
@@ -417,14 +417,14 @@ def test_set_enabled_refuses_corrupt_config_and_preserves_bytes(tmp_path: Path) 
 
     corrupt = '{"bind_host": "0.0.0.0", "database": {"driver": "postgresql"},}'
     config_path.write_text(corrupt, encoding="utf-8")
-    with pytest.raises(OctopError) as excinfo:
+    with pytest.raises(HappyClawError) as excinfo:
         mgr.set_enabled("echo-tool", False)
     assert excinfo.value.code is ErrorCode.CONFIG_FILE_CORRUPT
     assert config_path.read_text(encoding="utf-8") == corrupt
 
 
 def test_install_plugin_importing_legacy_harness_agent(tmp_path: Path) -> None:
-    """Plugins published before the octop_harness rename still import harness_agent."""
+    """Plugins published before the happyclaw_harness rename still import harness_agent."""
     src = tmp_path / "legacy-plugin"
     src.mkdir()
     (src / "plugin.yaml").write_text(
@@ -451,13 +451,13 @@ def test_install_plugin_importing_legacy_harness_agent(tmp_path: Path) -> None:
     assert loaded.manifest.id == "legacy-plugin"
     assert [tool.name for tool in loaded.tools] == ["ping"]
 
-    import octop_harness
+    import happyclaw_harness
     from harness_agent.plugins import PluginContext
-    from octop_harness.plugins import PluginContext as RealContext
+    from happyclaw_harness.plugins import PluginContext as RealContext
 
     assert PluginContext is RealContext
-    assert octop_harness.__name__ == "octop_harness"
-    assert sys.modules["harness_agent"] is octop_harness
+    assert happyclaw_harness.__name__ == "happyclaw_harness"
+    assert sys.modules["harness_agent"] is happyclaw_harness
 
 
 def test_set_enabled_preserves_unrelated_keys(tmp_path: Path) -> None:
@@ -481,7 +481,7 @@ def test_set_enabled_preserves_unrelated_keys(tmp_path: Path) -> None:
 
 
 def test_channel_reload_preserves_class_until_source_changes(tmp_path: Path) -> None:
-    from octop_harness.plugins.context import PluginContext
+    from happyclaw_harness.plugins.context import PluginContext
 
     if not hasattr(PluginContext, "channel"):
         pytest.skip("released harness lacks channel registration; exercised with companion source")

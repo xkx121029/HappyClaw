@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="heroTitle heroDesc">
   <title id="heroTitle">HappyClaw</title>
-  <desc id="heroDesc">HappyClaw — 一个人、一台机器上的 AI 工作台，基于 Octop 修改</desc>
+  <desc id="heroDesc">HappyClaw — 一个人、一台机器上的 AI 工作台，基于 HappyClaw 修改</desc>
   <style>
     :root{--bg:#FFFFFF;--ink:#1B1E26;--muted:#5B6270;--faint:#98A0AC;--line:#F1E2DA;--chip:#FFF6F2;--chipLine:#FFD9CB;--grid:#EFE3DD;}
     @media (prefers-color-scheme: dark){:root{--bg:#0F1117;--ink:#F2F4F8;--muted:#A7AEBB;--faint:#7B8390;--line:#2B313D;--chip:#1F161A;--chipLine:#4A2E26;--grid:#232833;}}
@@ -44,7 +44,7 @@
 
   <g class="txt" font-size="15">
     <rect class="chip" x="317" y="300" width="190" height="40" rx="20"/>
-    <text class="muted" x="412" y="325" text-anchor="middle">本地优先 · ~/.octop</text>
+    <text class="muted" x="412" y="325" text-anchor="middle">本地优先 · ~/.happyclaw</text>
     <rect class="chip" x="521" y="300" width="120" height="40" rx="20"/>
     <text class="muted" x="581" y="325" text-anchor="middle">Python 3.12+</text>
     <rect class="chip" x="655" y="300" width="150" height="40" rx="20"/>

@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-import octop.infra.market.http as market_http
-from octop.infra.agents.plugins.bundled import default_bundled_plugins_root
-from octop.infra.agents.plugins.manager import PluginManager
-from octop.infra.agents.plugins.seed import seed_bundled_plugins
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.market import PortalMarketError, clear_market_cache
+import happyclaw.infra.market.http as market_http
+from happyclaw.infra.agents.plugins.bundled import default_bundled_plugins_root
+from happyclaw.infra.agents.plugins.manager import PluginManager
+from happyclaw.infra.agents.plugins.seed import seed_bundled_plugins
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.market import PortalMarketError, clear_market_cache
 
 
 def _catalog_ids() -> set[str]:
@@ -54,7 +54,7 @@ def test_list_market_falls_back_to_bundled_plugins(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "")
     clear_market_cache()
     mgr = PluginManager(plugins_dir=tmp_path / "plugins", config_path=tmp_path / "config.json")
     rows = mgr.list_market()
@@ -69,7 +69,7 @@ def test_list_market_network_failure_is_not_a_market_outage(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://github.com/xkx121029/HappyClaw")
     clear_market_cache()
 
     def fake_fetch(url: str, *, limit: int) -> bytes:
@@ -86,17 +86,17 @@ def test_list_market_raises_when_catalog_and_bundled_are_empty(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import octop.infra.agents.plugins.catalog as plugin_catalog_module
+    import happyclaw.infra.agents.plugins.catalog as plugin_catalog_module
 
     empty = tmp_path / "empty-bundled"
     empty.mkdir()
     monkeypatch.setattr(
         plugin_catalog_module, "default_bundled_plugins_root", lambda: empty
     )
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "")
     clear_market_cache()
     mgr = PluginManager(plugins_dir=tmp_path / "plugins", config_path=tmp_path / "config.json")
-    with pytest.raises(OctopError) as raised:
+    with pytest.raises(HappyClawError) as raised:
         mgr.list_market()
     assert raised.value.code is ErrorCode.PLUGIN_MARKET_FAILED
 
@@ -129,7 +129,7 @@ def test_install_from_market_does_not_copy_bundled_plugin(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://github.com/xkx121029/HappyClaw")
     clear_market_cache()
 
     def fake_fetch(url: str, *, limit: int) -> bytes:
@@ -139,7 +139,7 @@ def test_install_from_market_does_not_copy_bundled_plugin(
     monkeypatch.setattr(market_http, "fetch_bytes", fake_fetch)
     plugins_dir = tmp_path / "plugins"
     mgr = PluginManager(plugins_dir=plugins_dir, config_path=tmp_path / "config.json")
-    with pytest.raises(OctopError) as raised:
+    with pytest.raises(HappyClawError) as raised:
         mgr.install_from_market("fortune")
     assert raised.value.code is ErrorCode.NOT_FOUND
     assert not (plugins_dir / "fortune").exists()

@@ -9,24 +9,24 @@ from __future__ import annotations
 
 import pytest
 
-from octop.infra.plugins.market import verify_install
+from happyclaw.infra.plugins.market import verify_install
 from tests.dsh_integration import runtime_probe
 
-from .conftest import octop_package
+from .conftest import happyclaw_package
 from .test_pipeline import build_index
-from .test_uninstall import MIRROR_URL, octop_item
+from .test_uninstall import MIRROR_URL, happyclaw_item
 
 
 def test_runtime_discovery_sees_installed_plugin(tmp_path):
     root = tmp_path / "plugins"
     blobs = {
-        MIRROR_URL.format(plugin_id="weather", version="1.0.0"): octop_package(
+        MIRROR_URL.format(plugin_id="weather", version="1.0.0"): happyclaw_package(
             "weather", "1.0.0"
         ),
     }
-    index = build_index(tmp_path, octop_items=[octop_item("weather")], blobs=blobs)
-    result = index.install("octop:weather", root)
-    verify_install("octop:weather", root)
+    index = build_index(tmp_path, happyclaw_items=[happyclaw_item("weather")], blobs=blobs)
+    result = index.install("happyclaw:weather", root)
+    verify_install("happyclaw:weather", root)
     assert (result.install_dir / "plugin.json").is_file()
 
     try:
@@ -35,7 +35,7 @@ def test_runtime_discovery_sees_installed_plugin(tmp_path):
         pytest.skip(f"未实现：统一运行时适配器尚未落地（{exc}）")
 
     discovery = runtime_probe.discover(facades, [root])
-    found = [envelope for envelope in discovery.envelopes if envelope.id == "octop:weather"]
+    found = [envelope for envelope in discovery.envelopes if envelope.id == "happyclaw:weather"]
     if not found:
         detail = "；".join(discovery.errors) or "发现机制未返回任何 envelope"
         pytest.skip(f"未实现：运行时发现机制尚未扫到落盘目录（{detail}）")

@@ -5,25 +5,25 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from octop.config import OctopConfig
-from octop.infra.agents.middleware.session_workspace import _target_path
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.services import build_shared_services
-from octop.infra.projects.session import (
+from happyclaw.config import HappyClawConfig
+from happyclaw.infra.agents.middleware.session_workspace import _target_path
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.services import build_shared_services
+from happyclaw.infra.projects.session import (
     bind_session_workspace,
     convert_thread_to_project,
     is_movable_workspace_file,
     thread_needs_workspace,
 )
-from octop.infra.utils.paths import PathLayout
-from octop.infra.utils.ulid import new_ulid
+from happyclaw.infra.utils.paths import PathLayout
+from happyclaw.infra.utils.ulid import new_ulid
 
 
 def _seed(tmp_path: Path):
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
-    services = build_shared_services(db=db, paths=PathLayout(tmp_path), config=OctopConfig())
+    services = build_shared_services(db=db, paths=PathLayout(tmp_path), config=HappyClawConfig())
     user_id = services.repos.user_repo.create(
         username="owner", password_hash="x", role="admin"
     )

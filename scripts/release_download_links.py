@@ -39,32 +39,32 @@ def md_link(label: str, tag: str, filename: str) -> str:
 
 
 def desktop_name(os_name: str, arch: str, version: str, ext: str) -> str:
-    return f"Octop-desktop-{os_name}-{arch}-{version}.{ext}"
+    return f"HappyClaw-desktop-{os_name}-{arch}-{version}.{ext}"
 
 
 def portable_name(os_name: str, arch: str, version: str) -> str:
-    return f"Octop-portable-{os_name}-{arch}-{version}.zip"
+    return f"HappyClaw-portable-{os_name}-{arch}-{version}.zip"
 
 
 def fnos_assets(version: str) -> tuple[tuple[str, str], ...]:
     """FnOS download links in release-page order."""
     return (
-        (f"Octop-fnos-docker-lite-{version}.fpk", "Docker lite (x86 and ARM)"),
+        (f"HappyClaw-fnos-docker-lite-{version}.fpk", "Docker lite (x86 and ARM)"),
         (
-            f"Octop-fnos-docker-{version}.fpk",
+            f"HappyClaw-fnos-docker-{version}.fpk",
             "Docker full (desktop, OCR, local models; x86 and ARM)",
         ),
-        (f"Octop-fnos-native-amd64-{version}.fpk", "Native x86_64"),
-        (f"Octop-fnos-native-arm64-{version}.fpk", "Native ARM64 (no Docker)"),
+        (f"HappyClaw-fnos-native-amd64-{version}.fpk", "Native x86_64"),
+        (f"HappyClaw-fnos-native-arm64-{version}.fpk", "Native ARM64 (no Docker)"),
     )
 
 
 def docker_image_section(version: str, *, lite: bool, full: bool) -> str:
     lines = ["### Docker image", ""]
     if lite:
-        lines.append(f"- Lite: `ghcr.io/tencentcloud/octop:{version}` (`:latest`)")
+        lines.append(f"- Lite: `ghcr.io/xkx121029/happyclaw:{version}` (`:latest`)")
     if full:
-        lines.append(f"- Full: `ghcr.io/tencentcloud/octop:{version}-full` (`:full`)")
+        lines.append(f"- Full: `ghcr.io/xkx121029/happyclaw:{version}-full` (`:full`)")
     if len(lines) == 2:
         return ""
     return "\n".join(lines)
@@ -172,8 +172,8 @@ def patch_release_body(body: str, raw_version: str, present: Iterable[str]) -> s
     """
     _tag, version = split_tag(raw_version)
     names = {Path(name).name for name in present}
-    lite_name = f"Octop-fnos-docker-lite-{version}.fpk"
-    full_name = f"Octop-fnos-docker-{version}.fpk"
+    lite_name = f"HappyClaw-fnos-docker-lite-{version}.fpk"
+    full_name = f"HappyClaw-fnos-docker-{version}.fpk"
     updated = _replace_section(
         body,
         "Docker image",
@@ -199,7 +199,7 @@ def _asset_names(payload: dict[str, object]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Print Octop GitHub Release download markdown.")
+    parser = argparse.ArgumentParser(description="Print HappyClaw GitHub Release download markdown.")
     parser.add_argument("version", help="Package version, with or without a leading v")
     parser.add_argument(
         "--sync-notes",

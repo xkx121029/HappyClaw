@@ -1,4 +1,4 @@
-"""Reusable test doubles for octop."""
+"""Reusable test doubles for happyclaw."""
 
 from __future__ import annotations
 
@@ -17,9 +17,9 @@ from deepagents.backends.protocol import (
     LsResult,
     ReadResult,
 )
-from octop_gateway.channel import BaseChannel
-from octop_gateway.models import InboundMessage, MessageEvent
-from octop_harness.backends.workspace import BackendWorkspace
+from happyclaw_gateway.channel import BaseChannel
+from happyclaw_gateway.models import InboundMessage, MessageEvent
+from happyclaw_harness.backends.workspace import BackendWorkspace
 
 
 def fake_bin_path(name: str) -> str:
@@ -32,7 +32,7 @@ def fake_bin_path(name: str) -> str:
 
 
 class FakeHarnessAgent:
-    """Minimal stand-in for ``octop_harness.HarnessAgent``.
+    """Minimal stand-in for ``happyclaw_harness.HarnessAgent``.
 
     Yields a programmable list of chunk dicts, then ``state_snapshot``.
     The ``request`` argument is captured into ``last_request`` for
@@ -59,7 +59,7 @@ class FakeHarnessAgent:
                 system_files_path=system_files_path,
             )
         else:
-            self._workspace_dir = Path(tempfile.mkdtemp(prefix="octop-fake-ws-"))
+            self._workspace_dir = Path(tempfile.mkdtemp(prefix="happyclaw-fake-ws-"))
             self._backend = _FakeBackend()
             self._workspace = BackendWorkspace(self._backend, self._workspace_dir)
         self.config = SimpleNamespace(
@@ -156,10 +156,10 @@ description: General-purpose agent
         )
 
     async def list_subagent_summaries(self) -> list[dict[str, Any]]:
-        from octop.infra.utils.frontmatter import parse_frontmatter
+        from happyclaw.infra.utils.frontmatter import parse_frontmatter
 
         paths: set[str] = set()
-        for root in ("agents", ".octop/agents"):
+        for root in ("agents", ".happyclaw/agents"):
             agents_dir = self._workspace_dir / root
             if agents_dir.is_dir():
                 for fpath in agents_dir.glob("*.md"):
@@ -199,18 +199,18 @@ description: General-purpose agent
         self,
         disabled: set[str] | frozenset[str] | list[str] | None,
     ) -> None:
-        """Hot-update disabled skills (mirrors octop_harness.HarnessAgent)."""
+        """Hot-update disabled skills (mirrors happyclaw_harness.HarnessAgent)."""
         self.config.skills_disabled = frozenset(str(x) for x in (disabled or ()))
 
     def set_tools_disabled(
         self,
         disabled: set[str] | frozenset[str] | list[str] | None,
     ) -> None:
-        """Hot-update disabled tools (mirrors octop_harness.HarnessAgent)."""
+        """Hot-update disabled tools (mirrors happyclaw_harness.HarnessAgent)."""
         self.config.tools_disabled = frozenset(str(x) for x in (disabled or ()))
 
     def set_skill_package_roots(self, roots: list[dict[str, str]] | None) -> None:
-        """Hot-update skill package roots (mirrors octop_harness.HarnessAgent)."""
+        """Hot-update skill package roots (mirrors happyclaw_harness.HarnessAgent)."""
         self.config.skill_package_roots = roots
 
     async def list_skill_summaries(self) -> list[dict[str, Any]]:
@@ -220,8 +220,8 @@ description: General-purpose agent
         tests, or the real disk-backed backend). Enumerate from whichever store holds
         them so the listed summaries match what the routers persisted.
         """
-        from octop.infra.skills.presentation import apply_skill_presentation
-        from octop.infra.utils.frontmatter import parse_frontmatter
+        from happyclaw.infra.skills.presentation import apply_skill_presentation
+        from happyclaw.infra.utils.frontmatter import parse_frontmatter
 
         collected: dict[str, str] = {}
 
@@ -354,7 +354,7 @@ class _FakeHarnessGraph:
 
 
 class _FakeBackend:
-    """In-memory backend supporting the harness BackendProtocol surface used by Octop routers."""
+    """In-memory backend supporting the harness BackendProtocol surface used by HappyClaw routers."""
 
     def __init__(self) -> None:
         self._files: dict[str, bytes] = {}

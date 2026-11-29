@@ -1,6 +1,6 @@
-"""Live Docker image boot: valid vs invalid OCTOP_DEFAULT_PASSWORD.
+"""Live Docker image boot: valid vs invalid HAPPYCLAW_DEFAULT_PASSWORD.
 
-Requires a built image (default ``octop:test``) and a working Docker daemon.
+Requires a built image (default ``happyclaw:test``) and a working Docker daemon.
 These tests start real containers; they are marked ``slow``.
 """
 
@@ -20,7 +20,7 @@ import pytest
 
 from tests.unit.test_docker_image_arch import native_import_failed, normalized_cpu_arch
 
-IMAGE = os.environ.get("OCTOP_TEST_IMAGE", "octop:test")
+IMAGE = os.environ.get("HAPPYCLAW_TEST_IMAGE", "happyclaw:test")
 READY_TIMEOUT_S = 180
 
 
@@ -80,7 +80,7 @@ def _http_json(
         "curl",
         "-sS",
         "-o",
-        "/tmp/octop-http-body",
+        "/tmp/happyclaw-http-body",
         "-w",
         "%{http_code}",
         "-H",
@@ -96,7 +96,7 @@ def _http_json(
         status = int((result.stdout or "0").strip() or "0")
     except ValueError:
         return 0, {"curl_error": result.stdout}
-    body = _run(["docker", "exec", name, "cat", "/tmp/octop-http-body"])
+    body = _run(["docker", "exec", name, "cat", "/tmp/happyclaw-http-body"])
     raw = body.stdout
     try:
         parsed = json.loads(raw) if raw else {}
@@ -107,7 +107,7 @@ def _http_json(
 
 @pytest.fixture
 def docker_boot() -> Iterator[Any]:
-    name = f"octop-boot-{uuid.uuid4().hex[:10]}"
+    name = f"happyclaw-boot-{uuid.uuid4().hex[:10]}"
     volume = f"{name}-data"
 
     def start(password: str | None) -> dict[str, str]:
@@ -122,15 +122,15 @@ def docker_boot() -> Iterator[Any]:
             "-e",
             "HOME=/data",
             "-e",
-            "OCTOP_PORT=8088",
+            "HAPPYCLAW_PORT=8088",
             "-e",
-            "OCTOP_LOG_LEVEL=warning",
+            "HAPPYCLAW_LOG_LEVEL=warning",
             "--shm-size=1g",
             "-v",
             f"{volume}:/data/.octop",
         ]
         if password is not None:
-            cmd.extend(["-e", f"OCTOP_DEFAULT_PASSWORD={password}"])
+            cmd.extend(["-e", f"HAPPYCLAW_DEFAULT_PASSWORD={password}"])
         cmd.append(IMAGE)
         run = _run(cmd)
         assert run.returncode == 0, run.stderr
@@ -226,7 +226,7 @@ def test_docker_valid_password_creates_admin_and_serves(docker_boot: Any) -> Non
     cred = _exec_text(name, "/data/.octop/credential.txt")
     assert "HappyClaw Login Credential" in cred
     assert f"Password: {password}" in cred
-    wizard = _run(["docker", "exec", name, "test", "-f", "/data/.octop/octop-login.txt"])
+    wizard = _run(["docker", "exec", name, "test", "-f", "/data/.octop/happyclaw-login.txt"])
     assert wizard.returncode != 0
 
 
@@ -250,7 +250,7 @@ def test_docker_invalid_password_starts_setup_wizard(docker_boot: Any, password:
     assert login.get("setup_required") is True
     hint = _exec_text(name, "/data/.octop/credential.txt")
     assert "Setup Required" in hint
-    wizard = _exec_text(name, "/data/.octop/octop-login.txt").strip()
+    wizard = _exec_text(name, "/data/.octop/happyclaw-login.txt").strip()
     assert wizard
     logs = _run(["docker", "logs", name], timeout=20).stdout
     assert "未通过密码策略" in logs
@@ -266,7 +266,7 @@ def test_docker_unset_password_starts_setup_wizard(docker_boot: Any) -> None:
     assert setup["setup_required"] is True
     assert setup["wizard_password_exists"] is True
     logs = _run(["docker", "logs", name], timeout=20).stdout
-    assert "未设置 OCTOP_DEFAULT_PASSWORD" in logs
+    assert "未设置 HAPPYCLAW_DEFAULT_PASSWORD" in logs
     assert "Setup Required" in _exec_text(name, "/data/.octop/credential.txt")
     login_status, login = _http_json(
         name,
@@ -285,7 +285,7 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
 
     Run on the machine that fails, for example an ARM FnOS host::
 
-        OCTOP_TEST_IMAGE=ghcr.io/tencentcloud/octop:1.0.2 \\
+        HAPPYCLAW_TEST_IMAGE=ghcr.io/xkx121029/happyclaw:1.0.2 \\
             uv run pytest tests/integration/test_docker_image_boot.py -m live -q
 
     Exit 132 / ``Illegal instruction`` is the failure in issues #2190 and #2301.
@@ -302,8 +302,8 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
         "and Docker started the amd64 one."
     )
 
-    if os.environ.get("OCTOP_IMAGE_VARIANT", "full") == "lite":
-        marker = _run(["docker", "exec", name, "cat", "/etc/octop/bundled-components.json"])
+    if os.environ.get("HAPPYCLAW_IMAGE_VARIANT", "full") == "lite":
+        marker = _run(["docker", "exec", name, "cat", "/etc/happyclaw/bundled-components.json"])
         assert marker.returncode == 0, marker.stderr
         payload = json.loads(marker.stdout)
         assert payload.get("desktop") is False
@@ -332,7 +332,7 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
         )
     assert probe.returncode == 0, combined
 
-    marker = _run(["docker", "exec", name, "cat", "/etc/octop/bundled-components.json"])
+    marker = _run(["docker", "exec", name, "cat", "/etc/happyclaw/bundled-components.json"])
     if marker.returncode != 0:
         pytest.skip("image has no bundled-components marker; rebuild to check desktop bake")
     payload = json.loads(marker.stdout)
@@ -392,10 +392,10 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
             "-e",
             "HOME=/data",
             "-e",
-            "OCTOP_HOME=/data/.octop",
+            "HAPPYCLAW_HOME=/data/.octop",
             name,
             "bash",
-            "/app/src/octop/infra/control/desktop/scripts/linux/v1.0/start.sh",
+            "/app/src/happyclaw/infra/control/desktop/scripts/linux/v1.0/start.sh",
         ],
         timeout=30,
     )

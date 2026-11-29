@@ -6,17 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.agents.security import ToolGuardRulesStore
-from octop.infra.agents.security.tool_guard_rules import TOOL_GUARD_YAML
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.repos.settings import SettingsRepo
-from octop.infra.utils.paths import PathLayout
+from happyclaw.infra.agents.security import ToolGuardRulesStore
+from happyclaw.infra.agents.security.tool_guard_rules import TOOL_GUARD_YAML
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.repos.settings import SettingsRepo
+from happyclaw.infra.utils.paths import PathLayout
 
 
 @pytest.fixture
 def rules_store(tmp_path: Path) -> ToolGuardRulesStore:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     return ToolGuardRulesStore(paths=PathLayout(tmp_path), settings=SettingsRepo(db))
 
@@ -56,7 +56,7 @@ def test_save_valid_rule_and_reload_catalog(rules_store: ToolGuardRulesStore) ->
 
 
 def test_legacy_file_is_adopted_once(tmp_path: Path) -> None:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     settings = SettingsRepo(db)
     first_home = PathLayout(tmp_path / "first")
@@ -77,7 +77,7 @@ def test_legacy_file_is_adopted_once(tmp_path: Path) -> None:
 
 
 def test_second_store_reads_settings_not_a_stale_file(tmp_path: Path) -> None:
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     settings = SettingsRepo(db)
     first = ToolGuardRulesStore(paths=PathLayout(tmp_path), settings=settings)

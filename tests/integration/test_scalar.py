@@ -6,14 +6,14 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from octop.api.app import build_app
-from tests.support.app import octop_client, write_octop_config
+from happyclaw.api.app import build_app
+from tests.support.app import happyclaw_client, write_happyclaw_config
 from tests.support.auth import bootstrap_admin
 
 
-async def test_api_docs_endpoint(tmp_octop_home: Path) -> None:
-    write_octop_config(tmp_octop_home, enable_api_docs=True)
-    async with octop_client(tmp_octop_home, patch_llm=False) as (_client, srv):
+async def test_api_docs_endpoint(tmp_happyclaw_home: Path) -> None:
+    write_happyclaw_config(tmp_happyclaw_home, enable_api_docs=True)
+    async with happyclaw_client(tmp_happyclaw_home, patch_llm=False) as (_client, srv):
         app = build_app(srv)
         with TestClient(app) as c:
             r = c.get("/api/docs")
@@ -25,8 +25,8 @@ async def test_api_docs_endpoint(tmp_octop_home: Path) -> None:
             assert spec.json()["info"]["title"] == "HappyClaw API"
 
 
-async def test_api_docs_disabled_by_default(tmp_octop_home: Path) -> None:
-    async with octop_client(tmp_octop_home, patch_llm=False) as (client, _srv):
-        await bootstrap_admin(client, tmp_octop_home)
+async def test_api_docs_disabled_by_default(tmp_happyclaw_home: Path) -> None:
+    async with happyclaw_client(tmp_happyclaw_home, patch_llm=False) as (client, _srv):
+        await bootstrap_admin(client, tmp_happyclaw_home)
         assert (await client.get("/api/docs")).status_code == 404
         assert (await client.get("/api/openapi.json")).status_code == 404

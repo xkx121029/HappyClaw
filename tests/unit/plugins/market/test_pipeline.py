@@ -9,32 +9,32 @@ from pathlib import Path
 
 import pytest
 
-from octop.infra.plugins.market import (
+from happyclaw.infra.plugins.market import (
     ChecksumMismatchError,
     DshSource,
     InstallConflictError,
     MarketplaceIndex,
-    OctopSource,
+    HappyClawSource,
     plugin_dir_name,
     verify_install,
 )
-from octop.infra.plugins.market.errors import MarketError
-from octop.infra.plugins.runtime.contract import PluginKind
+from happyclaw.infra.plugins.market.errors import MarketError
+from happyclaw.infra.plugins.runtime.contract import PluginKind
 
-from .conftest import dsh_tarball, octop_package
+from .conftest import dsh_tarball, happyclaw_package
 
-OCTOP_URL = "https://mirror.example/weather-{version}.zip"
+HAPPYCLAW_URL = "https://mirror.example/weather-{version}.zip"
 NPM_URL = "https://registry.npmjs.org/weather/-/weather-{version}.tgz"
 
 
-def octop_item(version: str = "1.0.0", *, sha256: str | None = None) -> dict:
+def happyclaw_item(version: str = "1.0.0", *, sha256: str | None = None) -> dict:
     item = {
         "id": "weather",
         "version": version,
         "name": {"zh": "天气", "en": "Weather"},
         "description": {"zh": "查询天气", "en": "Weather lookup"},
         "kind": "tool",
-        "download_url": OCTOP_URL.format(version=version),
+        "download_url": HAPPYCLAW_URL.format(version=version),
     }
     if sha256 is not None:
         item["sha256"] = sha256
@@ -66,7 +66,7 @@ def dsh_document(*versions: str) -> dict:
 def build_index(
     tmp_path: Path,
     *,
-    octop_items: list[dict] | None = None,
+    happyclaw_items: list[dict] | None = None,
     dsh_versions: tuple[str, ...] = (),
     blobs: Mapping[str, bytes] | None = None,
     fail_after: int | None = None,
@@ -84,8 +84,8 @@ def build_index(
             raise AssertionError(f"missing fixture bytes for {url}") from None
 
     sources: list = []
-    if octop_items is not None:
-        sources.append(OctopSource(loader=lambda: octop_items, transport=transport))
+    if happyclaw_items is not None:
+        sources.append(HappyClawSource(loader=lambda: happyclaw_items, transport=transport))
     if dsh_versions:
         index_path = tmp_path / "dsh-index.json"
         index_path.write_text(json.dumps(dsh_document(*dsh_versions)), encoding="utf-8")
@@ -97,47 +97,47 @@ def test_one_unusable_catalog_does_not_hide_the_other(tmp_path):
     broken_row = {
         "id": "weather",
         "version": "1.0.0",
-        "download_url": OCTOP_URL.format(version="1.0.0"),
+        "download_url": HAPPYCLAW_URL.format(version="1.0.0"),
         "requires": ["httpx>=0.27"],
     }
     index_path = tmp_path / "dsh-index.json"
     index_path.write_text(json.dumps(dsh_document("1.0.0")), encoding="utf-8")
     index = MarketplaceIndex(
-        [OctopSource(loader=lambda: [broken_row]), DshSource(index_path)]
+        [HappyClawSource(loader=lambda: [broken_row]), DshSource(index_path)]
     )
 
     entries = index.fetch()
 
     assert [entry.plugin_id for entry in entries] == ["dsh:weather"]
-    assert [item.plugin_id for item in index.rejected()] == ["octop:weather"]
+    assert [item.plugin_id for item in index.rejected()] == ["happyclaw:weather"]
     assert "python_requires" in index.diagnostics()
 
 
-def test_octop_wins_tie_and_envelope_matches_contract(tmp_path):
+def test_happyclaw_wins_tie_and_envelope_matches_contract(tmp_path):
     blobs = {
-        OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0"),
+        HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0"),
         NPM_URL.format(version="1.0.0"): dsh_tarball("weather", "1.0.0"),
     }
     index = build_index(
         tmp_path,
-        octop_items=[octop_item("1.0.0")],
+        happyclaw_items=[happyclaw_item("1.0.0")],
         dsh_versions=("1.0.0",),
         blobs=blobs,
     )
 
     entries = index.fetch()
-    assert [entry.plugin_id for entry in entries] == ["octop:weather"]
+    assert [entry.plugin_id for entry in entries] == ["happyclaw:weather"]
     conflicts = index.conflicts()
     assert len(conflicts) == 1
-    assert conflicts[0].winner.source is PluginKind.OCTOP
+    assert conflicts[0].winner.source is PluginKind.HAPPYCLAW
     assert conflicts[0].losers[0].source is PluginKind.DSH
 
-    result = index.install("octop:weather", tmp_path / "plugins")
+    result = index.install("happyclaw:weather", tmp_path / "plugins")
     assert result.status == "installed"
     assert result.alternate_sources == ("dsh",)
     envelope = result.envelope
-    assert envelope["id"] == "octop:weather"
-    assert envelope["kind"] == "octop"
+    assert envelope["id"] == "happyclaw:weather"
+    assert envelope["kind"] == "happyclaw"
     assert envelope["version"] == "1.0.0"
     assert envelope["entry"] == "main.py"
     assert envelope["source"]["kind"] == "market"
@@ -149,37 +149,37 @@ def test_octop_wins_tie_and_envelope_matches_contract(tmp_path):
     }
     assert envelope["capabilities"] == ["tool"]
     assert envelope["metadata"]["native_id"] == "weather"
-    assert envelope["metadata"]["market"]["source"] == "octop"
+    assert envelope["metadata"]["market"]["source"] == "happyclaw"
     assert envelope["metadata"]["artifact"]["checksum_verified"] is False
     assert (result.install_dir / "plugin.json").is_file()
     assert (result.install_dir / ".market.json").is_file()
-    verify_install("octop:weather", tmp_path / "plugins")
+    verify_install("happyclaw:weather", tmp_path / "plugins")
 
 
 def test_installed_envelope_round_trips_declared_permissions(tmp_path):
     blobs = {
-        OCTOP_URL.format(version="1.0.0"): octop_package(
+        HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package(
             "weather", "1.0.0", permissions=("fs.read", "network")
         ),
     }
-    index = build_index(tmp_path, octop_items=[octop_item("1.0.0")], blobs=blobs)
+    index = build_index(tmp_path, happyclaw_items=[happyclaw_item("1.0.0")], blobs=blobs)
 
-    result = index.install("octop:weather", tmp_path / "plugins")
+    result = index.install("happyclaw:weather", tmp_path / "plugins")
 
     expected = {"declared": True, "items": ["fs.read", "network"], "policy": "declared"}
     assert result.envelope["permissions"] == expected
     written = json.loads((result.install_dir / "plugin.json").read_text(encoding="utf-8"))
     assert written["permissions"] == expected
-    verify_install("octop:weather", tmp_path / "plugins")
+    verify_install("happyclaw:weather", tmp_path / "plugins")
 
 
 def test_python_requirements_land_in_metadata_not_requires(tmp_path):
-    item = octop_item("1.0.0")
+    item = happyclaw_item("1.0.0")
     item["python_requires"] = ["httpx>=0.27"]
-    blobs = {OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0")}
-    index = build_index(tmp_path, octop_items=[item], blobs=blobs)
+    blobs = {HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0")}
+    index = build_index(tmp_path, happyclaw_items=[item], blobs=blobs)
 
-    result = index.install("octop:weather", tmp_path / "plugins")
+    result = index.install("happyclaw:weather", tmp_path / "plugins")
 
     assert result.envelope["requires"] == []
     assert result.envelope["metadata"]["python_requires"] == ["httpx>=0.27"]
@@ -188,12 +188,12 @@ def test_python_requirements_land_in_metadata_not_requires(tmp_path):
 
 def test_higher_version_from_dsh_wins(tmp_path):
     blobs = {
-        OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0"),
+        HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0"),
         NPM_URL.format(version="2.0.0"): dsh_tarball("weather", "2.0.0"),
     }
     index = build_index(
         tmp_path,
-        octop_items=[octop_item("1.0.0")],
+        happyclaw_items=[happyclaw_item("1.0.0")],
         dsh_versions=("1.0.0", "2.0.0"),
         blobs=blobs,
     )
@@ -208,19 +208,19 @@ def test_higher_version_from_dsh_wins(tmp_path):
 
 def test_reinstall_same_version_is_offline_noop(tmp_path):
     blobs = {
-        OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0"),
+        HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0"),
     }
-    index = build_index(tmp_path, octop_items=[octop_item("1.0.0")], blobs=blobs)
-    first = index.install("octop:weather", tmp_path / "plugins")
+    index = build_index(tmp_path, happyclaw_items=[happyclaw_item("1.0.0")], blobs=blobs)
+    first = index.install("happyclaw:weather", tmp_path / "plugins")
     assert first.status == "installed"
 
     offline = build_index(
         tmp_path,
-        octop_items=[octop_item("1.0.0")],
+        happyclaw_items=[happyclaw_item("1.0.0")],
         blobs=blobs,
         fail_after=0,
     )
-    second = offline.install("octop:weather", tmp_path / "plugins")
+    second = offline.install("happyclaw:weather", tmp_path / "plugins")
     assert second.status == "unchanged"
     assert second.install_dir == first.install_dir
     assert second.envelope["version"] == "1.0.0"
@@ -250,80 +250,80 @@ def test_downgrade_requires_force_and_keeps_old_slot(tmp_path):
 
 def test_same_native_id_installs_side_by_side(tmp_path):
     blobs = {
-        OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0"),
+        HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0"),
         NPM_URL.format(version="1.0.0"): dsh_tarball("weather", "1.0.0"),
     }
     index = build_index(
         tmp_path,
-        octop_items=[octop_item("1.0.0")],
+        happyclaw_items=[happyclaw_item("1.0.0")],
         dsh_versions=("1.0.0",),
         blobs=blobs,
     )
     root = tmp_path / "plugins"
-    octop_result = index.install("octop:weather", root)
+    happyclaw_result = index.install("happyclaw:weather", root)
     dsh_result = index.install("dsh:weather", root)
 
-    assert octop_result.install_dir == root / "octop" / "weather" / "1.0.0"
+    assert happyclaw_result.install_dir == root / "happyclaw" / "weather" / "1.0.0"
     assert dsh_result.install_dir == root / "dsh" / "weather" / "1.0.0"
 
-    assert (octop_result.install_dir / "plugin.yaml").is_file()
-    assert (octop_result.install_dir / "main.py").is_file()
-    assert not (octop_result.install_dir / "package.json").exists()
+    assert (happyclaw_result.install_dir / "plugin.yaml").is_file()
+    assert (happyclaw_result.install_dir / "main.py").is_file()
+    assert not (happyclaw_result.install_dir / "package.json").exists()
     assert (dsh_result.install_dir / "package.json").is_file()
     assert (dsh_result.install_dir / "index.js").is_file()
     assert not (dsh_result.install_dir / "plugin.yaml").exists()
 
-    octop_ledger = json.loads(
-        (root / "octop" / "weather" / "index.json").read_text(encoding="utf-8")
+    happyclaw_ledger = json.loads(
+        (root / "happyclaw" / "weather" / "index.json").read_text(encoding="utf-8")
     )
     dsh_ledger = json.loads(
         (root / "dsh" / "weather" / "index.json").read_text(encoding="utf-8")
     )
-    assert octop_ledger["plugin_id"] == "octop:weather"
+    assert happyclaw_ledger["plugin_id"] == "happyclaw:weather"
     assert dsh_ledger["plugin_id"] == "dsh:weather"
-    assert octop_ledger["current"]["slot"] == "1.0.0"
+    assert happyclaw_ledger["current"]["slot"] == "1.0.0"
     assert dsh_ledger["current"]["slot"] == "1.0.0"
 
-    octop_digest = octop_result.envelope["metadata"]["content"]["sha256"]
+    happyclaw_digest = happyclaw_result.envelope["metadata"]["content"]["sha256"]
     dsh_digest = dsh_result.envelope["metadata"]["content"]["sha256"]
-    assert octop_digest != dsh_digest
-    verify_install("octop:weather", root)
+    assert happyclaw_digest != dsh_digest
+    verify_install("happyclaw:weather", root)
     verify_install("dsh:weather", root)
 
 
 def test_upgrade_and_uninstall_stay_inside_one_ecosystem(tmp_path):
     blobs = {
-        OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0"),
+        HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0"),
         NPM_URL.format(version="1.0.0"): dsh_tarball("weather", "1.0.0"),
         NPM_URL.format(version="2.0.0"): dsh_tarball("weather", "2.0.0"),
     }
     index = build_index(
         tmp_path,
-        octop_items=[octop_item("1.0.0")],
+        happyclaw_items=[happyclaw_item("1.0.0")],
         dsh_versions=("1.0.0", "2.0.0"),
         blobs=blobs,
     )
     root = tmp_path / "plugins"
-    octop_result = index.install("octop:weather", root)
+    happyclaw_result = index.install("happyclaw:weather", root)
     index.install("dsh:weather", root, version="1.0.0")
-    octop_slot = root / "octop" / "weather" / "1.0.0"
-    octop_digest = octop_result.envelope["metadata"]["content"]["sha256"]
+    happyclaw_slot = root / "happyclaw" / "weather" / "1.0.0"
+    happyclaw_digest = happyclaw_result.envelope["metadata"]["content"]["sha256"]
 
     # Upgrading the DSH plugin only adds a new slot under dsh/.
     upgraded = index.install("dsh:weather", root)
     assert upgraded.version == "2.0.0"
     assert upgraded.install_dir == root / "dsh" / "weather" / "2.0.0"
     assert (root / "dsh" / "weather" / "1.0.0").is_dir()
-    verify_install("octop:weather", root)
-    assert (octop_slot / "main.py").read_text(encoding="utf-8") == (
+    verify_install("happyclaw:weather", root)
+    assert (happyclaw_slot / "main.py").read_text(encoding="utf-8") == (
         "def main() -> str:\n    return 'ok'\n"
     )
-    assert octop_result.envelope["metadata"]["content"]["sha256"] == octop_digest
+    assert happyclaw_result.envelope["metadata"]["content"]["sha256"] == happyclaw_digest
 
     # Hosts uninstall by removing one ecosystem's plugin directory; the other
     # subtree keeps its files and ledger intact.
-    shutil.rmtree(root / "octop" / "weather")
-    assert not (root / "octop" / "weather").exists()
+    shutil.rmtree(root / "happyclaw" / "weather")
+    assert not (root / "happyclaw" / "weather").exists()
     verify_install("dsh:weather", root)
     assert (root / "dsh" / "weather" / "2.0.0" / "package.json").is_file()
 
@@ -332,32 +332,32 @@ def test_upgrade_and_uninstall_stay_inside_one_ecosystem(tmp_path):
 
 
 def test_checksum_mismatch_rejects_install(tmp_path):
-    item = octop_item("1.0.0", sha256="0" * 64)
-    blobs = {OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0")}
-    index = build_index(tmp_path, octop_items=[item], blobs=blobs)
+    item = happyclaw_item("1.0.0", sha256="0" * 64)
+    blobs = {HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0")}
+    index = build_index(tmp_path, happyclaw_items=[item], blobs=blobs)
 
     with pytest.raises(ChecksumMismatchError) as excinfo:
-        index.install("octop:weather", tmp_path / "plugins")
+        index.install("happyclaw:weather", tmp_path / "plugins")
     assert excinfo.value.code.value == "PLUGIN_CHECKSUM_MISMATCH"
-    plugin_root = tmp_path / "plugins" / "octop" / "weather"
+    plugin_root = tmp_path / "plugins" / "happyclaw" / "weather"
     assert not (plugin_root / "index.json").exists()
     assert list(plugin_root.iterdir()) == []
 
 
 def test_verify_install_detects_tampering(tmp_path):
-    blobs = {OCTOP_URL.format(version="1.0.0"): octop_package("weather", "1.0.0")}
-    index = build_index(tmp_path, octop_items=[octop_item("1.0.0")], blobs=blobs)
-    result = index.install("octop:weather", tmp_path / "plugins")
-    verify_install("octop:weather", tmp_path / "plugins")
+    blobs = {HAPPYCLAW_URL.format(version="1.0.0"): happyclaw_package("weather", "1.0.0")}
+    index = build_index(tmp_path, happyclaw_items=[happyclaw_item("1.0.0")], blobs=blobs)
+    result = index.install("happyclaw:weather", tmp_path / "plugins")
+    verify_install("happyclaw:weather", tmp_path / "plugins")
 
     (result.install_dir / "main.py").write_text("print('tampered')\n", encoding="utf-8")
     with pytest.raises(MarketError):
-        verify_install("octop:weather", tmp_path / "plugins")
+        verify_install("happyclaw:weather", tmp_path / "plugins")
 
 
 def test_scoped_ids_get_safe_directory_names():
     assert plugin_dir_name("dsh:example__plugin") == Path("dsh") / "example__plugin"
-    assert plugin_dir_name("octop:con") == Path("octop") / "_con"
-    assert plugin_dir_name("octop:weather") != plugin_dir_name("dsh:weather")
+    assert plugin_dir_name("happyclaw:con") == Path("happyclaw") / "_con"
+    assert plugin_dir_name("happyclaw:weather") != plugin_dir_name("dsh:weather")
     with pytest.raises(MarketError):
         plugin_dir_name("weather")

@@ -59,7 +59,7 @@
 | `infra/bridge/router.py` | 本机侧：目标为 `bridge:*`（或显式 connection 上下文）时改走隧道 |
 | `infra/bridge/chat_bridge.py` | 远程对话：本机 chat WS ↔ 桥上对端 turn 流 |
 | `api/routers/bridge.py` | 连接管理 HTTP（探测/添加/列表/删除/连接/改名）；Dashboard 入口在 **设置 → 远程桥接**（`/bridge`，知识库下方） |
-| `cli/commands/bridge.py` | 同一套管理面的 CLI：`octop bridge`（list/get/probe/create/patch/delete/connect/disconnect/agents） |
+| `cli/commands/bridge.py` | 同一套管理面的 CLI：`happyclaw bridge`（list/get/probe/create/patch/delete/connect/disconnect/agents） |
 
 ### 探测（probe，不落库）
 
@@ -206,15 +206,15 @@
 2. **隧道面过大**：协议通用后需身份隔离 + 可选 path 策略 + 审计，避免误暴露危险管理 API。
 3. **双连接竞态**：两边同时 dial 同一 `connection_id` 必须合并。
 4. **流式对话**：不要把 turn 硬塞进模拟 HTTP SSE；HTTP 隧道与 turn 流分帧、同连接多路复用。
-5. **版本 skew**：握手带 octop / bridge protocol version；不兼容则拒绝并提示升级。
+5. **版本 skew**：握手带 happyclaw / bridge protocol version；不兼容则拒绝并提示升级。
 
 ## 10. 命名一览
 
 | 用途 | 命名 |
 |------|------|
-| 包 | `octop.infra.bridge` |
+| 包 | `happyclaw.infra.bridge` |
 | HTTP 管理 API | `/api/bridge/...` |
-| CLI | `octop bridge`（与 Dashboard 对端管理同一套 `BridgeManager`） |
+| CLI | `happyclaw bridge`（与 Dashboard 对端管理同一套 `BridgeManager`） |
 | 远程 agent id | `bridge:{connection_id}:{remote_agent_id}` |
 | 表 | `bridge_connections` |
 | 产品文案 | 「远程节点」/ Bridge（中英文另定） |

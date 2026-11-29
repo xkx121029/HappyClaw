@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 from deepagents.backends import FilesystemBackend
-from octop_harness.backends.workspace import BackendWorkspace
+from happyclaw_harness.backends.workspace import BackendWorkspace
 
-from octop.infra.agents.workspace.present_file import build_present_file_tool
+from happyclaw.infra.agents.workspace.present_file import build_present_file_tool
 
 
 def _tool(root: Path):

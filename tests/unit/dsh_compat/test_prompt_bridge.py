@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from octop.infra.dsh.compat import prompt
+from happyclaw.infra.dsh.compat import prompt
 
 
 class _FakeRegistry:

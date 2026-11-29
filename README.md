@@ -7,17 +7,17 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green" /></a>
   <a href="https://github.com/xkx121029/HappyClaw/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.0.3b5-orange" /></a>
   <a href="https://github.com/astral-sh/ruff"><img alt="Code style: ruff" src="https://img.shields.io/badge/code%20style-ruff-000000?logo=ruff&logoColor=white" /></a>
-  <a href="https://github.com/TencentCloud/Octop"><img alt="Modified from Octop" src="https://img.shields.io/badge/modified%20from-Octop-FF6B4A" /></a>
 </p>
 
 <p align="center">
   <a href="#-quick-start">Quick Start</a> ·
   <a href="#-what-you-get">What You Get</a> ·
+  <a href="#-web-console">Console</a> ·
   <a href="#-architecture">Architecture</a> ·
   <a href="#-install">Install</a> ·
-  <a href="#-configure-models">Configure Models</a> ·
   <a href="#-data-directory--backups">Data & Backups</a> ·
-  <a href="#-relationship-with-octop">Octop lineage</a>
+  <a href="#-phone--devices">Phone</a> ·
+  <a href="#-cli-reference">CLI</a>
 </p>
 
 <p align="center">
@@ -26,11 +26,16 @@
 
 ---
 
-> **Modified from Octop.** HappyClaw is built on [TencentCloud/Octop](https://github.com/TencentCloud/Octop) under the MIT license, and reshaped into a build for **exactly one person on one machine**: no account system, no login page, no invitations, roles or multi-tenant deployment. What does *not* change is the engine contract — the `octop` command, the `~/.octop/` data root, the `OCTOP_*` environment variables and the `/api` surface stay as they are, so existing installs and scripts keep working. [See what changed →](#-relationship-with-octop)
+> **Built on an upstream open-source project.** HappyClaw is derived from the upstream project under the MIT license and reshaped into a build for **exactly one person on one machine**: no account system, no login page, no invitations, roles or multi-tenant deployment. Commands, data root and environment variables from older installs are converted automatically on first start. [See upstream notes →](#-upstream-notes)
 
 **HappyClaw** is a local AI workbench for one person. Install it, start it, open the browser, and you are working as the local user — there is nothing to register, no password to type, and no teammate to invite.
 
-One Python process serves the web console, the CLI, IM channels and scheduled jobs, with state in one control-plane database and every workspace file under your home directory. Inside that process you can create several **experts** — each with its own model, workspace, skills, channels and cron jobs — talk to them in the browser, or reach them through Feishu, DingTalk, QQ, WeChat, WeCom, Telegram and Discord.
+One Python process serves the web console, the CLI, IM channels and scheduled jobs, with state in one control-plane database and every workspace file under your home directory. Around that core the product has grown into four daily surfaces:
+
+- **Home** — an inbox of everything waiting on you, plus a live view of what the experts are doing.
+- **Bao** — a named assistant that dispatches work to the right expert or project and reports back.
+- **Experts** — several agents, each with its own model, workspace, skills, channels and cron jobs.
+- **SOLO / Workbench** — a change-oriented workspace and the control surfaces for terminal, browser, desktop and your phone.
 
 ## 🚀 Quick Start
 
@@ -43,18 +48,18 @@ One Python process serves the web console, the CLI, IM channels and scheduled jo
 **Windows (PowerShell)**
 
 ```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
-octop run
+irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 | iex
+happyclaw run
 ```
 
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
-octop run
+curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh | bash
+happyclaw run
 ```
 
-Open **http://127.0.0.1:8088**. The first boot creates the local user automatically, opens straight into the workspace, and leaves one thing to do: configure a model under **Settings → Models**.
+Open **http://127.0.0.1:8088**. The first boot creates the local user automatically and lands on **Home**. There is one thing left to do: configure a model under **Models**. Once an expert can talk, the rest of the console opens up.
 
 ## ✨ What You Get
 
@@ -62,56 +67,86 @@ Open **http://127.0.0.1:8088**. The first boot creates the local user automatica
   <img src="docs/assets/readme-features.svg" alt="HappyClaw capabilities: chat, experts, AgentTeams, connectors, knowledge base, plugins, ACP, terminal/browser/desktop, scheduled jobs" width="100%" />
 </p>
 
-- **Experts, not accounts.** Every expert owns its workspace, model, skills and cron jobs. Start from the bundled expert library or one of the 16 MBTI persona templates.
-- **AgentTeams (Beta).** A coordinator schedules several experts for work that needs more than one perspective — see [docs/expert-teams.md](docs/expert-teams.md).
+- **A home that waits for you.** Home collects phone pairing requests, questions and approvals stuck mid-run, and finished or failed Bao tasks into one inbox. You approve, answer or acknowledge in place; handled rows stay put instead of disappearing. Unread state is tracked per item, so opening the page never marks everything as read. A half-ring activity core shows which conversations are running right now.
+- **Bao, the dispatcher.** Bao is a page, not another chat: each request is routed to an expert (or a project), dispatched, followed up, and reported back with the decision, the reason and the result. `/bao` works across projects; `/bao?project=…` stays inside one project. Team members are never offered as direct dispatch targets.
+- **Experts, teams and projects.** Every expert owns its workspace, model, skills, channels and cron jobs. **AgentTeams (Beta)** add a coordinator that schedules several experts for work needing more than one perspective — see [docs/expert-teams.md](docs/expert-teams.md). Projects bind conversations to their own directory instead of the expert's private one.
+- **Quick chat.** A pinned first-level entry that starts a workspace-free conversation with your default expert — no files, no project, just the question.
+- **SOLO workspace.** Three resizable panes — conversation rail, chat, editor — with a terminal, file tree, browser pane, plan panel and diff drawer for finishing a complete change without switching pages.
+- **Workbench and control.** Terminal AI+ (a browser shell), Browser AI+ (Chromium automation, screenshots, remote browsing), cloud hosts, Remote Desktop for Linux, Windows and macOS, plus a direct device link to your phone (screenshot, tap, swipe) and phone pairing.
 - **Channels and connectors.** Browser chat plus Feishu, DingTalk, QQ, WeChat, WeCom, Telegram and Discord on the IM side; Tencent Docs, Tencent Meeting, Notion, TickTick and the Feishu / WeCom CLIs through OAuth and MCP — see [docs/connectors.md](docs/connectors.md).
-- **Knowledge, skills and plugins.** RAG over your own documents, per-expert skill switches, and third-party plugins installed from the console or the CLI.
-- **Control surfaces.** Terminal AI+ (a browser shell), Browser AI+ (Chromium automation, screenshots, remote browsing) and Remote Desktop for Linux, Windows and macOS.
-- **Automation.** Natural-language or cron schedules that run inside the same process and push their results back to the conversation.
+- **Knowledge, skills and plugins.** RAG over your own documents, reusable skill packages, per-expert skill/tool switches, MBTI personas and sub-agents, and a plugin market that keeps the HappyClaw catalog and the DSH source in separate lists.
+- **Automation.** Natural-language or cron schedules that run inside the same process, ACP runners for outbound coding agents, and cloud bridge peers — all visible from the same console.
 
 ## 🖥️ Web Console
 
-After `octop run`, open **http://127.0.0.1:8088**:
+After `happyclaw run`, open **http://127.0.0.1:8088**:
 
 | Page | What it does |
 |------|--------------|
-| **Chat** | Talk to experts and teams; attachments, tool calls and streaming replies |
-| **Experts** | Create experts, pick library templates or MBTI personas, set models and workspaces |
+| **Home** | Inbox of pairing requests, open questions/approvals and Bao results; live activity ring; session quick menu |
+| **Chat** | Talk to experts; attachments, tool calls, streaming replies, project-bound threads |
+| **Quick chat** | Workspace-free conversation with the default expert |
+| **Bao** | Route, dispatch and follow up work across experts and projects |
+| **SOLO** | Full-change workspace: conversations, chat, editor, terminal, file tree, browser, plan and diff |
+| **Experts** | Your experts, your teams and the expert market; models, workspaces and MBTI personas |
+| **Automation** | Visual scheduled jobs, run-now and execution history |
+| **Personalization** | Skills, sub-agents, tools, plugins, MBTI and memory for the active expert |
+| **Channels** | IM platform setup and webhooks |
+| **Models** | Chat, embedding, generation, voice, search and decision models |
+| **Token usage** | Consumption overview, broken down by channel and session |
+| **Phone sessions / control / info** | Session list for phones, paired devices, device status and Today data |
 | **Connectors** | OAuth applications and MCP gateways |
-| **Channels** | IM platform setup |
-| **Cron** | Visual scheduled-job management |
-| **Knowledge** | Document corpora and semantic retrieval |
-| **Plugins** | Install, enable and configure |
-| **Control** | Remote desktop and Browser AI+ |
+| **Skill packages** | Install, mount and copy reusable skill packs |
+| **Knowledge bases** | Document corpora and semantic retrieval |
+| **Cloud bridge** | Remote bridge peers |
+| **Workbench** | Terminal AI+, Browser AI+ and cloud hosts |
+| **Remote desktop** | Server desktop, device direct link and phone pairing |
 | **ACP** | Outbound coding-agent runners |
-| **Settings** | Models, backups, TLS, bind address, logging |
+| **Storage** | Object storage and sandbox backends for experts |
+| **Plugins** | Installed plugins, the HappyClaw catalog and the DSH source |
+| **Security** | Tool guard rules and audit |
+| **App settings** | Updates, environment variables and advanced options |
+
+Bao and SOLO are also pinned above the grouped navigation. The sidebar itself is customizable: groups, order and visibility are stored per install.
 
 Interactive API docs are off by default; set `"enable_api_docs": true` in `config.json` to serve `/api/docs`.
 
 ## 🧠 Architecture
 
 <p align="center">
-  <img src="docs/assets/readme-architecture.svg" alt="One Python process: surfaces, FastAPI API, domain layer, octop-harness and octop-gateway, SQLite/PostgreSQL storage" width="100%" />
+  <img src="docs/assets/readme-architecture.svg" alt="One Python process: surfaces, FastAPI API, domain layer, happyclaw-harness and happyclaw-gateway, SQLite/PostgreSQL storage" width="100%" />
 </p>
 
-The whole stack is one process. `OctopServer.start()` wires the runtime tree in dependency order and attaches FastAPI/uvicorn; there is no worker, no external queue and no required service beyond the model provider you configure. Configuration, chat history, workspaces and credentials live in `~/.octop/`.
+The whole stack is one process. `HappyClawServer.start()` wires the runtime tree in dependency order and attaches FastAPI/uvicorn; there is no worker, no external queue and no required service beyond the model provider you configure. Configuration, chat history, workspaces and credentials live in `~/.happyclaw/`.
+
+### Rust host integration (optional)
+
+The sibling `happyclaw-rs` repository can serve the same HTTP/WS contract. It has two turn backends:
+
+- `--pipeline sidecar` — the Rust host supervises `python -m happyclaw.infra.sidecar`, an NDJSON v1 endpoint (`request`/`response`/`chunk`/`cancel`, plus `--health`). It reuses this repository's `AgentManager`, so tools, memory, IM and browser behavior are identical.
+- `--pipeline native` — fully in Rust: providers/models come from the same SQLite control plane (`providers`, `agents`, `settings`) and chat streams through OpenAI-compatible or Anthropic APIs without starting Python. Scope is browser chat turns; IM, knowledge retrieval, plugins and browser/desktop/PTY execution still require the Python host or sidecar.
+
+Sidecar contract: `src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`.
 
 <details>
 <summary><b>Repository layout</b></summary>
 
 ```text
-src/octop/
+src/happyclaw/
   config.py    environment configuration
-  launch.py    OctopServer boot + uvicorn
-  infra/       business core (agents, gateway, cron, db, …)
-  api/         HTTP layer — FastAPI routers and SSE
+  launch.py    HappyClawServer boot + uvicorn
+  infra/       business core (agents, gateway/process, control, cron, db, plugins, dsh, …)
+  api/         HTTP layer — FastAPI routers, WebSocket and SSE
   cli/         CLI layer — Click commands
   dashboard/   built React SPA (wheel artifact)
 
-dashboard/     frontend source (Vite) — edit here, then make build-frontend
+dashboard/     frontend source (React + Vite + TypeScript) — edit here, then make build-frontend
+desktop/       Electron shell and portable packaging
 docker/        Docker Compose, entrypoint, build scripts
 docs/          usage and architecture documentation
+scripts/       installers, release and packaging helpers
 tests/         unit/ + integration/
+vendor/        vendored happyclaw library wheels
 ```
 
 </details>
@@ -122,14 +157,14 @@ Full detail: [docs/architecture.md](docs/architecture.md).
 
 | Method | Platform | Command |
 |--------|----------|---------|
-| One-liner | macOS / Linux | `curl -fsSL https://download.octop.cloud/octop/scripts/install.sh \| bash` |
-| One-liner | Windows | `irm https://download.octop.cloud/octop/scripts/install.ps1 \| iex` |
+| One-liner | macOS / Linux | `curl -fsSL https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.sh \| bash` |
+| One-liner | Windows | `irm https://raw.githubusercontent.com/xkx121029/HappyClaw/main/scripts/install.ps1 \| iex` |
 | Repo script | macOS / Linux | `bash scripts/install.sh` |
 | Repo script | Windows | `powershell -ExecutionPolicy Bypass -File scripts/install.ps1` |
-| PyPI | Any | `pip install octop` |
+| PyPI | Any | `pip install happyclaw` |
 | Docker | Any | `docker compose -f docker/docker-compose.yml up -d --build` |
 
-Installers provision an isolated environment at `~/.octop/venv` and a command wrapper at `~/.octop/bin/octop`; system Python is untouched. Open a new terminal afterwards so `octop` is on your `PATH`.
+Installers provision an isolated environment at `~/.happyclaw/venv` and a command wrapper at `~/.happyclaw/bin/happyclaw`; system Python is untouched. Open a new terminal afterwards so `happyclaw` is on your `PATH`.
 
 Optional extras:
 
@@ -139,6 +174,10 @@ bash scripts/install.sh --extras browser
 ```
 
 Install flags (`--version`, `--from-source`; `--mirror` is Unix-only) are documented in [scripts/README.md](scripts/README.md).
+
+### Standalone backend bundle
+
+`make package-backend` builds the dashboard and then a PyInstaller **onedir** bundle at `dist/backend/happyclaw/`, which runs without Python on the target machine. Packaging always rebuilds the frontend first, because the SPA is embedded in the bundle — a frontend-only change still requires re-packaging.
 
 ### Docker
 
@@ -152,31 +191,32 @@ Single-user Docker needs no preset administrator password. The container initial
 ### Upgrade
 
 ```bash
-octop update
+happyclaw update          # replace the program; data under ~/.happyclaw/ is kept
+happyclaw upgrade         # one-shot data migration: expert workspaces become projects
 ```
 
-`octop update` replaces the program only; the database, workspaces, secrets and `config.json` under `~/.octop/` are preserved, and schema migrations run on the next boot. Back up first with `octop backup create`.
+`happyclaw update` replaces the program only; the database, workspaces, secrets and `config.json` under `~/.happyclaw/` are preserved, and schema migrations run on the next boot. Back up first with `happyclaw backup create`.
 
 ## ⚙️ Configure Models
 
-Models are configured per expert, or centrally under **Settings → Models**.
+Models are configured per expert, or centrally under **Models** (chat, embedding, generation, voice, search and decision models).
 
 ```bash
-octop models              # provider presets and model resolution
-octop provider list       # configured providers
-octop provider --help     # add / edit / remove providers
+happyclaw models              # provider presets and model resolution
+happyclaw provider list       # configured providers
+happyclaw provider --help     # add / edit / remove providers
 ```
 
-Supported providers include OpenAI-compatible APIs, Anthropic, AWS Bedrock, DashScope (Qwen) and local Ollama. Add a provider with its Base URL and API key, select models, then run **Test connection** before saving. Ollama connects to the local daemon and needs no API key.
+Supported providers include OpenAI-compatible APIs, Anthropic, AWS Bedrock, DashScope (Qwen) and local Ollama. Add a provider with its Base URL and API key, select models, then run **Test connection** before saving. Ollama connects to the local daemon and needs no API key; loopback addresses bypass the system proxy automatically.
 
 Common commands:
 
 ```bash
-octop agent list                 # experts
-octop agent create               # create an expert
-octop channel list               # IM channels
-octop skills list --agent main   # skills
-octop cron list                  # scheduled jobs
+happyclaw agent list                 # experts
+happyclaw agent create               # create an expert
+happyclaw channel list               # IM channels
+happyclaw skills list --agent main   # skills
+happyclaw cron list                  # scheduled jobs
 ```
 
 Environment variables and the full `config.json` schema: [docs/configuration.md](docs/configuration.md).
@@ -184,32 +224,40 @@ Environment variables and the full `config.json` schema: [docs/configuration.md]
 ## 📁 Data Directory & Backups
 
 ```text
-~/.octop/                          ← install and data root
+~/.happyclaw/                      ← install and data root
 ├── config.json                    # process settings (port, TLS, database, …)
 ├── env                            # optional environment variables (API keys, …)
-├── octop.db                       # SQLite control plane
-├── secrets/                       # Tencent Cloud authorization cache (cloud/, cloud.key)
+├── happyclaw.db                   # SQLite control plane
 ├── agents/<agent_id>/             # per-expert workspace (SOUL.md, skills, files)
+├── projects/<project_id>/         # project roots created from the console
+├── sessions/<thread_id>/          # per-conversation roots for threads without a project
+├── skill-packages/                # installed skill package content
+├── knowledge/                     # knowledge base files
+├── plugins/                       # plugins installed from the HappyClaw catalog
+├── market/dsh/<plugin>/           # plugins installed from the DSH source
 ├── security/tool_guard/           # shell allow / deny rules
-├── plugins/                       # installed plugins (bundled plugins default off)
-├── backups/                       # archives written by octop backup create
-├── logs/                          # runtime logs
+├── ssl/                           # TLS certificates and ACME account keys
+├── secrets/                       # Tencent Cloud authorization cache (cloud/, cloud.key)
+├── connector-cli/                 # isolated config dirs for connector CLIs
+├── avatars/                       # uploaded portraits (experts, knowledge bases, …)
+├── backups/                       # archives written by happyclaw backup create
+├── logs/                          # runtime logs (daily rotation)
 ├── venv/                          # Python environment created by the installer
-└── bin/octop                      # command wrapper
+└── bin/happyclaw                  # command wrapper
 ```
 
-Set `OCTOP_HOME` to move the whole data root to another disk.
+Set `HAPPYCLAW_HOME` to move the whole data root to another disk.
 
 ### Backup and restore
 
 ```bash
-octop backup create              # archive DB + workspaces + config
-octop backup restore <archive>   # restore into ~/.octop
-octop backup auto status         # automatic backup settings
-octop backup auto run            # run one automatic backup now
+happyclaw backup create              # archive DB + workspaces + config
+happyclaw backup restore <archive>   # restore into ~/.happyclaw
+happyclaw backup auto status         # automatic backup settings
+happyclaw backup auto run            # run one automatic backup now
 ```
 
-Automatic backups are **off by default** (`backup.auto_enabled`). Once enabled they run inside the `octop run` process daily at 04:00 and keep 7 archives. Retention only prunes `octop-auto-backup-*` archives; manual backups are never deleted.
+Automatic backups are **off by default** (`backup.auto_enabled`). Once enabled they run inside the `happyclaw run` process daily at 04:00 and keep 7 archives. Retention only prunes `happyclaw-auto-backup-*` archives; manual backups are never deleted.
 
 > The CLI archive excludes chat history by default; add `--include-chats` for a full migration. Automatic backups and the tray "Back up now" action include chats (`backup.include_chats: true`). SQLite and PostgreSQL backups are not interchangeable — restore with the same database engine that produced the archive.
 
@@ -219,28 +267,41 @@ Step-by-step move / rollback commands: [docs/migration-and-restore.md](docs/migr
 
 | Command | Description |
 |---------|-------------|
-| `octop init` | Bootstrap `~/.octop/` (database and runtime directories) |
-| `octop run` | Start the server in the foreground |
-| `octop service start` | Install and start as a system service (systemd / launchd) |
-| `octop agent` | Create, list, start and stop experts |
-| `octop channel` | Install and manage IM channels |
-| `octop chats` | Session list and interactive chat |
-| `octop acp` | stdio ACP server for IDEs |
-| `octop cron` | Manage scheduled jobs |
-| `octop models` / `octop provider` | Provider presets, resolution and credentials |
-| `octop skills` | Enable or disable skills per expert |
-| `octop plugin` | Install and manage third-party plugins |
-| `octop backup` | Create and restore backups |
-| `octop migrate` | Import an OpenClaw or Hermes Agent setup into an expert |
-| `octop bridge` | Manage remote bridge peers |
-| `octop cloud` | Tencent Cloud credential bridge (`tccli` import) |
-| `octop memory` | Memory maintenance (backup and slim) |
-| `octop update` | Check for and install updates |
-| `octop clean` | Clear CLI state or wipe `~/.octop/` |
+| `happyclaw init` | Bootstrap `~/.happyclaw/` (database and runtime directories) |
+| `happyclaw run` | Start the server in the foreground |
+| `happyclaw service start` | Install and start as a system service (systemd / launchd) |
+| `happyclaw agent` | Create, list, start and stop experts |
+| `happyclaw channel` | Install and manage IM channels |
+| `happyclaw chats` | Session list and interactive chat |
+| `happyclaw acp` | stdio ACP server for IDEs |
+| `happyclaw cron` | Manage scheduled jobs |
+| `happyclaw models` / `happyclaw provider` | Provider presets, resolution and credentials |
+| `happyclaw skills` | Enable or disable skills per expert |
+| `happyclaw plugin` | Install and manage third-party plugins |
+| `happyclaw backup` | Create and restore backups |
+| `happyclaw migrate` | Import an OpenClaw or Hermes Agent setup into an expert |
+| `happyclaw upgrade` | Turn expert workspaces into projects, keeping history |
+| `happyclaw bridge` | Manage remote bridge peers |
+| `happyclaw cloud` | Tencent Cloud credential bridge (`tccli` import) |
+| `happyclaw memory` | Memory maintenance (backup and slim) |
+| `happyclaw update` | Check for and install updates |
+| `happyclaw selfcheck` | Import the agent stack and compile a throwaway graph |
+| `happyclaw version` | Show the installed version |
+| `happyclaw completion` | Shell completion utilities |
+| `happyclaw config` | CLI defaults (pinned user / agent) |
+| `happyclaw clean` | Clear CLI state or wipe `~/.happyclaw/` |
 
-> `octop user`, `octop admin` and `octop captcha` are inherited from upstream Octop and remain for compatibility only; they do not gate access in this single-user build.
+> `happyclaw user`, `happyclaw admin` and `happyclaw captcha` are inherited from the upstream engine and remain for compatibility only; they do not gate access in this single-user build.
 
 Full reference: [docs/cli.md](docs/cli.md).
+
+## 📱 Phone & Devices
+
+Two different things, both from the same console:
+
+- **Phone access** — **App settings → Phone access** switches the listener from `127.0.0.1` to a LAN address so a phone browser can open the same console, and generates an access token. Binding and token changes take effect after a restart; the page says so and offers a restart entry. This exposes the service to your LAN — make sure that is what you want.
+- **Mobile UI** — phones get a mobile-first layout under `/m` with bottom tabs (Home, Quick chat, Chat, Bao, Experts, More), independent of the desktop grid. It can be added to the home screen as a standalone app. Opening the web UI on a phone never requires pairing.
+- **Device link** — a phone app can pair with this machine using an address and a pairing code. Requests appear in **Home** and under **Remote desktop → Phone pairing**; approving lets the phone exchange messages with HappyClaw. After pairing, **Remote desktop → Device direct link** can screenshot, tap and swipe the device, and **Phone info** shows its status plus the Today snapshot (apps, notifications, calendar) with per-permission prompts.
 
 ## 🛠️ Development
 
@@ -253,29 +314,29 @@ make all                   # format + lint + typecheck + test
 
 # Frontend (separate terminal)
 make dev-frontend          # Vite dev server on :5173
-make build-frontend        # production build → src/octop/dashboard/
+make build-frontend        # production build → src/happyclaw/dashboard/
 ```
 
-Individual targets: `make test`, `make lint`, `make typecheck`, `make format`. Release checks: [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+Individual targets: `make test`, `make test-fast`, `make lint`, `make typecheck`, `make format`, `make lint-frontend`, `make typecheck-frontend`. Release checks: [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md). The Electron desktop shell in `desktop/` is a separate pnpm package.
 
 ## 🔒 Security & Privacy
 
-- **Local-first** — config, chats, workspaces and credentials live in `~/.octop/`.
-- **Local boundary** — binds to `127.0.0.1` by default; exposing it on a LAN requires an explicit `--host`.
-- **Tool guardrails** — risky tools and shell commands follow the rules in `~/.octop/security/tool_guard/`.
-- **PII redaction** — sensitive data is redacted before leaving the workspace.
+- **Local-first** — config, chats, workspaces and credentials live in `~/.happyclaw/`.
+- **Local boundary** — binds to `127.0.0.1` by default; LAN exposure requires the explicit phone-access switch or `--host`.
+- **Tool guardrails** — risky tools and shell commands follow the rules in `~/.happyclaw/security/tool_guard/`; approvals surface in Home before they run.
+- **Device permissions** — notification, app-list and calendar access on a paired phone are opt-in, with allow / deny lists.
 - **No vendor lock-in** — swap model providers, storage backends and channels.
 
-## 🧬 Relationship with Octop
+## 🧬 Upstream notes
 
-HappyClaw is a modified build of Octop, not a rewrite. The agent runtime, gateway, API and plugin/skill system are the upstream engine; this repository changes the product around it.
+HappyClaw is a productized build on top of an upstream open-source engine, not a rewrite. The agent runtime, gateway, API and plugin/skill system are the upstream engine; this repository changes the product around it.
 
-| | Upstream Octop | This repository |
+| | Upstream | This repository |
 |---|---|---|
 | Positioning | Self-hosted assistant for multiple users / teams | Single local user, one process, one machine |
 | Accounts | Register, login, invitations, roles, JWT | No login surface; the local owner is created at first boot |
-| Branding | Octop | HappyClaw (installers, dashboard, docs) |
-| Engine contract | `octop`, `~/.octop/`, `OCTOP_*`, `/api` | Unchanged, kept for compatibility |
+| Branding | Upstream brand | HappyClaw (installers, dashboard, docs) |
+| Engine contract | Upstream command, data root, env vars, `/api` | HappyClaw naming, old data auto-converted |
 | License | MIT | MIT |
 
 **What changed in this build**
@@ -283,12 +344,12 @@ HappyClaw is a modified build of Octop, not a rewrite. The agent runtime, gatewa
 - Documentation rewritten around "start it and work": no login, team, permission or multi-tenant setup chapters.
 - Installers, Docker metadata, the dashboard and the CLI help text now present the product as HappyClaw.
 - Legacy account tables, `/api/auth/*` endpoints and metadata flags remain in the schema but no longer participate in access control.
-- Upstream team-era docs and some internal module names may still mention Octop; where they do, treat them as historical context.
+- Upstream team-era docs and some internal module names may still mention HappyClaw; where they do, treat them as historical context.
 
 **What stays the same**
 
-- `octop` CLI, `~/.octop/` data root, `OCTOP_*` environment variables and the PyPI package name.
-- Agent runtime (`octop-harness`), IM gateway (`octop-gateway`), REST/WS API, connectors, ACP, knowledge base, plugins and scheduling.
+- `happyclaw` CLI, `~/.happyclaw/` data root, `HAPPYCLAW_*` environment variables and the PyPI package name.
+- Agent runtime (`happyclaw-harness`), IM gateway (`happyclaw-gateway`), REST/WS API, connectors, ACP, knowledge base, plugins and scheduling.
 - Data and backup formats, so an upstream installation can be upgraded in place.
 
 The change log for the single-user pass is in [CHANGELOG.md](CHANGELOG.md).
@@ -296,22 +357,25 @@ The change log for the single-user pass is in [CHANGELOG.md](CHANGELOG.md).
 ## ❓ FAQ
 
 **The page at http://127.0.0.1:8088 does not open.**
-Make sure `octop run` is still running without errors, and use the actual port if you changed it.
+Make sure `happyclaw run` is still running without errors, and use the actual port if you changed it. First boot also creates the data directory, so give it a few seconds.
 
 **Do I need to log in?**
 No. There is no login page and no account system; the console opens as the local user.
 
-**How do I reach it from another device on my LAN?**
-`octop run --host 0.0.0.0 --port 8088`, or set `OCTOP_BIND_HOST=0.0.0.0`. This exposes the console to your LAN — make sure that is what you want.
+**What is the difference between Chat, Quick chat, Bao and SOLO?**
+Chat is a conversation bound to an expert and usually a workspace. Quick chat is the same expert without a workspace. Bao does not answer by itself: it routes the request to an expert or project, dispatches it and reports back. SOLO is the three-pane workspace for completing a code or file change end to end.
+
+**How do I open the console on my phone?**
+Turn on **App settings → Phone access**, restart, then open the shown LAN URL (or install the mobile app and pair with the code). Pairing is only needed for the device-link channel — plain browser access on the same network does not require it.
 
 **Model test connection fails.**
 Check the API key, base URL, network access and account quota. For local models, confirm Ollama is running.
 
 **Where is my data, and how do I move it?**
-Everything is under `~/.octop/`. Run `octop backup create --include-chats -o <path>`, copy the archive to the new machine, then `octop backup restore <archive> --yes`. Full steps and rollback: [docs/migration-and-restore.md](docs/migration-and-restore.md).
+Everything is under `~/.happyclaw/`. Run `happyclaw backup create --include-chats -o <path>`, copy the archive to the new machine, then `happyclaw backup restore <archive> --yes`. Full steps and rollback: [docs/migration-and-restore.md](docs/migration-and-restore.md).
 
 **Port already in use?**
-Start on another port with `octop run --port 8090`, or edit `port` in `~/.octop/config.json`.
+Start on another port with `happyclaw run --port 8090`, or edit `port` in `~/.happyclaw/config.json`.
 
 More troubleshooting: [docs/user-guide.md](docs/user-guide.md).
 
@@ -332,6 +396,6 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 MIT — see [LICENSE](LICENSE).
 
-HappyClaw is derived from [TencentCloud/Octop](https://github.com/TencentCloud/Octop), and builds on its `octop-harness` (LangGraph chat runtime) and `octop-gateway` (IM channel pipeline) libraries. Thanks to the upstream maintainers and to the FastAPI, React and Ant Design projects this workbench is assembled from.
+HappyClaw is derived from an upstream open-source project (MIT), and builds on its `happyclaw-harness` (LangGraph chat runtime) and `happyclaw-gateway` (IM channel pipeline) libraries. Thanks to the upstream maintainers and to the FastAPI, React and Ant Design projects this workbench is assembled from.
 
 **Character artwork —** special thanks to [@blessonism](https://github.com/blessonism) and the [grok-icon-study](https://github.com/blessonism/grok-icon-study) project, which provided the character design that gives HappyClaw its face.

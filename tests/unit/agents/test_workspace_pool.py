@@ -7,21 +7,21 @@ from pathlib import Path
 
 import pytest
 
-from octop.config import OctopConfig
-from octop.infra.agents.manager import AgentManager
-from octop.infra.db.migrate import run_migrations
-from octop.infra.db.pool import SqlitePool
-from octop.infra.db.services import build_shared_services
-from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.utils.paths import PathLayout
-from octop.infra.utils.ulid import new_ulid
+from happyclaw.config import HappyClawConfig
+from happyclaw.infra.agents.manager import AgentManager
+from happyclaw.infra.db.migrate import run_migrations
+from happyclaw.infra.db.pool import SqlitePool
+from happyclaw.infra.db.services import build_shared_services
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+from happyclaw.infra.utils.paths import PathLayout
+from happyclaw.infra.utils.ulid import new_ulid
 
 
 def _setup(tmp_path: Path):
-    db = SqlitePool(tmp_path / "octop.db")
+    db = SqlitePool(tmp_path / "happyclaw.db")
     run_migrations(db)
     services = build_shared_services(
-        db=db, paths=PathLayout(tmp_path), config=OctopConfig()
+        db=db, paths=PathLayout(tmp_path), config=HappyClawConfig()
     )
     user_id = services.repos.user_repo.create(
         username="owner", password_hash="x", role="admin"
@@ -33,7 +33,7 @@ def _setup(tmp_path: Path):
     manager = AgentManager(
         repos=services.repos,
         paths=PathLayout(tmp_path),
-        config=OctopConfig(),
+        config=HappyClawConfig(),
     )
     return services, manager, user_id, agent_id
 
@@ -95,14 +95,14 @@ def test_thread_workspace_legacy_is_none(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_pool_limit_raises_busy(tmp_path: Path) -> None:
     _, manager, _, _ = _setup(tmp_path)
-    manager._config = OctopConfig(
+    manager._config = HappyClawConfig(
         project_runtime_max_instances=1,
         project_runtime_per_agent=1,
         project_runtime_queue_timeout_s=0.01,
     )
     manager._pool_last_used["other~1"] = time.monotonic()
 
-    with pytest.raises(OctopError) as caught:
+    with pytest.raises(HappyClawError) as caught:
         await manager._acquire_pool_slot("any")
     assert caught.value.code == ErrorCode.AGENT_BUSY
 
@@ -110,7 +110,7 @@ async def test_pool_limit_raises_busy(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_pool_slot_available_under_limit(tmp_path: Path) -> None:
     _, manager, _, _ = _setup(tmp_path)
-    manager._config = OctopConfig(
+    manager._config = HappyClawConfig(
         project_runtime_max_instances=2,
         project_runtime_per_agent=1,
         project_runtime_queue_timeout_s=0.01,

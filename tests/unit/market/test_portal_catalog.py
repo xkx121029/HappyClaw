@@ -14,8 +14,8 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-import octop.infra.market.http as market_http
-from octop.infra.market import (
+import happyclaw.infra.market.http as market_http
+from happyclaw.infra.market import (
     PortalMarketError,
     clear_market_cache,
     get_market_expert,
@@ -36,7 +36,7 @@ def _zip_bytes(files: dict[str, str]) -> bytes:
 
 @pytest.fixture(autouse=True)
 def _isolated_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "")
     clear_market_cache()
 
 
@@ -45,14 +45,14 @@ def _portal_body(items: list[dict[str, Any]]) -> bytes:
 
 
 def test_portal_catalog_lists_plugins_and_experts(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://market.example.com")
     plugin = {
         "id": "weather",
         "version": "0.1.0",
         "name": {"zh": "天气", "en": "Weather"},
         "description": {"zh": "天气", "en": "Weather"},
         "download_url": (
-            "https://download.octop.cloud/octop/market/plugins/weather/0.1.0/weather-0.1.0.zip"
+            "https://github.com/xkx121029/HappyClaw/releases/download/v0.9.31/plugins/weather/0.1.0/weather-0.1.0.zip"
         ),
     }
     expert = {
@@ -63,7 +63,7 @@ def test_portal_catalog_lists_plugins_and_experts(monkeypatch: pytest.MonkeyPatc
         "description": {"zh": "描述", "en": "Description"},
         "scene": "tech",
         "download_url": (
-            "https://download.octop.cloud/octop/market/experts/ops-engineer/1.0.0/"
+            "https://github.com/xkx121029/HappyClaw/releases/download/v0.9.31/experts/ops-engineer/1.0.0/"
             "ops-engineer-1.0.0.zip"
         ),
     }
@@ -91,14 +91,14 @@ def test_portal_catalog_lists_plugins_and_experts(monkeypatch: pytest.MonkeyPatc
     assert [item["slug"] for item in items] == ["ops-engineer"]
     assert scenes == ["tech"]
     assert calls == [
-        "https://octop.cloud/api/market/plugins",
-        "https://octop.cloud/api/market/experts",
+        "https://market.example.com/api/market/plugins",
+        "https://market.example.com/api/market/experts",
     ]
     assert all("index.json" not in url and "meta.json" not in url for url in calls)
 
 
 def test_portal_failure_does_not_fetch_object_index(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://market.example.com")
     calls: list[str] = []
 
     def fake_fetch(url: str, *, limit: int) -> bytes:
@@ -109,19 +109,19 @@ def test_portal_failure_does_not_fetch_object_index(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(market_http, "fetch_bytes", fake_fetch)
     with pytest.raises(PortalMarketError, match="timeout"):
         list_market_plugins()
-    assert calls == ["https://octop.cloud/api/market/plugins"]
+    assert calls == ["https://market.example.com/api/market/plugins"]
 
 
 def test_install_portal_expert_extracts_library(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://market.example.com")
     package = _zip_bytes(
         {"manifest.json": json.dumps({"id": "ops-engineer", "label": {"zh": "运维", "en": "Ops"}})}
     )
     archive_url = (
-        "https://download.octop.cloud/octop/market/experts/ops-engineer/1.0.0/"
+        "https://github.com/xkx121029/HappyClaw/releases/download/v0.9.31/experts/ops-engineer/1.0.0/"
         "ops-engineer-1.0.0.zip"
     )
 
@@ -136,7 +136,7 @@ def test_install_portal_expert_extracts_library(
                         "slug": "ops-engineer",
                         "label": {"zh": "运维", "en": "Ops"},
                         "icon_url": (
-                            "https://download.octop.cloud/octop/market/experts/"
+                            "https://github.com/xkx121029/HappyClaw/releases/download/v0.9.31/experts/"
                             "ops-engineer/1.0.0/avatar.svg"
                         ),
                         "download_url": archive_url,
@@ -157,8 +157,8 @@ def test_install_portal_expert_keeps_custom_archive_url(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "http://market.internal:9000")
-    monkeypatch.setenv("OCTOP_MARKET_REMOTE_ORIGIN", "http://market.internal:9000")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "http://market.internal:9000")
+    monkeypatch.setenv("HAPPYCLAW_MARKET_REMOTE_ORIGIN", "http://market.internal:9000")
     archive_url = "http://market.internal:9000/api/packages/ops.zip?token=1"
     package = _zip_bytes({"manifest.json": json.dumps({"id": "ops-engineer"})})
     seen: list[str] = []
@@ -179,16 +179,16 @@ def test_install_portal_expert_keeps_custom_archive_url(
 
 
 def test_market_remote_origin_overrides_object_origin(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_MARKET_REMOTE_ORIGIN", "files.example.com/ignored")
+    monkeypatch.setenv("HAPPYCLAW_MARKET_REMOTE_ORIGIN", "files.example.com/ignored")
     assert market_http.remote_base() == "https://files.example.com"
     archive = "https://files.example.com/octop/market/plugins/weather/0.1.0/weather-0.1.0.zip"
     assert market_http.is_market_archive_url(archive)
-    public = archive.replace("files.example.com", "download.octop.cloud")
+    public = archive.replace("files.example.com", "evil.example.com")
     assert not market_http.is_market_archive_url(public)
 
 
 def test_market_remote_origin_keeps_explicit_port(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_MARKET_REMOTE_ORIGIN", "http://127.0.0.1:9000/")
+    monkeypatch.setenv("HAPPYCLAW_MARKET_REMOTE_ORIGIN", "http://127.0.0.1:9000/")
     assert market_http.remote_base() == "http://127.0.0.1:9000"
     assert market_http.is_market_archive_url(
         "http://127.0.0.1:9000/octop/market/experts/ops/1.0.0/ops-1.0.0.zip"
@@ -206,7 +206,7 @@ def test_dns_failure_is_a_local_network_error(monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(market_http, "urlopen", boom)
     with pytest.raises(PortalMarketError) as raised:
-        market_http.fetch_bytes("https://octop.cloud/api/market/plugins", limit=64)
+        market_http.fetch_bytes("https://market.example.com/api/market/plugins", limit=64)
     assert raised.value.network is True
 
 
@@ -216,14 +216,14 @@ def test_other_urlerror_is_not_a_local_network_error(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(market_http, "urlopen", boom)
     with pytest.raises(PortalMarketError) as raised:
-        market_http.fetch_bytes("https://octop.cloud/api/market/plugins", limit=64)
+        market_http.fetch_bytes("https://market.example.com/api/market/plugins", limit=64)
     assert raised.value.network is False
 
 
 def test_http_catalog_error_is_a_market_outage(monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(*_args: object, **_kwargs: object) -> bytes:
         raise HTTPError(
-            "https://octop.cloud/api/market/plugins",
+            "https://market.example.com/api/market/plugins",
             502,
             "bad gateway",
             EmailMessage(),
@@ -232,7 +232,7 @@ def test_http_catalog_error_is_a_market_outage(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(market_http, "urlopen", boom)
     with pytest.raises(PortalMarketError) as raised:
-        market_http.fetch_bytes("https://octop.cloud/api/market/plugins", limit=64)
+        market_http.fetch_bytes("https://market.example.com/api/market/plugins", limit=64)
     assert raised.value.network is False
     assert raised.value.status == 502
 
@@ -249,3 +249,49 @@ def test_empty_portal_url_does_not_fetch(monkeypatch: pytest.MonkeyPatch) -> Non
     with pytest.raises(PortalMarketError, match="portal url is empty"):
         list_market_plugins()
     assert calls == []
+
+
+def test_portal_origin_keeps_only_the_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://market.internal:9000/market/api/")
+    assert market_http.portal_base() == "https://market.internal:9000"
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "market.internal")
+    assert market_http.portal_base() == "https://market.internal"
+
+
+def test_unreadable_portal_origin_disables_the_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A value ``urlopen`` would reject must not become a request: the page shows
+    # "temporarily unavailable", it does not answer 500.
+    for raw in ("", "   ", "ftp://market.internal", "https://"):
+        monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", raw)
+        assert market_http.portal_base() == ""
+        with pytest.raises(PortalMarketError, match="portal url is empty"):
+            list_market_plugins()
+
+
+def test_unset_portal_origin_leaves_the_remote_catalog_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("HAPPYCLAW_PORTAL_ORIGIN", raising=False)
+    assert market_http.DEFAULT_PORTAL_BASE == ""
+    assert market_http.portal_base() == ""
+    with pytest.raises(PortalMarketError, match="portal url is empty"):
+        list_market_plugins()
+
+
+def test_a_configured_portal_origin_turns_the_catalog_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "http://market.internal:9000")
+    assert market_http.portal_base() == "http://market.internal:9000"
+
+
+def test_unparsable_url_is_a_catalog_failure_not_a_crash(monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(*_args: Any, **_kwargs: Any) -> Any:
+        raise ValueError("unknown url type: 'market.internal:9000/api/market/plugins'")
+
+    monkeypatch.setattr(market_http, "urlopen", boom)
+    with pytest.raises(PortalMarketError, match="invalid url"):
+        market_http.fetch_bytes("market.internal:9000/api/market/plugins", limit=64)
+def test_legacy_octop_env_still_works(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deployments that still export OCTOP_* keep working through the alias."""
+    monkeypatch.delenv("HAPPYCLAW_PORTAL_ORIGIN", raising=False)
+    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://legacy.example.com")
+    assert market_http.portal_base() == "https://legacy.example.com"
