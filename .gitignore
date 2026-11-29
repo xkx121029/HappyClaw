@@ -4,6 +4,7 @@ build/
 !desktop/src/build/
 !desktop/src/build/**
 dist/
+target/
 
 # OS
 .DS_Store
