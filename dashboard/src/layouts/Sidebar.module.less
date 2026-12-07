@@ -131,7 +131,7 @@
   color: #fff;
   background-color: color-mix(in srgb, var(--fn-color-danger) 70%, #000);
   padding: 1px 5px;
-  border-radius: 2px;
+  border-radius: var(--fn-radius-xs);
   white-space: nowrap;
   flex-shrink: 0;
   line-height: 1.2;
@@ -153,7 +153,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   padding: 0;
   pointer-events: none;
 }
@@ -238,7 +238,7 @@
   width: 40px;
   height: 40px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -322,7 +322,7 @@
   height: 40px;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -524,7 +524,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-color-brand);
   /* Follows the on-brand token instead of hard #fff so the dark theme's ink
      on-brand keeps the badge text above 4.5:1. */
@@ -571,7 +571,7 @@
    玻璃滑块（pill）。导航行本身用 data-glass-plain 排除了全局按钮玻璃，
    否则滑块里会再套一层按钮底色。 */
 :global(html[data-glass="on"]) .navItemRow {
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   transition:
     background var(--fn-transition-fast),
     box-shadow var(--fn-transition-fast);
@@ -607,7 +607,7 @@
 
 :global(html[data-glass="on"]) .navItemMain,
 :global(html[data-glass="on"]) .chatRailExpandBtn {
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
 }
 
 /* 折叠导轨：同一枚滑块，只是收成圆形，选中项才浮现。 */

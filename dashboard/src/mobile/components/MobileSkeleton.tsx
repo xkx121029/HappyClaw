@@ -5,19 +5,19 @@ export function MobileSkeleton({ rows = 3 }: { rows?: number }) {
         <div className="m-skel-row" key={index}>
           <div
             className="m-skel"
-            style={{ width: 36, height: 36, borderRadius: 12 }}
+            style={{ width: 36, height: 36, borderRadius: "var(--fn-radius-lg)" }}
           />
           <div style={{ flex: 1 }}>
             <div
               className="m-skel"
-              style={{ width: "52%", height: 14, borderRadius: 6 }}
+              style={{ width: "52%", height: 14, borderRadius: "var(--fn-radius-sm)" }}
             />
             <div
               className="m-skel"
               style={{
                 width: "78%",
                 height: 11,
-                borderRadius: 6,
+                borderRadius: "var(--fn-radius-sm)",
                 marginTop: 8,
               }}
             />

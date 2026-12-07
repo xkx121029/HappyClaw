@@ -51,7 +51,7 @@ function Loading() {
       <div className="m-page" style={{ paddingTop: 72 }}>
         <div
           className="m-skel"
-          style={{ height: 28, width: "46%", borderRadius: 8 }}
+          style={{ height: 28, width: "46%", borderRadius: "var(--fn-radius-md)" }}
         />
         <div className="m-skel" style={{ height: 96, marginTop: 18 }} />
         <div className="m-skel" style={{ height: 96, marginTop: 12 }} />

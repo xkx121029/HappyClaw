@@ -1,5 +1,6 @@
 import { Layout } from "antd";
 import { Menu as MenuIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import PwaInstallPrompt from "../components/PwaInstallPrompt";
 import AppVersionBadge from "../components/AppVersionBadge";
 import CurrentVersionBadge from "../components/CurrentVersionBadge";
@@ -21,6 +22,7 @@ interface HeaderProps {
  * Desktop GitHub / theme controls moved into the account popover.
  */
 export default function Header({ onToggle, isMobile }: HeaderProps) {
+  const { t } = useTranslation();
   const { isDark } = useTheme();
   const mobileLogoSrc = isDark
     ? publicUrl("logo_horizontal_white.png")
@@ -59,7 +61,7 @@ export default function Header({ onToggle, isMobile }: HeaderProps) {
           <button
             type="button"
             onClick={onToggle}
-            aria-label="Open navigation"
+            aria-label={t("nav.openNav")}
             style={{
               display: "flex",
               alignItems: "center",

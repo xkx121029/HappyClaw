@@ -256,7 +256,7 @@ function NavItemButton({
                 fontSize: typeSize(9, isMobile),
                 fontWeight: 600,
                 padding: "1px 4px",
-                borderRadius: "2px",
+                borderRadius: "var(--fn-radius-xs)",
                 whiteSpace: "nowrap",
                 flexShrink: 0,
                 textTransform: "uppercase",
