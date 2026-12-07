@@ -89,7 +89,7 @@ export function KnowledgeBaseAvatar({
         style={{
           width: size,
           height: size,
-          borderRadius: Math.max(4, Math.round(size / 4)),
+          borderRadius: `calc(${Math.max(4, Math.round(size / 4))}px * var(--fn-radius-factor))`,
           objectFit: "cover",
           display: "block",
         }}

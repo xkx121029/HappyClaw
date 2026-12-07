@@ -7,7 +7,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: var(--fn-radius-lg, 12px);
+  border-radius: var(--fn-radius-lg, var(--fn-radius-lg));
   background: var(--fn-bg-elevated, #1a1c28);
   border: 1px solid var(--fn-border-primary, rgba(255, 255, 255, 0.08));
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
@@ -41,7 +41,7 @@
 
 .btnPrimary {
   padding: 5px 14px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   border: none;
   background: var(--fn-color-brand);
   color: #fff;
@@ -58,7 +58,7 @@
 
 .btnGhost {
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   border: none;
   background: transparent;
   color: var(--fn-text-tertiary, rgba(255, 255, 255, 0.38));

@@ -17,7 +17,7 @@ import { Activity } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { request } from "../../../api/request";
 import type { ResourceVisibilityMode } from "../../../api/modules/userGroups";
-import { ResourceVisibilityCollapse } from "../../../components/ResourceVisibilityFields";
+
 import {
   clearFormDraft,
   loadFormDraft,
@@ -646,20 +646,6 @@ export function StorageBackendDrawer({
         <Form.Item name="note" label={t("storage.noteLabel")}>
           <Input.TextArea rows={2} />
         </Form.Item>
-
-        <ResourceVisibilityCollapse
-          allowOwner={false}
-          visibility={visibility === "groups" ? "groups" : "all"}
-          groupIds={groupIds}
-          hint={t("resourceVisibility.groupAccessHint")}
-          defaultOpen={visibility === "groups"}
-          onChange={(next) => {
-            const nextVisibility =
-              next.visibility === "groups" ? "groups" : "all";
-            setVisibility(nextVisibility);
-            setGroupIds(nextVisibility === "groups" ? next.groupIds : []);
-          }}
-        />
       </Form>
 
       {activeKind === "docker" ? <DockerEnvFooter /> : null}

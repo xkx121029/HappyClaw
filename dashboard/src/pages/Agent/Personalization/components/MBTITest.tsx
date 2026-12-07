@@ -146,7 +146,7 @@ export default function MBTITest({
       api
         .getMBTITestQuestions()
         .then(setQuestions)
-        .catch(() => message.error("Failed to load questions"));
+        .catch(() => message.error(t("personalization.mbti.loadQuestionsFailed")));
     }
   }, [open]);
 

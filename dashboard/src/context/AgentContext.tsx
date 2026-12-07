@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from "react";
 import { setActiveAgentId } from "../api/request";
 import { agentApi as legacyAgentApi } from "../api/modules/agent";
+import i18n from "../i18n";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { userCan } from "../utils/permissions";
 import {
@@ -499,14 +500,22 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           // has not picked an expert in this browser yet.
           const preferred =
             merged.find(
-              (a) => a.template_name === "happyclaw" || a.agent_id === "happyclaw",
+              (a) =>
+                a.template_name === "happyclaw" || a.agent_id === "happyclaw",
             ) ?? merged[0];
           persistAndApply(preferred.agent_id);
         } else {
           persistAndApply(null);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load agents");
+        setError(
+          err instanceof Error
+            ? err.message
+            : i18n.t(
+                "errors.loadAgentsFailed",
+                "加载专家列表失败，请稍后重试。",
+              ),
+        );
         // On failure, leave whatever previous state was — don't blow away
         // a valid selection just because a fetch hiccuped.
       } finally {

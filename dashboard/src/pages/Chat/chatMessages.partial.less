@@ -42,7 +42,7 @@
   }
   &::-webkit-scrollbar-thumb {
     background: var(--fn-border-primary);
-    border-radius: 3px;
+    border-radius: var(--fn-radius-xs);
 
     &:hover {
       background: var(--fn-text-quaternary);
@@ -69,7 +69,7 @@
     transparent
   );
   border: 1px solid var(--fn-border-secondary, var(--fn-card-border-normal));
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
   font-weight: 500;
@@ -224,7 +224,7 @@
 
 .messageSkeletonBubble {
   height: 34px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(
     --fn-skeleton-fill,
     color-mix(in srgb, var(--fn-text-primary) 8%, transparent)
@@ -234,7 +234,7 @@
 
 .messageSkeletonLine {
   height: 10px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: var(
     --fn-skeleton-fill,
     color-mix(in srgb, var(--fn-text-primary) 8%, transparent)
@@ -341,7 +341,7 @@
   display: flex;
   flex-direction: column;
   margin-bottom: 16px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   transition: background 0.2s ease;
 
   &:hover {
@@ -522,7 +522,7 @@
   background: var(--fn-bg-secondary-active, #e8eaed);
   color: var(--fn-text-primary);
   padding: 10px 14px;
-  border-radius: 16px 16px 6px 16px;
+  border-radius: var(--fn-radius-xl) var(--fn-radius-xl) var(--fn-radius-sm) var(--fn-radius-xl);
   /* Plugin (DSH) font variables win when a plugin sets them; otherwise the
      host's own reading preferences apply. */
   font-size: var(--dsh-font-size-text, var(--happyclaw-message-font-size, 14px));
@@ -550,7 +550,7 @@
 .assistantText {
   background: rgba(15, 23, 42, 0.025);
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--fn-radius-xl);
   border: none;
   font-size: var(--dsh-font-size-text, var(--happyclaw-reading-font-size, 15px));
   font-family: var(--dsh-font-family-text, inherit);
@@ -625,7 +625,7 @@
   height: 16px;
   margin-left: 2px;
   background: var(--fn-color-brand);
-  border-radius: 1px;
+  border-radius: var(--fn-radius-xs);
   vertical-align: text-bottom;
   animation: blink 0.8s steps(2) infinite;
 }
@@ -650,7 +650,7 @@
 .thinkingContent {
   background: var(--fn-bg-secondary);
   padding: 10px 16px;
-  border-radius: 4px 18px 18px 18px;
+  border-radius: var(--fn-radius-xs) var(--fn-radius-2xl) var(--fn-radius-2xl) var(--fn-radius-2xl);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -677,7 +677,7 @@
   margin-left: 8px;
   padding: 2px 10px;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: transparent;
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
@@ -803,7 +803,7 @@
   width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.06));
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.02));
   color: inherit;
   cursor: pointer;
@@ -920,7 +920,7 @@
   gap: 8px;
   margin-top: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.02));
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.06));
 }
@@ -970,7 +970,7 @@
 .toolMediaVideo {
   max-width: min(280px, 85vw);
   max-height: 200px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: #000;
 }
 
@@ -980,7 +980,7 @@
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   cursor: pointer;
 }
 
@@ -1006,7 +1006,7 @@
 .inlineToolCode {
   margin: 0;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: var(--fn-bg-quaternary, rgba(0, 0, 0, 0.03));
   color: var(--fn-text-primary);
   font-size: var(--fn-text-2xs);
@@ -1141,7 +1141,7 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   border: none;
   background: rgba(15, 23, 42, 0.025);
 }
@@ -1229,7 +1229,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: color-mix(in srgb, var(--fn-bg-primary) 92%, transparent);
   color: var(--fn-text-secondary);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
@@ -1255,7 +1255,7 @@
   max-width: 100%;
   padding: 8px 12px;
   border: 1px dashed var(--fn-border-secondary);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: color-mix(in srgb, var(--fn-bg-secondary) 70%, transparent);
   color: var(--fn-text-secondary);
   text-align: left;
@@ -1309,7 +1309,7 @@
   align-items: center;
   margin: 0 0 6px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.08));
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.03));
   color: var(--fn-text-tertiary);
@@ -1353,7 +1353,7 @@
   max-width: 100%;
   padding: 4px 10px;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: var(--fn-bg-primary);
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
@@ -1401,7 +1401,7 @@
   margin-top: 6px;
   padding: 8px 14px;
   border: 1px solid color-mix(in srgb, var(--fn-color-brand) 22%, transparent);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: color-mix(
     in srgb,
     var(--fn-color-brand) 5%,
@@ -1555,7 +1555,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   border-left: 2px solid var(--fn-border-secondary);
   background: var(--fn-bg-subtle, rgba(0, 0, 0, 0.02));
   color: var(--fn-text-secondary);
@@ -1639,7 +1639,7 @@
 .turnFailedChip {
   margin-left: 8px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: color-mix(
     in srgb,
     var(--fn-color-danger, #e5484d) 12%,
@@ -1794,7 +1794,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   border: 1px solid var(--fn-border-secondary);
   background: var(--fn-bg-secondary);
   color: var(--fn-text-danger, #c81e1e);

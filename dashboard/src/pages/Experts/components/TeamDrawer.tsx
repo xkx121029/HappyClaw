@@ -669,7 +669,7 @@ export default function TeamDrawer({
                       overflowY: "auto",
                       background: "var(--fn-bg-secondary, #f5f5f5)",
                       padding: 8,
-                      borderRadius: 4,
+                      borderRadius: "var(--fn-radius-xs)",
                       margin: 0,
                       whiteSpace: "pre-wrap",
                       wordBreak: "break-word",

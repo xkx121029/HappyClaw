@@ -183,7 +183,7 @@ describe("<ChannelsPanel /> create-flow default", () => {
     await userEvent.click((await screen.findAllByText("channels.label_qq"))[0]);
 
     const channelType = await screen.findByText("channels.channelType");
-    const channelId = screen.getByText("Channel ID");
+    const channelId = screen.getByText("channels.channelId");
     const appId = screen.getByText("App ID");
     const appSecret = screen.getByText("App Secret");
     const displaySettings = screen.getByText("channels.channelSettings");

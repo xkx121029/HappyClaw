@@ -117,7 +117,7 @@ export function MarkdownCopy({
       height: "100%",
       overflow: "auto",
       backgroundColor: "var(--fn-bg-primary)",
-      borderRadius: 6,
+      borderRadius: "var(--fn-radius-sm)",
       ...markdownViewerProps.style,
     },
     ...markdownViewerProps,

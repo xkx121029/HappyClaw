@@ -241,7 +241,7 @@ function RefreshableImage({
           width: 300,
           height: 300,
           backgroundColor: "#f0f0f0",
-          borderRadius: 8,
+          borderRadius: "var(--fn-radius-md)",
         }}
       />
     );
@@ -254,7 +254,7 @@ function RefreshableImage({
           width: 300,
           height: 300,
           backgroundColor: "#fff1f0",
-          borderRadius: 8,
+          borderRadius: "var(--fn-radius-md)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -277,7 +277,7 @@ function RefreshableImage({
       style={{
         maxWidth: 300,
         maxHeight: 300,
-        borderRadius: 8,
+        borderRadius: "var(--fn-radius-md)",
         objectFit: "contain",
       }}
       onError={handleError}

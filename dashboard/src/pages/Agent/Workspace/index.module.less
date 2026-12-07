@@ -113,7 +113,7 @@
   margin-right: 4px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: transparent;
   color: var(--fn-text-secondary);
   cursor: pointer;
@@ -159,7 +159,7 @@
   flex-direction: column;
   min-height: 0;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--fn-radius-md) 0 0 var(--fn-radius-md);
   background: var(--fn-bg-secondary);
   overflow: hidden;
 }
@@ -237,7 +237,7 @@
     transform: translate(-50%, -50%);
     width: 2px;
     height: 36px;
-    border-radius: 2px;
+    border-radius: var(--fn-radius-xs);
     background: var(--fn-border-secondary);
     opacity: 0.55;
     transition:
@@ -279,7 +279,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-elevated, var(--fn-bg-secondary));
   color: var(--fn-text-secondary);
   box-shadow: 0 1px 4px
@@ -309,7 +309,7 @@
   flex-direction: column;
   border: 1px solid var(--fn-border-secondary);
   border-left: none;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--fn-radius-md) var(--fn-radius-md) 0;
   background: var(--fn-bg-secondary);
   overflow: hidden;
 }
@@ -367,7 +367,7 @@
   border: none;
   background: transparent;
   padding: 2px 4px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   color: var(--fn-text-secondary);
   cursor: pointer;
   max-width: 140px;
@@ -393,7 +393,7 @@
 
 .viewerPaneFull {
   border-left: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   margin-left: 0;
 }
 
@@ -404,7 +404,7 @@
   gap: 5px;
   height: 30px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   border: 1px solid var(--fn-border-secondary);
   background: var(--fn-bg-secondary);
   color: var(--fn-text-secondary);
@@ -645,14 +645,14 @@
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   cursor: zoom-in;
 }
 
 .mediaPreviewVideo {
   max-width: 100%;
   max-height: min(70vh, 640px);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: #000;
 }
 

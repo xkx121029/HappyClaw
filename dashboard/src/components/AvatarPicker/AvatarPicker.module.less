@@ -11,7 +11,7 @@
   margin-bottom: 0;
   padding: 12px;
   border: 1px solid var(--fn-card-border-normal);
-  border-radius: 14px;
+  border-radius: var(--fn-radius-xl);
   background: var(--fn-bg-primary);
 }
 
@@ -24,7 +24,7 @@
 .preview {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--fn-radius-xl);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -46,7 +46,7 @@
 .previewLarge {
   width: 64px;
   height: 64px;
-  border-radius: 18px;
+  border-radius: var(--fn-radius-2xl);
 
   svg {
     width: 30px;
@@ -92,7 +92,7 @@
 .preset {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   border: 2px solid transparent;
   display: inline-flex;
   align-items: center;
@@ -111,7 +111,7 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    border-radius: 8px;
+    border-radius: var(--fn-radius-md);
   }
 
   &:disabled {
@@ -134,7 +134,7 @@
 .presetPlain {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: transparent;
   color: var(--fn-text-secondary);
   overflow: hidden;

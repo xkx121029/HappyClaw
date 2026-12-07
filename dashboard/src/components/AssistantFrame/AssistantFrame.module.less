@@ -57,7 +57,7 @@
 .glass {
   border: 1px solid
     color-mix(in srgb, var(--fn-border-primary) 60%, transparent);
-  border-radius: 18px;
+  border-radius: var(--fn-radius-2xl);
   background: color-mix(in srgb, var(--fn-bg-elevated, #fff) 93%, transparent);
   box-shadow:
     0 32px 80px -20px rgba(0, 0, 0, 0.4),
@@ -236,7 +236,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  border-radius: 2px;
+  border-radius: var(--fn-radius-xs);
   background: var(--fn-border-primary, rgba(0, 0, 0, 0.18));
   transform: translate(-50%, -50%);
 }

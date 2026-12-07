@@ -102,7 +102,7 @@
   color: var(--fn-text-tertiary);
   background: @surface;
   border: 1px solid @line;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
 }
 
 .title {
@@ -122,7 +122,7 @@
   font-size: var(--fn-text-2xs);
   line-height: 1.55;
   white-space: nowrap;
-  border-radius: 5px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .badge[data-tone="good"] {
@@ -200,7 +200,7 @@
   font-size: var(--fn-text-2xs);
   color: @secondary;
   background: @chip;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
 }
 
 .identityTools {
@@ -230,7 +230,7 @@
   white-space: nowrap;
   background: @chip;
   border: 1px solid @hairline;
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .segmented button {
@@ -241,7 +241,7 @@
   cursor: pointer;
   background: none;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .segmented button:hover:not(.segActive) {
@@ -267,7 +267,7 @@
   color: var(--fn-color-info);
   background: var(--fn-bg-info-light);
   border: 1px solid var(--fn-color-info-border);
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .summaryBand svg {
@@ -367,7 +367,7 @@
   overflow: hidden;
   background: @surface;
   border: 1px solid @line;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
 }
 
 .kpiHead {
@@ -500,7 +500,7 @@
   color: var(--fn-color-info);
   white-space: nowrap;
   background: var(--fn-bg-info-light);
-  border-radius: 5px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .ringState[data-tone="good"] {
@@ -623,7 +623,7 @@
   overflow: hidden;
   background: @surface;
   border: 1px solid @line;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
 }
 
 .trendPanel {
@@ -661,7 +661,7 @@
   color: @secondary;
   white-space: nowrap;
   background: @chip;
-  border-radius: 5px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .trendTools {
@@ -696,7 +696,7 @@
   width: 14px;
   height: 2px;
   background: var(--series-color);
-  border-radius: 2px;
+  border-radius: var(--fn-radius-xs);
 }
 
 .legendBtn strong {
@@ -808,7 +808,7 @@
   pointer-events: none;
   background: color-mix(in srgb, var(--fn-bg-container) 90%, transparent);
   border: 1px solid @hairline;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .chartEmpty {
@@ -845,7 +845,7 @@
   pointer-events: none;
   background: var(--fn-bg-elevated);
   border: 1px solid @hairline;
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
   box-shadow: var(--fn-shadow-popover);
 }
 
@@ -883,7 +883,7 @@
   margin: 0 17px 12px;
   background: @sunken;
   border: 1px solid @hairline;
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .loadTitle {
@@ -929,14 +929,14 @@
   margin-top: 8px;
   overflow: hidden;
   background: @chip;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
 }
 
 .track > span {
   display: block;
   height: 100%;
   background: var(--fn-color-info);
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
 }
 
 .loadBlock .track {
@@ -1254,7 +1254,7 @@
   .titleIcon {
     width: 29px;
     height: 29px;
-    border-radius: 7px;
+    border-radius: var(--fn-radius-sm);
   }
 
   .identityMeta {
@@ -1273,7 +1273,7 @@
 
   .kpi {
     padding: 12px 12px 11px;
-    border-radius: 8px;
+    border-radius: var(--fn-radius-md);
   }
 
   .networkNumber {

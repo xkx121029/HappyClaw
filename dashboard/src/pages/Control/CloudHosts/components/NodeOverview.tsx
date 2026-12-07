@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { levelTone } from "../theme";
 import styles from "./NodeOverview.module.less";
@@ -30,12 +31,12 @@ const HEALTH_ORDER: NodeHealth[] = [
   "unknown",
 ];
 
-const HEALTH_LABEL: Record<NodeHealth, string> = {
-  online: "在线",
-  warn: "偏高",
-  alert: "告警",
-  offline: "离线",
-  unknown: "未知",
+const HEALTH_LABEL_KEY: Record<NodeHealth, string> = {
+  online: "cloud.nodeOverview.health.online",
+  warn: "cloud.nodeOverview.health.warn",
+  alert: "cloud.nodeOverview.health.alert",
+  offline: "cloud.nodeOverview.health.offline",
+  unknown: "cloud.nodeOverview.health.unknown",
 };
 
 /** 资源条颜色见 theme.levelTone：<40 绿、40–59 蓝、60–79 橙、≥80 红。 */
@@ -69,6 +70,7 @@ export function NodeStatusSummary({
   rows: NodeLoad[];
   right?: ReactNode;
 }) {
+  const { t } = useTranslation();
   const counts = countHealth(rows);
   const total = rows.length || 1;
 
@@ -80,7 +82,7 @@ export function NodeStatusSummary({
             <div key={key} className={styles.summaryCard} data-health={key}>
               <span className={styles.summaryLabel}>
                 <i className={styles.summaryDot} />
-                {HEALTH_LABEL[key]}
+                {t(HEALTH_LABEL_KEY[key])}
               </span>
               <span className={styles.summaryValue}>{counts[key]}</span>
               <span className={styles.summaryHint}>
@@ -92,7 +94,11 @@ export function NodeStatusSummary({
         {right ? <div className={styles.summaryActions}>{right}</div> : null}
       </div>
 
-      <div className={styles.ratioBar} role="img" aria-label="节点健康占比">
+      <div
+        className={styles.ratioBar}
+        role="img"
+        aria-label={t("cloud.nodeOverview.healthRatioLabel")}
+      >
         {HEALTH_ORDER.map((key) =>
           counts[key] ? (
             <span
@@ -100,7 +106,10 @@ export function NodeStatusSummary({
               className={styles.ratioSeg}
               data-health={key}
               style={{ flexGrow: counts[key] }}
-              title={`${HEALTH_LABEL[key]} ${counts[key]} 台`}
+              title={t("cloud.nodeOverview.summaryTitle", {
+                label: t(HEALTH_LABEL_KEY[key]),
+                count: counts[key],
+              })}
             />
           ) : null,
         )}
@@ -117,8 +126,9 @@ export default function NodeGrid({
   rows: NodeLoad[];
   onSelect: (row: NodeLoad) => void;
 }) {
+  const { t } = useTranslation();
   if (!rows.length) {
-    return <div className={styles.empty}>当前范围内没有节点</div>;
+    return <div className={styles.empty}>{t("cloud.nodeOverview.empty")}</div>;
   }
 
   return (
@@ -136,14 +146,17 @@ export default function NodeGrid({
             <i className={styles.dot} data-health={row.health} />
             <span className={styles.name}>{row.name}</span>
             <span className={styles.badge} data-health={row.health}>
-              {HEALTH_LABEL[row.health]}
+              {t(HEALTH_LABEL_KEY[row.health])}
             </span>
           </div>
 
           <div className={styles.metrics}>
             <Metric label="CPU" value={row.cpu} />
-            <Metric label="内存" value={row.mem} />
-            <Metric label="磁盘" value={row.disk} />
+            <Metric label={t("cloud.nodeOverview.metricMem")} value={row.mem} />
+            <Metric
+              label={t("cloud.nodeOverview.metricDisk")}
+              value={row.disk}
+            />
           </div>
 
           <div className={styles.cardFoot}>
@@ -154,7 +167,8 @@ export default function NodeGrid({
               {formatNet(row.netOut)}
             </span>
             <span className={styles.load}>
-              {row.load === null ? "—" : row.load.toFixed(2)} / {row.cores} 核
+              {row.load === null ? "—" : row.load.toFixed(2)} /{" "}
+              {t("cloud.nodeOverview.cores", { count: row.cores })}
             </span>
           </div>
         </button>

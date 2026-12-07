@@ -61,7 +61,7 @@
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--fn-border-subtle, rgba(0, 0, 0, 0.08));
-  border-radius: var(--fn-radius-lg, 12px);
+  border-radius: var(--fn-radius-lg, var(--fn-radius-lg));
   background: var(--fn-bg-elevated, #fff);
   box-shadow: var(--fn-shadow-xs);
 }
@@ -104,7 +104,7 @@
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-tertiary, #f0f1f3);
   color: var(--fn-text-secondary);
 }
@@ -134,7 +134,7 @@
 
 .tips {
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-secondary, #f7f8fa);
 }
 
@@ -212,7 +212,7 @@
   height: 22px;
   max-width: 100%;
   padding: 0 8px;
-  border-radius: var(--fn-radius-full, 999px);
+  border-radius: var(--fn-radius-full, var(--fn-radius-full));
   background: var(--fn-bg-tertiary, #f0f1f3);
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
@@ -249,7 +249,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 8px 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, #f7f8fa);
 }
 
@@ -283,7 +283,7 @@
   align-items: stretch;
   gap: 12px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, #f7f8fa);
 
   :global(.ant-input) {
@@ -294,7 +294,7 @@
 .qrWrap {
   align-self: center;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
@@ -323,13 +323,13 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-tertiary, rgba(0, 0, 0, 0.04));
 
   li {
     margin: 0;
     padding: 8px 10px;
-    border-radius: 8px;
+    border-radius: var(--fn-radius-md);
     background: var(--fn-bg-elevated, #fff);
     color: var(--fn-text-primary);
     font-family: var(--fn-font-mono, ui-monospace, monospace);

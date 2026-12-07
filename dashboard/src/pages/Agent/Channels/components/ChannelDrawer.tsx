@@ -1917,7 +1917,7 @@ export function ChannelDrawer({
               </Form.Item>
 
               {isEdit && editing && (
-                <Form.Item label="Channel ID">
+                <Form.Item label={t("channels.channelId")}>
                   <Input value={editing.id} readOnly />
                 </Form.Item>
               )}
@@ -1945,7 +1945,7 @@ export function ChannelDrawer({
               ) : (
                 <Form.Item
                   name="__raw_config"
-                  label="Config (JSON)"
+                  label={t("channels.rawConfigLabel")}
                   tooltip={t("channels.rawConfigTooltip")}
                   rules={[
                     {

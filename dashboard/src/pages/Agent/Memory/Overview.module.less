@@ -83,7 +83,7 @@
   gap: 14px;
   padding: 16px 18px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--fn-color-brand) 6%, transparent),
@@ -105,7 +105,7 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,7 +152,7 @@
 .actionBadge {
   margin-left: 6px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: var(--fn-color-brand);
   color: #fff;
   font-size: var(--fn-text-2xs);
@@ -166,7 +166,7 @@
   align-items: stretch;
   gap: 0;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-elevated);
   border: 1px solid var(--fn-border-secondary);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
@@ -211,7 +211,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-elevated);
   overflow: hidden;
 }
@@ -235,7 +235,7 @@
   flex-shrink: 0;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -279,7 +279,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0 8px 34px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   transition: background 0.15s ease;
   width: 100%;
   text-align: left;
@@ -377,7 +377,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.03));
   border: 1px solid var(--fn-border-secondary);
   font-size: var(--fn-text-2xs);
@@ -513,7 +513,7 @@
 .kpiPill {
   position: relative;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   border: 1px solid var(--fn-border-primary);
   background: var(--fn-bg-elevated);
   display: flex;
@@ -531,7 +531,7 @@
     bottom: 10px;
     left: 0;
     width: 3px;
-    border-radius: 0 2px 2px 0;
+    border-radius: 0 var(--fn-radius-xs) var(--fn-radius-xs) 0;
     background: var(--tone-color, var(--fn-color-brand));
     opacity: 0.85;
   }
@@ -594,7 +594,7 @@
 }
 
 .chartCard {
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   border: 1px solid var(--fn-border-primary);
   background: var(--fn-bg-elevated);
   transition: box-shadow var(--fn-transition);
@@ -643,7 +643,7 @@
   }
 
   :global(.recharts-default-tooltip) {
-    border-radius: 8px !important;
+    border-radius: var(--fn-radius-md) !important;
     border: 1px solid var(--fn-border-primary) !important;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
   }
@@ -658,7 +658,7 @@
    Memory composition closing block: confidence, importance, and status distribution.
    =================================================================== */
 .compCard {
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   border: 1px solid var(--fn-border-primary);
   background: var(--fn-bg-elevated);
   transition: box-shadow var(--fn-transition);
@@ -691,7 +691,7 @@
   }
 
   :global(.recharts-default-tooltip) {
-    border-radius: 8px !important;
+    border-radius: var(--fn-radius-md) !important;
     border: 1px solid var(--fn-border-primary) !important;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
   }
@@ -757,7 +757,7 @@
   height: 14px;
   display: flex;
   gap: 2px;
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
   overflow: hidden;
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.06));
 }
@@ -810,7 +810,7 @@
   height: 14px;
   display: flex;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   overflow: hidden;
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
 }
@@ -877,7 +877,7 @@
   min-width: 96px;
   padding: 8px 16px;
   border: 1px solid var(--fn-border-secondary, #f0f0f0);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, #fafafa);
   cursor: default;
 }
@@ -929,7 +929,7 @@
   gap: 16px;
   padding: 18px 20px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 14px;
+  border-radius: var(--fn-radius-xl);
   flex-shrink: 0;
   background: radial-gradient(
       circle at 0 0,
@@ -970,7 +970,7 @@
   flex-shrink: 0;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: var(--fn-radius-xl);
   color: #fff;
   background: linear-gradient(
     135deg,
@@ -997,7 +997,7 @@
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   font-size: var(--fn-text-2xs);
   font-weight: 500;
 
@@ -1045,7 +1045,7 @@
   padding: 16px;
   overflow: hidden;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-elevated);
 }
 
@@ -1056,7 +1056,7 @@
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   color: var(--summary-color);
   background: var(--summary-bg);
 }
@@ -1148,7 +1148,7 @@
   gap: 2px;
   padding: 12px 14px;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.02));
 
   strong {
@@ -1200,7 +1200,7 @@
 }
 
 .overviewChartCard {
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   min-width: 0;
   height: 100%;
   display: flex;

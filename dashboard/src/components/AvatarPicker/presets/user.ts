@@ -16,7 +16,7 @@ import type { AvatarPreset } from "../types";
 export const USER_AVATAR_PRESETS: AvatarPreset[] = [
   {
     id: "user",
-    labelKey: "adminUsers.avatarIconUser",
+    labelKey: "avatarPicker.iconLabels.user",
     bg: "#e8f1ff",
     fg: "#175cd3",
     Icon: UserRound,
@@ -24,52 +24,52 @@ export const USER_AVATAR_PRESETS: AvatarPreset[] = [
   },
   {
     id: "admin",
-    labelKey: "adminUsers.avatarIconAdmin",
+    labelKey: "avatarPicker.iconLabels.admin",
     src: adminPortrait,
   },
   {
     id: "staff",
-    labelKey: "adminUsers.avatarIconStaff",
+    labelKey: "avatarPicker.iconLabels.staff",
     src: staffPortrait,
   },
   {
     id: "doctor",
-    labelKey: "adminUsers.avatarIconDoctor",
+    labelKey: "avatarPicker.iconLabels.doctor",
     src: doctorPortrait,
   },
   {
     id: "nurse",
-    labelKey: "adminUsers.avatarIconNurse",
+    labelKey: "avatarPicker.iconLabels.nurse",
     src: nursePortrait,
   },
   {
     id: "student",
-    labelKey: "adminUsers.avatarIconStudent",
+    labelKey: "avatarPicker.iconLabels.student",
     src: studentPortrait,
   },
   {
     id: "teacher",
-    labelKey: "adminUsers.avatarIconTeacher",
+    labelKey: "avatarPicker.iconLabels.teacher",
     src: teacherPortrait,
   },
   {
     id: "support",
-    labelKey: "adminUsers.avatarIconSupport",
+    labelKey: "avatarPicker.iconLabels.support",
     src: supportPortrait,
   },
   {
     id: "ops",
-    labelKey: "adminUsers.avatarIconOps",
+    labelKey: "avatarPicker.iconLabels.ops",
     src: opsPortrait,
   },
   {
     id: "finance",
-    labelKey: "adminUsers.avatarIconFinance",
+    labelKey: "avatarPicker.iconLabels.finance",
     src: financePortrait,
   },
   {
     id: "boss",
-    labelKey: "adminUsers.avatarIconBoss",
+    labelKey: "avatarPicker.iconLabels.boss",
     src: bossPortrait,
   },
 ];

@@ -434,7 +434,7 @@
   font-weight: 600;
   color: var(--fn-text-tertiary);
   background: var(--fn-bg-tertiary);
-  border-radius: 11px;
+  border-radius: var(--fn-radius-lg);
 }
 
 // Unified section header (icon + title + one-line description), shared by
@@ -449,7 +449,7 @@
 .sectionHeadIcon {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -634,7 +634,7 @@
   color: var(--fn-text-brand);
   background: var(--fn-color-brand-bg);
   border: 1px solid var(--fn-color-brand-border, rgba(99, 91, 255, 0.25));
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   width: fit-content;
 }
 
@@ -648,7 +648,7 @@
   color: var(--fn-text-secondary);
   background: var(--fn-bg-tertiary);
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   width: fit-content;
 }
 
@@ -888,7 +888,7 @@
 .hubCardIcon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -896,7 +896,7 @@
 .hubCardIconFallback {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

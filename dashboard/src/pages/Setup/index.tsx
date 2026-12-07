@@ -212,7 +212,7 @@ export default function SetupPage() {
           background: "var(--fn-bg-layout)",
         }}
       >
-        <Text type="secondary">Checking setup status…</Text>
+        <Text type="secondary">{t("wizard.checkingStatus")}</Text>
       </div>
     );
   }

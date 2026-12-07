@@ -238,7 +238,7 @@ export default function MotionPreviewPage() {
                   type="text"
                   size="small"
                   icon={<Trash2 size={13} />}
-                  aria-label="remove"
+                  aria-label={t("motionPreview.removeTask", "移除任务卡片")}
                   onClick={() => removeCard(card.id)}
                 />
               </MotionEnter>

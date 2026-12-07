@@ -85,7 +85,7 @@
 .progressFill {
   height: 100%;
   background: var(--fn-color-brand);
-  border-radius: 0 2px 2px 0;
+  border-radius: 0 var(--fn-radius-xs) var(--fn-radius-xs) 0;
   transition: width 0.3s ease;
 }
 
@@ -298,7 +298,7 @@
   gap: 6px;
   padding: 32px 24px 24px;
   color: #fff;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--fn-radius-md) var(--fn-radius-md) 0 0;
 }
 
 .resultAvatar {
@@ -355,13 +355,13 @@
   flex: 1;
   height: 8px;
   background: var(--fn-bg-secondary, #f0f0f0);
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   overflow: hidden;
 }
 
 .resultDimFill {
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   transition: width 0.6s ease;
 }
 

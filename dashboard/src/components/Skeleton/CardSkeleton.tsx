@@ -21,7 +21,7 @@ export function CardSkeleton({ count = 4, containerStyle }: CardSkeletonProps) {
       }}
     >
       {Array.from({ length: count }, (_, i) => (
-        <Card key={i} style={{ borderRadius: 8 }}>
+        <Card key={i} style={{ borderRadius: "var(--fn-radius-md)" }}>
           <Skeleton active avatar paragraph={{ rows: 2 }} />
         </Card>
       ))}

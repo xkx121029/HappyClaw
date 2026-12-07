@@ -93,7 +93,7 @@
   overflow: hidden;
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-secondary, var(--fn-card-border-normal));
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
 }
 
 .logo {
@@ -147,7 +147,7 @@
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   border: 1px solid transparent;
   font-size: var(--fn-text-2xs);
   font-weight: 600;
@@ -253,7 +253,7 @@
   padding: 12px;
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-border-secondary);
-  border-radius: var(--fn-radius-md, 8px);
+  border-radius: var(--fn-radius-md, var(--fn-radius-md));
 }
 
 .installHead {
@@ -291,7 +291,7 @@
   line-height: 1;
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
 }
 
 .serviceStatusDot {
@@ -375,7 +375,7 @@
   white-space: pre-wrap;
   background: var(--fn-bg-elevated);
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .installLog {
@@ -389,7 +389,7 @@
   white-space: pre-wrap;
   background: var(--fn-bg-elevated);
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .installHint {
@@ -450,7 +450,7 @@
   text-align: left;
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-card-border-normal);
-  border-radius: var(--fn-radius-lg, 10px);
+  border-radius: var(--fn-radius-lg, var(--fn-radius-lg));
   cursor: pointer;
 }
 

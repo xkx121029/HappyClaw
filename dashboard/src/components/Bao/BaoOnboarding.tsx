@@ -266,7 +266,7 @@ export default function BaoOnboarding({
           flexDirection: "column",
           gap: 4,
           padding: "10px 12px",
-          borderRadius: 10,
+          borderRadius: "var(--fn-radius-lg)",
           background: "var(--fn-bg-base)",
           border: "1px solid var(--fn-border-subtle, rgba(0,0,0,0.08))",
         }}

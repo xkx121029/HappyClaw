@@ -456,7 +456,7 @@ function EntityRow({
         padding: "6px 4px 6px 0",
         marginLeft: ROW_INDENT_PX,
         cursor: "pointer",
-        borderRadius: 4,
+        borderRadius: "var(--fn-radius-xs)",
         position: "relative",
       }}
       className="memory-tree-row"
@@ -662,7 +662,7 @@ function AtomRow({
         padding: "5px 4px",
         marginLeft: ROW_INDENT_PX * 2,
         cursor: "pointer",
-        borderRadius: 4,
+        borderRadius: "var(--fn-radius-xs)",
         position: "relative",
         gap: 6,
       }}
@@ -739,7 +739,7 @@ function AtomRow({
               justifyContent: "center",
               width: 22,
               height: 22,
-              borderRadius: 4,
+              borderRadius: "var(--fn-radius-xs)",
               color: "var(--fn-color-brand)",
               cursor: "pointer",
               flexShrink: 0,
@@ -774,7 +774,7 @@ function AtomRow({
               justifyContent: "center",
               width: 22,
               height: 22,
-              borderRadius: 4,
+              borderRadius: "var(--fn-radius-xs)",
               color: "var(--fn-color-danger)",
               cursor: "pointer",
               flexShrink: 0,

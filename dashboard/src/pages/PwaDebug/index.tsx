@@ -545,7 +545,7 @@ export default function PwaDebugPage() {
               gap: 12,
               alignItems: "flex-start",
               padding: "10px 12px",
-              borderRadius: 10,
+              borderRadius: "var(--fn-radius-lg)",
               background: "var(--fn-bg-secondary, rgba(255,255,255,0.04))",
               border:
                 "1px solid var(--fn-border-primary, rgba(255,255,255,0.07))",
@@ -684,7 +684,7 @@ export default function PwaDebugPage() {
       <div
         style={{
           padding: "14px 14px",
-          borderRadius: 10,
+          borderRadius: "var(--fn-radius-lg)",
           fontSize: 12,
           background: "rgba(96,165,250,0.08)",
           border: "1px solid rgba(96,165,250,0.2)",

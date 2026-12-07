@@ -406,7 +406,7 @@ export default function HomePage() {
           {stats.map((stat) => (
             <div
               key={stat.key}
-              className={`${styles.stat} fn-glass-surface`}
+              className={styles.stat}
               data-danger={stat.danger}
             >
               <span className={styles.statValue}>{stat.value}</span>

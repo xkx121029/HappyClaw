@@ -14,7 +14,7 @@
   line-height: 1.45;
   background: color-mix(in srgb, #df5665 9%, transparent);
   border: 1px solid color-mix(in srgb, #df5665 26%, transparent);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .expertErrorTitle {
@@ -29,7 +29,7 @@
 .context {
   flex: 0 0 auto;
   padding: 9px 10px 10px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary);
 }
 
@@ -56,7 +56,7 @@
   padding: 8px 10px;
   background: var(--fn-bg-primary, #fff);
   border: 1px solid var(--fn-border-primary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .dotOn,
@@ -104,7 +104,7 @@
   font-size: var(--fn-text-2xs);
   line-height: 15px;
   white-space: nowrap;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
 }
 
 .stateTag[data-on="1"] {
@@ -178,7 +178,7 @@
   align-self: flex-end;
   white-space: pre-wrap;
   background: var(--fn-bg-selected);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
 }
 
 /* 用户消息里的「当前云服务器」上下文：抽成引用卡，正文只剩真正的问题 */
@@ -204,7 +204,7 @@
   cursor: pointer;
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-primary);
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
   transition: background 0.12s ease;
 }
 
@@ -242,7 +242,7 @@
 .toolGroupBody .toolStep {
   padding: 2px 4px;
   background: transparent;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
 }
 
 .toolGroupBody .toolStep:hover {
@@ -270,7 +270,7 @@
   cursor: pointer;
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-primary);
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
   transition: background 0.12s ease;
 }
 
@@ -311,7 +311,7 @@
   padding: 6px 8px;
   background: rgba(0, 0, 0, 0.035);
   border-left: 3px solid var(--fn-border-primary);
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .ctxQuoteHead {
@@ -400,7 +400,7 @@
   cursor: pointer;
   background: var(--fn-bg-primary, #fff);
   border: 1px solid var(--fn-border-primary);
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -425,7 +425,7 @@
   line-height: 1.5;
   color: var(--fn-text-tertiary);
   background: var(--fn-bg-secondary);
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .toolStep > svg {

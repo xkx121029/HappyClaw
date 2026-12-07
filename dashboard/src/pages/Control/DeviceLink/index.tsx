@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useServerTimezone } from "../../../hooks/useServerTimezone";
 import {
   Alert,
   App,
@@ -40,9 +41,9 @@ interface Props {
 
 const { Text } = Typography;
 
-function fmtTime(ms: number | null | undefined): string {
+function fmtTime(ms: number | null | undefined, timeZone: string): string {
   if (!ms) return "—";
-  return new Date(ms).toLocaleTimeString();
+  return new Date(ms).toLocaleTimeString(undefined, { timeZone });
 }
 
 function summaryOf(command?: CommandRecord): string {
@@ -53,6 +54,7 @@ function summaryOf(command?: CommandRecord): string {
 
 export default function DeviceLinkPanel({ isVisible = true }: Props) {
   const { t } = useTranslation();
+  const timeZone = useServerTimezone();
   const { message } = App.useApp();
 
   const [status, setStatus] = useState<DeviceLinkStatus | null>(null);
@@ -219,7 +221,7 @@ export default function DeviceLinkPanel({ isVisible = true }: Props) {
       title: t("deviceLink.colTime"),
       dataIndex: "started_at",
       width: 110,
-      render: (value: number) => fmtTime(value),
+      render: (value: number) => fmtTime(value, timeZone),
     },
     { title: t("deviceLink.colCommand"), dataIndex: "name", width: 150 },
     {
@@ -338,7 +340,7 @@ export default function DeviceLinkPanel({ isVisible = true }: Props) {
           {
             key: "heartbeat",
             label: t("deviceLink.lastHeartbeat"),
-            children: fmtTime(status?.last_heartbeat_at),
+            children: fmtTime(status?.last_heartbeat_at, timeZone),
           },
           {
             key: "latency",
@@ -468,7 +470,7 @@ export default function DeviceLinkPanel({ isVisible = true }: Props) {
         {events.length === 0 && <Text type="secondary">{t("deviceLink.noData")}</Text>}
         {events.map((event) => (
           <div key={event.seq} className={styles.eventRow}>
-            <span className={styles.eventTime}>{fmtTime(event.at)}</span>
+            <span className={styles.eventTime}>{fmtTime(event.at, timeZone)}</span>
             <Tag color={event.kind.startsWith("command") ? "blue" : "default"}>{event.kind}</Tag>
             <Text ellipsis={{ tooltip: JSON.stringify(event.data) }} style={{ maxWidth: 620 }}>
               {JSON.stringify(event.data)}

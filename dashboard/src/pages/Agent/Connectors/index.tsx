@@ -536,9 +536,9 @@ function ConnectorConfigDrawer({
     );
     if (popup) {
       try {
-        popup.document.title = "Feishu Auth";
+        popup.document.title = "HappyClaw";
         popup.document.body.innerHTML =
-          '<p style="font:14px/1.5 system-ui;padding:24px;color:#666">Loading…</p>';
+          `<p style="font:14px/1.5 system-ui;padding:24px;color:#666">${t("common.loading")}</p>`;
       } catch {
         // Cross-origin / closed — ignore.
       }

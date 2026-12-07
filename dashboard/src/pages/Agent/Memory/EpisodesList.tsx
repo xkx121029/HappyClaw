@@ -75,7 +75,7 @@ export default function EpisodesList({ agentId }: Props) {
         style={{
           background: "#fff7e6",
           border: "1px solid #ffd591",
-          borderRadius: 6,
+          borderRadius: "var(--fn-radius-sm)",
           padding: "8px 12px",
           marginBottom: 12,
           fontSize: 12,
@@ -305,7 +305,7 @@ function IntensityBar({
         width: 48,
         height: 4,
         background: "#f0f0f0",
-        borderRadius: 2,
+        borderRadius: "var(--fn-radius-xs)",
         overflow: "hidden",
       }}
       title={`intensity=${intensity}`}

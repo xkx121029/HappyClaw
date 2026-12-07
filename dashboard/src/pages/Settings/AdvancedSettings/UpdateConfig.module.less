@@ -19,7 +19,7 @@
 .panel {
   min-width: 0;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(
     --fn-bg-elevated,
     var(--fn-bg-secondary, rgba(0, 0, 0, 0.02))
@@ -96,7 +96,7 @@
   font-size: var(--fn-text-2xs);
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 100px;
+  border-radius: var(--fn-radius-full);
   background: color-mix(in srgb, #f59e0b 16%, transparent);
   color: #92400e;
   width: fit-content;
@@ -125,7 +125,7 @@
   gap: 6px;
   padding: 14px 16px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-primary, var(--fn-bg-base, #fff));
 }
 
@@ -156,7 +156,7 @@
   font-size: var(--fn-text-2xs);
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 100px;
+  border-radius: var(--fn-radius-full);
   background: color-mix(in srgb, var(--fn-color-brand) 15%, transparent);
   color: var(--fn-color-brand);
   width: fit-content;
@@ -169,7 +169,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   font-size: var(--fn-text-xs);
   line-height: 1.5;
   margin-bottom: 12px;
@@ -235,7 +235,7 @@
   gap: 6px;
   padding: 8px 14px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-primary, transparent);
   color: var(--fn-text-primary);
   font-size: var(--fn-text-xs);
@@ -260,7 +260,7 @@
   gap: 6px;
   padding: 8px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-color-brand);
   color: #fff;
   font-size: var(--fn-text-xs);
@@ -295,7 +295,7 @@
 
 .progressBar {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--fn-radius-xs);
   background: var(--fn-border-primary);
   overflow: hidden;
   margin-bottom: 12px;
@@ -303,7 +303,7 @@
 
 .progressFill {
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--fn-radius-xs);
   background: var(--fn-color-brand);
   transition: width 0.4s ease;
   min-width: 6%;
@@ -342,7 +342,7 @@ code {
   font-family: var(--fn-font-mono, "SFMono-Regular", Consolas, monospace);
   font-size: var(--fn-text-2xs);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: color-mix(in srgb, var(--fn-text-primary) 10%, transparent);
 }
 
@@ -408,7 +408,7 @@ code {
 .guideNote {
   margin: 0 0 14px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--fn-text-secondary);
@@ -421,7 +421,7 @@ code {
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   border: 1px solid var(--fn-border-primary);
   background: var(--fn-bg-primary, var(--fn-bg-base, #fff));
 }
@@ -443,7 +443,7 @@ code {
 .guideCode {
   margin: 2px 0 0;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: color-mix(in srgb, var(--fn-text-primary) 4%, transparent);
   border: 1px solid var(--fn-border-secondary, var(--fn-border-primary));
   font-family: var(
@@ -529,7 +529,7 @@ code {
 .feedNotes {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: color-mix(in srgb, var(--fn-text-primary) 4%, transparent);
   border: 1px solid var(--fn-border-secondary, var(--fn-border-primary));
   font-family: inherit;
@@ -542,7 +542,7 @@ code {
 
 .feedArtifacts {
   border: 1px solid var(--fn-border-primary);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   overflow: hidden;
 }
 

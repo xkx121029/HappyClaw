@@ -3,7 +3,7 @@
 .agentCardActive {
   margin: 0 0 10px;
   padding: 6px 6px 8px;
-  border-radius: 14px;
+  border-radius: var(--fn-radius-xl);
   border: 1px solid transparent;
   box-shadow: none;
 }
@@ -67,7 +67,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -128,7 +128,7 @@
   max-width: 100%;
   padding: 0 6px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   font-size: var(--fn-text-2xs);
   font-weight: 600;
   line-height: 1;
@@ -227,7 +227,7 @@
 
 .sessionSkeletonLine {
   height: 9px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: var(--fn-bg-tertiary, color-mix(in srgb, var(--fn-text-primary) 8%, transparent));
   animation: sessionSkeletonPulse 1.5s ease-in-out infinite;
 }
@@ -254,7 +254,7 @@
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   cursor: pointer;
   color: var(--fn-text-secondary);
   transition: background 0.15s;
@@ -271,7 +271,7 @@
 .sessionRowCompact {
   gap: 6px;
   padding: 5px 8px 5px 10px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   min-height: 30px;
 
   .sessionRowTitle {
@@ -300,7 +300,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
   background: #ef4444;
   color: #fff;
   font-size: var(--fn-text-2xs);
@@ -404,7 +404,7 @@
   width: 100%;
   padding: 7px 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: transparent;
   font-size: var(--fn-text-2xs);
   font-weight: 400;
@@ -435,7 +435,7 @@
   margin: 0;
   padding: 7px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: transparent;
   font-size: var(--fn-text-2xs);
   font-weight: 400;
@@ -484,7 +484,7 @@
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: var(--fn-text-quaternary);
   cursor: pointer;
@@ -521,7 +521,7 @@
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: transparent;
   cursor: pointer;
   text-align: left;

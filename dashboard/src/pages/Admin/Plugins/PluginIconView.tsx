@@ -95,7 +95,7 @@ export function PluginIconView({
   const shell: CSSProperties = {
     width: size,
     height: size,
-    borderRadius: radius,
+    borderRadius: `calc(${radius}px * var(--fn-radius-factor))`,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",

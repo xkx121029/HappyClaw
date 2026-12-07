@@ -149,7 +149,7 @@ export function SkillHubDetailDrawer({
               style={{
                 width: 36,
                 height: 36,
-                borderRadius: 9,
+                borderRadius: "var(--fn-radius-md)",
                 objectFit: "cover",
                 flexShrink: 0,
               }}
@@ -159,7 +159,7 @@ export function SkillHubDetailDrawer({
               style={{
                 width: 36,
                 height: 36,
-                borderRadius: 9,
+                borderRadius: "var(--fn-radius-md)",
                 flexShrink: 0,
                 display: "inline-flex",
                 alignItems: "center",
@@ -238,7 +238,7 @@ export function SkillHubDetailDrawer({
               alignItems: "stretch",
               padding: "16px 8px",
               background: "var(--fn-bg-tertiary)",
-              borderRadius: 12,
+              borderRadius: "var(--fn-radius-lg)",
             }}
           >
             <Stat
@@ -295,7 +295,7 @@ export function SkillHubDetailDrawer({
               fontFamily: "var(--fn-font-mono, monospace)",
               padding: "10px 14px",
               background: "var(--fn-bg-tertiary)",
-              borderRadius: 8,
+              borderRadius: "var(--fn-radius-md)",
               wordBreak: "break-all",
               color: "var(--fn-text-secondary)",
             }}

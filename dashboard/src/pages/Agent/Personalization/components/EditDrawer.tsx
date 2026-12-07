@@ -65,7 +65,7 @@ export default function EditDrawer({
               type="text"
               onClick={actions.copyToClipboard}
               className={styles.copyButton}
-              aria-label="Copy"
+              aria-label={t("common.copy")}
             />
           </div>
         </div>

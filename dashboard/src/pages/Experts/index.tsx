@@ -456,7 +456,6 @@ export default function ExpertsPage() {
   const toolbarSearch = useMemo(
     () => <ExpertsSearchBox onQueryChange={setSearchQuery} />,
     // setSearchQuery 来自 useState，引用稳定；输入值由搜索框自己持有。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

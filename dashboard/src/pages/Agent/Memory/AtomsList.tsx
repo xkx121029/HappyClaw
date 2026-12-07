@@ -244,7 +244,7 @@ export default function AtomsList({ agentId }: Props) {
                       color: "var(--fn-color-brand)",
                       cursor: "pointer",
                       padding: "2px 4px",
-                      borderRadius: 4,
+                      borderRadius: "var(--fn-radius-xs)",
                       lineHeight: 1,
                     }}
                   >
@@ -273,7 +273,7 @@ export default function AtomsList({ agentId }: Props) {
                       color: "var(--fn-color-danger)",
                       cursor: "pointer",
                       padding: "2px 4px",
-                      borderRadius: 4,
+                      borderRadius: "var(--fn-radius-xs)",
                       lineHeight: 1,
                     }}
                   >

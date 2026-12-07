@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import { useServerTimezone } from "../../../hooks/useServerTimezone";
 import {
   App,
   Button,
@@ -23,9 +24,9 @@ import {
 
 const { Text, Paragraph } = Typography;
 
-function fmtTime(ms: number): string {
+function fmtTime(ms: number, timeZone: string): string {
   if (!ms) return "—";
-  return new Date(ms).toLocaleString(undefined, { hour12: false });
+  return new Date(ms).toLocaleString(undefined, { hour12: false, timeZone });
 }
 
 /**
@@ -36,6 +37,7 @@ function fmtTime(ms: number): string {
  */
 export default function MobileControl() {
   const { t } = useTranslation();
+  const timeZone = useServerTimezone();
   const { message } = App.useApp();
   const navigate = useNavigate();
 
@@ -114,7 +116,7 @@ export default function MobileControl() {
       title: t("mobileControl.colLastSeen", "最近在线"),
       dataIndex: "lastSeenAtMs",
       width: 190,
-      render: (value: number) => fmtTime(value),
+      render: (value: number) => fmtTime(value, timeZone),
     },
     {
       title: t("mobileControl.colActions", "操作"),

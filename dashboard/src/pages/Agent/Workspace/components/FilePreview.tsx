@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Markdown from "../../../../components/Markdown/LazyMarkdown";
 import styles from "../index.module.less";
 import { isolateHtmlPreview } from "./htmlPreviewDoc";
@@ -112,6 +113,7 @@ export default function FilePreview({
   kind: PreviewKind;
   content: string;
 }) {
+  const { t } = useTranslation();
   switch (kind) {
     case "markdown":
       return <MarkdownPreview content={content} />;
@@ -121,7 +123,7 @@ export default function FilePreview({
       // cookies, JWT, or parent DOM. Scripts run in that isolated origin only.
       return (
         <iframe
-          title="HTML preview"
+          title={t("workspace.htmlPreviewTitle")}
           className={styles.htmlFrame}
           srcDoc={isolateHtmlPreview(content)}
           sandbox="allow-scripts allow-popups allow-forms"

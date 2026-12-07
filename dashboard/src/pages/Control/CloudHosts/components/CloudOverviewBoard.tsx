@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { TFunction } from "i18next";
 import {
   Activity,
   Cloud,
@@ -8,7 +9,10 @@ import {
   Shield,
   ShieldAlert,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
+import { useServerTimezone } from "../../../../hooks/useServerTimezone";
+import { formatServerHourMinute } from "../../../../utils/formatMessageTime";
 import { ALERT_MIN, WARN_MIN, levelTone, TONE } from "../theme";
 import NodeDetailDrawer, { type DrawerNode } from "./NodeDetailDrawer";
 import styles from "./CloudOverviewBoard.module.less";
@@ -50,10 +54,10 @@ export type BoardNode = {
 };
 
 const HEALTH_LABEL: Record<Health, string> = {
-  healthy: "健康",
-  warning: "关注",
-  critical: "异常",
-  offline: "离线",
+  healthy: "cloud.detail.statusHealthy",
+  warning: "cloud.detail.statusWarning",
+  critical: "cloud.detail.statusCritical",
+  offline: "cloud.detail.statusOffline",
 };
 
 // 健康绿、关注（60%–80%）橙、异常（≥80%）红、离线灰
@@ -80,6 +84,7 @@ function toHealth(
 }
 
 function reasonOf(
+  t: TFunction,
   health: Health,
   state: string,
   cpu: number | null,
@@ -87,14 +92,17 @@ function reasonOf(
   disk: number | null,
 ): string {
   if (health === "offline") {
-    return state === "STOPPED" ? "已停止 · 无采样" : "暂无监控数据";
+    return state === "STOPPED"
+      ? t("cloud.overview.reason.stopped")
+      : t("cloud.overview.reason.noMetrics");
   }
-  if ((disk ?? 0) >= ALERT_MIN) return "磁盘占用过高";
-  if ((disk ?? 0) >= WARN_MIN) return "磁盘空间偏高";
-  if ((cpu ?? 0) >= ALERT_MIN) return "CPU 高负载";
-  if ((mem ?? 0) >= ALERT_MIN) return "内存使用偏高";
-  if ((cpu ?? 0) >= WARN_MIN || (mem ?? 0) >= WARN_MIN) return "资源持续偏高";
-  return "指标在正常范围";
+  if ((disk ?? 0) >= ALERT_MIN) return t("cloud.overview.reason.diskCritical");
+  if ((disk ?? 0) >= WARN_MIN) return t("cloud.overview.reason.diskWarning");
+  if ((cpu ?? 0) >= ALERT_MIN) return t("cloud.overview.reason.cpuHigh");
+  if ((mem ?? 0) >= ALERT_MIN) return t("cloud.overview.reason.memHigh");
+  if ((cpu ?? 0) >= WARN_MIN || (mem ?? 0) >= WARN_MIN)
+    return t("cloud.overview.reason.resourceHigh");
+  return t("cloud.overview.reason.normal");
 }
 
 /** 迷你折线：不依赖图表库，直接画路径。 */
@@ -193,6 +201,9 @@ export default function CloudOverviewBoard({
   trendLoading: boolean;
   sampledAt: number;
 }) {
+  const { t } = useTranslation();
+  const timeZone = useServerTimezone();
+
   const nodes = useMemo<BoardNode[]>(() => {
     const regionNameOf = new Map(regions.map((item) => [item.id, item.name]));
     const counters = new Map<string, number>();
@@ -234,10 +245,10 @@ export default function CloudOverviewBoard({
         cores: row.cpu || 1,
         memoryGib: Math.round((row.memory_gb || 0) * 1.073741824),
         osName: row.os_name || "",
-        reason: reasonOf(health, row.state, cpu, mem, disk),
+        reason: reasonOf(t, health, row.state, cpu, mem, disk),
       };
     });
-  }, [instances, clusterMetrics, regions]);
+  }, [instances, clusterMetrics, regions, t]);
 
   const [activeNode, setActiveNode] = useState<BoardNode | null>(null);
 
@@ -369,26 +380,28 @@ export default function CloudOverviewBoard({
         <Shield size={14} className={styles.bandIcon} />
         <span className={styles.bandMain}>
           {!summary.total
-            ? "暂无匹配节点"
+            ? t("cloud.overview.band.noMatch")
             : summary.critical
-            ? "集群整体稳态 · 局部负载异常"
-            : "集群整体稳态"}
+            ? t("cloud.overview.band.localAlert")
+            : t("cloud.overview.band.stable")}
         </span>
         <span className={styles.bandSep}>/</span>
-        <span>{summary.attention} 个节点需要关注</span>
+        <span>
+          {t("cloud.overview.band.attention", { count: summary.attention })}
+        </span>
         <span className={styles.bandTime}>
           {sampledAt
-            ? `采样 ${new Date(sampledAt * 1000).toLocaleTimeString("zh-CN", {
-                hour12: false,
-              })}`
-            : "等待采样"}
+            ? t("cloud.overview.band.sampled", {
+                time: formatServerHourMinute(sampledAt * 1000, timeZone),
+              })
+            : t("cloud.overview.band.waitingSample")}
         </span>
       </div>
 
       <section className={styles.kpiGrid}>
         <article className={styles.kpi}>
           <div className={styles.kpiHead}>
-            <span>在线节点</span>
+            <span>{t("cloud.overview.kpi.onlineNodes")}</span>
             <span className={styles.kpiIcon}>
               <Server size={13} />
             </span>
@@ -399,15 +412,19 @@ export default function CloudOverviewBoard({
           </div>
           <div className={styles.kpiFoot}>
             <span className={styles.miniTag}>
-              {summary.onlineRatio.toFixed(1)}% 在线
+              {t("cloud.overview.kpi.onlineRatio", {
+                pct: summary.onlineRatio.toFixed(1),
+              })}
             </span>
-            <span>{summary.offline} 离线 / 无采样</span>
+            <span>
+              {t("cloud.overview.kpi.offline", { count: summary.offline })}
+            </span>
           </div>
         </article>
 
         <article className={styles.kpi}>
           <div className={styles.kpiHead}>
-            <span>在线节点健康比例</span>
+            <span>{t("cloud.overview.kpi.healthyRatio")}</span>
             <span className={styles.kpiIcon}>
               <Shield size={13} />
             </span>
@@ -418,14 +435,20 @@ export default function CloudOverviewBoard({
           </div>
           <Ring percent={summary.healthyRatio} color="#43b68e" />
           <div className={styles.kpiFoot}>
-            <span className={styles.miniTag}>{summary.healthy} 健康</span>
-            <span>{summary.attention} 需关注</span>
+            <span className={styles.miniTag}>
+              {t("cloud.overview.kpi.healthy", { count: summary.healthy })}
+            </span>
+            <span>
+              {t("cloud.overview.kpi.attention", {
+                count: summary.attention,
+              })}
+            </span>
           </div>
         </article>
 
         <article className={styles.kpi}>
           <div className={styles.kpiHead}>
-            <span>CPU 平均使用率</span>
+            <span>{t("cloud.overview.kpi.cpuAvg")}</span>
             <span className={styles.kpiIcon}>
               <Cpu size={13} />
             </span>
@@ -438,23 +461,25 @@ export default function CloudOverviewBoard({
           <div className={styles.kpiFoot}>
             <span className={styles.okText}>
               {summary.cpuAvg === null
-                ? "暂无采样"
+                ? t("cloud.overview.kpi.noSample")
                 : summary.cpuAvg >= WARN_MIN
-                ? "负载偏高"
-                : "负载适中"}
+                ? t("cloud.overview.kpi.loadHigh")
+                : t("cloud.overview.kpi.loadModerate")}
             </span>
             <span>
-              峰值{" "}
-              {summary.cpuPeak === null
-                ? "—"
-                : `${summary.cpuPeak.toFixed(0)}%`}
+              {t("cloud.overview.kpi.peak", {
+                value:
+                  summary.cpuPeak === null
+                    ? "—"
+                    : `${summary.cpuPeak.toFixed(0)}%`,
+              })}
             </span>
           </div>
         </article>
 
         <article className={styles.kpi}>
           <div className={styles.kpiHead}>
-            <span>集群网络吞吐</span>
+            <span>{t("cloud.overview.kpi.network")}</span>
             <span className={styles.kpiIcon}>
               <Network size={13} />
             </span>
@@ -477,19 +502,21 @@ export default function CloudOverviewBoard({
           <div className={styles.panelHead}>
             <div>
               <div className={styles.panelTitleRow}>
-                <h2 className={styles.panelTitle}>节点运行矩阵</h2>
+                <h2 className={styles.panelTitle}>
+                  {t("cloud.overview.matrix.title")}
+                </h2>
                 <span className={styles.count}>{visible.length}</span>
               </div>
               <p className={styles.panelSub}>
-                按地域分组 · 点击节点查看指标详情
+                {t("cloud.overview.matrix.subtitle")}
               </p>
             </div>
             <div className={styles.segmented}>
               {(
                 [
-                  ["health", "健康"],
-                  ["cpu", "CPU"],
-                  ["mem", "内存"],
+                  ["health", t("cloud.detail.statusHealthy")],
+                  ["cpu", t("cloud.detail.metricCpu")],
+                  ["mem", t("cloud.detail.metricMem")],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -521,8 +548,15 @@ export default function CloudOverviewBoard({
                       {group.region.name}
                     </span>
                     <span className={styles.regionTotal}>
-                      {onlineCount}/{group.items.length} 在线
-                      {attentionCount ? ` · ${attentionCount} 关注` : ""}
+                      {t("cloud.overview.region.total", {
+                        online: onlineCount,
+                        total: group.items.length,
+                      })}
+                      {attentionCount
+                        ? t("cloud.overview.region.attention", {
+                            count: attentionCount,
+                          })
+                        : ""}
                     </span>
                   </div>
                   <div className={styles.nodeGrid}>
@@ -539,11 +573,12 @@ export default function CloudOverviewBoard({
                             color: ink,
                             borderColor: line,
                           }}
-                          title={`${node.name} · ${
-                            HEALTH_LABEL[node.health]
-                          } · CPU ${node.cpu?.toFixed(0) ?? "—"}% · 内存 ${
-                            node.mem?.toFixed(0) ?? "—"
-                          }%`}
+                          title={t("cloud.overview.matrix.tile", {
+                            name: node.name,
+                            health: t(HEALTH_LABEL[node.health]),
+                            cpu: node.cpu?.toFixed(0) ?? "—",
+                            mem: node.mem?.toFixed(0) ?? "—",
+                          })}
                           onClick={() => setActiveNode(node)}
                         >
                           <i className={styles.tileDot} />
@@ -556,24 +591,29 @@ export default function CloudOverviewBoard({
               );
             })}
             {!grouped.length ? (
-              <div className={styles.empty}>当前筛选无匹配节点</div>
+              <div className={styles.empty}>
+                {t("cloud.overview.matrix.empty")}
+              </div>
             ) : null}
           </div>
 
           <div className={styles.matrixLegend}>
             {(metric === "health"
               ? [
-                  ["健康", TONE.good.stroke],
-                  ["关注", TONE.warn.stroke],
-                  ["异常", TONE.alert.stroke],
-                  ["离线", TONE.offline.stroke],
+                  [t("cloud.detail.statusHealthy"), TONE.good.stroke],
+                  [t("cloud.detail.statusWarning"), TONE.warn.stroke],
+                  [t("cloud.detail.statusCritical"), TONE.alert.stroke],
+                  [t("cloud.detail.statusOffline"), TONE.offline.stroke],
                 ]
               : [
                   ["<40%", TONE.good.stroke],
                   ["40–59%", TONE.normal.stroke],
                   ["60–79%", TONE.warn.stroke],
                   ["≥80%", TONE.alert.stroke],
-                  ["离线 / 无采样", TONE.offline.stroke],
+                  [
+                    t("cloud.overview.matrix.legendOfflineNoSample"),
+                    TONE.offline.stroke,
+                  ],
                 ]
             ).map(([label, color]) => (
               <span key={label} className={styles.legendItem}>
@@ -586,8 +626,8 @@ export default function CloudOverviewBoard({
             ))}
             <span className={styles.legendNote}>
               {metric === "health"
-                ? "编号 = 地域内节点序号"
-                : "颜色仅表示当前资源负载"}
+                ? t("cloud.overview.matrix.noteIndex")
+                : t("cloud.overview.matrix.noteColor")}
             </span>
           </div>
         </section>
@@ -596,13 +636,18 @@ export default function CloudOverviewBoard({
           <section className={styles.panel}>
             <div className={styles.panelHead}>
               <div>
-                <h2 className={styles.panelTitle}>集群资源趋势</h2>
+                <h2 className={styles.panelTitle}>
+                  {t("cloud.overview.trend.title")}
+                </h2>
                 <p className={styles.panelSub}>
                   {trendLoading
-                    ? "加载中…"
+                    ? t("cloud.overview.trend.loading")
                     : trend.length
-                    ? `抽样 ${trendSampled}/${trendTotal} 台均值 · 1 分钟粒度`
-                    : "暂无采样数据"}
+                    ? t("cloud.overview.trend.sampled", {
+                        sampled: trendSampled,
+                        total: trendTotal,
+                      })
+                    : t("cloud.overview.trend.empty")}
                 </p>
               </div>
               <Activity size={14} className={styles.headIcon} />
@@ -610,11 +655,13 @@ export default function CloudOverviewBoard({
             <div className={styles.trendLegend}>
               <span>
                 <i className={styles.lineMark} />
-                CPU <b>{summary.cpuAvg?.toFixed(1) ?? "—"}%</b>
+                {t("cloud.detail.metricCpu")}{" "}
+                <b>{summary.cpuAvg?.toFixed(1) ?? "—"}%</b>
               </span>
               <span>
                 <i className={`${styles.lineMark} ${styles.lineMarkBlue}`} />
-                内存 <b>{summary.memAvg?.toFixed(1) ?? "—"}%</b>
+                {t("cloud.detail.metricMem")}{" "}
+                <b>{summary.memAvg?.toFixed(1) ?? "—"}%</b>
               </span>
             </div>
             <svg
@@ -679,14 +726,20 @@ export default function CloudOverviewBoard({
               })}
             </svg>
             {!trend.length && !trendLoading ? (
-              <div className={styles.trendEmpty}>暂无采样数据</div>
+              <div className={styles.trendEmpty}>
+                {t("cloud.overview.trend.empty")}
+              </div>
             ) : null}
           </section>
 
           <section className={styles.panel}>
             <div className={styles.panelHead}>
-              <h2 className={styles.panelTitle}>地域资源分布</h2>
-              <span className={styles.panelSub}>vCPU / 在线</span>
+              <h2 className={styles.panelTitle}>
+                {t("cloud.overview.distribution.title")}
+              </h2>
+              <span className={styles.panelSub}>
+                {t("cloud.overview.distribution.unit")}
+              </span>
             </div>
             <div className={styles.resourceRows}>
               {grouped.map((group) => {
@@ -716,7 +769,9 @@ export default function CloudOverviewBoard({
                 );
               })}
               {!grouped.length ? (
-                <div className={styles.empty}>暂无地域资源</div>
+                <div className={styles.empty}>
+                  {t("cloud.overview.distribution.empty")}
+                </div>
               ) : null}
             </div>
           </section>
@@ -727,7 +782,9 @@ export default function CloudOverviewBoard({
         <section className={styles.panel}>
           <div className={styles.panelHead}>
             <div className={styles.panelTitleRow}>
-              <h2 className={styles.panelTitle}>需要关注的节点</h2>
+              <h2 className={styles.panelTitle}>
+                {t("cloud.overview.attention.title")}
+              </h2>
               <span className={styles.alertCount}>{attention.length}</span>
             </div>
           </div>
@@ -735,11 +792,11 @@ export default function CloudOverviewBoard({
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th>节点</th>
-                  <th>地址 / 地域</th>
-                  <th>CPU</th>
-                  <th>内存</th>
-                  <th>关注原因</th>
+                  <th>{t("cloud.overview.attention.colNode")}</th>
+                  <th>{t("cloud.overview.attention.colHost")}</th>
+                  <th>{t("cloud.overview.attention.colCpu")}</th>
+                  <th>{t("cloud.overview.attention.colMem")}</th>
+                  <th>{t("cloud.overview.attention.colReason")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -787,7 +844,7 @@ export default function CloudOverviewBoard({
                 {!attention.length ? (
                   <tr>
                     <td colSpan={5} className={styles.tableEmpty}>
-                      当前地域无关注 / 异常节点
+                      {t("cloud.overview.attention.empty")}
                     </td>
                   </tr>
                 ) : null}
@@ -798,8 +855,12 @@ export default function CloudOverviewBoard({
 
         <section className={styles.panel}>
           <div className={styles.panelHead}>
-            <h2 className={styles.panelTitle}>监控事件</h2>
-            <span className={styles.softBadge}>最近采样</span>
+            <h2 className={styles.panelTitle}>
+              {t("cloud.overview.events.title")}
+            </h2>
+            <span className={styles.softBadge}>
+              {t("cloud.overview.events.badge")}
+            </span>
           </div>
           <div className={styles.events}>
             {attention.slice(0, 4).map((node) => (
@@ -810,18 +871,16 @@ export default function CloudOverviewBoard({
                     <span>{node.reason}</span>
                     <span className={styles.eventTime}>
                       {sampledAt
-                        ? new Date(sampledAt * 1000).toLocaleTimeString(
-                            "zh-CN",
-                            {
-                              hour12: false,
-                            },
-                          )
+                        ? formatServerHourMinute(sampledAt * 1000, timeZone)
                         : "—"}
                     </span>
                   </div>
                   <div className={styles.eventDesc}>
-                    {node.name} · CPU {node.cpu?.toFixed(0) ?? "—"}% / 内存{" "}
-                    {node.mem?.toFixed(0) ?? "—"}%
+                    {t("cloud.overview.events.line", {
+                      name: node.name,
+                      cpu: node.cpu?.toFixed(0) ?? "—",
+                      mem: node.mem?.toFixed(0) ?? "—",
+                    })}
                   </div>
                 </div>
               </div>
@@ -829,7 +888,7 @@ export default function CloudOverviewBoard({
             {!attention.length ? (
               <div className={styles.empty}>
                 <ShieldAlert size={22} />
-                <span>当前没有需要关注的事件</span>
+                <span>{t("cloud.overview.events.empty")}</span>
               </div>
             ) : null}
           </div>
@@ -839,14 +898,20 @@ export default function CloudOverviewBoard({
       <div className={styles.footer}>
         <i className={styles.footerDot} />
         <span>
-          {summary.totalCores} vCPU · {summary.total} 节点
+          {t("cloud.overview.footer.summary", {
+            cores: summary.totalCores,
+            total: summary.total,
+          })}
         </span>
         <span className={styles.faint}>|</span>
         <span>
-          采样覆盖 {summary.online}/{summary.total}
+          {t("cloud.overview.footer.coverage", {
+            online: summary.online,
+            total: summary.total,
+          })}
         </span>
         <span className={styles.footerRight}>
-          <Cloud size={12} /> 数据来自腾讯云监控
+          <Cloud size={12} /> {t("cloud.overview.footer.source")}
         </span>
       </div>
 

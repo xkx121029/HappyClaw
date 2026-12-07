@@ -151,7 +151,7 @@ export default function SlideCaptcha({
         position: "relative",
         width: "100%",
         height: THUMB_SIZE,
-        borderRadius: 10,
+        borderRadius: "var(--fn-radius-lg)",
         background: verified
           ? "var(--fn-success-bg, #e8f8ef)"
           : "var(--fn-bg-layout)",
@@ -220,7 +220,7 @@ export default function SlideCaptcha({
           top: 0,
           width: THUMB_SIZE,
           height: THUMB_SIZE,
-          borderRadius: 10,
+          borderRadius: "var(--fn-radius-lg)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

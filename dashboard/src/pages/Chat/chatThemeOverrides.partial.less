@@ -72,7 +72,7 @@
     right: 20px;
     width: auto;
     min-width: unset;
-    border-radius: 28px;
+    border-radius: var(--fn-radius-2xl);
     border-right: none;
     box-shadow: 0 8px 32px rgba(15, 23, 42, 0.1);
   }
@@ -160,7 +160,7 @@
   width: 100%;
   min-height: 30px;
   padding-left: 8px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   transition: background var(--fn-transition-fast);
 
   &:hover {
@@ -184,7 +184,7 @@
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -214,7 +214,7 @@
   min-height: 28px;
   padding: 0 2px 0 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: var(--fn-text-secondary);
   cursor: pointer;
@@ -236,7 +236,7 @@
 .minimalAgentAvatar {
   width: 100%;
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -259,7 +259,7 @@
   margin-right: 0;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -429,7 +429,7 @@
   height: 24px;
   padding: 0 6px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
@@ -470,7 +470,7 @@
   margin-left: 4px;
   padding: 0 5px;
   border: 1px solid color-mix(in srgb, var(--fn-color-brand) 40%, transparent);
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: color-mix(in srgb, var(--fn-color-brand) 10%, transparent);
   color: var(--fn-color-brand);
   font-size: var(--fn-text-2xs);
@@ -510,7 +510,7 @@
   height: 24px;
   padding: 0 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
@@ -543,7 +543,7 @@
   min-height: 32px;
   padding: 6px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: transparent;
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-xs);
@@ -610,7 +610,7 @@
   flex-shrink: 0;
   margin-left: auto;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: color-mix(in srgb, var(--fn-text-primary) 6%, transparent);
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
@@ -668,7 +668,7 @@
   gap: 2px;
   margin: 0 12px 10px 0;
   padding: 2px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
 }
 
@@ -678,7 +678,7 @@
   height: 30px;
   padding: 0 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: transparent;
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
@@ -715,7 +715,7 @@
   margin: 0 12px 8px 0;
   padding: 5px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: transparent;
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
@@ -761,7 +761,7 @@
   height: 34px;
   padding: 0 12px 0 34px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
   color: var(--fn-text-primary);
   font-size: var(--fn-text-xs);
@@ -810,7 +810,7 @@
   height: 34px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--fn-color-brand) 12%, transparent);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary);
   color: var(--fn-text-brand);
   font-size: var(--fn-text-xs);
@@ -859,7 +859,7 @@
 .sessionItem {
   gap: 9px;
   padding: 9px 10px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   border: 1px solid transparent;
   background: transparent;
   align-items: center;
@@ -950,7 +950,7 @@
 .sessionDeleteBtn {
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   align-self: center;
 
   @media (max-width: 767px) {
@@ -962,7 +962,7 @@
 .sessionEmpty {
   margin: auto 0;
   padding: 24px 16px;
-  border-radius: 16px;
+  border-radius: var(--fn-radius-xl);
   background: transparent;
   border: none;
   text-align: center;
@@ -973,7 +973,7 @@
   width: 44px;
   height: 44px;
   margin: 0 auto;
-  border-radius: 16px;
+  border-radius: var(--fn-radius-xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1095,7 +1095,7 @@
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  border-radius: 24px;
+  border-radius: var(--fn-radius-2xl);
   padding: 10px 12px 10px 16px;
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-assistant-bubble-border);
@@ -1103,7 +1103,7 @@
 
   @media (max-width: 767px) {
     padding: 6px 10px 6px 14px;
-    border-radius: 20px;
+    border-radius: var(--fn-radius-2xl);
   }
 }
 
@@ -1151,13 +1151,13 @@
 .sendBtn {
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   box-shadow: var(--fn-shadow-brand);
 }
 
 .shortcutPopover {
   padding: 8px;
-  border-radius: 16px;
+  border-radius: var(--fn-radius-xl);
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-assistant-bubble-border);
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
@@ -1175,7 +1175,7 @@
 }
 
 .messageImage {
-  border-radius: 18px;
+  border-radius: var(--fn-radius-2xl);
   box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08);
 }
 
@@ -1250,7 +1250,7 @@
   width: 100%;
   max-width: 420px;
   max-height: 280px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: #000;
 }
 
@@ -1264,7 +1264,7 @@
   width: 100%;
   max-width: 420px;
   height: 160px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary);
 }
 
@@ -1276,7 +1276,7 @@
   width: fit-content;
   min-height: 36px;
   padding: 3px 6px 3px 14px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   border: 1px solid color-mix(in srgb, var(--fn-color-brand) 22%, transparent);
   background: color-mix(
     in srgb,
@@ -1338,7 +1338,7 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;

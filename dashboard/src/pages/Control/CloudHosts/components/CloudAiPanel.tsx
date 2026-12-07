@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dropdown, Input, Spin, Typography } from "antd";
+import type { TFunction } from "i18next";
 import {
   ChevronRight,
   History,
@@ -9,6 +10,7 @@ import {
   Square,
   Wrench,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import AssistantFrame, {
   readAssistantPlacement,
@@ -36,28 +38,26 @@ type HitlSlice = {
 };
 
 /** 输入框上方的快捷气泡。文案要短，窄浮窗里一行放得下。 */
-const QUICK_ASKS = [
-  {
-    label: "诊断报告",
-    prompt:
-      "请对当前实例出具云服务器诊断报告。先取云监控，需要定位挂载点或进程时再用 TAT。按诊断报告格式输出，并生成可归档的 HTML。未采集的数字不要编造。",
-  },
-  {
-    label: "健康巡检",
-    prompt:
-      "请对当前实例做一次健康巡检。先取云监控，需要操作系统证据时用 TAT 下发一次巡检采集。按正常、关注、异常分级，只展开需要处理的项。",
-  },
-  {
-    label: "根因诊断",
-    prompt:
-      "请对当前实例做根因诊断。先看云监控的变化时刻，解释不了再经 TAT 采集操作系统证据。给出结论、依据和已排除项。未采集的数字不要编造。",
-  },
-  {
-    label: "修复方案",
-    prompt:
-      "请根据当前实例的异常给出修复方案。先定位根因，再给出动作、影响面、回滚方式和验证命令。中、高风险操作先等我确认，不要直接执行。",
-  },
-] as const;
+function buildQuickAsks(t: TFunction) {
+  return [
+    {
+      label: t("cloud.aiPanel.quickAskDiagnose"),
+      prompt: t("cloud.aiPanel.quickAskDiagnosePrompt"),
+    },
+    {
+      label: t("cloud.aiPanel.quickAskHealth"),
+      prompt: t("cloud.aiPanel.quickAskHealthPrompt"),
+    },
+    {
+      label: t("cloud.aiPanel.quickAskRootCause"),
+      prompt: t("cloud.aiPanel.quickAskRootCausePrompt"),
+    },
+    {
+      label: t("cloud.aiPanel.quickAskFix"),
+      prompt: t("cloud.aiPanel.quickAskFixPrompt"),
+    },
+  ];
+}
 
 export type InstanceBrief = {
   name: string;
@@ -72,19 +72,20 @@ export type InstanceBrief = {
   private_ips: string[];
 };
 
-/** 云服务器实例状态 → 中文标签；未知状态原样返回。 */
-const STATE_LABEL: Record<string, string> = {
-  RUNNING: "运行中",
-  STOPPED: "已停止",
-  STARTING: "启动中",
-  STOPPING: "关机中",
-  REBOOTING: "重启中",
-  PENDING: "创建中",
-  TERMINATED: "已销毁",
+/** 云服务器实例状态 → 本地化标签；未知状态原样返回。 */
+const STATE_KEY: Record<string, string> = {
+  RUNNING: "running",
+  STOPPED: "stopped",
+  STARTING: "starting",
+  STOPPING: "stopping",
+  REBOOTING: "rebooting",
+  PENDING: "pending",
+  TERMINATED: "terminated",
 };
 
-function stateLabel(state: string): string {
-  return STATE_LABEL[state] ?? state;
+function stateLabel(state: string, t: TFunction): string {
+  const key = STATE_KEY[state];
+  return key ? t(`cloud.aiPanel.state.${key}`) : state;
 }
 
 type ParsedUserContext = {
@@ -137,9 +138,9 @@ function splitUserContext(raw: string): {
  * 云服务器会话的标题是首条消息全文（形如 `[当前云服务器] | 名称: xxx | 实例ID: ...`），
  * 直接放进历史下拉会挤成一行乱码。这里只取实例名。
  */
-function threadLabel(thread: { title?: string | null }): string {
+function threadLabel(thread: { title?: string | null }, t: TFunction): string {
   const raw = (thread.title || "").trim();
-  if (!raw) return "未命名对话";
+  if (!raw) return t("cloud.aiPanel.unnamedThread");
   const named = raw.match(/名称[:：]\s*([^|\n]+)/);
   if (named?.[1]) {
     const name = named[1].trim();
@@ -158,26 +159,37 @@ type ToolStepSlice = {
   returnCode?: number;
 };
 
-function formatElapsed(seconds: number): string {
+function formatElapsed(seconds: number, t: TFunction): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return mins > 0
-    ? `${mins} 分 ${String(secs).padStart(2, "0")} 秒`
-    : `${secs} 秒`;
+    ? t("cloud.aiPanel.durationMinutes", {
+        mins,
+        secs: String(secs).padStart(2, "0"),
+      })
+    : t("cloud.aiPanel.durationSeconds", { secs });
 }
 
-function toolStepLabel(tool: ToolStepSlice): string {
-  const raw = (tool.displayName || tool.name || "工具").trim();
+function toolStepLabel(tool: ToolStepSlice, t: TFunction): string {
+  const raw = (
+    tool.displayName ||
+    tool.name ||
+    t("cloud.aiPanel.toolFallback")
+  ).trim();
   return raw.length > 28 ? `${raw.slice(0, 28)}…` : raw;
 }
 
-function toolStepPreview(tool: ToolStepSlice): string {
+function toolStepPreview(tool: ToolStepSlice, t: TFunction): string {
   const failed =
     Boolean(tool.errorCode) ||
     (tool.returnCode != null && tool.returnCode !== 0);
   const body = (tool.errorCode || tool.output || "").split("\n")[0].trim();
   const text = body.length > 72 ? `${body.slice(0, 72)}…` : body;
-  if (failed) return text ? `失败 · ${text}` : "失败";
+  if (failed) {
+    return text
+      ? t("cloud.aiPanel.toolFailedWith", { text })
+      : t("cloud.aiPanel.toolFailed");
+  }
   return text;
 }
 
@@ -272,8 +284,9 @@ function stepFailed(step: ToolStepSlice): boolean {
 }
 
 function ToolStepRow({ step }: { step: ToolStepSlice }) {
-  const label = toolStepLabel(step);
-  const preview = toolStepPreview(step);
+  const { t } = useTranslation();
+  const label = toolStepLabel(step, t);
+  const preview = toolStepPreview(step, t);
   return (
     <div
       className={`${styles.toolStep} ${
@@ -304,6 +317,7 @@ function ToolStepGroup({
   steps: ToolStepSlice[];
   live: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(live);
   const manual = useRef(false);
 
@@ -326,8 +340,10 @@ function ToolStepGroup({
       >
         <Wrench size={11} aria-hidden />
         <span className={styles.toolGroupText}>
-          已调用 {steps.length} 次工具
-          {failedCount ? ` · ${failedCount} 次失败` : ""}
+          {t("cloud.aiPanel.toolsCalled", { n: steps.length })}
+          {failedCount
+            ? t("cloud.aiPanel.toolsFailed", { n: failedCount })
+            : ""}
         </span>
         <ChevronRight
           size={13}
@@ -368,6 +384,8 @@ export default function CloudAiPanel({
   hidden?: boolean;
 }) {
   const { agents } = useAgent();
+  const { t } = useTranslation();
+  const quickAsks = useMemo(() => buildQuickAsks(t), [t]);
   const [agentId, setAgentId] = useState<string | null>(
     () => preferredAgentId ?? findCvmOpsAgent(agents)?.agent_id ?? null,
   );
@@ -499,7 +517,7 @@ export default function CloudAiPanel({
       dock="inline"
       defaultDockWidth={400}
       hidden={hidden}
-      title="腾讯云运维专家"
+      title={t("cloud.aiPanel.title")}
       bodyClassName={styles.panelFill}
       onClose={onClose}
       headerExtra={
@@ -507,8 +525,8 @@ export default function CloudAiPanel({
           <Button
             size="small"
             type="text"
-            title="新建对话"
-            aria-label="新建对话"
+            title={t("cloud.aiPanel.newThread")}
+            aria-label={t("cloud.aiPanel.newThread")}
             icon={<Plus size={14} />}
             disabled={!agentId || booting}
             onClick={() => void startNewThread()}
@@ -519,9 +537,15 @@ export default function CloudAiPanel({
               items: historyThreads.length
                 ? historyThreads.slice(0, 20).map((thread) => ({
                     key: thread.thread_id,
-                    label: threadLabel(thread),
+                    label: threadLabel(thread, t),
                   }))
-                : [{ key: "__empty", label: "暂无历史对话", disabled: true }],
+                : [
+                    {
+                      key: "__empty",
+                      label: t("cloud.aiPanel.noHistory"),
+                      disabled: true,
+                    },
+                  ],
               onClick: ({ key }) => {
                 if (key !== "__empty") void selectThread(key);
               },
@@ -530,8 +554,8 @@ export default function CloudAiPanel({
             <Button
               size="small"
               type="text"
-              title="历史对话"
-              aria-label="历史对话"
+              title={t("cloud.aiPanel.history")}
+              aria-label={t("cloud.aiPanel.history")}
               icon={<History size={14} />}
               disabled={!agentId}
             />
@@ -541,7 +565,9 @@ export default function CloudAiPanel({
     >
       {expertError ? (
         <div className={styles.expertError} role="alert">
-          <span className={styles.expertErrorTitle}>运维专家未就绪</span>
+          <span className={styles.expertErrorTitle}>
+            {t("cloud.aiPanel.expertNotReady")}
+          </span>
           <span className={styles.expertErrorBody}>{expertError}</span>
         </div>
       ) : null}
@@ -549,10 +575,12 @@ export default function CloudAiPanel({
       {/* 启动/加载失败以前是静默的：面板会停在一个空会话上，只能看到「没有历史」 */}
       {bootError ? (
         <div className={styles.expertError} role="alert">
-          <span className={styles.expertErrorTitle}>会话加载失败</span>
+          <span className={styles.expertErrorTitle}>
+            {t("cloud.aiPanel.threadLoadFailed")}
+          </span>
           <span className={styles.expertErrorBody}>{bootError}</span>
           <Button size="small" type="link" onClick={reload}>
-            重试
+            {t("cloud.aiPanel.retry")}
           </Button>
         </div>
       ) : null}
@@ -560,7 +588,9 @@ export default function CloudAiPanel({
       <div className={styles.context}>
         {instance ? (
           <>
-            <div className={styles.contextTitle}>已关联当前实例</div>
+            <div className={styles.contextTitle}>
+              {t("cloud.aiPanel.contextBound")}
+            </div>
             <div className={styles.contextCard}>
               <span
                 className={
@@ -576,7 +606,7 @@ export default function CloudAiPanel({
                     className={styles.stateTag}
                     data-on={instance.state === "RUNNING" ? "1" : "0"}
                   >
-                    {stateLabel(instance.state)}
+                    {stateLabel(instance.state, t)}
                   </span>
                   <span className={styles.contextSpec}>
                     {instance.cpu}C · {instance.memory_gb}G
@@ -594,7 +624,7 @@ export default function CloudAiPanel({
           </>
         ) : (
           <div className={styles.contextBody}>
-            在左侧选择一台实例，提问时会自动带上它的信息。
+            {t("cloud.aiPanel.contextEmpty")}
           </div>
         )}
       </div>
@@ -603,7 +633,7 @@ export default function CloudAiPanel({
         {booting ? (
           <div className={styles.booting}>
             <Spin size="small" />
-            <span>正在载入会话…</span>
+            <span>{t("cloud.aiPanel.booting")}</span>
           </div>
         ) : messages.length ? (
           groupTurns(messages).map((item) => {
@@ -640,8 +670,8 @@ export default function CloudAiPanel({
             // 工具调用步骤：运维一轮里往往十几次调用，只渲染文本会让界面
             // 静默几分钟，看起来就像卡死。这里把每一步显式打出来。
             if (row.toolData) {
-              const label = toolStepLabel(row.toolData);
-              const preview = toolStepPreview(row.toolData);
+              const label = toolStepLabel(row.toolData, t);
+              const preview = toolStepPreview(row.toolData, t);
               const failed =
                 Boolean(row.toolData.errorCode) ||
                 (row.toolData.returnCode != null &&
@@ -708,8 +738,7 @@ export default function CloudAiPanel({
                                 [
                                   {
                                     type: "respond",
-                                    message:
-                                      "用户关闭了提问，请按已有信息继续，不要再追问。",
+                                    message: t("cloud.aiPanel.dismissAsk"),
                                   },
                                 ],
                                 pendingId,
@@ -750,7 +779,7 @@ export default function CloudAiPanel({
                             className={styles.stateTag}
                             data-on={ctx.state === "RUNNING" ? "1" : "0"}
                           >
-                            {stateLabel(ctx.state)}
+                            {stateLabel(ctx.state, t)}
                           </span>
                         ) : null}
                       </div>
@@ -782,7 +811,7 @@ export default function CloudAiPanel({
           })
         ) : (
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            可以问我：这台机器负载是否正常？最近有没有异常？要不要重启？
+            {t("cloud.aiPanel.emptyHint")}
           </Typography.Text>
         )}
         {isStreaming ? (
@@ -790,16 +819,24 @@ export default function CloudAiPanel({
             <Spin size="small" />
             <span>
               {elapsed >= 20
-                ? `执行中，已用时 ${formatElapsed(elapsed)} · 可点“停止”中断`
-                : `正在执行… ${formatElapsed(elapsed)}`}
+                ? t("cloud.aiPanel.elapsedRunningLong", {
+                    time: formatElapsed(elapsed, t),
+                  })
+                : t("cloud.aiPanel.elapsedRunning", {
+                    time: formatElapsed(elapsed, t),
+                  })}
             </span>
           </div>
         ) : null}
       </div>
 
       <div className={styles.composer}>
-        <div className={styles.quickAsks} role="group" aria-label="快捷询问">
-          {QUICK_ASKS.map((item) => (
+        <div
+          className={styles.quickAsks}
+          role="group"
+          aria-label={t("cloud.aiPanel.quickAsksGroup")}
+        >
+          {quickAsks.map((item) => (
             <button
               key={item.label}
               type="button"
@@ -817,10 +854,12 @@ export default function CloudAiPanel({
           disabled={pendingPause}
           placeholder={
             pendingPause
-              ? "请先处理上面的提问或审批，再继续对话"
+              ? t("cloud.aiPanel.placeholderWaiting")
               : instance
-              ? `询问关于 ${instance.name} 的问题…`
-              : "询问云服务器相关问题…"
+              ? t("cloud.aiPanel.placeholderWithInstance", {
+                  name: instance.name,
+                })
+              : t("cloud.aiPanel.placeholderGeneric")
           }
           onChange={(event) => setDraft(event.target.value)}
           onPressEnter={(event) => {
@@ -832,8 +871,8 @@ export default function CloudAiPanel({
         />
         <div className={styles.composerActions}>
           <span className={styles.hint}>
-            {pendingPause ? "等待你在上方做出选择 · " : ""}Enter 发送 /
-            Shift+Enter 换行
+            {pendingPause ? t("cloud.aiPanel.waitingChoice") : ""}
+            {t("cloud.aiPanel.enterHint")}
           </span>
           {isStreaming ? (
             <Button
@@ -842,7 +881,7 @@ export default function CloudAiPanel({
               icon={<Square size={13} />}
               onClick={() => cancelStream()}
             >
-              停止
+              {t("cloud.aiPanel.stop")}
             </Button>
           ) : pendingPause ? (
             // 等待审批时输入框是禁用的，这里必须留一个出口：
@@ -854,7 +893,7 @@ export default function CloudAiPanel({
                 setDraft("");
               }}
             >
-              取消本轮
+              {t("cloud.aiPanel.cancelTurn")}
             </Button>
           ) : (
             <Button
@@ -864,7 +903,7 @@ export default function CloudAiPanel({
               disabled={!draft.trim() || !agentId}
               onClick={submit}
             >
-              发送
+              {t("cloud.aiPanel.send")}
             </Button>
           )}
         </div>

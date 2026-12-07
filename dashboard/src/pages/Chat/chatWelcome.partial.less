@@ -94,7 +94,7 @@
   &:focus-visible {
     outline: 2px solid var(--fn-color-brand);
     outline-offset: 4px;
-    border-radius: 12px;
+    border-radius: var(--fn-radius-lg);
   }
 
   @media (max-width: 767px) {
@@ -244,7 +244,7 @@
   padding: 12px 14px;
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-border-primary);
-  border-radius: var(--fn-radius-lg, 12px);
+  border-radius: var(--fn-radius-lg, var(--fn-radius-lg));
   cursor: pointer;
   text-align: left;
   transition:
@@ -272,7 +272,7 @@
 .quickCardIcon {
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -400,13 +400,13 @@
   @media (min-width: 1200px) {
     padding: 9px 22px;
     font-size: var(--fn-text-sm);
-    border-radius: 22px;
+    border-radius: var(--fn-radius-2xl);
   }
 
   @media (min-width: 1600px) {
     padding: 10px 26px;
     font-size: var(--fn-text-md);
-    border-radius: 24px;
+    border-radius: var(--fn-radius-2xl);
   }
 
   &:hover {

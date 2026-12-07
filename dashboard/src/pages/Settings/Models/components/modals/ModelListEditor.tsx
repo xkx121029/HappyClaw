@@ -793,7 +793,7 @@ export function ModelListEditor({
                     style={{
                       background:
                         "var(--ant-color-fill-quaternary, rgba(0,0,0,0.02))",
-                      borderRadius: 6,
+                      borderRadius: "var(--fn-radius-sm)",
                       padding: "12px 12px 4px",
                       marginBottom: 12,
                     }}
@@ -1008,27 +1008,19 @@ export function ModelListEditor({
               allowOwner={false}
               visibility={modelVisibility === "groups" ? "groups" : "all"}
             >
-              <div className={styles.modelVisibilityBlock}>
-                <div className={styles.modelVisibilityTitle}>
-                  {t("resourceVisibility.groupAccess")}
-                </div>
-                <p className={styles.modelVisibilityHint}>
-                  {t("resourceVisibility.groupAccessHint")}
-                </p>
-                <ResourceVisibilityFields
-                  allowOwner={false}
-                  visibility={modelVisibility === "groups" ? "groups" : "all"}
-                  groupIds={modelGroupIds}
-                  onChange={(next) => {
-                    const nextVisibility =
-                      next.visibility === "groups" ? "groups" : "all";
-                    setModelVisibility(nextVisibility);
-                    setModelGroupIds(
-                      nextVisibility === "groups" ? next.groupIds : [],
-                    );
-                  }}
-                />
-              </div>
+              <ResourceVisibilityFields
+                allowOwner={false}
+                visibility={modelVisibility === "groups" ? "groups" : "all"}
+                groupIds={modelGroupIds}
+                onChange={(next) => {
+                  const nextVisibility =
+                    next.visibility === "groups" ? "groups" : "all";
+                  setModelVisibility(nextVisibility);
+                  setModelGroupIds(
+                    nextVisibility === "groups" ? next.groupIds : [],
+                  );
+                }}
+              />
             </ResourceVisibilityGate>
 
             <div

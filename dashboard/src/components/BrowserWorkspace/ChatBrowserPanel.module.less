@@ -35,7 +35,7 @@
     max-height: calc(100vh - 48px);
     z-index: 1101;
     border: 1px solid var(--fn-border-primary);
-    border-radius: var(--fn-radius-md, 8px);
+    border-radius: var(--fn-radius-md, var(--fn-radius-md));
     box-shadow: var(--fn-shadow-lg);
     /* Custom corner handle — native resize:both fights Monaco layout. */
     overflow: hidden;
@@ -263,7 +263,7 @@
   border: none;
   background: transparent;
   color: var(--fn-text-secondary);
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   cursor: pointer;
   flex-shrink: 0;
   line-height: 1;
@@ -283,5 +283,5 @@
 .modeActive {
   color: var(--fn-text-primary) !important;
   background: var(--fn-bg-secondary) !important;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
 }

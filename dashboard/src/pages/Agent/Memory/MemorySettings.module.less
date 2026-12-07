@@ -39,17 +39,17 @@
 .headerIcon {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
+  border-radius: var(--fn-radius-lg);
 }
 
 .settingIcon {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
 }
 
 .settingCard {
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
 
   :global(.ant-card-body) {
     padding: 20px;
@@ -57,7 +57,7 @@
 }
 
 .advancedSettings {
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-elevated);
 
   > :global(.ant-collapse-item) > :global(.ant-collapse-header) {
@@ -181,7 +181,7 @@
   gap: 16px;
   padding: 12px 16px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: color-mix(in srgb, var(--fn-bg-elevated) 94%, transparent);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
   backdrop-filter: blur(10px);
@@ -235,7 +235,7 @@
 .storageResult {
   padding: 16px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   display: flex;
   flex-direction: column;
   gap: 12px;

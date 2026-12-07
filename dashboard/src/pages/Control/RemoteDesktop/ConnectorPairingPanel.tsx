@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useServerTimezone } from "../../../hooks/useServerTimezone";
 import {
   App,
   Button,
@@ -24,8 +25,8 @@ interface Props {
 
 const { Text } = Typography;
 
-function fmtTime(ms: number): string {
-  return new Date(ms).toLocaleString(undefined, { hour12: false });
+function fmtTime(ms: number, timeZone: string): string {
+  return new Date(ms).toLocaleString(undefined, { hour12: false, timeZone });
 }
 
 function fmtRemaining(expiresAtMs: number): string {
@@ -43,6 +44,7 @@ function fmtRemaining(expiresAtMs: number): string {
  */
 export default function ConnectorPairingPanel({ isVisible = true, onPendingCount }: Props) {
   const { t } = useTranslation();
+  const timeZone = useServerTimezone();
   const { message } = App.useApp();
 
   const [items, setItems] = useState<PendingPairRequest[]>([]);
@@ -122,7 +124,7 @@ export default function ConnectorPairingPanel({ isVisible = true, onPendingCount
       title: t("remoteDesktopHub.connectorPairing.colRequestedAt"),
       dataIndex: "createdAtMs",
       width: 190,
-      render: (value: number) => fmtTime(value),
+      render: (value: number) => fmtTime(value, timeZone),
     },
     {
       title: t("remoteDesktopHub.connectorPairing.colCode"),

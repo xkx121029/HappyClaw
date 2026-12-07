@@ -272,6 +272,10 @@ export function normalizeQqGroupContextConfig(
  * Per-kind config field schema. Drives ``ChannelDrawer``'s manual config
  * form. Kinds not listed here fall back to a JSON textarea so any
  * happyclaw-gateway channel still works without UI changes.
+ *
+ * Placeholders here are credential/endpoint FORMAT EXAMPLES shown verbatim
+ * (``cli_xxx``, ``wss://…``, ``devices/+/in``) — exempt from i18n on purpose;
+ * the a11y guard ledger (``PLACEHOLDER_EXAMPLE_LEDGER``) tracks every value.
  */
 export const CHANNEL_FIELDS: Partial<Record<ChannelKey, ChannelField[]>> = {
   feishu: [

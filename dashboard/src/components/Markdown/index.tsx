@@ -187,7 +187,7 @@ function MarkdownImage({
       src={imgSrc}
       alt={alt}
       onError={handleError}
-      style={{ maxWidth: "100%", borderRadius: 8 }}
+      style={{ maxWidth: "100%", borderRadius: "var(--fn-radius-md)" }}
       {...props}
     />
   );
@@ -222,6 +222,7 @@ function ShellRunButton({
 
 /* ---- Copy button for code blocks ---- */
 function CodeCopyButton({ code }: { code: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -232,7 +233,12 @@ function CodeCopyButton({ code }: { code: string }) {
   };
 
   return (
-    <button className={styles.codeCopyBtn} onClick={handleCopy} title="Copy">
+    <button
+      className={styles.codeCopyBtn}
+      onClick={handleCopy}
+      title={t("common.copy")}
+      aria-label={t("common.copy")}
+    >
       {copied ? "✓" : "⎘"}
     </button>
   );

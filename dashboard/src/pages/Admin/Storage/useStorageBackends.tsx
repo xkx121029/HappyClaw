@@ -16,7 +16,7 @@ function storageBrandIcon(kind: string): ReactNode {
       width={36}
       height={36}
       draggable={false}
-      style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover" }}
+      style={{ width: 36, height: 36, borderRadius: "var(--fn-radius-md)", objectFit: "cover" }}
     />
   );
 }
@@ -88,6 +88,14 @@ export interface StorageTypeDef {
   fields: StorageFieldDef[];
 }
 
+/**
+ * Preset storage backend types rendered in the supported-types tab.
+ *
+ * Field placeholders are credential/endpoint FORMAT EXAMPLES shown verbatim
+ * (``AKIDxxx``, ``us-east-1``, ``python:3.12-slim``) — exempt from i18n on
+ * purpose; the a11y guard ledger (``PLACEHOLDER_EXAMPLE_LEDGER``) tracks
+ * every value.
+ */
 export const STORAGE_TYPE_DEFS: StorageTypeDef[] = [
   {
     kind: "cos",

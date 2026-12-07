@@ -431,7 +431,7 @@
   margin-left: auto;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -453,7 +453,7 @@
   width: 28px;
   height: 28px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   color: var(--fn-color-brand);
   background: color-mix(in srgb, var(--fn-color-brand) 10%, transparent);
 }
@@ -482,7 +482,7 @@
 
 .listIdButton {
   max-width: 100%;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
 }
 
 .listId .listIdButton {
@@ -545,7 +545,7 @@
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   font-size: var(--fn-text-2xs);
   line-height: 20px;
   white-space: nowrap;
@@ -586,7 +586,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-elevated, var(--fn-bg-secondary));
   color: var(--fn-text-secondary);
   box-shadow: 0 1px 4px
@@ -620,7 +620,7 @@
     transform: translate(-50%, -50%);
     width: 2px;
     height: 36px;
-    border-radius: 2px;
+    border-radius: var(--fn-radius-xs);
     background: var(--fn-border-secondary);
     opacity: 0.55;
     transition:
@@ -686,7 +686,7 @@
 .detailBodyDropActive {
   outline: 2px dashed var(--fn-color-brand, #1677ff);
   outline-offset: -8px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .dropOverlay {
@@ -699,7 +699,7 @@
   justify-content: center;
   gap: 12px;
   pointer-events: none;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: color-mix(
     in srgb,
     var(--fn-bg-container, #fff) 82%,
@@ -792,7 +792,7 @@
     min-width: 0;
     min-height: 28px;
     padding-inline: 6px;
-    border-radius: 6px;
+    border-radius: var(--fn-radius-sm);
     line-height: 28px;
     transition: background 0.15s ease;
   }
@@ -880,7 +880,7 @@
     left: 50%;
     width: 2px;
     height: 36px;
-    border-radius: 2px;
+    border-radius: var(--fn-radius-xs);
     background: var(--fn-border-secondary);
     opacity: 0;
     transform: translate(-50%, -50%);
@@ -907,7 +907,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-elevated, var(--fn-bg-secondary));
   color: var(--fn-text-secondary);
   box-shadow: 0 1px 4px
@@ -1041,13 +1041,13 @@
   width: 28px;
   height: 28px;
   margin-top: 1px;
-  border-radius: 7px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .docTableIcon {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
 }
 
 .docCardTitleBlock {
@@ -1075,7 +1075,7 @@
 .docExtBadge {
   flex-shrink: 0;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: var(--fn-bg-secondary);
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
@@ -1158,7 +1158,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: transparent;
   color: var(--fn-text-tertiary);
   cursor: pointer;
@@ -1231,7 +1231,7 @@
 
 .chunkCard {
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.08));
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   padding: 10px 12px;
   background: var(--fn-bg-secondary);
 }
@@ -1274,7 +1274,7 @@
   height: 26px;
   padding: 0;
   border: none;
-  border-radius: var(--fn-radius-sm, 6px);
+  border-radius: var(--fn-radius-sm, var(--fn-radius-sm));
   background: transparent;
   color: var(--fn-text-secondary, rgba(0, 0, 0, 0.65));
   cursor: pointer;
@@ -1412,7 +1412,7 @@
   padding: 4px 10px;
   padding-right: 6px;
   border: none;
-  border-radius: var(--fn-radius-sm, 6px);
+  border-radius: var(--fn-radius-sm, var(--fn-radius-sm));
   background: transparent;
   color: var(--fn-text-secondary);
   font-size: var(--fn-text-2xs);
@@ -1459,7 +1459,7 @@
 .mdFindFlash {
   outline: 2px solid var(--fn-color-brand, #1677ff);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--fn-radius-xs);
   transition: outline-color 0.2s ease;
 }
 
@@ -1537,7 +1537,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   color: var(--fn-text-secondary);
   background: transparent;
   cursor: pointer;
@@ -1629,7 +1629,7 @@
   border: none;
   background: transparent;
   padding: 2px 4px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   color: var(--fn-text-secondary);
   cursor: pointer;
   max-width: 160px;
@@ -1752,7 +1752,7 @@
   flex-direction: column;
   margin: 0 20px 16px;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-container, var(--fn-bg-primary));
   overflow: hidden;
 }
@@ -1867,5 +1867,5 @@
   overflow: auto;
   padding: 6px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }

@@ -20,7 +20,7 @@
   flex-direction: column;
   width: 100%;
   max-height: 82dvh;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--fn-radius-2xl) var(--fn-radius-2xl) 0 0;
   background: var(--fn-bg-primary);
   box-shadow: var(--fn-shadow-popover);
   outline: none;
@@ -37,7 +37,7 @@
 .grabber {
   width: 36px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: var(--fn-border-primary);
 }
 
@@ -100,7 +100,7 @@
 
 .optional {
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: var(--fn-bg-secondary);
   color: var(--fn-text-tertiary);
   font-size: var(--fn-text-2xs);
@@ -153,7 +153,7 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary);
   overflow: hidden;
 }
@@ -165,7 +165,7 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary);
   color: var(--fn-text-secondary);
 }

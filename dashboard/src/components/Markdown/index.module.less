@@ -67,7 +67,7 @@
     border-left: 3px solid var(--fn-border-primary);
     color: var(--fn-text-tertiary);
     background: var(--fn-bg-secondary);
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--fn-radius-xs) var(--fn-radius-xs) 0;
   }
 
   hr {
@@ -78,7 +78,7 @@
 
   img {
     max-width: 100%;
-    border-radius: 6px;
+    border-radius: var(--fn-radius-sm);
   }
 
   a {
@@ -93,7 +93,7 @@
 /* ---- Inline code ---- */
 .inlineCode {
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: var(--fn-bg-tertiary, rgba(0, 0, 0, 0.06));
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   font-size: 0.9em;
@@ -109,7 +109,7 @@
 /* ---- Code block ---- */
 .codeBlockWrapper {
   margin: 0.75em 0;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   overflow: hidden;
   border: 1px solid var(--fn-border-secondary);
 }
@@ -139,7 +139,7 @@
   cursor: pointer;
   font-size: var(--fn-text-2xs);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   white-space: nowrap;
 
   &:hover:not(:disabled) {
@@ -168,7 +168,7 @@
   cursor: pointer;
   font-size: var(--fn-text-sm);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   transition:
     background 0.15s,
     color 0.15s;
@@ -182,7 +182,7 @@
 .codeBlock {
   margin: 0.75em 0;
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-secondary);
   overflow-x: auto;
@@ -202,7 +202,7 @@
   padding: 16px;
   background: var(--fn-bg-secondary);
   border: 1px solid var(--fn-border-secondary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   overflow-x: auto;
   text-align: center;
 
@@ -216,7 +216,7 @@
 .tableWrapper {
   margin: 0.75em 0;
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   border: 1px solid var(--fn-border-secondary);
 
   table {
@@ -258,7 +258,7 @@
     margin-left: 2px;
     vertical-align: text-bottom;
     background: var(--fn-color-brand);
-    border-radius: 1px;
+    border-radius: var(--fn-radius-xs);
     animation: markdownCaretBlink 0.8s steps(2) infinite;
   }
 

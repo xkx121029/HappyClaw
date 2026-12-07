@@ -5,6 +5,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
   ArrowLeft,
@@ -29,6 +30,7 @@ import {
   healthTone,
   levelTone,
 } from "../theme";
+import { useServerTimezone } from "../../../../hooks/useServerTimezone";
 import styles from "./NodeDetailView.module.less";
 
 export type DetailRange = "1h" | "24h" | "7d";
@@ -50,10 +52,16 @@ type Point = { t: number; v: number };
 type SeriesMap = Record<string, Point[] | undefined>;
 type Row = { t: number } & Partial<Record<Key, number>>;
 
-const RANGE_LABEL: Record<DetailRange, string> = {
-  "1h": "最近 1 小时",
-  "24h": "最近 24 小时",
-  "7d": "最近 7 天",
+const RANGE_LABEL_KEY: Record<DetailRange, string> = {
+  "1h": "cloud.detail.range1h",
+  "24h": "cloud.detail.range24h",
+  "7d": "cloud.detail.range7d",
+};
+
+const RANGE_SHORT_KEY: Record<DetailRange, string> = {
+  "1h": "cloud.detail.rangeShort1h",
+  "24h": "cloud.detail.rangeShort24h",
+  "7d": "cloud.detail.rangeShort7d",
 };
 
 const RANGE_STEP: Record<DetailRange, number> = {
@@ -75,38 +83,63 @@ const RANGE_EXPECTED: Record<DetailRange, number> = {
   "7d": 169,
 };
 
-const CITY_NAME: Record<string, string> = {
-  "ap-guangzhou": "广州",
-  "ap-shanghai": "上海",
-  "ap-beijing": "北京",
-  "ap-chengdu": "成都",
-  "ap-nanjing": "南京",
-  "ap-chongqing": "重庆",
-  "ap-shenzhen": "深圳",
-  "ap-hongkong": "香港",
-  "ap-taipei": "台北",
-  "ap-singapore": "新加坡",
-  "ap-tokyo": "东京",
-  "ap-seoul": "首尔",
-  "ap-mumbai": "孟买",
-  "ap-bangkok": "曼谷",
-  "ap-jakarta": "雅加达",
-  "ap-siliconvalley": "硅谷",
-  "ap-frankfurt": "法兰克福",
-  "ap-moscow": "莫斯科",
-  "ap-toronto": "多伦多",
-  "na-ashburn": "弗吉尼亚",
-  "na-siliconvalley": "硅谷",
-  "eu-frankfurt": "法兰克福",
+/** 地域代码 → 中/英城市名（腾讯云地域名词，不随 UI 语言切换文件）。 */
+const CITY_NAME: Record<string, { zh: string; en: string }> = {
+  "ap-guangzhou": { zh: "广州", en: "Guangzhou" },
+  "ap-shanghai": { zh: "上海", en: "Shanghai" },
+  "ap-beijing": { zh: "北京", en: "Beijing" },
+  "ap-chengdu": { zh: "成都", en: "Chengdu" },
+  "ap-nanjing": { zh: "南京", en: "Nanjing" },
+  "ap-chongqing": { zh: "重庆", en: "Chongqing" },
+  "ap-shenzhen": { zh: "深圳", en: "Shenzhen" },
+  "ap-hongkong": { zh: "香港", en: "Hong Kong" },
+  "ap-taipei": { zh: "台北", en: "Taipei" },
+  "ap-singapore": { zh: "新加坡", en: "Singapore" },
+  "ap-tokyo": { zh: "东京", en: "Tokyo" },
+  "ap-seoul": { zh: "首尔", en: "Seoul" },
+  "ap-mumbai": { zh: "孟买", en: "Mumbai" },
+  "ap-bangkok": { zh: "曼谷", en: "Bangkok" },
+  "ap-jakarta": { zh: "雅加达", en: "Jakarta" },
+  "ap-siliconvalley": { zh: "硅谷", en: "Silicon Valley" },
+  "ap-frankfurt": { zh: "法兰克福", en: "Frankfurt" },
+  "ap-moscow": { zh: "莫斯科", en: "Moscow" },
+  "ap-toronto": { zh: "多伦多", en: "Toronto" },
+  "na-ashburn": { zh: "弗吉尼亚", en: "Virginia" },
+  "na-siliconvalley": { zh: "硅谷", en: "Silicon Valley" },
+  "eu-frankfurt": { zh: "法兰克福", en: "Frankfurt" },
 };
 
 const META = {
-  cpu: { label: "CPU", color: SERIES_COLOR.cpu, unit: "%" },
-  mem: { label: "内存", color: SERIES_COLOR.mem, unit: "%" },
-  load: { label: "系统负载", color: SERIES_COLOR.load, unit: "" },
-  disk_usage: { label: "磁盘", color: SERIES_COLOR.cpu, unit: "%" },
-  net_in: { label: "下行", color: SERIES_COLOR.net_in, unit: "Mbps" },
-  net_out: { label: "上行", color: SERIES_COLOR.net_out, unit: "Mbps" },
+  cpu: {
+    labelKey: "cloud.detail.metricCpu",
+    color: SERIES_COLOR.cpu,
+    unit: "%",
+  },
+  mem: {
+    labelKey: "cloud.detail.metricMem",
+    color: SERIES_COLOR.mem,
+    unit: "%",
+  },
+  load: {
+    labelKey: "cloud.detail.metricLoad",
+    color: SERIES_COLOR.load,
+    unit: "",
+  },
+  disk_usage: {
+    labelKey: "cloud.detail.metricDisk",
+    color: SERIES_COLOR.cpu,
+    unit: "%",
+  },
+  net_in: {
+    labelKey: "cloud.detail.netIn",
+    color: SERIES_COLOR.net_in,
+    unit: "Mbps",
+  },
+  net_out: {
+    labelKey: "cloud.detail.netOut",
+    color: SERIES_COLOR.net_out,
+    unit: "Mbps",
+  },
 } as const;
 
 type Key = keyof typeof META;
@@ -117,23 +150,10 @@ const GROUPS: Record<string, Key[]> = {
   network: ["net_in", "net_out"],
 };
 
-const GROUP_UNIT: Record<string, string> = {
-  overview: "资源使用率 / %",
-  load: "1 分钟平均负载",
-  network: "网络吞吐 / Mbps",
-};
-
-const clock = (t: number, withSeconds = false) =>
-  new Date(t * 1000).toLocaleTimeString("zh-CN", {
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    ...(withSeconds ? { second: "2-digit" } : {}),
-  });
-
-const dateTime = (t: number) => {
-  const date = new Date(t * 1000);
-  return `${date.getMonth() + 1}/${date.getDate()} ${clock(t)}`;
+const GROUP_UNIT_KEY: Record<string, string> = {
+  overview: "cloud.detail.unitOverview",
+  load: "cloud.detail.unitLoad",
+  network: "cloud.detail.unitNetwork",
 };
 
 const MAJOR_STEPS: Record<DetailRange, number[]> = {
@@ -168,6 +188,8 @@ function buildAxisTicks(
   from: number,
   to: number,
   plotWidth: number,
+  clockOf: (t: number) => string,
+  monthDayOf: (t: number) => string,
 ): AxisTick[] {
   const span = Math.max(to - from, 1);
   const labelWidth = range === "1h" ? 46 : range === "7d" ? 44 : 54;
@@ -207,12 +229,11 @@ function buildAxisTicks(
 
   let lastDate = "";
   return ticks.map((tick) => {
-    const date = new Date(tick.t * 1000);
-    const md = `${date.getMonth() + 1}/${date.getDate()}`;
+    const md = monthDayOf(tick.t);
     const show = kept.has(tick.t);
     const withDate = show && range !== "1h" && md !== lastDate;
     if (show) lastDate = md;
-    const hm = clock(tick.t);
+    const hm = clockOf(tick.t);
     let label = "";
     if (show) {
       if (range === "1h") label = hm;
@@ -275,6 +296,8 @@ export default function NodeDetailView({
   onRangeChange: (value: DetailRange) => void;
   onBack: () => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const timeZone = useServerTimezone();
   const [group, setGroup] = useState<keyof typeof GROUPS>("overview");
   const [hidden, setHidden] = useState<Key[]>([]);
   const [hover, setHover] = useState<number | null>(null);
@@ -282,6 +305,28 @@ export default function NodeDetailView({
   const [width, setWidth] = useState(800);
   const [plotHeight, setPlotHeight] = useState(260);
   const plotRef = useRef<HTMLDivElement>(null);
+
+  const clock = (t: number, withSeconds = false) =>
+    new Date(t * 1000).toLocaleTimeString(undefined, {
+      hour12: false,
+      hour: "2-digit",
+      minute: "2-digit",
+      ...(withSeconds ? { second: "2-digit" } : {}),
+      timeZone,
+    });
+
+  const monthDay = (t: number) => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(t * 1000));
+    const month = Number(parts.find((p) => p.type === "month")?.value ?? 1);
+    const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
+    return `${month}/${day}`;
+  };
+
+  const dateTime = (t: number) => `${monthDay(t)} ${clock(t)}`;
 
   useEffect(() => {
     const element = plotRef.current;
@@ -319,7 +364,10 @@ export default function NodeDetailView({
 
   const cores = instance.cpu || 1;
   const perCore = stats.load.latest === null ? null : stats.load.latest / cores;
-  const cityOf = CITY_NAME[instance.region] ?? instance.region;
+  const cityOf =
+    CITY_NAME[instance.region]?.[
+      i18n.language.startsWith("zh") ? "zh" : "en"
+    ] ?? instance.region;
   const zoneNo = instance.zone ? instance.zone.split("-").pop() ?? "" : "";
   const privateIp = instance.private_ips[0] || "";
 
@@ -350,17 +398,18 @@ export default function NodeDetailView({
 
   const statusText =
     status === "offline"
-      ? "离线"
+      ? t("cloud.detail.statusOffline")
       : status === "critical"
-      ? "异常"
+      ? t("cloud.detail.statusCritical")
       : status === "warning"
-      ? "关注"
-      : "健康";
-  const peakMeanLabel = range === "1h" ? "区间均值" : "峰值均值";
+      ? t("cloud.detail.statusWarning")
+      : t("cloud.detail.statusHealthy");
+  const peakMeanLabel =
+    range === "1h" ? t("cloud.detail.avgRange") : t("cloud.detail.avgPeak");
   const peakMeanTitle =
     range === "1h"
-      ? "1 分钟粒度。CPU 每个点是该分钟的平均值，再对有效点求平均"
-      : "24 小时每个点是 5 分钟内的最大值，7 天每个点是 1 小时内的最大值。这里是这些最大值的平均";
+      ? t("cloud.detail.peakMeanTitle1h")
+      : t("cloud.detail.peakMeanTitle");
   const statusTone = healthTone(status);
 
   const loadTone =
@@ -409,8 +458,10 @@ export default function NodeDetailView({
         axisFrom,
         axisTo,
         Math.max(1, geometry.right - geometry.left),
+        clock,
+        monthDay,
       ),
-    [range, axisFrom, axisTo, geometry.right, geometry.left],
+    [range, axisFrom, axisTo, geometry.right, geometry.left, timeZone],
   );
 
   const plotSpan = Math.max(axisTo - axisFrom, 1);
@@ -424,7 +475,10 @@ export default function NodeDetailView({
     group === "overview" || group === "load"
       ? {
           value: group === "overview" ? 80 : cores,
-          label: group === "overview" ? "80% 参考线" : `${cores} 核参考线`,
+          label:
+            group === "overview"
+              ? t("cloud.detail.refLinePct")
+              : t("cloud.detail.refLineCores", { cores }),
           width: group === "overview" ? 76 : 87,
         }
       : null;
@@ -537,41 +591,54 @@ export default function NodeDetailView({
   const observations = useMemo(() => {
     if (status === "offline") {
       return [
-        ["当前状态", "节点离线或暂无采样，未生成有效序列。", "#a0aabb"],
-        ["缺测处理", "CPU / 内存 / 负载不计为 0，也不参与均值。", "#a0aabb"],
         [
-          "配置可见",
-          `${cores} vCPU · ${instance.memory_gb} GiB 内存为实例配置。`,
+          t("cloud.detail.obsStatusTitle"),
+          t("cloud.detail.obsStatusText"),
+          "#a0aabb",
+        ],
+        [
+          t("cloud.detail.obsMissingTitle"),
+          t("cloud.detail.obsMissingText"),
+          "#a0aabb",
+        ],
+        [
+          t("cloud.detail.obsConfigTitle"),
+          t("cloud.detail.obsConfigText", {
+            cores,
+            mem: instance.memory_gb,
+          }),
           "#a0aabb",
         ],
       ] as const;
     }
     return [
       [
-        "区间 CPU 峰值",
-        `${pct(stats.cpu.peak)} · ${
-          (stats.cpu.peak ?? 0) >= 80
-            ? "历史触及 80% 参考线"
-            : "历史未触及 80% 参考线"
-        }`,
+        t("cloud.detail.obsCpuPeakTitle"),
+        (stats.cpu.peak ?? 0) >= 80
+          ? t("cloud.detail.obsCpuPeakHit", { value: pct(stats.cpu.peak) })
+          : t("cloud.detail.obsCpuPeakMiss", { value: pct(stats.cpu.peak) }),
         (stats.cpu.peak ?? 0) >= 80 ? TONE.alert.stroke : TONE.good.stroke,
       ],
       [
-        "内存波动",
-        `${fmt(
-          (stats.mem.peak ?? 0) - (stats.mem.min ?? 0),
-        )} 个百分点 · 均值 ${pct(stats.mem.avg)}`,
+        t("cloud.detail.obsMemSwingTitle"),
+        t("cloud.detail.obsMemSwingText", {
+          delta: fmt((stats.mem.peak ?? 0) - (stats.mem.min ?? 0)),
+          avg: pct(stats.mem.avg),
+        }),
         TONE.normal.stroke,
       ],
       [
-        "当前健康判断",
-        `${statusText} · 当前资源最高 ${pct(
-          Math.max(
-            stats.cpu.latest ?? 0,
-            stats.mem.latest ?? 0,
-            stats.disk_usage.latest ?? 0,
+        t("cloud.detail.obsHealthTitle"),
+        t("cloud.detail.obsHealthText", {
+          status: statusText,
+          peak: pct(
+            Math.max(
+              stats.cpu.latest ?? 0,
+              stats.mem.latest ?? 0,
+              stats.disk_usage.latest ?? 0,
+            ),
           ),
-        )}`,
+        }),
         levelTone(
           Math.max(
             stats.cpu.latest ?? 0,
@@ -581,15 +648,28 @@ export default function NodeDetailView({
         ).stroke,
       ],
     ] as const;
-  }, [status, statusText, stats, cores, instance.memory_gb]);
+  }, [status, statusText, stats, cores, instance.memory_gb, t]);
 
-  const detailRows: Array<[string, string]> = [
-    ["地域", instance.region],
-    ["可用区", zoneNo ? `${cityOf} ${zoneNo}` : "—"],
-    ["私网 IP", privateIp || "—"],
-    ["公网 IP", instance.public_ips[0] || "未配置"],
-    ["系统", instance.os_name || "—"],
-    ["规格", `${cores}c / ${instance.memory_gb} GiB`],
+  const detailRows: Array<{ key: string; value: string; mono?: boolean }> = [
+    { key: "cloud.detail.labelRegion", value: instance.region, mono: true },
+    {
+      key: "cloud.detail.labelZone",
+      value: zoneNo ? `${cityOf} ${zoneNo}` : "—",
+    },
+    {
+      key: "cloud.detail.labelPrivateIp",
+      value: privateIp || "—",
+      mono: true,
+    },
+    {
+      key: "cloud.detail.labelPublicIp",
+      value: instance.public_ips[0] || t("cloud.detail.notConfigured"),
+    },
+    { key: "cloud.detail.labelOs", value: instance.os_name || "—" },
+    {
+      key: "cloud.detail.labelSpec",
+      value: `${cores}c / ${instance.memory_gb} GiB`,
+    },
   ];
 
   const diskUsage = stats.disk_usage.latest;
@@ -599,13 +679,13 @@ export default function NodeDetailView({
       <section className={styles.identity}>
         <div className={styles.identityTop}>
           <div className={styles.breadcrumb}>
-            <span>云服务器</span>
+            <span>{t("cloud.detail.breadcrumbCloud")}</span>
             <span className={styles.slash}>/</span>
-            <span>节点监控</span>
+            <span>{t("cloud.detail.breadcrumbMonitor")}</span>
           </div>
           <button type="button" className={styles.backLink} onClick={onBack}>
             <ArrowLeft size={13} />
-            返回节点总览
+            {t("cloud.detail.backToOverview")}
           </button>
         </div>
 
@@ -627,7 +707,9 @@ export default function NodeDetailView({
                   type="button"
                   className={`${styles.ipCopy} ${styles.mono}`}
                   onClick={() => void copyText(privateIp, "ip")}
-                  title={`复制私网 IP ${privateIp || "—"}`}
+                  title={t("cloud.detail.copyPrivateIp", {
+                    ip: privateIp || "—",
+                  })}
                 >
                   <span>{privateIp || "—"}</span>
                   {copied === "ip" ? <Check size={12} /> : <Copy size={12} />}
@@ -637,7 +719,9 @@ export default function NodeDetailView({
                   type="button"
                   className={`${styles.ipCopy} ${styles.mono}`}
                   onClick={() => void copyText(instance.instance_id, "id")}
-                  title={`复制实例 ID ${instance.instance_id}`}
+                  title={t("cloud.detail.copyInstanceId", {
+                    id: instance.instance_id,
+                  })}
                 >
                   <span>{instance.instance_id}</span>
                   {copied === "id" ? <Check size={12} /> : <Copy size={12} />}
@@ -646,7 +730,7 @@ export default function NodeDetailView({
               <div className={styles.identityLine}>
                 <span>
                   {cityOf}
-                  {zoneNo ? ` · 可用区 ${zoneNo}` : ""}
+                  {zoneNo ? t("cloud.detail.zoneSuffix", { zone: zoneNo }) : ""}
                 </span>
                 {instance.os_name ? (
                   <>
@@ -669,12 +753,12 @@ export default function NodeDetailView({
             >
               <i className={styles.dot} />
               {status === "offline"
-                ? "离线 · 无采样"
+                ? t("cloud.detail.sampleOffline")
                 : loading
-                ? "采集中"
+                ? t("cloud.detail.sampleCollecting")
                 : refreshing
-                ? "刷新中"
-                : "实时采样"}
+                ? t("cloud.detail.sampleRefreshing")
+                : t("cloud.detail.sampleLive")}
             </span>
             <div className={styles.segmented}>
               {(["1h", "24h", "7d"] as DetailRange[]).map((key) => (
@@ -684,7 +768,7 @@ export default function NodeDetailView({
                   className={key === range ? styles.segActive : ""}
                   onClick={() => onRangeChange(key)}
                 >
-                  {key === "1h" ? "近 1h" : key === "24h" ? "近 24h" : "近 7d"}
+                  {t(RANGE_SHORT_KEY[key])}
                 </button>
               ))}
             </div>
@@ -696,27 +780,27 @@ export default function NodeDetailView({
         <Shield size={15} />
         <strong>
           {status === "offline"
-            ? "节点离线"
+            ? t("cloud.detail.summaryOfflineTitle")
             : status === "critical"
-            ? "有指标处于高位"
+            ? t("cloud.detail.summaryCriticalTitle")
             : status === "warning"
-            ? "有指标需关注"
-            : "运行稳定"}
+            ? t("cloud.detail.summaryWarningTitle")
+            : t("cloud.detail.summaryHealthyTitle")}
         </strong>
         <span className={styles.summaryDivider}>/</span>
         <span>
           {status === "offline"
-            ? "缺测不计为 0 · 配置仍可查看"
+            ? t("cloud.detail.summaryOfflineText")
             : status === "critical"
-            ? "当前资源 ≥80% · 查看监控观察"
+            ? t("cloud.detail.summaryCriticalText")
             : status === "warning"
-            ? "当前资源处于 60%–80% · 建议持续观察"
-            : "当前资源处于正常区间"}
+            ? t("cloud.detail.summaryWarningText")
+            : t("cloud.detail.summaryHealthyText")}
         </span>
         <span className={styles.summaryDivider}>·</span>
-        <span>每 {RANGE_STEP[range]} 秒采样</span>
+        <span>{t("cloud.detail.sampleEvery", { sec: RANGE_STEP[range] })}</span>
         <span className={styles.summaryTime}>
-          采样{" "}
+          {t("cloud.detail.sampleWord")}{" "}
           <span className={styles.mono}>
             {sampleEnd ? clock(sampleEnd, true) : "—"}
           </span>
@@ -724,11 +808,11 @@ export default function NodeDetailView({
         <span className={styles.summaryDivider}>·</span>
         <span
           className={styles.summaryHint}
-          title="腾讯云监控数据通常延迟 1~2 分钟；页面每 30 秒自动刷新"
+          title={t("cloud.detail.sampleHintTitle")}
         >
           {refreshing
-            ? "正在拉取最新点…"
-            : "云监控延迟 1~2 分钟 · 30s 自动刷新"}
+            ? t("cloud.detail.pullingLatest")
+            : t("cloud.detail.sampleHint")}
         </span>
       </div>
 
@@ -737,15 +821,15 @@ export default function NodeDetailView({
           className={`${styles.kpi} ${styles.resourceCard} ${styles.cpuCard}`}
         >
           <div className={styles.kpiHead}>
-            <span>CPU 使用率</span>
+            <span>{t("cloud.detail.cpuUsage")}</span>
             <Cpu size={15} />
           </div>
           <div className={styles.resourceBody}>
             {ringBlock(
               "cpu",
               status === "offline"
-                ? `配置 ${cores} vCPU · 无采样`
-                : `${cores} vCPU · 当前占用`,
+                ? t("cloud.detail.cpuCaptionMissing", { cores })
+                : t("cloud.detail.cpuCaption", { cores }),
             )}
           </div>
           <div className={styles.kpiStatRow}>
@@ -754,13 +838,17 @@ export default function NodeDetailView({
               <strong className={styles.mono}>{pct(stats.cpu.avg)}</strong>
             </span>
             <span>
-              峰值{" "}
+              {t("cloud.detail.peak")}{" "}
               <strong className={styles.mono}>{pct(stats.cpu.peak)}</strong>
             </span>
           </div>
           <div className={styles.kpiUpdate}>
             <i className={styles.dot} />
-            {sampleEnd ? `最新采样 ${clock(sampleEnd, true)}` : "暂无采样"}
+            {sampleEnd
+              ? t("cloud.detail.latestSample", {
+                  time: clock(sampleEnd, true),
+                })
+              : t("cloud.detail.noSample")}
           </div>
         </article>
 
@@ -768,14 +856,16 @@ export default function NodeDetailView({
           className={`${styles.kpi} ${styles.resourceCard} ${styles.memoryCard}`}
         >
           <div className={styles.kpiHead}>
-            <span>内存使用率</span>
+            <span>{t("cloud.detail.memUsage")}</span>
             <MemoryStick size={15} />
           </div>
           <div className={styles.resourceBody}>
             {ringBlock(
               "mem",
               stats.mem.latest === null
-                ? `— / ${instance.memory_gb} GiB 配置`
+                ? t("cloud.detail.memCaptionMissing", {
+                    mem: instance.memory_gb,
+                  })
                 : `${fmt((instance.memory_gb * stats.mem.latest) / 100)} / ${
                     instance.memory_gb
                   } GiB`,
@@ -783,17 +873,21 @@ export default function NodeDetailView({
           </div>
           <div className={styles.kpiStatRow}>
             <span>
-              区间均值{" "}
+              {t("cloud.detail.avgRange")}{" "}
               <strong className={styles.mono}>{pct(stats.mem.avg)}</strong>
             </span>
             <span>
-              峰值{" "}
+              {t("cloud.detail.peak")}{" "}
               <strong className={styles.mono}>{pct(stats.mem.peak)}</strong>
             </span>
           </div>
           <div className={styles.kpiUpdate}>
             <i className={styles.dot} />
-            {sampleEnd ? `最新采样 ${clock(sampleEnd, true)}` : "暂无采样"}
+            {sampleEnd
+              ? t("cloud.detail.latestSample", {
+                  time: clock(sampleEnd, true),
+                })
+              : t("cloud.detail.noSample")}
           </div>
         </article>
 
@@ -801,20 +895,22 @@ export default function NodeDetailView({
           className={`${styles.kpi} ${styles.resourceCard} ${styles.diskCard}`}
         >
           <div className={styles.kpiHead}>
-            <span>磁盘使用率</span>
+            <span>{t("cloud.detail.diskUsage")}</span>
             <HardDrive size={15} />
           </div>
           <div className={styles.resourceBody}>
             {ringBlock(
               "disk_usage",
-              diskUsage === null ? "暂无磁盘采样" : `已用 ${pct(diskUsage)}`,
+              diskUsage === null
+                ? t("cloud.detail.diskCaptionMissing")
+                : t("cloud.detail.diskCaption", { value: pct(diskUsage) }),
             )}
           </div>
           <div className={styles.kpiStatRow}>
             <span
               title={
                 range === "1h"
-                  ? "每个点是所有磁盘中的最大使用率，再对有效点求平均"
+                  ? t("cloud.detail.diskPeakMeanTitle")
                   : peakMeanTitle
               }
             >
@@ -824,7 +920,7 @@ export default function NodeDetailView({
               </strong>
             </span>
             <span>
-              峰值{" "}
+              {t("cloud.detail.peak")}{" "}
               <strong className={styles.mono}>
                 {pct(stats.disk_usage.peak)}
               </strong>
@@ -832,13 +928,17 @@ export default function NodeDetailView({
           </div>
           <div className={styles.kpiUpdate}>
             <i className={styles.dot} />
-            {sampleEnd ? `最新采样 ${clock(sampleEnd, true)}` : "暂无采样"}
+            {sampleEnd
+              ? t("cloud.detail.latestSample", {
+                  time: clock(sampleEnd, true),
+                })
+              : t("cloud.detail.noSample")}
           </div>
         </article>
 
         <article className={`${styles.kpi} ${styles.networkCard}`}>
           <div className={styles.kpiHead}>
-            <span>网络吞吐</span>
+            <span>{t("cloud.detail.networkThroughput")}</span>
             <Network size={15} />
           </div>
           <div className={styles.networkMain}>
@@ -847,7 +947,8 @@ export default function NodeDetailView({
                 {fmt(stats.net_in.latest)}
               </span>
               <div className={styles.networkDirection}>
-                ↓ 下行 <span className={styles.kpiUnit}>Mbps</span>
+                ↓ {t("cloud.detail.netIn")}{" "}
+                <span className={styles.kpiUnit}>Mbps</span>
               </div>
             </div>
             <div>
@@ -855,7 +956,8 @@ export default function NodeDetailView({
                 {fmt(stats.net_out.latest)}
               </span>
               <div className={styles.networkDirection}>
-                ↑ 上行 <span className={styles.kpiUnit}>Mbps</span>
+                ↑ {t("cloud.detail.netOut")}{" "}
+                <span className={styles.kpiUnit}>Mbps</span>
               </div>
             </div>
           </div>
@@ -898,17 +1000,21 @@ export default function NodeDetailView({
           </svg>
           <div className={styles.kpiStatRow}>
             <span>
-              下行峰值{" "}
+              {t("cloud.detail.netInPeak")}{" "}
               <strong className={styles.mono}>{fmt(stats.net_in.peak)}</strong>
             </span>
             <span>
-              上行峰值{" "}
+              {t("cloud.detail.netOutPeak")}{" "}
               <strong className={styles.mono}>{fmt(stats.net_out.peak)}</strong>
             </span>
           </div>
           <div className={styles.kpiUpdate}>
             <i className={styles.dot} />
-            {sampleEnd ? `最新采样 ${clock(sampleEnd, true)}` : "暂无采样"}
+            {sampleEnd
+              ? t("cloud.detail.latestSample", {
+                  time: clock(sampleEnd, true),
+                })
+              : t("cloud.detail.noSample")}
           </div>
         </article>
       </section>
@@ -917,27 +1023,32 @@ export default function NodeDetailView({
         <section className={`${styles.panel} ${styles.trendPanel}`}>
           <div className={styles.panelHead}>
             <div>
-              <h2 className={styles.panelTitle}>性能趋势</h2>
+              <h2 className={styles.panelTitle}>
+                {t("cloud.detail.trendTitle")}
+              </h2>
               <p className={styles.panelSubtitle}>
-                {RANGE_LABEL[range]} · 每 {RANGE_STEP[range]} 秒采样
+                {t("cloud.detail.trendSubtitle", {
+                  range: t(RANGE_LABEL_KEY[range]),
+                  sec: RANGE_STEP[range],
+                })}
               </p>
             </div>
             <div className={styles.trendTools}>
               <div className={styles.segmented}>
                 {(
                   [
-                    ["overview", "概览"],
-                    ["load", "负载"],
-                    ["network", "网络"],
+                    ["overview", "cloud.trendGroupOverview"],
+                    ["load", "cloud.trendGroupLoad"],
+                    ["network", "cloud.trendGroupNetwork"],
                   ] as const
-                ).map(([key, label]) => (
+                ).map(([key, labelKey]) => (
                   <button
                     key={key}
                     type="button"
                     className={group === key ? styles.segActive : ""}
                     onClick={() => setGroup(key)}
                   >
-                    {label}
+                    {t(labelKey)}
                   </button>
                 ))}
               </div>
@@ -958,7 +1069,7 @@ export default function NodeDetailView({
                   style={{ "--series-color": META[key].color } as CSSProperties}
                 >
                   <i className={styles.lineMark} />
-                  {META[key].label}
+                  {t(META[key].labelKey)}
                   <strong>
                     {META[key].unit
                       ? `${fmt(stats[key].latest, key === "load" ? 2 : 1)} ${
@@ -972,7 +1083,7 @@ export default function NodeDetailView({
           </div>
 
           <div className={styles.chartUnit}>
-            <span>{GROUP_UNIT[group]}</span>
+            <span>{t(GROUP_UNIT_KEY[group])}</span>
           </div>
 
           <div className={styles.chartWrap}>
@@ -982,7 +1093,7 @@ export default function NodeDetailView({
                 viewBox={`0 0 ${geometry.width} ${geometry.height}`}
                 preserveAspectRatio="none"
                 role="img"
-                aria-label="性能趋势"
+                aria-label={t("cloud.detail.trendTitle")}
                 onPointerMove={(event) => {
                   if (!windowRows.length) return;
                   const rect = event.currentTarget.getBoundingClientRect();
@@ -1219,13 +1330,15 @@ export default function NodeDetailView({
                   <Activity size={24} />
                   <span>
                     {status === "offline"
-                      ? "节点离线 · 暂无历史采样"
-                      : `${RANGE_LABEL[range]}还没有采样点`}
+                      ? t("cloud.detail.chartEmptyOffline")
+                      : t("cloud.detail.chartEmptyNoSamples", {
+                          range: t(RANGE_LABEL_KEY[range]),
+                        })}
                   </span>
                   <small>
                     {status === "offline"
-                      ? "缺测不记为 0，配置仍可查看"
-                      : "云监控还没积累到这个粒度，缺测不会画成 0"}
+                      ? t("cloud.detail.chartEmptyOfflineHint")
+                      : t("cloud.detail.chartEmptyHint")}
                   </small>
                 </div>
               ) : null}
@@ -1234,22 +1347,36 @@ export default function NodeDetailView({
               (rows.length < 2 || dataSpan < RANGE_SECONDS[range] * 0.75) ? (
                 <div className={styles.sparseNote}>
                   {rows.length < 2
-                    ? `云监控在${RANGE_LABEL[range]}里只返回了 1 个采样点（${
-                        range === "1h" ? clock(rows[0].t) : dateTime(rows[0].t)
-                      }）。至少要有两个时间点才能连成线。`
-                    : `已有 ${rows.length} 个采样点，只覆盖 ${
-                        dataSpan < 3600
-                          ? `${Math.max(1, Math.round(dataSpan / 60))} 分钟`
-                          : dataSpan < 86400
-                          ? `${Math.max(1, Math.round(dataSpan / 3600))} 小时`
-                          : `${Math.max(1, Math.round(dataSpan / 86400))} 天`
-                      }（${
-                        range === "1h" ? clock(rows[0].t) : dateTime(rows[0].t)
-                      }–${
-                        range === "1h"
-                          ? clock(rows[rows.length - 1].t)
-                          : dateTime(rows[rows.length - 1].t)
-                      }）。更早的时段没有数据，所以还不是完整曲线。`}
+                    ? t("cloud.detail.sparseSingle", {
+                        range: t(RANGE_LABEL_KEY[range]),
+                        time:
+                          range === "1h"
+                            ? clock(rows[0].t)
+                            : dateTime(rows[0].t),
+                      })
+                    : t("cloud.detail.sparsePartial", {
+                        points: rows.length,
+                        span:
+                          dataSpan < 3600
+                            ? t("cloud.detail.durationMinutes", {
+                                n: Math.max(1, Math.round(dataSpan / 60)),
+                              })
+                            : dataSpan < 86400
+                            ? t("cloud.detail.durationHours", {
+                                n: Math.max(1, Math.round(dataSpan / 3600)),
+                              })
+                            : t("cloud.detail.durationDays", {
+                                n: Math.max(1, Math.round(dataSpan / 86400)),
+                              }),
+                        from:
+                          range === "1h"
+                            ? clock(rows[0].t)
+                            : dateTime(rows[0].t),
+                        to:
+                          range === "1h"
+                            ? clock(rows[rows.length - 1].t)
+                            : dateTime(rows[rows.length - 1].t),
+                      })}
                 </div>
               ) : null}
 
@@ -1259,7 +1386,9 @@ export default function NodeDetailView({
                   style={{ left: tooltipLeft }}
                 >
                   <div className={styles.tooltipTitle}>
-                    {dateTime(pointed.t)} · 实时采样
+                    {t("cloud.detail.tooltipLive", {
+                      time: dateTime(pointed.t),
+                    })}
                   </div>
                   {activeKeys.map((key) => (
                     <div key={key} className={styles.tooltipRow}>
@@ -1267,7 +1396,7 @@ export default function NodeDetailView({
                         className={styles.dot}
                         style={{ color: META[key].color }}
                       />
-                      {META[key].label}
+                      {t(META[key].labelKey)}
                       <strong>
                         {typeof pointed[key] === "number"
                           ? `${fmt(
@@ -1308,16 +1437,18 @@ export default function NodeDetailView({
 
         <aside className={styles.panel}>
           <div className={styles.panelHead}>
-            <h2 className={styles.panelTitle}>节点信息与负载</h2>
+            <h2 className={styles.panelTitle}>
+              {t("cloud.detail.nodeInfoPanel")}
+            </h2>
             <Info size={15} />
           </div>
 
           <div
             className={styles.loadBlock}
-            title="腾讯云监控的 1 分钟平均负载（CpuLoadavg），与 Linux load average 相同，不是 CPU 使用率。每核负载 = 该值 ÷ vCPU 数，接近 1 表示单核已经排满。"
+            title={t("cloud.detail.loadTooltip")}
           >
             <div className={styles.loadTitle}>
-              <span>系统负载</span>
+              <span>{t("cloud.detail.metricLoad")}</span>
             </div>
             <div className={styles.loadMain}>
               <strong className={styles.loadNumber}>
@@ -1325,7 +1456,7 @@ export default function NodeDetailView({
               </strong>
               <div className={styles.perCore}>
                 <strong>{fmt(perCore, 2)}</strong>
-                <span>每核负载 / {cores} 核</span>
+                <span>{t("cloud.detail.perCoreLoad", { cores })}</span>
               </div>
             </div>
             <div className={styles.track}>
@@ -1342,25 +1473,20 @@ export default function NodeDetailView({
             </div>
             <div className={styles.loadCaption}>
               {perCore === null
-                ? "离线 · 无有效负载采样"
-                : `腾讯云 1 分钟平均负载 · 每核 ${fmt(perCore, 2)} = ${fmt(
-                    stats.load.latest,
-                    2,
-                  )} ÷ ${cores} 核`}
+                ? t("cloud.detail.loadOffline")
+                : t("cloud.detail.loadCaption", {
+                    perCore: fmt(perCore, 2),
+                    load: fmt(stats.load.latest, 2),
+                    cores,
+                  })}
             </div>
           </div>
 
           <dl className={styles.nodeDetails}>
-            {detailRows.map(([label, value]) => (
-              <div key={label} className={styles.detailRow}>
-                <dt>{label}</dt>
-                <dd
-                  className={
-                    label === "地域" || label === "私网 IP" ? styles.mono : ""
-                  }
-                >
-                  {value}
-                </dd>
+            {detailRows.map(({ key, value, mono }) => (
+              <div key={key} className={styles.detailRow}>
+                <dt>{t(key)}</dt>
+                <dd className={mono ? styles.mono : ""}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -1370,8 +1496,10 @@ export default function NodeDetailView({
           <div className={styles.observations}>
             <h3>
               <Sparkles size={14} />
-              监控观察
-              <span className={styles.muted}>· 规则计算</span>
+              {t("cloud.detail.observationsTitle")}
+              <span className={styles.muted}>
+                {t("cloud.detail.ruleBased")}
+              </span>
             </h3>
             {observations.map(([title, text, color]) => (
               <div key={title} className={styles.observation}>
@@ -1390,15 +1518,17 @@ export default function NodeDetailView({
       <div className={styles.bottomGrid}>
         <section className={`${styles.panel} ${styles.miniPanel}`}>
           <div className={styles.miniHead}>
-            <span>磁盘使用情况</span>
+            <span>{t("cloud.detail.diskPanelTitle")}</span>
             <HardDrive size={14} />
           </div>
           <div className={styles.miniMain}>
             <strong>{diskUsage === null ? "—" : `${fmt(diskUsage)}%`}</strong>
             <span>
               {diskUsage === null
-                ? "离线 · 无采样"
-                : `剩余 ${pct(100 - diskUsage)}`}
+                ? t("cloud.detail.sampleOffline")
+                : t("cloud.detail.diskRemaining", {
+                    value: pct(100 - diskUsage),
+                  })}
             </span>
           </div>
           <div className={styles.track}>
@@ -1410,56 +1540,66 @@ export default function NodeDetailView({
             />
           </div>
           <p className={styles.miniCaption}>
-            {diskUsage === null ? "缺测不记为 0" : "磁盘使用率取自监控采样"}
+            {diskUsage === null
+              ? t("cloud.detail.diskMissingNote")
+              : t("cloud.detail.diskSampleNote")}
           </p>
         </section>
 
         <section className={`${styles.panel} ${styles.miniPanel}`}>
           <div className={styles.miniHead}>
-            <span>采样与统计口径</span>
+            <span>{t("cloud.detail.samplingTitle")}</span>
             <Clock size={14} />
           </div>
           <div className={styles.miniMain}>
             <strong>
               {rows.length} / {expected}
             </strong>
-            <span>每 {RANGE_STEP[range]} 秒 / 点</span>
+            <span>
+              {t("cloud.detail.samplePerPoint", { sec: RANGE_STEP[range] })}
+            </span>
           </div>
           <p className={styles.miniCaption}>
             {status === "offline"
-              ? "0 个有效点 · 缺测不记为 0"
-              : "含首尾端点 · 聚焦不改变 KPI"}
+              ? t("cloud.detail.samplingOffline")
+              : t("cloud.detail.samplingNote")}
           </p>
         </section>
 
         <section className={`${styles.panel} ${styles.miniPanel}`}>
           <div className={styles.miniHead}>
-            <span>最近采样事件</span>
-            <span className={styles.badgeNeutral}>实时</span>
+            <span>{t("cloud.detail.recentEventTitle")}</span>
+            <span className={styles.badgeNeutral}>
+              {t("cloud.detail.liveBadge")}
+            </span>
           </div>
           <div className={styles.eventInline}>
             <i className={styles.dot} style={{ color: statusTone.stroke }} />
             <div>
               <strong>
                 {status === "offline"
-                  ? "节点离线 · 缺少采样"
+                  ? t("cloud.detail.eventOfflineTitle")
                   : status === "critical"
-                  ? "当前资源高位"
+                  ? t("cloud.detail.eventCriticalTitle")
                   : status === "warning"
-                  ? "当前资源需关注"
-                  : "节点指标正常"}
+                  ? t("cloud.detail.eventWarningTitle")
+                  : t("cloud.detail.eventHealthyTitle")}
               </strong>
               <p>
                 {status === "offline"
-                  ? "该节点暂无监控采样。"
+                  ? t("cloud.detail.eventOfflineText")
                   : status === "critical"
-                  ? "当前 CPU / 内存 / 磁盘至少一项 ≥80%"
+                  ? t("cloud.detail.eventCriticalText")
                   : status === "warning"
-                  ? "当前有指标处于 60%–80%"
-                  : "当前采样未达到 60%"}
+                  ? t("cloud.detail.eventWarningText")
+                  : t("cloud.detail.eventHealthyText")}
               </p>
               <time className={styles.mono}>
-                {sampleEnd ? `${dateTime(sampleEnd)} · 实时采样` : "—"}
+                {sampleEnd
+                  ? t("cloud.detail.tooltipLive", {
+                      time: dateTime(sampleEnd),
+                    })
+                  : "—"}
               </time>
             </div>
           </div>
@@ -1469,10 +1609,13 @@ export default function NodeDetailView({
       <footer className={styles.footer}>
         <i className={styles.dot} />
         <span>
-          {range} / {rows.length} 个端点
+          {t("cloud.detail.footerEndpoints", {
+            range,
+            total: rows.length,
+          })}
         </span>
         <span className={styles.footerRight}>
-          <Copy size={11} /> 数据来自腾讯云监控
+          <Copy size={11} /> {t("cloud.detail.footerSource")}
         </span>
       </footer>
     </div>

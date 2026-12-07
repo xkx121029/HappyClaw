@@ -245,7 +245,9 @@ export function CustomMcpServerCard({
             </div>
           </div>
           <div className={styles.customMcpField}>
-            <label>Transport</label>
+            <label>
+              {t("connectors.customMcp.transportLabel", "传输方式")}
+            </label>
             <Select
               value={card.transport}
               options={transportOptions}
@@ -410,7 +412,8 @@ export function CustomMcpServerCard({
             <>
               <div className={styles.customMcpField}>
                 <label>
-                  Command <span className={styles.requiredMark}>*</span>
+                  {t("connectors.customMcp.commandLabel", "启动命令")}{" "}
+                  <span className={styles.requiredMark}>*</span>
                 </label>
                 <Input
                   value={card.command}

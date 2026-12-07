@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   App,
   Alert,
@@ -79,12 +80,12 @@ type Instance = {
 /** 左侧节点圆点：健康绿、异常橙、告警红、不在线或采样中为灰。 */
 type SidebarHealth = "healthy" | "abnormal" | "alert" | "offline" | "pending";
 
-const SIDEBAR_HEALTH_LABEL: Record<SidebarHealth, string> = {
-  healthy: "健康",
-  abnormal: "异常",
-  alert: "告警",
-  offline: "不在线",
-  pending: "采样中",
+const SIDEBAR_HEALTH_KEY: Record<SidebarHealth, string> = {
+  healthy: "cloud.detail.statusHealthy",
+  abnormal: "cloud.detail.statusAbnormal",
+  alert: "cloud.detail.statusAlert",
+  offline: "cloud.detail.statusNotOnline",
+  pending: "cloud.detail.statusPending",
 };
 
 function metricNumber(
@@ -141,12 +142,19 @@ const STATE_COLOR: Record<string, string> = {
   REBOOTING: "processing",
 };
 
-function formatRemaining(seconds?: number): string {
-  if (!seconds || seconds <= 0) return "0 分钟";
-  if (seconds < 60) return `${Math.floor(seconds)} 秒`;
+function formatRemaining(t: TFunction, seconds?: number): string {
+  if (!seconds || seconds <= 0)
+    return t("cloud.detail.durationMinutes", { n: 0 });
+  if (seconds < 60)
+    return t("cloud.detail.durationSeconds", { n: Math.floor(seconds) });
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  return hours > 0 ? `${hours} 小时 ${minutes} 分钟` : `${minutes} 分钟`;
+  return hours > 0
+    ? `${t("cloud.detail.durationHours", { n: hours })} ${t(
+        "cloud.detail.durationMinutes",
+        { n: minutes },
+      )}`
+    : t("cloud.detail.durationMinutes", { n: minutes });
 }
 
 /** Live credential countdown: ticks every second and asks for a silent renew on expiry. */
@@ -204,7 +212,7 @@ function CredentialBadge({
     >
       <span className={styles.credentialDot} />
       <span>
-        {t("cloud.authorized")} · {formatRemaining(remaining)}
+        {t("cloud.authorized")} · {formatRemaining(t, remaining)}
       </span>
       <RefreshCw
         size={11}
@@ -1055,7 +1063,7 @@ export default function CloudHostsPage({
                           <span
                             className={styles.nodeDot}
                             data-health={health}
-                            title={SIDEBAR_HEALTH_LABEL[health]}
+                            title={t(SIDEBAR_HEALTH_KEY[health])}
                           />
                           <span className={styles.nodeText}>
                             <span className={styles.nodeName}>{row.name}</span>
@@ -1187,7 +1195,9 @@ export default function CloudHostsPage({
                               width: 220,
                               render: (value: string, row) => (
                                 <div className={styles.instanceName}>
-                                  <strong>{value || "未命名"}</strong>
+                                  <strong>
+                                    {value || t("cloud.detail.unnamed")}
+                                  </strong>
                                   <span className={styles.mono}>
                                     {row.instance_id}
                                   </span>
@@ -1219,7 +1229,10 @@ export default function CloudHostsPage({
                               width: 130,
                               render: (_, row) => (
                                 <span className={styles.mono}>
-                                  {`${row.cpu} 核 / ${row.memory_gb} GB`}
+                                  {t("cloud.detail.specCoresMemory", {
+                                    cores: row.cpu,
+                                    mem: row.memory_gb,
+                                  })}
                                 </span>
                               ),
                             },
@@ -1477,6 +1490,7 @@ export default function CloudHostsPage({
               showIcon
               message={t("cloud.authorized")}
               description={`${t("cloud.remaining")} ${formatRemaining(
+                t,
                 status?.remaining_seconds,
               )}`}
             />

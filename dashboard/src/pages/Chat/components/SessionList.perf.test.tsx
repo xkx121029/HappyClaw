@@ -86,7 +86,6 @@ describe("SessionList render baseline", () => {
     await user.click(screen.getByRole("tab", { name: "专家" }));
     const elapsed = performance.now() - started;
 
-    // eslint-disable-next-line no-console
     console.log(`[perf] SessionList 300 experts: ${elapsed.toFixed(1)}ms`);
     expect(screen.getByText("专家 000")).toBeInTheDocument();
     expect(elapsed).toBeLessThan(8000);
@@ -99,7 +98,6 @@ describe("SessionList render baseline", () => {
     renderList(agents, sessions);
     const elapsed = performance.now() - started;
 
-    // eslint-disable-next-line no-console
     console.log(`[perf] SessionList 300 sessions: ${elapsed.toFixed(1)}ms`);
     // 按最近排序，最新一条在首屏。
     expect(screen.getByText("会话 299")).toBeInTheDocument();

@@ -34,7 +34,7 @@ const PANEL_STYLE: CSSProperties = {
   maxWidth: 420,
   width: "min(420px, calc(100vw - 48px))",
   padding: "32px 28px",
-  borderRadius: 12,
+  borderRadius: "var(--fn-radius-lg)",
   background: "var(--fn-bg-primary, #fff)",
   border: "1px solid var(--fn-border-primary, rgba(0,0,0,0.08))",
   boxShadow: "0 12px 40px rgba(0, 0, 0, 0.25)",

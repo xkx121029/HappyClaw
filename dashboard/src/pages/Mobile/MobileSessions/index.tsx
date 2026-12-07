@@ -207,7 +207,7 @@ export default function MobileSessionsPage() {
                     <div
                       style={{
                         background: "var(--fn-bg-secondary, #f7f8fa)",
-                        borderRadius: 10,
+                        borderRadius: "var(--fn-radius-lg)",
                         padding: "8px 12px",
                         fontSize: "var(--fn-text-xs)",
                         lineHeight: 1.6,

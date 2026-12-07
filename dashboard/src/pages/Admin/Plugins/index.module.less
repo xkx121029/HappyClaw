@@ -75,7 +75,7 @@
   margin-bottom: 16px;
   background: var(--fn-bg-layout, var(--fn-bg-secondary));
   border: 1px solid var(--fn-border-primary);
-  border-radius: var(--fn-radius-md, 8px);
+  border-radius: var(--fn-radius-md, var(--fn-radius-md));
 }
 
 .guideLabel {
@@ -107,7 +107,7 @@
 .codeBlock {
   margin: 4px 0 0;
   padding: 12px 14px;
-  border-radius: var(--fn-radius-md, 8px);
+  border-radius: var(--fn-radius-md, var(--fn-radius-md));
   background: var(--fn-bg-code, var(--fn-bg-secondary));
   border: 1px solid var(--fn-border-secondary, var(--fn-card-border-normal));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -205,7 +205,7 @@
 .card {
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-card-border-normal);
-  border-radius: 14px;
+  border-radius: var(--fn-radius-xl);
   box-shadow: var(--fn-card-shadow-normal, 0 1px 2px rgba(16, 24, 40, 0.04));
   display: flex;
   flex-direction: column;
@@ -436,7 +436,7 @@
   margin-bottom: 16px;
   padding: 12px 14px;
   border: 1px solid var(--fn-border-secondary, var(--fn-card-border-normal));
-  border-radius: var(--fn-radius-md, 8px);
+  border-radius: var(--fn-radius-md, var(--fn-radius-md));
   background: var(--fn-bg-layout, var(--fn-bg-secondary));
 }
 
@@ -473,7 +473,7 @@
   align-items: center;
   gap: 8px 12px;
   padding: 8px 10px;
-  border-radius: var(--fn-radius-md, 8px);
+  border-radius: var(--fn-radius-md, var(--fn-radius-md));
   background: var(--fn-bg-primary);
 }
 
@@ -575,7 +575,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-secondary, #f8fafc);
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.06));
 }
@@ -619,7 +619,7 @@
   flex-direction: column;
   gap: 0;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   overflow: hidden;
   background: var(--fn-bg-primary);
 }
@@ -682,7 +682,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   font-size: 11px;
   font-weight: 600;
   color: var(--fn-text-secondary);
@@ -691,7 +691,7 @@
 
 .toolsEmpty {
   padding: 16px 14px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   border: 1px dashed var(--fn-border-primary);
   background: var(--fn-bg-secondary, #f8fafc);
   font-size: 13px;
@@ -711,7 +711,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--fn-radius-lg);
   background: var(--fn-bg-primary);
   border: 1px solid var(--fn-card-border-normal);
   transition:
@@ -737,7 +737,7 @@
 .detailToolIcon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -873,7 +873,7 @@
   flex-wrap: wrap;
   padding: 6px 10px;
   border: 1px solid var(--fn-card-border-normal);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .dshStatusReason {
@@ -927,7 +927,7 @@
   gap: 8px;
   padding: 6px 10px;
   border: 1px solid var(--fn-card-border-normal);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .dshSourceMeta {
@@ -958,7 +958,7 @@
 .dshProgress {
   margin: 6px 0 8px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: var(--fn-bg-tertiary);
 }
 
@@ -992,7 +992,7 @@
   display: block;
   margin-top: 8px;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: var(--fn-bg-tertiary);
   font-size: 11px;
   word-break: break-all;

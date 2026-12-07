@@ -189,14 +189,17 @@ export default function SkillHubTab({
           setLoadError(
             err instanceof Error
               ? err.message
-              : "Failed to load SkillHub rankings",
+              : t(
+                  "errors.skillHubRankingsFailed",
+                  "加载技能市场排行失败，请稍后重试。",
+                ),
           );
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     },
-    [browseTarget],
+    [browseTarget, t],
   );
 
   const fetchHubSkills = useCallback(
@@ -217,14 +220,19 @@ export default function SkillHubTab({
       } catch (err) {
         if (!controller.signal.aborted) {
           setLoadError(
-            err instanceof Error ? err.message : "Failed to search SkillHub",
+            err instanceof Error
+              ? err.message
+              : t(
+                  "errors.skillHubSearchFailed",
+                  "搜索技能市场失败，请稍后重试。",
+                ),
           );
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
       }
     },
-    [browseTarget],
+    [browseTarget, t],
   );
 
   useEffect(() => {

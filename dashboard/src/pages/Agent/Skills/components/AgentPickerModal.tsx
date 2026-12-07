@@ -39,7 +39,7 @@ export default function AgentPickerModal({
               key={agent.agent_id}
               style={{
                 cursor: "pointer",
-                borderRadius: 6,
+                borderRadius: "var(--fn-radius-sm)",
                 padding: "8px 12px",
               }}
               onClick={() => {

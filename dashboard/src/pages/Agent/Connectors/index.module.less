@@ -123,7 +123,7 @@
   right: 12px;
   font-size: var(--fn-text-2xs);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   background: var(--fn-surface-sunken);
   color: var(--fn-text-tertiary);
 }
@@ -157,7 +157,7 @@
   align-items: center;
   flex-shrink: 0;
   padding: 0 7px;
-  border-radius: 9px;
+  border-radius: var(--fn-radius-md);
   font-size: var(--fn-text-2xs);
   font-weight: 500;
   line-height: 18px;
@@ -276,7 +276,7 @@
 .connectorLogo {
   display: block;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
 }
 
 .connectorMcpFallbackIcon {
@@ -411,7 +411,7 @@
   font-weight: 600;
   color: var(--fn-text-tertiary);
   background: var(--fn-bg-primary);
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   border: 1px solid var(--fn-card-border-normal);
   line-height: 1;
 }
@@ -663,7 +663,7 @@
   gap: 0;
   margin-top: 8px;
   border: 1px solid var(--fn-border-secondary);
-  border-radius: var(--fn-radius-md, 8px);
+  border-radius: var(--fn-radius-md, var(--fn-radius-md));
   overflow: hidden;
 }
 
@@ -894,7 +894,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   font-size: var(--fn-text-2xs);
   font-weight: 600;
   color: var(--fn-text-secondary);
@@ -972,7 +972,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-lg);
   color: var(--mcp-accent);
   background: color-mix(in srgb, var(--mcp-accent) 14%, transparent);
   flex-shrink: 0;
@@ -1011,7 +1011,7 @@
   align-items: center;
   height: 20px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--fn-radius-full);
   font-size: var(--fn-text-2xs);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1147,7 +1147,7 @@
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--fn-border-primary);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
 }
 
 .customMcpDefaultOpenRow {

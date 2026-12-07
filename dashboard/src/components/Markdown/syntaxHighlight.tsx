@@ -156,7 +156,7 @@ interface HighlightedCodeProps {
 
 const plainCodeStyle: CSSProperties = {
   margin: 0,
-  borderRadius: "0 0 8px 8px",
+  borderRadius: "0 0 var(--fn-radius-md) var(--fn-radius-md)",
   fontSize: "var(--fn-text-xs)",
   padding: "12px 16px",
   overflow: "auto",
@@ -210,7 +210,7 @@ export function HighlightedCode({
       PreTag="div"
       customStyle={{
         margin: 0,
-        borderRadius: "0 0 8px 8px",
+        borderRadius: "0 0 var(--fn-radius-md) var(--fn-radius-md)",
         fontSize: "var(--fn-text-xs)",
         padding: "12px 16px",
       }}

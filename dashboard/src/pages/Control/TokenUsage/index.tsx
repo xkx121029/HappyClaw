@@ -111,7 +111,7 @@ const IO_COLORS = {
 const CHART_TOOLTIP_STYLE = {
   background: "var(--fn-bg-elevated)",
   border: "1px solid var(--fn-border-secondary)",
-  borderRadius: 6,
+  borderRadius: "var(--fn-radius-sm)",
   fontSize: 12,
 };
 

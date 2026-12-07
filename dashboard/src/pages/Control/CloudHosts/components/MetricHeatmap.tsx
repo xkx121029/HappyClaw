@@ -2,6 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "antd";
 
+import { useServerTimezone } from "../../../../hooks/useServerTimezone";
+import {
+  formatServerHourMinute,
+  formatServerYmd,
+} from "../../../../utils/formatMessageTime";
+
 import styles from "./MetricHeatmap.module.less";
 
 export type MetricPoint = { t: number; v: number };
@@ -46,6 +52,7 @@ export default function MetricHeatmap({
   onSelect?: (t: number) => void;
 }) {
   const { t } = useTranslation();
+  const timeZone = useServerTimezone();
   const stripRef = useRef<HTMLDivElement>(null);
   const [cellWidth, setCellWidth] = useState(12);
 
@@ -55,18 +62,15 @@ export default function MetricHeatmap({
         .filter((point) => Number.isFinite(point.v))
         .map((point) => {
           const date = new Date(point.t * 1000);
-          const time = date.toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
+          const time = formatServerHourMinute(date, timeZone);
           return {
             ...point,
             level: levelOf(point.v),
             time,
-            label: `${date.toLocaleDateString()} ${time}`,
+            label: `${formatServerYmd(date, timeZone)} ${time}`,
           };
         }),
-    [points],
+    [points, timeZone],
   );
 
   useEffect(() => {
@@ -119,7 +123,11 @@ export default function MetricHeatmap({
               // Roving tabindex: hundreds of cells would otherwise flood the
               // Tab order. The selected cell (or the first one) is reachable,
               // and arrows move the selection.
-              tabIndex={cell.t === selectedT || (selectedT == null && index === 0) ? 0 : -1}
+              tabIndex={
+                cell.t === selectedT || (selectedT == null && index === 0)
+                  ? 0
+                  : -1
+              }
               aria-label={`${cell.label} ${cell.v.toFixed(1)}${unit}`}
               className={
                 cell.t === selectedT
@@ -148,9 +156,8 @@ export default function MetricHeatmap({
                 onSelect(next.t);
                 const strip = event.currentTarget.parentElement;
                 requestAnimationFrame(() => {
-                  const nodes = strip?.querySelectorAll<HTMLElement>(
-                    '[role="button"]',
-                  );
+                  const nodes =
+                    strip?.querySelectorAll<HTMLElement>('[role="button"]');
                   nodes?.[index + delta]?.focus();
                 });
               }}

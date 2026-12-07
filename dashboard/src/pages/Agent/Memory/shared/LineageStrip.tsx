@@ -135,7 +135,7 @@ export default function LineageStrip({ agentId, atom }: Props) {
               color: "#595959",
               background: "#fafafa",
               padding: "6px 8px",
-              borderRadius: 4,
+              borderRadius: "var(--fn-radius-xs)",
               borderLeft: "3px solid #d9d9d9",
               whiteSpace: "pre-wrap",
               maxHeight: 80,
@@ -158,7 +158,7 @@ export default function LineageStrip({ agentId, atom }: Props) {
 const correctionBox: React.CSSProperties = {
   border: "1px solid #91caff",
   background: "#e6f4ff",
-  borderRadius: 6,
+  borderRadius: "var(--fn-radius-sm)",
   padding: "10px 12px",
   marginBottom: 8,
 };
@@ -166,7 +166,7 @@ const correctionBox: React.CSSProperties = {
 const lineageBox: React.CSSProperties = {
   border: "1px solid #f0f0f0",
   background: "#fcfcfc",
-  borderRadius: 6,
+  borderRadius: "var(--fn-radius-sm)",
   padding: "10px 12px",
   marginBottom: 14,
 };

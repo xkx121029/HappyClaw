@@ -294,7 +294,7 @@ export default function BackendBuilder({
         <div
           style={{
             border: "1px solid var(--fn-border-secondary)",
-            borderRadius: 6,
+            borderRadius: "var(--fn-radius-sm)",
             padding: 12,
             background: "var(--fn-bg-secondary)",
           }}
@@ -310,7 +310,7 @@ export default function BackendBuilder({
           <div
             style={{
               border: "1px solid var(--fn-border-secondary)",
-              borderRadius: 6,
+              borderRadius: "var(--fn-radius-sm)",
               padding: 12,
               background: "var(--fn-bg-secondary)",
             }}
@@ -341,7 +341,7 @@ export default function BackendBuilder({
               key={idx}
               style={{
                 border: "1px solid var(--fn-border-secondary)",
-                borderRadius: 6,
+                borderRadius: "var(--fn-radius-sm)",
                 padding: 12,
                 background: "var(--fn-bg-secondary)",
                 position: "relative",
@@ -418,7 +418,7 @@ export default function BackendBuilder({
           style={{
             background: "var(--fn-bg-tertiary)",
             padding: 8,
-            borderRadius: 6,
+            borderRadius: "var(--fn-radius-sm)",
             fontSize: "var(--fn-text-2xs)",
             margin: 0,
             maxHeight: 180,

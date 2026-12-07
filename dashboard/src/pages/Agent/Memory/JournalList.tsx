@@ -275,7 +275,7 @@ function PipelineStoryRow({
           gap: 12,
           cursor: "pointer",
           padding: "6px 8px 6px 0",
-          borderRadius: 4,
+          borderRadius: "var(--fn-radius-xs)",
         }}
         onClick={onToggle}
         onKeyDown={(e) => {
