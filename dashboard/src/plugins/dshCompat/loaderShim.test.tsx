@@ -13,7 +13,12 @@ import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { HappyClawPluginUIHost } from "../toolRenderers/types";
-import { DshPageView, DshSlotSurface, mapDshSlot, mountDshClient } from "./loaderShim";
+import {
+  DshPageView,
+  DshSlotSurface,
+  mapDshSlot,
+  mountDshClient,
+} from "./loaderShim";
 
 function fakeHost(): HappyClawPluginUIHost {
   return {
@@ -61,13 +66,17 @@ describe("react 全局别名", () => {
 });
 
 function tinyBundle(pluginId: string, slot: string): string {
-  return `window.__ModuleLoader__.load({ id: ${JSON.stringify(pluginId)}, factory: (require) => {
+  return `window.__ModuleLoader__.load({ id: ${JSON.stringify(
+    pluginId,
+  )}, factory: (require) => {
     const React = require("react");
     const exports = {};
     exports.inject = ["slots"];
     exports.apply = (ctx) => {
       ctx.slots.inject(${JSON.stringify(slot)}, () => {
-        ctx.slots.register({ name: ${JSON.stringify(slot)}, id: "widget" }, () => React.createElement("div", null, "hello"));
+        ctx.slots.register({ name: ${JSON.stringify(
+          slot,
+        )}, id: "widget" }, () => React.createElement("div", null, "hello"));
       });
     };
     return exports;
@@ -94,7 +103,9 @@ describe("mapDshSlot", () => {
     expect(mapDshSlot("sidebar.footer.action")?.slot).toBe("home.sidebar");
     expect(mapDshSlot("shell.overlay")?.slot).toBe("chat.messages.top");
     expect(mapDshSlot("shell.overlay")?.overlay).toBe(true);
-    expect(mapDshSlot("conversation.header.leading")?.slot).toBe("chat.messages.top");
+    expect(mapDshSlot("conversation.header.leading")?.slot).toBe(
+      "chat.messages.top",
+    );
     expect(mapDshSlot("settings.section")?.slot).toBe("settings.section");
     expect(mapDshSlot("plugins.bundle.config")?.slot).toBe("settings.section");
     expect(mapDshSlot("conversation.input.left")?.slot).toBe(
@@ -104,11 +115,17 @@ describe("mapDshSlot", () => {
       "conversation.input.overlay",
     );
     expect(mapDshSlot("conversation.view")?.slot).toBe("conversation.view");
-    expect(mapDshSlot("settings.plugins.tab")?.slot).toBe("settings.plugins.tab");
-    expect(mapDshSlot("plugins.detail.section")?.slot).toBe("plugins.detail.section");
+    expect(mapDshSlot("settings.plugins.tab")?.slot).toBe(
+      "settings.plugins.tab",
+    );
+    expect(mapDshSlot("plugins.detail.section")?.slot).toBe(
+      "plugins.detail.section",
+    );
     expect(mapDshSlot("main")?.slot).toBe("main");
     expect(mapDshSlot("main.conversation")?.slot).toBe("main.conversation");
-    expect(mapDshSlot("main.conversation.header")?.slot).toBe("main.conversation");
+    expect(mapDshSlot("main.conversation.header")?.slot).toBe(
+      "main.conversation",
+    );
     expect(mapDshSlot("composer.toolbar.custom")).toBeNull();
   });
 });
@@ -159,7 +176,9 @@ describe("mountDshClient", () => {
       "service:jobs:HOST_JOBS_UNSUPPORTED",
     );
     // tapIndex is reproduced on the client instead of refused.
-    expect((globalThis as any).__tapResult?.code).toBe("CLIENT_INJECTED");
+    const tapResult = (globalThis as { __tapResult?: { code?: string } })
+      .__tapResult;
+    expect(tapResult?.code).toBe("CLIENT_INJECTED");
     expect(result.clientInjected).toContain(
       "webServer.tapIndex:CLIENT_INJECTED",
     );
@@ -211,7 +230,9 @@ describe("mountDshClient", () => {
     });
     const root = document.documentElement;
     expect(root.style.getPropertyValue("--dsh-font-size-text")).toBe("18px");
-    expect(root.style.getPropertyValue("--dsh-font-family-text")).toContain("Georgia");
+    expect(root.style.getPropertyValue("--dsh-font-family-text")).toContain(
+      "Georgia",
+    );
     result.dispose();
     root.style.removeProperty("--dsh-font-size-text");
     root.style.removeProperty("--dsh-font-family-text");
@@ -257,7 +278,11 @@ describe("mountDshClient", () => {
     );
     expect(main.container.textContent).toContain("temptask page");
     const conversation = render(
-      <DshPageView result={result} slot="main.conversation" host={fakeHost()} />,
+      <DshPageView
+        result={result}
+        slot="main.conversation"
+        host={fakeHost()}
+      />,
     );
     expect(conversation.container.textContent).toContain("duel page");
     result.dispose();
@@ -276,9 +301,14 @@ describe.skipIf(bundles.length === 0)("real market bundles", () => {
         sourceUrl: bundle.file,
       });
       const slots = result.entries.map((entry) => entry.dshSlot);
-      // eslint-disable-next-line no-console
       console.info(
-        `[live] ${bundle.id}: entries=${slots.join(",") || "-"} unsupportedSlots=${result.unsupportedSlots.join(",") || "-"} unsupported=${result.unsupportedMembers.slice(0, 3).join(" | ") || "-"}`,
+        `[live] ${bundle.id}: entries=${
+          slots.join(",") || "-"
+        } unsupportedSlots=${
+          result.unsupportedSlots.join(",") || "-"
+        } unsupported=${
+          result.unsupportedMembers.slice(0, 3).join(" | ") || "-"
+        }`,
       );
       expect(result.exportKeys.length).toBeGreaterThan(0);
       expect(result.unsupportedSlots).not.toContain("");
@@ -294,10 +324,13 @@ describe.skipIf(bundles.length === 0)("real market bundles", () => {
         const view = render(
           <DshSlotSurface result={result} slot={slot} host={fakeHost()} />,
         );
-        const text = (view.container.textContent || "").replace(/\s+/g, " ").slice(0, 80);
+        const text = (view.container.textContent || "")
+          .replace(/\s+/g, " ")
+          .slice(0, 80);
         const nodes = view.container.querySelectorAll("*").length;
-        // eslint-disable-next-line no-console
-        console.info(`[live] ${bundle.id}/${slot}: nodes=${nodes} text="${text}"`);
+        console.info(
+          `[live] ${bundle.id}/${slot}: nodes=${nodes} text="${text}"`,
+        );
         expect(
           view.container.querySelector("[role=alert]"),
           `${bundle.id} crashed in ${slot}`,
@@ -307,20 +340,35 @@ describe.skipIf(bundles.length === 0)("real market bundles", () => {
 
       // An input-area trigger must actually open its overlay, otherwise the
       // button is decoration. Click the first trigger and expect DOM growth.
-      if (mapped.has("conversation.input.left") && mapped.has("conversation.input.overlay")) {
+      if (
+        mapped.has("conversation.input.left") &&
+        mapped.has("conversation.input.overlay")
+      ) {
         const trigger = render(
-          <DshSlotSurface result={result} slot="conversation.input.left" host={fakeHost()} />,
+          <DshSlotSurface
+            result={result}
+            slot="conversation.input.left"
+            host={fakeHost()}
+          />,
         );
         const button = trigger.container.querySelector("button");
         expect(button, `${bundle.id} rendered no input trigger`).not.toBeNull();
         fireEvent.click(button as HTMLElement);
         const overlay = render(
-          <DshSlotSurface result={result} slot="conversation.input.overlay" host={fakeHost()} />,
+          <DshSlotSurface
+            result={result}
+            slot="conversation.input.overlay"
+            host={fakeHost()}
+          />,
         );
         const overlayNodes = overlay.container.querySelectorAll("*").length;
-        // eslint-disable-next-line no-console
-        console.info(`[live] ${bundle.id}/overlay-after-click nodes=${overlayNodes}`);
-        expect(overlayNodes, `${bundle.id} overlay stayed empty after click`).toBeGreaterThan(1);
+        console.info(
+          `[live] ${bundle.id}/overlay-after-click nodes=${overlayNodes}`,
+        );
+        expect(
+          overlayNodes,
+          `${bundle.id} overlay stayed empty after click`,
+        ).toBeGreaterThan(1);
         overlay.unmount();
         trigger.unmount();
       }

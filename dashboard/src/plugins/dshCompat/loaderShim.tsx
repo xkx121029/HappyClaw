@@ -25,7 +25,10 @@ import { uploadFile } from "../../api/modules/upload";
 declare global {
   interface Window {
     __ModuleLoader__?: {
-      load: (registration: { id?: string; factory: (require: (spec: string) => any) => any }) => void;
+      load: (registration: {
+        id?: string;
+        factory: (require: (spec: string) => any) => any;
+      }) => void;
     };
     __HAPPYCLAW_REACT__?: typeof React;
     __HAPPYCLAW_REACT_DOM__?: typeof ReactDOM;
@@ -62,7 +65,9 @@ export interface DshMountResult {
   /** Shell-level props every DSH slot render receives (hooks, wide flag). */
   shellProps: Record<string, unknown>;
   /** Translator factory backed by ``ctx.locale.register`` tables. */
-  translate?: (namespace?: string) => (key: string, vars?: Record<string, unknown>) => string;
+  translate?: (
+    namespace?: string,
+  ) => (key: string, vars?: Record<string, unknown>) => string;
   dispose: () => void;
 }
 
@@ -92,10 +97,16 @@ export function mapDshSlot(dshSlot: string): SlotTarget | null {
   // Composer slots must be matched before the generic ``conversation.*``
   // prefixes below, otherwise a left-slot widget would land at the top of the
   // message list.
-  if (slot.startsWith("conversation.input.overlay") || slot.startsWith("conversation.input.float")) {
+  if (
+    slot.startsWith("conversation.input.overlay") ||
+    slot.startsWith("conversation.input.float")
+  ) {
     return { slot: "conversation.input.overlay", overlay: false };
   }
-  if (slot === "conversation.input" || slot.startsWith("conversation.input.left")) {
+  if (
+    slot === "conversation.input" ||
+    slot.startsWith("conversation.input.left")
+  ) {
     return { slot: "conversation.input.left", overlay: false };
   }
   if (slot === "conversation.view" || slot.startsWith("conversation.view.")) {
@@ -109,7 +120,12 @@ export function mapDshSlot(dshSlot: string): SlotTarget | null {
   ) {
     return { slot: "settings.section", overlay: false };
   }
-  if (slot === "shell.overlay" || slot.startsWith("overlay.") || slot.startsWith("modal.") || slot.startsWith("toast.")) {
+  if (
+    slot === "shell.overlay" ||
+    slot.startsWith("overlay.") ||
+    slot.startsWith("modal.") ||
+    slot.startsWith("toast.")
+  ) {
     return { slot: "chat.messages.top", overlay: true };
   }
   if (slot.startsWith("sidebar.") || slot.startsWith("home.")) {
@@ -158,11 +174,14 @@ function requireFrom(unsupported: Set<string>) {
   return (spec: string): any => {
     const normalized = String(spec || "");
     if (normalized === "react") return window.__HAPPYCLAW_REACT__ ?? React;
-    if (normalized === "react-dom") return window.__HAPPYCLAW_REACT_DOM__ ?? ReactDOM;
-    if (normalized === "react-dom/client") return (window.__HAPPYCLAW_REACT_DOM__ ?? ReactDOM) as any;
+    if (normalized === "react-dom")
+      return window.__HAPPYCLAW_REACT_DOM__ ?? ReactDOM;
+    if (normalized === "react-dom/client")
+      return (window.__HAPPYCLAW_REACT_DOM__ ?? ReactDOM) as any;
     if (normalized === "react/jsx-runtime") return jsxRuntime;
     if (normalized === "react/jsx-dev-runtime") return jsxRuntime;
-    if (normalized === "@deepseek-ai/dsh-client-ui-primitives") return dshPrimitives;
+    if (normalized === "@deepseek-ai/dsh-client-ui-primitives")
+      return dshPrimitives;
     unsupported.add(`require:${normalized}`);
     // Do not throw here: a plugin that asks for an optional module usually
     // degrades, and the status report tells the user it was missing.
@@ -192,11 +211,18 @@ function createStore<T>(
     }
   };
   const apply = (payload: any) => {
-    const sessions = Array.isArray(payload?.sessions) ? payload.sessions : Array.isArray(payload) ? payload : [];
+    const sessions = Array.isArray(payload?.sessions)
+      ? payload.sessions
+      : Array.isArray(payload)
+      ? payload
+      : [];
     value = map(sessions);
     notify();
   };
-  void host.data.read<any>("sessions.running").then(apply).catch(() => undefined);
+  void host.data
+    .read<any>("sessions.running")
+    .then(apply)
+    .catch(() => undefined);
   const off = host.data.subscribe<any>("sessions.running", apply);
   const refresh = async () => {
     try {
@@ -244,32 +270,46 @@ async function importSourceModule(
   const inNode =
     typeof process !== "undefined" && Boolean((process as any).versions?.node);
   if (inNode) {
-    // eslint-disable-next-line no-new-func
     new Function(`${source}\n//# sourceURL=happyclaw-dsh:${pluginId}.js`)();
     return;
   }
-  if (typeof Blob !== "undefined" && typeof URL?.createObjectURL === "function") {
+  if (
+    typeof Blob !== "undefined" &&
+    typeof URL?.createObjectURL === "function"
+  ) {
     const blob = new Blob([source], { type: "text/javascript" });
     const blobUrl = URL.createObjectURL(blob);
     try {
-      await import(/* @vite-ignore */ `${blobUrl}?plugin=${encodeURIComponent(pluginId)}`);
+      await import(
+        /* @vite-ignore */ `${blobUrl}?plugin=${encodeURIComponent(pluginId)}`
+      );
       return;
     } finally {
       URL.revokeObjectURL(blobUrl);
     }
   }
   await import(
-    /* @vite-ignore */ `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`
+    /* @vite-ignore */ `data:text/javascript;charset=utf-8,${encodeURIComponent(
+      source,
+    )}`
   );
 }
 
-export async function mountDshClient({ pluginId, host, source, sourceUrl, moduleUrl }: MountOptions): Promise<DshMountResult> {
+export async function mountDshClient({
+  pluginId,
+  host,
+  source,
+  sourceUrl,
+  moduleUrl,
+}: MountOptions): Promise<DshMountResult> {
   installModuleLoader();
   const registrations = window.__HAPPYCLAW_DSH_REGISTRATIONS__!;
   const before = registrations.length;
 
   await importSourceModule(source, pluginId, moduleUrl);
-  const captured = registrations.slice(before).filter((item) => item && typeof item.factory === "function");
+  const captured = registrations
+    .slice(before)
+    .filter((item) => item && typeof item.factory === "function");
   if (captured.length === 0) {
     throw new Error(`DSH_MODULE_LOADER_MISSING: ${sourceUrl}`);
   }
@@ -280,36 +320,44 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   const clientInjected: string[] = [];
   const disposers: Array<() => void> = [];
 
-  const sessionList = createStore<{ byId: Record<string, any>; phase: string }>(host, { byId: {}, phase: "ready" }, (sessions) => {
-    const byId: Record<string, any> = {};
-    for (const row of sessions) {
-      const id = String(row?.thread_id ?? row?.id ?? "");
-      if (!id) continue;
-      byId[id] = {
-        id,
-        title: row?.title ?? "",
-        running: Boolean(row?.turn_active),
-        agentId: row?.agent_id ?? null,
-        agentName: row?.agent_name ?? "",
-      };
-    }
-    return { byId, phase: "ready" };
-  });
+  const sessionList = createStore<{ byId: Record<string, any>; phase: string }>(
+    host,
+    { byId: {}, phase: "ready" },
+    (sessions) => {
+      const byId: Record<string, any> = {};
+      for (const row of sessions) {
+        const id = String(row?.thread_id ?? row?.id ?? "");
+        if (!id) continue;
+        byId[id] = {
+          id,
+          title: row?.title ?? "",
+          running: Boolean(row?.turn_active),
+          agentId: row?.agent_id ?? null,
+          agentName: row?.agent_name ?? "",
+        };
+      }
+      return { byId, phase: "ready" };
+    },
+  );
 
-  const statusStore = createStore<Map<string, any>>(host, new Map(), (sessions) => {
-    const map = new Map<string, any>();
-    for (const row of sessions) {
-      const id = String(row?.thread_id ?? row?.id ?? "");
-      if (!id) continue;
-      map.set(id, {
-        running: Boolean(row?.turn_active),
-        completionUnread: false,
-        subagent: false,
-        awaitingUser: Boolean(row?.awaiting_user),
-      });
-    }
-    return map;
-  });
+  const statusStore = createStore<Map<string, any>>(
+    host,
+    new Map(),
+    (sessions) => {
+      const map = new Map<string, any>();
+      for (const row of sessions) {
+        const id = String(row?.thread_id ?? row?.id ?? "");
+        if (!id) continue;
+        map.set(id, {
+          running: Boolean(row?.turn_active),
+          completionUnread: false,
+          subagent: false,
+          awaitingUser: Boolean(row?.awaiting_user),
+        });
+      }
+      return map;
+    },
+  );
 
   // Slot renders receive shell-level props in DSH: a ``wide`` flag plus store
   // hooks. Bundles call them directly (e.g. ``useSessions((s) => s.byId)``).
@@ -330,8 +378,14 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
         statusStore.getSnapshot,
       ),
     );
-  const useWorkspaces = (selector: (state: any) => unknown) => selector(workspaceState);
-  const shellProps = { wide: false, useSessions, useSessionStatus, useWorkspaces };
+  const useWorkspaces = (selector: (state: any) => unknown) =>
+    selector(workspaceState);
+  const shellProps = {
+    wide: false,
+    useSessions,
+    useSessionStatus,
+    useWorkspaces,
+  };
 
   const slots = {
     inject(name: string, callback: () => void) {
@@ -366,10 +420,15 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
       const entry: DshSlotEntry = {
         id: String(actualMeta.id || `${dshSlot}:${entries.length}`),
         dshSlot,
-        order: Number.isFinite(actualMeta.order) ? Number(actualMeta.order) : 100,
+        order: Number.isFinite(actualMeta.order)
+          ? Number(actualMeta.order)
+          : 100,
         title: String(actualMeta.label || actualMeta.title || dshSlot),
         render: actualRender,
-        inject: typeof actualMeta.inject === "function" ? actualMeta.inject : undefined,
+        inject:
+          typeof actualMeta.inject === "function"
+            ? actualMeta.inject
+            : undefined,
         meta: actualMeta,
       };
       entries.push(entry);
@@ -387,9 +446,16 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
       const id = String(theme?.id || theme?.name || "theme");
       const vars = theme?.vars || theme?.variables || {};
       const declarations = Object.entries(vars)
-        .map(([key, value]) => `${key.startsWith("--") ? key : `--${key}`}: ${String(value)};`)
+        .map(
+          ([key, value]) =>
+            `${key.startsWith("--") ? key : `--${key}`}: ${String(value)};`,
+        )
         .join("\n");
-      const css = String(theme?.css || "") + (declarations ? `body[data-dsh-theme="${id}"] {\n${declarations}\n}` : "");
+      const css =
+        String(theme?.css || "") +
+        (declarations
+          ? `body[data-dsh-theme="${id}"] {\n${declarations}\n}`
+          : "");
       if (css) {
         const style = document.createElement("style");
         style.dataset.dshTheme = id;
@@ -441,19 +507,21 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
       };
     },
     /** ``bind`` returns a translator: the only shape client bundles call. */
-    bind: (namespace?: string) => (key: string, vars?: Record<string, unknown>) => {
-      const ns = String(namespace || "default");
-      const table = localeTables.get(ns) as any;
-      const lang = host.context.locale || "zh";
-      const dict = (table && (table[lang] || table.zh || table)) || {};
-      let text = typeof dict[key] === "string" ? String(dict[key]) : String(key);
-      if (vars) {
-        text = text.replace(/\{(\w+)\}/g, (match, name: string) =>
-          name in vars ? String(vars[name]) : match,
-        );
-      }
-      return text;
-    },
+    bind:
+      (namespace?: string) => (key: string, vars?: Record<string, unknown>) => {
+        const ns = String(namespace || "default");
+        const table = localeTables.get(ns) as any;
+        const lang = host.context.locale || "zh";
+        const dict = (table && (table[lang] || table.zh || table)) || {};
+        let text =
+          typeof dict[key] === "string" ? String(dict[key]) : String(key);
+        if (vars) {
+          text = text.replace(/\{(\w+)\}/g, (match, name: string) =>
+            name in vars ? String(vars[name]) : match,
+          );
+        }
+        return text;
+      },
     subscribe: (listener: () => void) => {
       localeListeners.add(listener);
       return () => localeListeners.delete(listener);
@@ -466,9 +534,17 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   // metrics; it is not the theme *registry* (``uiTheme``). Bundles call
   // ``setTheme("dark")`` and read ``getTheme().fontSizes``.
   const THEME_MODE_KEY = "happyclaw.dsh.themeMode";
-  const DSH_FONT_DEFAULTS: Record<string, number> = { text: 14, code: 11, terminal: 13 };
+  const DSH_FONT_DEFAULTS: Record<string, number> = {
+    text: 14,
+    code: 11,
+    terminal: 13,
+  };
   const fontSizes: Record<string, number> = { ...DSH_FONT_DEFAULTS };
-  const fontFamilies: Record<string, string> = { text: "", code: "", terminal: "" };
+  const fontFamilies: Record<string, string> = {
+    text: "",
+    code: "",
+    terminal: "",
+  };
   const themeListeners = new Set<() => void>();
   /** CSS variables this plugin wrote; removed on uninstall. */
   const touchedVars = new Set<string>();
@@ -485,7 +561,8 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     if (typeof localStorage === "undefined") return "system";
     try {
       const stored = localStorage.getItem(THEME_MODE_KEY);
-      if (stored === "light" || stored === "dark" || stored === "system") return stored;
+      if (stored === "light" || stored === "dark" || stored === "system")
+        return stored;
     } catch {
       /* private mode */
     }
@@ -497,7 +574,14 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     window.matchMedia("(prefers-color-scheme: dark)").matches;
   const applyHostMode = (mode: string) => {
     if (typeof document === "undefined") return;
-    const resolved = mode === "system" ? (prefersDark() ? "dark" : "light") : mode === "dark" ? "dark" : "light";
+    const resolved =
+      mode === "system"
+        ? prefersDark()
+          ? "dark"
+          : "light"
+        : mode === "dark"
+        ? "dark"
+        : "light";
     const root = document.documentElement;
     root.setAttribute("data-theme", resolved);
     root.classList.toggle("dark", resolved === "dark");
@@ -512,12 +596,16 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   const themeService = {
     getTheme: () => ({
       preference: themeMode,
-      mode: themeMode === "system" ? (prefersDark() ? "dark" : "light") : themeMode,
+      mode:
+        themeMode === "system" ? (prefersDark() ? "dark" : "light") : themeMode,
       fontSizes: { ...fontSizes },
       fontFamilies: { ...fontFamilies },
     }),
     setTheme(next: string) {
-      themeMode = next === "light" || next === "dark" || next === "system" ? next : "system";
+      themeMode =
+        next === "light" || next === "dark" || next === "system"
+          ? next
+          : "system";
       applyHostMode(themeMode);
       try {
         localStorage.setItem(THEME_MODE_KEY, themeMode);
@@ -565,8 +653,8 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
       const value = Array.isArray(payload)
         ? payload
         : Array.isArray(payload?.[key])
-          ? payload[key]
-          : [];
+        ? payload[key]
+        : [];
       cachedLists.set(path, { at: Date.now(), value });
       return value;
     } catch {
@@ -576,7 +664,9 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
 
   const remote = {
     $on(event: string, callback: (payload: any) => void) {
-      const mapped = String(event).includes("session") ? "session.updated" : "session.updated";
+      const mapped = String(event).includes("session")
+        ? "session.updated"
+        : "session.updated";
       return host.events.on<any>(mapped as any, (payload) => {
         try {
           callback(payload);
@@ -610,7 +700,11 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   // A service that cannot be honoured still resolves, so the plugin keeps
   // loading; every call returns a structured refusal with a stable code and
   // the code is reported back to the host as ``service:<name>:<code>``.
-  const unsupportedFailure = (service: string, code: string, reason: string) => ({
+  const unsupportedFailure = (
+    service: string,
+    code: string,
+    reason: string,
+  ) => ({
     ok: false as const,
     service,
     code,
@@ -620,7 +714,8 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   const jobsReasonCode = "HOST_JOBS_UNSUPPORTED";
   const jobsReason =
     "插件定时任务需要宿主侧常驻调度器；v1 插件只存在于浏览器运行时，关闭面板即停止，因此不提供 jobs";
-  const jobsRefusal = () => unsupportedFailure("jobs", jobsReasonCode, jobsReason);
+  const jobsRefusal = () =>
+    unsupportedFailure("jobs", jobsReasonCode, jobsReason);
   const jobs = {
     supported: false,
     available: false,
@@ -647,16 +742,21 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
    * pre-JS rewriting is not reproducible, so the semantics are recorded as
    * ``CLIENT_INJECTED`` instead of being claimed as server support.
    */
-  const TAP_SELECTOR = "style,script,link[rel=stylesheet],link[rel=icon],meta[name],meta[property]";
+  const TAP_SELECTOR =
+    "style,script,link[rel=stylesheet],link[rel=icon],meta[name],meta[property]";
   function applyTapHook(fn: (html: string) => unknown) {
     try {
       const result = fn(document.documentElement.outerHTML);
       if (typeof result !== "string") {
-        unsupportedMembers.add("webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED");
+        unsupportedMembers.add(
+          "webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED",
+        );
         return;
       }
       const parsed = new DOMParser().parseFromString(result, "text/html");
-      for (const node of Array.from(parsed.head.querySelectorAll(TAP_SELECTOR))) {
+      for (const node of Array.from(
+        parsed.head.querySelectorAll(TAP_SELECTOR),
+      )) {
         if (node.hasAttribute("data-dsh-tap")) continue;
         const clone = node.cloneNode(true) as Element;
         clone.setAttribute("data-dsh-tap", pluginId);
@@ -679,7 +779,9 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
           (fn as () => unknown)();
           clientInjected.push("webServer.tapIndex:CLIENT_INJECTED");
         } catch {
-          unsupportedMembers.add("webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED");
+          unsupportedMembers.add(
+            "webServer.tapIndex:HOST_SERVER_HOOK_UNSUPPORTED",
+          );
         }
         return { ok: true as const, code: "CLIENT_INJECTED" };
       }
@@ -735,11 +837,14 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
       const list: any[] = Array.isArray(payload)
         ? payload
         : Array.isArray(payload?.agents)
-          ? payload.agents
-          : [];
+        ? payload.agents
+        : [];
       const agentId = host.getToolContext().agentId;
       const picked =
-        list.find((row) => String(row?.id ?? row?.agent_id ?? "") === String(agentId ?? "")) ??
+        list.find(
+          (row) =>
+            String(row?.id ?? row?.agent_id ?? "") === String(agentId ?? ""),
+        ) ??
         list.find((row) => Boolean(row?.is_default)) ??
         list[0];
       const next =
@@ -790,7 +895,8 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
   };
   const accessedServices = new Set<string>();
 
-  const effects: Array<() => void> = [];  const listeners = new Map<string, Set<(...args: any[]) => void>>();
+  const effects: Array<() => void> = [];
+  const listeners = new Map<string, Set<(...args: any[]) => void>>();
   const services: Record<string, any> = {
     slots,
     sessions: {
@@ -845,7 +951,8 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
     config: {},
     configForms: (() => {
       const scopes = new Map<string, any>();
-      const storageKey = (namespace: string) => `happyclaw.dsh.config.${namespace}`;
+      const storageKey = (namespace: string) =>
+        `happyclaw.dsh.config.${namespace}`;
       const readStored = (namespace: string): Record<string, unknown> => {
         try {
           const raw = window.localStorage.getItem(storageKey(namespace));
@@ -855,9 +962,15 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
           return {};
         }
       };
-      const writeStored = (namespace: string, values: Record<string, unknown>) => {
+      const writeStored = (
+        namespace: string,
+        values: Record<string, unknown>,
+      ) => {
         try {
-          window.localStorage.setItem(storageKey(namespace), JSON.stringify(values));
+          window.localStorage.setItem(
+            storageKey(namespace),
+            JSON.stringify(values),
+          );
         } catch {
           /* quota / private mode: keep the in-memory value */
         }
@@ -897,7 +1010,12 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
           scopes.set(key, {
             // DSH's shape: ``value`` + ``writable`` + ``status``. ``values`` is
             // kept because a few bundles read the older alias.
-            getSnapshot: () => ({ value: values, values, writable: true, status: "ready" }),
+            getSnapshot: () => ({
+              value: values,
+              values,
+              writable: true,
+              status: "ready",
+            }),
             values: () => values,
             get: (field: string) => values[field],
             set: (field: string, value: unknown) => {
@@ -921,18 +1039,27 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
               for (const op of Array.isArray(ops) ? ops : []) {
                 const path = Array.isArray(op.path)
                   ? op.path.map(String)
-                  : String(op.path ?? "").split(".").filter(Boolean);
+                  : String(op.path ?? "")
+                      .split(".")
+                      .filter(Boolean);
                 if (op.op === "set" || op.op === undefined) {
                   next = applyPath(next, path, op.value);
                 } else if (op.op === "unset" || op.op === "delete") {
                   next = applyPath(next, path, undefined);
-                } else if (op.op === "merge" && op.value && typeof op.value === "object") {
+                } else if (
+                  op.op === "merge" &&
+                  op.value &&
+                  typeof op.value === "object"
+                ) {
                   const existing = path.reduce<any>(
-                    (acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined),
+                    (acc, part) =>
+                      acc && typeof acc === "object" ? acc[part] : undefined,
                     next,
                   );
                   next = applyPath(next, path, {
-                    ...(existing && typeof existing === "object" ? existing : {}),
+                    ...(existing && typeof existing === "object"
+                      ? existing
+                      : {}),
                     ...op.value,
                   });
                 } else {
@@ -1037,12 +1164,15 @@ export async function mountDshClient({ pluginId, host, source, sourceUrl, module
       return count;
     },
     plugin(mod: any) {
-      const target = mod && typeof mod.apply === "function" ? mod : mod?.default;
+      const target =
+        mod && typeof mod.apply === "function" ? mod : mod?.default;
       if (!target || typeof target.apply !== "function") {
         throw new Error("DSH_CLIENT_ENTRY_SHAPE");
       }
       const declared = Array.isArray(target.inject) ? target.inject : [];
-      const missing = declared.filter((name: string) => resolveService(name) === undefined);
+      const missing = declared.filter(
+        (name: string) => resolveService(name) === undefined,
+      );
       for (const name of missing) unsupportedMembers.add(`inject:${name}`);
       return target.apply(ctx, {});
     },
@@ -1118,25 +1248,35 @@ function dshHookProps(
 ): Record<string, unknown> {
   if (!hooks || typeof hooks !== "object") return {};
   const holder = entry as any;
-  const cells: Map<string, any> = holder.__hookCells ?? (holder.__hookCells = new Map());
+  const cells: Map<string, any> =
+    holder.__hookCells ?? (holder.__hookCells = new Map());
   const out: Record<string, unknown> = {};
   for (const [name, hook] of Object.entries(hooks)) {
     if (!hook || typeof hook !== "object") continue;
     let cell = cells.get(name);
     if (!cell) {
-      cell = { hook, value: undefined, valid: false, selector: (state: any) => state };
+      cell = {
+        hook,
+        value: undefined,
+        valid: false,
+        selector: (state: any) => state,
+      };
       cells.set(name, cell);
     }
     cell.hook = hook;
-    const read = () => (typeof cell.hook.getSnapshot === "function" ? cell.hook.getSnapshot() : undefined);
+    const read = () =>
+      typeof cell.hook.getSnapshot === "function"
+        ? cell.hook.getSnapshot()
+        : undefined;
     const subscribe = (listener: () => void) => {
       cell.valid = false;
-      const dispose = typeof cell.hook.subscribe === "function"
-        ? cell.hook.subscribe(() => {
-            cell.valid = false;
-            listener();
-          })
-        : undefined;
+      const dispose =
+        typeof cell.hook.subscribe === "function"
+          ? cell.hook.subscribe(() => {
+              cell.valid = false;
+              listener();
+            })
+          : undefined;
       return typeof dispose === "function" ? dispose : () => {};
     };
     const getSnapshot = () => {
@@ -1146,9 +1286,11 @@ function dshHookProps(
       }
       return cell.value;
     };
-    out[`use${String(name).replace(/(^|[-_.\s])(\w)/g, (_, __, ch: string) => ch.toUpperCase())}`] = (
-      selector: (state: any) => unknown = (state: any) => state,
-    ) => {
+    out[
+      `use${String(name).replace(/(^|[-_.\s])(\w)/g, (_, __, ch: string) =>
+        ch.toUpperCase(),
+      )}`
+    ] = (selector: (state: any) => unknown = (state: any) => state) => {
       cell.selector = selector;
       // The hook name is derived from the DSH store name at runtime, so the
       // `use*` prefix cannot be static; this is still one real hook call.
@@ -1204,7 +1346,9 @@ const composerActions = {
   submit: () => {
     const el = composerTextarea();
     if (!el) return false;
-    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
     return true;
   },
   focus: () => Boolean(composerTextarea()?.focus()),
@@ -1223,7 +1367,10 @@ function renderEntry(
     try {
       injected = entry.inject() || {};
     } catch (error) {
-      console.warn(`[dsh-compat] ${result.pluginId}:${entry.id} inject() failed:`, error);
+      console.warn(
+        `[dsh-compat] ${result.pluginId}:${entry.id} inject() failed:`,
+        error,
+      );
     }
   }
   const message = context?.message;
@@ -1238,7 +1385,8 @@ function renderEntry(
     namespace: entry.meta?.key ?? null,
     t: result.translate?.(entry.meta?.locale) ?? ((key: string) => key),
     session: context?.threadId ? { id: context.threadId } : null,
-    ...(slot === "conversation.input.left" || slot === "conversation.input.overlay"
+    ...(slot === "conversation.input.left" ||
+    slot === "conversation.input.overlay"
       ? { inputActions: composerActions }
       : {}),
     // ``conversation.view`` decorates one message; other slots get null so
@@ -1256,11 +1404,15 @@ function renderEntry(
     entry,
   };
   const node = (
-    <SurfaceBoundary pluginId={result.pluginId} surfaceId={`${slot}:${entry.id}`}>
+    <SurfaceBoundary
+      pluginId={result.pluginId}
+      surfaceId={`${slot}:${entry.id}`}
+    >
       <DshEntryRenderer entry={entry} props={props} />
     </SurfaceBoundary>
   );
-  if (!target.overlay) return <React.Fragment key={entry.id}>{node}</React.Fragment>;
+  if (!target.overlay)
+    return <React.Fragment key={entry.id}>{node}</React.Fragment>;
   // Overlays float above the page, so they mount on <body> instead of
   // inheriting the sidebar/messages layout box.
   return createPortal(node, document.body, entry.id);
@@ -1292,10 +1444,15 @@ export function DshSlotSurface({
   }
   const visible = result.entries.filter(
     (entry) =>
-      mapDshSlot(entry.dshSlot)?.slot === slot && (!entryId || entry.id === entryId),
+      mapDshSlot(entry.dshSlot)?.slot === slot &&
+      (!entryId || entry.id === entryId),
   );
   if (visible.length === 0) return null;
-  return <>{visible.map((entry) => renderEntry(result, entry, slot, host, context))}</>;
+  return (
+    <>
+      {visible.map((entry) => renderEntry(result, entry, slot, host, context))}
+    </>
+  );
 }
 
 /**
@@ -1320,17 +1477,27 @@ export function DshPageView({
 }) {
   const visible = result.entries.filter(
     (entry) =>
-      mapDshSlot(entry.dshSlot)?.slot === slot && (!entryId || entry.id === entryId),
+      mapDshSlot(entry.dshSlot)?.slot === slot &&
+      (!entryId || entry.id === entryId),
   );
   if (visible.length === 0) return null;
   return (
-    <div className="dsh-plugin-page" data-dsh-plugin-page={`${result.pluginId}:${slot}`}>
+    <div
+      className="dsh-plugin-page"
+      data-dsh-plugin-page={`${result.pluginId}:${slot}`}
+    >
       {visible.map((entry) => renderEntry(result, entry, slot, host, context))}
     </div>
   );
 }
 
-function DshEntryRenderer({ entry, props }: { entry: DshSlotEntry; props: any }) {
+function DshEntryRenderer({
+  entry,
+  props,
+}: {
+  entry: DshSlotEntry;
+  props: any;
+}) {
   const Comp = entry.render;
   return <Comp {...props} />;
 }

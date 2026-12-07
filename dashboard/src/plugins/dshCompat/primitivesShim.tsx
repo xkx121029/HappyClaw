@@ -44,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, AnyProps>(function Dsh
         justifyContent: "center",
         gap: 6,
         padding: own.size === "sm" ? "3px 9px" : "6px 14px",
-        borderRadius: 8,
+        borderRadius: "var(--fn-radius-md)",
         border: variant === "primary" ? "none" : border,
         background: variant === "primary" ? primary : "transparent",
         color: variant === "primary" ? "#fff" : "inherit",
@@ -68,7 +68,7 @@ export const Input = React.forwardRef<HTMLInputElement, AnyProps>(function DshIn
       {...rest}
       style={{
         padding: "4px 8px",
-        borderRadius: 6,
+        borderRadius: "var(--fn-radius-sm)",
         border,
         background: "var(--dsw-alias-bg-l1, transparent)",
         color: "inherit",
@@ -88,7 +88,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, AnyProps>(
         {...rest}
         style={{
           padding: "6px 8px",
-          borderRadius: 6,
+          borderRadius: "var(--fn-radius-sm)",
           border,
           background: "var(--dsw-alias-bg-l1, transparent)",
           color: "inherit",
@@ -108,7 +108,7 @@ export const Select = React.forwardRef<HTMLSelectElement, AnyProps>(function Dsh
       {...rest}
       style={{
         padding: "4px 8px",
-        borderRadius: 6,
+        borderRadius: "var(--fn-radius-sm)",
         border,
         background: "var(--dsw-alias-bg-l1, transparent)",
         color: "inherit",

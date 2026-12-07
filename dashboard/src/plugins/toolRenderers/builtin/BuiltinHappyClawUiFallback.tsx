@@ -7,7 +7,7 @@ import { isSilentPluginUiData } from "../isPinnedToolUi";
 const cardStyle: CSSProperties = {
   marginTop: 0,
   padding: "12px 14px",
-  borderRadius: 10,
+  borderRadius: "var(--fn-radius-lg)",
   border: "1px solid #d0d5dd",
   background: "#ffffff",
   color: "#1f2937",

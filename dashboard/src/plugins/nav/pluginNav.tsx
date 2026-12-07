@@ -30,7 +30,7 @@ function pluginIcon(plugin: InstalledPlugin) {
         alt=""
         width={iconSize}
         height={iconSize}
-        style={{ objectFit: "contain", borderRadius: 4 }}
+        style={{ objectFit: "contain", borderRadius: "var(--fn-radius-xs)" }}
       />
     );
   }

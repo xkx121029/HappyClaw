@@ -39,7 +39,7 @@ export class SurfaceBoundary extends Component<
           role="alert"
           style={{
             border: "1px solid rgba(220, 38, 38, 0.45)",
-            borderRadius: 12,
+            borderRadius: "var(--fn-radius-lg)",
             padding: "10px 12px",
             fontSize: 12,
             lineHeight: 1.5,

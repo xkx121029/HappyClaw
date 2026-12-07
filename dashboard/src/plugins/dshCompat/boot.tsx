@@ -78,7 +78,7 @@ function entryIcon(entry: DshSlotEntry): ReactNode {
         alt: "",
         width: 14,
         height: 14,
-        style: { objectFit: "contain", borderRadius: 3 },
+        style: { objectFit: "contain", borderRadius: "var(--fn-radius-xs)" },
       });
     }
     return createElement("span", { "aria-hidden": "true" }, raw);
