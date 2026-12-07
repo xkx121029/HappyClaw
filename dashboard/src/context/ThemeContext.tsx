@@ -21,6 +21,13 @@ import {
   type ThemePalette,
 } from "../styles/themePalettes";
 import { initFontScale } from "../styles/fontScaleStorage";
+import {
+  initRadiusScale,
+  readRadiusCustom,
+  readRadiusScale,
+  writeRadiusScale,
+  type RadiusScale,
+} from "../styles/radiusScaleStorage";
 
 export type { ThemePreference };
 
@@ -47,6 +54,14 @@ interface ThemeContextValue {
   toggle: () => void;
   /** Whether the current mode is considered "dark" for Ant Design */
   isDark: boolean;
+  /** Corner radius ramp preference (紧凑 / 标准 / 圆润 / 自定义) */
+  radiusScale: RadiusScale;
+  /** Set corner radius ramp */
+  setRadiusScale: (scale: RadiusScale) => void;
+  /** Custom radius anchor in px (md 档), used when radiusScale === "custom" */
+  radiusCustom: number;
+  /** Set the custom radius anchor and switch to the custom ramp */
+  setRadiusCustom: (px: number) => void;
   /** Load the signed-in user's palette. ``null`` restores the shared boot theme. */
   bindUser: (userId: number | null) => void;
 }
@@ -61,6 +76,10 @@ const ThemeContext = createContext<ThemeContextValue>({
   setCustomColor: () => {},
   toggle: () => {},
   isDark: false,
+  radiusScale: "standard",
+  setRadiusScale: () => {},
+  radiusCustom: 8,
+  setRadiusCustom: () => {},
   bindUser: () => {},
 });
 
@@ -81,6 +100,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => {
     const stored = loadAppearanceOnBoot();
     initFontScale();
+    initRadiusScale();
     document.documentElement.setAttribute("data-palette", stored.palette);
     document.documentElement.setAttribute(
       "data-theme",
@@ -96,6 +116,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const [customColor, setCustomColorState] = useState<string>(
     () => loadAppearanceOnBoot().customColor ?? "",
+  );
+
+  const [radiusScale, setRadiusScaleState] = useState<RadiusScale>(() =>
+    readRadiusScale(),
+  );
+
+  const [radiusCustom, setRadiusCustomState] = useState<number>(() =>
+    readRadiusCustom(),
   );
 
   const [mode, setMode] = useState<ThemeMode>(() => resolveMode(preference));
@@ -197,6 +225,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setRadiusScale = useCallback(
+    (scale: RadiusScale) => {
+      writeRadiusScale(scale, radiusCustom);
+      setRadiusScaleState(scale);
+    },
+    [radiusCustom],
+  );
+
+  const setRadiusCustom = useCallback((px: number) => {
+    // 拖自定义滑杆即代表用户想用自定义档，顺手切过去。
+    writeRadiusScale("custom", px);
+    setRadiusCustomState(px);
+    setRadiusScaleState("custom");
+  }, []);
+
   const toggle = useCallback(() => {
     setPreferenceState((prev) => {
       if (prev === "light") return "dark";
@@ -217,6 +260,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setCustomColor,
         toggle,
         isDark: isDarkMode(mode),
+        radiusScale,
+        setRadiusScale,
+        radiusCustom,
+        setRadiusCustom,
         bindUser,
       }}
     >

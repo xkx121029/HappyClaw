@@ -14,8 +14,11 @@ import { GLASS_PRESETS } from "./presets";
 import { useGlassSettings } from "./GlassSettingsContext";
 import { detectGlassEngine } from "./engine";
 import {
+  GLASS_BACKGROUND_ORDER,
+  glassBackgroundPreview,
   GLASS_PRESET_ORDER,
   presetTuning,
+  type GlassBackground,
   type GlassEnginePreference,
 } from "./settings";
 
@@ -100,6 +103,41 @@ export function GlassSettingsPanel({ className }: GlassSettingsPanelProps) {
           aria-label={t("account.glassEnable", "启用液态玻璃")}
         />
       </div>
+
+      <Row
+        label={t("account.glassBackground", "玻璃背景")}
+        value={t(
+          `account.glassBackgroundNames.${settings.background}`,
+          settings.background,
+        )}
+        hint={t(
+          "account.glassBackgroundHint",
+          "玻璃需要后面有景物才透得出来；纯色底上只是一层淡膜。",
+        )}
+      >
+        <div className={styles.swatchRow}>
+          {GLASS_BACKGROUND_ORDER.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className={
+                settings.background === key
+                  ? `${styles.swatchBtn} ${styles.swatchActive}`
+                  : styles.swatchBtn
+              }
+              style={{
+                backgroundImage: glassBackgroundPreview(key),
+                backgroundColor: "var(--fn-bg-container)",
+              }}
+              aria-pressed={settings.background === key}
+              aria-label={t(`account.glassBackgroundNames.${key}`, key)}
+              title={t(`account.glassBackgroundNames.${key}`, key)}
+              disabled={!settings.enabled}
+              onClick={() => update({ background: key as GlassBackground })}
+            />
+          ))}
+        </div>
+      </Row>
 
       <Row
         label={t("account.glassTransparency", "透明度")}
@@ -207,7 +245,10 @@ export function GlassSettingsPanel({ className }: GlassSettingsPanelProps) {
         />
       </Row>
 
-      <Row label={t("account.glassBevel", "倒角")} value={tuning.bevel.toFixed(2)}>
+      <Row
+        label={t("account.glassBevel", "倒角")}
+        value={tuning.bevel.toFixed(2)}
+      >
         <Slider
           className={styles.slider}
           min={0}

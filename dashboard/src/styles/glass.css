@@ -7,6 +7,40 @@
    这里只消费变量，不再计算；html[data-glass="off"] 时全部回退实色。
    ================================================================ */
 
+/* ---------- 玻璃背景（景物） ----------
+   设置里的「玻璃背景」把一对渐变写成 --hc-scene-light / --hc-scene-dark。
+   桌面端画在 body 的固定伪元素上，手机端由 .m-app 消费同一个变量；
+   plain 时变量为 none，什么都不画。 */
+html[data-glass="on"][data-glass-scene] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--hc-scene-light, none);
+}
+html[data-theme="dark"][data-glass="on"][data-glass-scene] body::before {
+  background-image: var(--hc-scene-dark, none);
+}
+
+/* body 自己的实色底会盖住 z-index:-1 的景物（html 底色仍是兜底），
+   所以开启景物时让 body 让开。 */
+html[data-glass="on"][data-glass-scene] body {
+  background-color: transparent;
+}
+
+/* 页面壳层与内容容器同样要让开，否则渐变被内联实色挡住。
+   聊天页保持原实色底（正文区域优先可读性），不参与场景。 */
+html[data-glass="on"][data-glass-scene]:not(.happyclaw-chat-open)
+  .happyclaw-window-shell {
+  background: transparent !important;
+}
+html[data-glass="on"][data-glass-scene]:not(.happyclaw-chat-open)
+  .page-container,
+html[data-glass="on"][data-glass-scene]:not(.happyclaw-chat-open) .ant-layout {
+  background-color: transparent !important;
+}
+
 :root {
   /* 深色主题的「玻璃膜」：液体玻璃的 tint 只能压暗，深色背景下会完全隐形，
      所以叠层与弹层额外加一层极淡的白色膜，让玻璃有厚度。 */
@@ -112,22 +146,24 @@ html[data-glass="on"] {
     saturate(var(--hc-g-header-sat));
 }
 
+/* 内容层（卡片）：安静面，不挂 backdrop-filter。
+   卡片是正文的背景板，模糊只会让文字发糊、层级消失；这里只用
+   「半透明底 + 发丝描边 + 内高光」，和悬浮层的真玻璃区分开。 */
 html[data-glass="on"] .fn-glass-surface {
-  background-color: var(--hc-g-card-tint, var(--fn-bg-container)) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--hc-g-card-tint, var(--fn-bg-container)) 88%,
+    transparent
+  ) !important;
   background-image: linear-gradient(
     180deg,
     var(--hc-glass-film) 0%,
     rgba(255, 255, 255, 0) 70%
   ) !important;
   border-color: var(--hc-g-card-border, var(--fn-border-primary)) !important;
-  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
-    saturate(var(--hc-g-card-sat, 1));
-  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
-    saturate(var(--hc-g-card-sat, 1));
   box-shadow:
-    inset 0 1px 0 var(--hc-g-card-sheen, transparent),
-    inset 0 0 0 1px var(--hc-g-card-edge, transparent),
-    var(--hc-g-card-shadow, none);
+    inset 0 1px 0 var(--hc-sheen-soft, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.04);
 }
 
 html[data-glass="on"] .fn-glass-bar {
@@ -154,10 +190,11 @@ html[data-glass="on"]
   ) !important;
 }
 
-/* ---------- 按钮：液态玻璃按需出现 ----------
-   静置时保留组件自身底色，不挂常驻玻璃块；hover / 键盘聚焦时才浮起中性
-   玻璃，整体更克制。导航行、发送键、Switch、文字按钮要么已经自带玻璃，
-   要么本身就是控件，用 data-glass-plain / 类名片段排除。
+/* ---------- 按钮：玻璃只给主操作 ----------
+   不是所有按钮都上玻璃——几十个图标按钮各顶一块玻璃砖会让界面既花又平。
+   这里只在 hover / 键盘聚焦时给普通按钮浮一层中性玻璃（点得出来的反馈），
+   主按钮常驻品牌玻璃（send 档）。导航行、发送键、Switch、文字按钮、
+   移动端控件有自己的材质，排除。
    排除链包在 :where() 里压低特异性，避免盖掉主按钮的品牌玻璃。 */
 html[data-glass="on"]
   button:where(
@@ -205,21 +242,21 @@ html[data-glass="on"] .fn-glass-field {
     saturate(var(--hc-g-field-sat, 1));
 }
 
-/* ---------- antd Card：全站卡片一次性接上玻璃 ---------- */
+/* ---------- antd Card：内容层，安静面（不模糊） ---------- */
 html[data-glass="on"] .ant-card,
 html[data-glass="on"] .happyclaw-card {
-  background: var(--hc-g-card-tint, var(--fn-bg-container)) !important;
+  background: color-mix(
+    in srgb,
+    var(--hc-g-card-tint, var(--fn-bg-container)) 88%,
+    transparent
+  ) !important;
   background-image: linear-gradient(
     180deg,
     var(--hc-glass-film) 0%,
     rgba(255, 255, 255, 0) 70%
   ) !important;
-  backdrop-filter: blur(var(--hc-g-card-blur, 0px))
-    saturate(var(--hc-g-card-sat, 1));
-  -webkit-backdrop-filter: blur(var(--hc-g-card-blur, 0px))
-    saturate(var(--hc-g-card-sat, 1));
   border-color: var(--hc-g-card-border, var(--fn-border-primary)) !important;
-  box-shadow: inset 0 1px 0 var(--hc-g-card-sheen, transparent) !important;
+  box-shadow: inset 0 1px 0 var(--hc-sheen-soft, transparent) !important;
 }
 
 html[data-glass="on"] .ant-card-head,
@@ -234,6 +271,585 @@ html[data-glass="on"] .happyclaw-card-head {
 html[data-glass="on"] .ant-card .ant-card-body,
 html[data-glass="on"] .happyclaw-card .happyclaw-card-body {
   background: transparent !important;
+}
+
+/* ---------- 多层玻璃控件 ----------
+   控件不是「一块玻璃」，而是「内凹轨道 + 抬起的小玻璃」两层：
+     轨道 = field 档（压暗的底 + 内阴影 + 发丝边），读作凹槽；
+     滑块 / 选中项 / 开关把手 = chip 档（亮一点 + 顶部高光 + 外投影），读作浮起。
+   两层同源，所以调档位参数时整组控件一起变，不会一半亮一半暗。
+
+   三个本地材质变量（只在本段消费，不进全局 token 表）：
+     --hc-track  凹槽底。纯 field 染色在浅色下几乎是白色，轨道会「消失」，
+                 所以掺一点中性填充；深色反过来掺一层白，凹槽才看得见。
+     --hc-raise  抬起面 = chip 档（品牌 0.24）。缺失时退回轨道色，首帧不空。
+     --hc-knob   中性抬起面（未选中的勾选框 / 单选框 / 步骤圆点）：不染色，
+                 只靠顶部高光抬起，避免所有未选中项都被染成品牌色。
+   控件面积小，模糊看不出来却要付合成成本，所以这一层不挂 backdrop-filter，
+   层次全部由内外阴影完成。 */
+
+html[data-glass="on"] {
+  --hc-track: color-mix(
+    in srgb,
+    var(--hc-g-field-tint, rgba(250, 250, 252, 0.2)) 60%,
+    rgba(15, 17, 23, 0.075)
+  );
+  --hc-raise: var(--hc-g-chip-tint, var(--hc-track));
+  --hc-knob: color-mix(
+    in srgb,
+    var(--fn-bg-container, #ffffff) 82%,
+    transparent
+  );
+}
+
+html[data-theme="dark"][data-glass="on"] {
+  --hc-track: color-mix(
+    in srgb,
+    var(--hc-g-field-tint, rgba(26, 28, 34, 0.12)) 45%,
+    rgba(255, 255, 255, 0.13)
+  );
+  --hc-knob: color-mix(
+    in srgb,
+    var(--fn-bg-container, #11131a) 86%,
+    rgba(255, 255, 255, 0.1)
+  );
+}
+
+/* 1) 分段控件：轨道内凹，选中项浮起 */
+html[data-glass="on"] :is(.happyclaw-segmented, .ant-segmented) {
+  background: var(--hc-track) !important;
+  border: 1px solid var(--hc-g-field-border, var(--fn-border-primary));
+  box-shadow:
+    inset 0 1px 2px rgba(15, 17, 23, 0.1),
+    inset 0 -1px 0 var(--hc-sheen-soft, transparent);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-segmented, .ant-segmented)
+  :is(.happyclaw-segmented-item, .ant-segmented-item) {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-segmented, .ant-segmented)
+  :is(.happyclaw-segmented-item, .ant-segmented-item):not(
+    :is(.happyclaw-segmented-item-selected, .ant-segmented-item-selected)
+  ):not(
+    :is(.happyclaw-segmented-item-disabled, .ant-segmented-item-disabled)
+  ):hover {
+  background: color-mix(
+    in srgb,
+    var(--fn-text-primary, #1f2229) 6%,
+    transparent
+  ) !important;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-segmented, .ant-segmented)
+  :is(.happyclaw-segmented-item-selected, .ant-segmented-item-selected),
+html[data-glass="on"]
+  :is(.happyclaw-segmented, .ant-segmented)
+  :is(.happyclaw-segmented-thumb, .ant-segmented-thumb) {
+  background: var(--hc-raise) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--hc-sheen-soft, transparent) 0%,
+    rgba(255, 255, 255, 0) 68%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    inset 0 -1px 0 rgba(15, 17, 23, 0.06),
+    0 1px 2px rgba(15, 17, 23, 0.1),
+    0 2px 6px -2px rgba(15, 17, 23, 0.16) !important;
+}
+
+/* 2) 开关：轨道是凹槽，把手是一枚小玻璃圆盘 */
+html[data-glass="on"] :is(.happyclaw-switch, .ant-switch) {
+  background: var(--hc-track) !important;
+  border: 1px solid var(--hc-g-field-border, transparent) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 17, 23, 0.16);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-switch, .ant-switch):hover:not(
+    :is(.happyclaw-switch-disabled, .ant-switch-disabled)
+  ):not(:is(.happyclaw-switch-checked, .ant-switch-checked)) {
+  background: color-mix(
+    in srgb,
+    var(--hc-track) 88%,
+    var(--fn-text-primary, #1f2229) 12%
+  ) !important;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-switch, .ant-switch):is(
+    .happyclaw-switch-checked,
+    .ant-switch-checked
+  ) {
+  /* 选中态以品牌色为主、send 档染色为辅：低于 80% 的品牌色会让白色把手
+     失去对比，但完全不掺玻璃又和发送键不是一套材质。 */
+  background: color-mix(
+    in srgb,
+    var(--fn-color-brand, #e85d75) 76%,
+    var(--hc-g-send-tint, transparent)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-g-send-sheen, transparent),
+    inset 0 -1px 2px rgba(15, 17, 23, 0.18),
+    0 0 0 1px
+      color-mix(in srgb, var(--fn-color-brand, #e85d75) 28%, transparent);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-switch, .ant-switch)
+  :is(.happyclaw-switch-handle, .ant-switch-handle)::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(255, 255, 255, 0.84) 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 17, 23, 0.12),
+    0 1px 2px rgba(15, 17, 23, 0.26),
+    0 2px 5px -1px rgba(15, 17, 23, 0.28);
+}
+
+html[data-theme="dark"][data-glass="on"]
+  :is(.happyclaw-switch, .ant-switch)
+  :is(.happyclaw-switch-handle, .ant-switch-handle)::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.7) 100%
+  ) !important;
+}
+
+/* 3) 滑杆：槽内凹、填充是品牌亮带、把手是玻璃圆点 */
+html[data-glass="on"]
+  :is(.happyclaw-slider, .ant-slider)
+  :is(.happyclaw-slider-rail, .ant-slider-rail) {
+  background: var(--hc-track) !important;
+  border: 1px solid var(--hc-g-field-border, transparent);
+  box-shadow: inset 0 1px 2px rgba(15, 17, 23, 0.14);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-slider, .ant-slider)
+  :is(.happyclaw-slider-track, .ant-slider-track) {
+  background: linear-gradient(
+    90deg,
+    color-mix(
+        in srgb,
+        var(--fn-color-brand, #e85d75) 76%,
+        rgba(255, 255, 255, 0.42)
+      )
+      0%,
+    var(--fn-color-brand, #e85d75) 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 1px 2px rgba(15, 17, 23, 0.12);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-slider, .ant-slider)
+  :is(.happyclaw-slider-handle, .ant-slider-handle)::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(255, 255, 255, 0.86) 100%
+  ) !important;
+  box-shadow:
+    0 0 0 2px
+      color-mix(in srgb, var(--fn-color-brand, #e85d75) 34%, transparent),
+    0 1px 3px rgba(15, 17, 23, 0.28),
+    0 2px 6px -2px rgba(15, 17, 23, 0.3) !important;
+  transition: box-shadow 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-slider, .ant-slider):hover
+  :is(.happyclaw-slider-handle, .ant-slider-handle)::after,
+html[data-glass="on"]
+  :is(.happyclaw-slider, .ant-slider)
+  :is(.happyclaw-slider-handle, .ant-slider-handle):focus::after {
+  box-shadow:
+    0 0 0 5px
+      color-mix(in srgb, var(--fn-color-brand, #e85d75) 18%, transparent),
+    0 1px 3px rgba(15, 17, 23, 0.28) !important;
+}
+
+/* 4) 勾选 / 单选：未选中是中性小玻璃，选中换成品牌玻璃 */
+html[data-glass="on"]
+  :is(.happyclaw-checkbox, .ant-checkbox)
+  :is(.happyclaw-checkbox-inner, .ant-checkbox-inner),
+html[data-glass="on"]
+  :is(.happyclaw-radio, .ant-radio)
+  :is(.happyclaw-radio-inner, .ant-radio-inner) {
+  background: var(--hc-knob) !important;
+  border-color: var(--hc-g-field-border, var(--fn-border-primary)) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.08);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-checkbox-checked, .ant-checkbox-checked)
+  :is(.happyclaw-checkbox-inner, .ant-checkbox-inner),
+html[data-glass="on"]
+  :is(.happyclaw-radio-checked, .ant-radio-checked)
+  :is(.happyclaw-radio-inner, .ant-radio-inner) {
+  background: color-mix(
+    in srgb,
+    var(--fn-color-brand, #e85d75) 82%,
+    var(--hc-g-send-tint, transparent)
+  ) !important;
+  border-color: transparent !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 1px 3px rgba(15, 17, 23, 0.18);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-checkbox-wrapper, .ant-checkbox-wrapper):hover
+  :is(.happyclaw-checkbox-inner, .ant-checkbox-inner),
+html[data-glass="on"]
+  :is(.happyclaw-radio-wrapper, .ant-radio-wrapper):hover
+  :is(.happyclaw-radio-inner, .ant-radio-inner) {
+  border-color: color-mix(
+    in srgb,
+    var(--fn-color-brand, #e85d75) 52%,
+    var(--fn-border-primary, transparent)
+  ) !important;
+}
+
+/* 5) 输入框 / 选择器：内凹的内胆 */
+html[data-glass="on"] :is(.happyclaw-input, .ant-input),
+html[data-glass="on"]
+  :is(.happyclaw-input-affix-wrapper, .ant-input-affix-wrapper),
+html[data-glass="on"]
+  :is(.happyclaw-select, .ant-select)
+  :is(.happyclaw-select-selector, .ant-select-selector),
+html[data-glass="on"] :is(.happyclaw-picker, .ant-picker),
+html[data-glass="on"] :is(.happyclaw-input-number, .ant-input-number) {
+  /* 内胆要能承载文字：只留 60% 的染色，其余用容器色补实，
+     否则长文本压在模糊底上对比度不够。 */
+  background: color-mix(
+    in srgb,
+    var(--hc-g-field-tint, rgba(250, 250, 252, 0.2)) 62%,
+    var(--fn-bg-container, #ffffff)
+  ) !important;
+  border-color: var(--hc-g-field-border, var(--fn-border-primary)) !important;
+  backdrop-filter: blur(var(--hc-g-field-blur)) saturate(var(--hc-g-field-sat));
+  -webkit-backdrop-filter: blur(var(--hc-g-field-blur))
+    saturate(var(--hc-g-field-sat));
+  box-shadow: inset 0 1px 2px rgba(15, 17, 23, 0.09);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-input-affix-wrapper, .ant-input-affix-wrapper)
+  > :is(.happyclaw-input, .ant-input),
+html[data-glass="on"]
+  :is(.happyclaw-input-number, .ant-input-number)
+  > :is(.happyclaw-input-number-input, .ant-input-number-input) {
+  background: transparent !important;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 聚焦：内胆边缘换成品牌色 + 一圈很淡的光环，和「凹槽被点亮」是一个意思。 */
+html[data-glass="on"] :is(.happyclaw-input, .ant-input):focus,
+html[data-glass="on"]
+  :is(.happyclaw-input-affix-wrapper-focused, .ant-input-affix-wrapper-focused),
+html[data-glass="on"]
+  :is(.happyclaw-select-focused, .ant-select-focused)
+  :is(.happyclaw-select-selector, .ant-select-selector),
+html[data-glass="on"] :is(.happyclaw-picker-focused, .ant-picker-focused),
+html[data-glass="on"]
+  :is(.happyclaw-input-number-focused, .ant-input-number-focused) {
+  border-color: var(--fn-border-focus, var(--fn-color-brand)) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(15, 17, 23, 0.06),
+    0 0 0 3px
+      color-mix(in srgb, var(--fn-border-focus, #e85d75) 16%, transparent) !important;
+}
+
+/* 6) 进度条：凹槽 + 品牌亮带 */
+html[data-glass="on"] :is(.happyclaw-progress-inner, .ant-progress-inner) {
+  background: var(--hc-track) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 17, 23, 0.14);
+}
+
+html[data-glass="on"] :is(.happyclaw-progress-bg, .ant-progress-bg) {
+  background: linear-gradient(
+    90deg,
+    color-mix(
+        in srgb,
+        var(--fn-color-brand, #e85d75) 76%,
+        rgba(255, 255, 255, 0.42)
+      )
+      0%,
+    var(--fn-color-brand, #e85d75) 100%
+  ) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+/* 7) 分页 / 标签页：选中项是一枚小玻璃 */
+html[data-glass="on"] :is(.happyclaw-pagination-item, .ant-pagination-item) {
+  background: var(--hc-track) !important;
+  border-color: var(--hc-g-field-border, transparent) !important;
+  box-shadow: inset 0 1px 0 var(--hc-sheen-soft, transparent);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-pagination-item, .ant-pagination-item):not(
+    :is(.happyclaw-pagination-item-active, .ant-pagination-item-active)
+  ):hover {
+  background: color-mix(
+    in srgb,
+    var(--fn-text-primary, #1f2229) 7%,
+    transparent
+  ) !important;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-pagination-item-active, .ant-pagination-item-active) {
+  background: var(--hc-raise) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 3px rgba(15, 17, 23, 0.12) !important;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-tabs, .ant-tabs)
+  :is(.happyclaw-tabs-tab, .ant-tabs-tab) {
+  transition: background-color 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-tabs, .ant-tabs)
+  :is(.happyclaw-tabs-tab, .ant-tabs-tab):is(
+    .happyclaw-tabs-tab-active,
+    .ant-tabs-tab-active
+  ) {
+  background: var(--hc-raise);
+  border-radius: var(--fn-radius-md);
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.08);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-tabs, .ant-tabs)
+  :is(.happyclaw-tabs-ink-bar, .ant-tabs-ink-bar) {
+  background: var(--fn-color-brand, #e85d75) !important;
+  box-shadow: 0 0 6px
+    color-mix(in srgb, var(--fn-color-brand, #e85d75) 55%, transparent);
+}
+
+/* 8) 标签：只加厚度，不改底色 */
+html[data-glass="on"] :is(.happyclaw-tag, .ant-tag) {
+  /* 标签有十余种预设色（processing / success / 自定义 hex），一旦覆盖
+     background 就会把语义色洗掉；所以这里只补高光与投影。 */
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-soft, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.07);
+}
+
+/* 9) 按钮式单选组：整条内凹，选中按钮抬起 */
+html[data-glass="on"]
+  :is(.happyclaw-radio-group, .ant-radio-group)
+  :is(.happyclaw-radio-button-wrapper, .ant-radio-button-wrapper) {
+  background: var(--hc-track);
+  border-color: var(--hc-g-field-border, var(--fn-border-primary)) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 17, 23, 0.1);
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-radio-group, .ant-radio-group)
+  :is(
+    .happyclaw-radio-button-wrapper-checked,
+    .ant-radio-button-wrapper-checked
+  ) {
+  background: var(--hc-raise) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 3px rgba(15, 17, 23, 0.14) !important;
+}
+
+/* 10) 下拉 / 菜单：选中项抬起，悬停只提亮 */
+html[data-glass="on"]
+  :is(.happyclaw-dropdown-menu, .ant-dropdown-menu)
+  :is(.happyclaw-dropdown-menu-item-selected, .ant-dropdown-menu-item-selected),
+html[data-glass="on"]
+  :is(.happyclaw-select-dropdown, .ant-select-dropdown)
+  :is(
+    .happyclaw-select-item-option-selected,
+    .ant-select-item-option-selected
+  ) {
+  background: var(--hc-raise) !important;
+  box-shadow: inset 0 1px 0 var(--hc-sheen-strong, transparent);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-dropdown-menu, .ant-dropdown-menu)
+  :is(.happyclaw-dropdown-menu-item, .ant-dropdown-menu-item):hover,
+html[data-glass="on"]
+  :is(.happyclaw-select-dropdown, .ant-select-dropdown)
+  :is(.happyclaw-select-item-option-active, .ant-select-item-option-active):not(
+    :is(
+        .happyclaw-select-item-option-selected,
+        .ant-select-item-option-selected
+      )
+  ) {
+  background: color-mix(
+    in srgb,
+    var(--fn-text-primary, #1f2229) 7%,
+    transparent
+  ) !important;
+}
+
+/* 11) 步骤条：圆点是抬起的小玻璃，当前步骤点亮成品牌 */
+html[data-glass="on"]
+  :is(.happyclaw-steps, .ant-steps)
+  :is(.happyclaw-steps-item-icon, .ant-steps-item-icon) {
+  background: var(--hc-knob) !important;
+  border-color: var(--hc-g-field-border, var(--fn-border-primary)) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.08);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-steps, .ant-steps)
+  :is(.happyclaw-steps-item-finish, .ant-steps-item-finish)
+  :is(.happyclaw-steps-item-icon, .ant-steps-item-icon) {
+  background: var(--hc-raise) !important;
+  border-color: transparent !important;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-steps, .ant-steps)
+  :is(.happyclaw-steps-item-process, .ant-steps-item-process)
+  :is(.happyclaw-steps-item-icon, .ant-steps-item-icon) {
+  background: color-mix(
+    in srgb,
+    var(--fn-color-brand, #e85d75) 82%,
+    var(--hc-g-send-tint, transparent)
+  ) !important;
+  border-color: transparent !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 0 0 3px
+      color-mix(in srgb, var(--fn-color-brand, #e85d75) 16%, transparent) !important;
+}
+
+/* 12) 折叠面板：整块是内容层，标题行才是控件层 */
+html[data-glass="on"] :is(.happyclaw-collapse, .ant-collapse) {
+  background: transparent !important;
+  border-color: var(--hc-g-field-border, var(--fn-border-primary)) !important;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-collapse, .ant-collapse)
+  > :is(.happyclaw-collapse-item, .ant-collapse-item)
+  > :is(.happyclaw-collapse-header, .ant-collapse-header) {
+  background: transparent;
+  transition: background-color 0.18s ease;
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-collapse, .ant-collapse)
+  > :is(.happyclaw-collapse-item, .ant-collapse-item)
+  > :is(.happyclaw-collapse-header, .ant-collapse-header):hover {
+  background: color-mix(
+    in srgb,
+    var(--fn-text-primary, #1f2229) 4%,
+    transparent
+  );
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-collapse, .ant-collapse)
+  > :is(.happyclaw-collapse-item-active, .ant-collapse-item-active)
+  > :is(.happyclaw-collapse-header, .ant-collapse-header) {
+  background: var(--hc-track);
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-collapse, .ant-collapse)
+  > :is(.happyclaw-collapse-item, .ant-collapse-item)
+  > :is(.happyclaw-collapse-content, .ant-collapse-content) {
+  background: transparent !important;
+  border-top-color: var(
+    --hc-g-field-border,
+    var(--fn-border-secondary)
+  ) !important;
+}
+
+/* 13) 树：选中节点是一枚小玻璃，悬停只提亮 */
+html[data-glass="on"]
+  :is(.happyclaw-tree, .ant-tree)
+  :is(
+    .happyclaw-tree-node-content-wrapper,
+    .ant-tree-node-content-wrapper
+  ):hover {
+  background: color-mix(
+    in srgb,
+    var(--fn-text-primary, #1f2229) 5%,
+    transparent
+  );
+}
+
+html[data-glass="on"]
+  :is(.happyclaw-tree, .ant-tree)
+  :is(.happyclaw-tree-node-selected, .ant-tree-node-selected) {
+  background: var(--hc-raise) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.1);
+}
+
+/* 14) 颜色选择器 / 数字输入：与输入内胆同一材质 */
+html[data-glass="on"]
+  :is(.happyclaw-color-picker-trigger, .ant-color-picker-trigger) {
+  background: var(--hc-knob) !important;
+  border-color: var(--hc-g-field-border, var(--fn-border-primary)) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hc-sheen-strong, transparent),
+    0 1px 2px rgba(15, 17, 23, 0.08);
+}
+
+/* 深色：轨道本身是浅灰，内阴影必须压得更重才有「凹」的读感。 */
+html[data-theme="dark"][data-glass="on"]
+  :is(.happyclaw-segmented, .ant-segmented),
+html[data-theme="dark"][data-glass="on"] :is(.happyclaw-switch, .ant-switch),
+html[data-theme="dark"][data-glass="on"]
+  :is(.happyclaw-slider, .ant-slider)
+  :is(.happyclaw-slider-rail, .ant-slider-rail),
+html[data-theme="dark"][data-glass="on"]
+  :is(.happyclaw-progress-inner, .ant-progress-inner),
+html[data-theme="dark"][data-glass="on"]
+  :is(.happyclaw-radio-group, .ant-radio-group)
+  :is(.happyclaw-radio-button-wrapper, .ant-radio-button-wrapper) {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42);
 }
 
 /* ---------- 弹窗 / 确认框 ---------- */

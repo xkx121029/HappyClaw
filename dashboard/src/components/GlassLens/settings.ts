@@ -31,6 +31,67 @@ export type GlassEnginePreference =
   | "webgl"
   | "css";
 
+/**
+ * 玻璃后面的「景物」。纯色底上玻璃几乎看不出液态感，所以给一组可选背景：
+ * 渐变本身画在 `body::before` 上，玻璃只是把后面的颜色折射上来。
+ */
+export type GlassBackground = "plain" | "aurora" | "ocean" | "sunset" | "grove";
+
+export const GLASS_BACKGROUND_ORDER: GlassBackground[] = [
+  "plain",
+  "aurora",
+  "ocean",
+  "sunset",
+  "grove",
+];
+
+interface GlassScene {
+  light: string;
+  dark: string;
+}
+
+/** 每个背景一对渐变（浅色 / 深色），只用纯 CSS，不加载图片。 */
+const GLASS_SCENES: Record<GlassBackground, GlassScene> = {
+  plain: { light: "none", dark: "none" },
+  aurora: {
+    light: `radial-gradient(115% 78% at 8% -8%, rgba(232, 93, 117, 0.30), transparent 62%),
+      radial-gradient(90% 62% at 96% 2%, rgba(96, 132, 255, 0.26), transparent 60%),
+      radial-gradient(120% 80% at 50% 104%, rgba(45, 200, 168, 0.22), transparent 64%)`,
+    dark: `radial-gradient(115% 78% at 8% -8%, rgba(232, 93, 117, 0.22), transparent 60%),
+      radial-gradient(90% 62% at 96% 2%, rgba(88, 120, 240, 0.18), transparent 58%),
+      radial-gradient(120% 80% at 50% 104%, rgba(36, 160, 140, 0.14), transparent 62%)`,
+  },
+  ocean: {
+    light: `radial-gradient(120% 80% at 0% 0%, rgba(64, 156, 255, 0.30), transparent 58%),
+      radial-gradient(100% 70% at 100% 8%, rgba(0, 214, 214, 0.24), transparent 56%),
+      radial-gradient(120% 90% at 50% 110%, rgba(84, 104, 255, 0.20), transparent 62%)`,
+    dark: `radial-gradient(120% 80% at 0% 0%, rgba(48, 118, 220, 0.24), transparent 58%),
+      radial-gradient(100% 70% at 100% 8%, rgba(0, 180, 190, 0.16), transparent 56%),
+      radial-gradient(120% 90% at 50% 110%, rgba(58, 76, 200, 0.16), transparent 62%)`,
+  },
+  sunset: {
+    light: `radial-gradient(110% 80% at 10% 0%, rgba(255, 138, 92, 0.30), transparent 60%),
+      radial-gradient(95% 70% at 95% 10%, rgba(255, 92, 148, 0.24), transparent 58%),
+      radial-gradient(120% 90% at 50% 108%, rgba(255, 196, 92, 0.22), transparent 64%)`,
+    dark: `radial-gradient(110% 80% at 10% 0%, rgba(214, 108, 62, 0.24), transparent 60%),
+      radial-gradient(95% 70% at 95% 10%, rgba(200, 70, 118, 0.18), transparent 58%),
+      radial-gradient(120% 90% at 50% 108%, rgba(196, 148, 62, 0.16), transparent 64%)`,
+  },
+  grove: {
+    light: `radial-gradient(115% 78% at 6% -6%, rgba(84, 200, 130, 0.28), transparent 60%),
+      radial-gradient(95% 65% at 98% 6%, rgba(40, 170, 190, 0.24), transparent 58%),
+      radial-gradient(120% 85% at 50% 106%, rgba(190, 214, 96, 0.22), transparent 64%)`,
+    dark: `radial-gradient(115% 78% at 6% -6%, rgba(56, 156, 102, 0.22), transparent 60%),
+      radial-gradient(95% 65% at 98% 6%, rgba(30, 132, 148, 0.18), transparent 58%),
+      radial-gradient(120% 85% at 50% 106%, rgba(140, 160, 70, 0.14), transparent 64%)`,
+  },
+};
+
+/** 面板里的背景预览色块（与真实场景取同一批颜色）。 */
+export function glassBackgroundPreview(background: GlassBackground): string {
+  return GLASS_SCENES[background].light;
+}
+
 export interface GlassPresetTuning {
   /** 染色透明度 0–0.9，越小越透 */
   alpha: number;
@@ -48,6 +109,8 @@ export interface GlassSettings {
   enabled: boolean;
   /** 渲染后端偏好；css = 不挂液体玻璃，只用 CSS 叠层 */
   engine: GlassEnginePreference;
+  /** 玻璃后面的景物；纯色底上玻璃几乎看不出液态感 */
+  background: GlassBackground;
   /** 全局透明度倍率 0.3–1.5 */
   tintScale: number;
   /** 全局磨砂倍率 0.5–2 */
@@ -130,16 +193,15 @@ export function createDefaultGlassSettings(): GlassSettings {
     version: 1,
     enabled: true,
     engine: "auto",
+    // 默认纯色：背景景物的颜色浓度高，默认打开会让整站显得花；在设置里自选。
+    background: "plain",
     tintScale: 1,
     frostScale: 1,
     tunings,
   };
 }
 
-function normalizeTuning(
-  preset: GlassPreset,
-  raw: unknown,
-): GlassPresetTuning {
+function normalizeTuning(preset: GlassPreset, raw: unknown): GlassPresetTuning {
   const fallback = defaultTuning(preset);
   if (!raw || typeof raw !== "object") return fallback;
   const input = raw as Partial<GlassPresetTuning>;
@@ -181,6 +243,11 @@ export function normalizeGlassSettings(raw: unknown): GlassSettings {
     input.engine === "css"
       ? input.engine
       : "auto";
+  const background: GlassBackground = GLASS_BACKGROUND_ORDER.includes(
+    input.background as GlassBackground,
+  )
+    ? (input.background as GlassBackground)
+    : "plain";
   const tunings: GlassSettings["tunings"] = {};
   for (const preset of GLASS_PRESET_ORDER) {
     tunings[preset] = normalizeTuning(preset, input.tunings?.[preset]);
@@ -189,6 +256,7 @@ export function normalizeGlassSettings(raw: unknown): GlassSettings {
     version: 1,
     enabled: typeof input.enabled === "boolean" ? input.enabled : true,
     engine,
+    background,
     tintScale: clamp(
       typeof input.tintScale === "number" ? input.tintScale : 1,
       0.3,
@@ -228,7 +296,9 @@ export function writeGlassSettings(
   applyGlassDocument(settings);
   if (options.broadcast !== false) {
     window.dispatchEvent(
-      new CustomEvent<GlassSettings>(GLASS_SETTINGS_EVENT, { detail: settings }),
+      new CustomEvent<GlassSettings>(GLASS_SETTINGS_EVENT, {
+        detail: settings,
+      }),
     );
   }
 }
@@ -250,8 +320,10 @@ function surfaceVars(
     0,
     0.95,
   );
-  const border = theme === "dark" ? surface.borderAlpha * 1.4 : surface.borderAlpha;
-  const edge = theme === "dark" ? surface.borderAlpha * 0.8 : surface.borderAlpha * 0.6;
+  const border =
+    theme === "dark" ? surface.borderAlpha * 1.4 : surface.borderAlpha;
+  const edge =
+    theme === "dark" ? surface.borderAlpha * 0.8 : surface.borderAlpha * 0.6;
   const shadow = base.shadow
     ? theme === "dark"
       ? "0 12px 32px rgba(0, 0, 0, 0.45)"
@@ -262,7 +334,9 @@ function surfaceVars(
     "--hc-layer-blur": `${(surface.blur * settings.frostScale).toFixed(1)}px`,
     "--hc-layer-sat": surface.saturate.toFixed(2),
     "--hc-layer-highlight": surface.highlight.toFixed(2),
-    "--hc-layer-sheen": `rgba(255, 255, 255, ${(surface.highlight * 0.55).toFixed(3)})`,
+    "--hc-layer-sheen": `rgba(255, 255, 255, ${(
+      surface.highlight * 0.55
+    ).toFixed(3)})`,
     "--hc-layer-border": `rgba(255, 255, 255, ${border.toFixed(3)})`,
     "--hc-layer-edge": `rgba(15, 17, 23, ${edge.toFixed(3)})`,
     "--hc-layer-shadow": shadow,
@@ -281,6 +355,17 @@ export function applyGlassDocument(
   const root = document.documentElement;
   root.dataset.glass = settings.enabled ? "on" : "off";
   root.dataset.glassEngine = settings.engine;
+  // 场景属性必须整体移除而不是置空：CSS 用 [data-glass-scene] 存在性判断，
+  // 空字符串同样会命中。
+  if (settings.enabled && settings.background !== "plain") {
+    root.dataset.glassScene = settings.background;
+  } else {
+    delete root.dataset.glassScene;
+  }
+  // 背景景物只有一份来源：这里写变量，CSS 负责画。
+  const scene = GLASS_SCENES[settings.background];
+  root.style.setProperty("--hc-scene-light", scene.light);
+  root.style.setProperty("--hc-scene-dark", scene.dark);
 
   for (const preset of GLASS_PRESET_ORDER) {
     const vars = surfaceVars(preset, settings, theme);
@@ -337,6 +422,7 @@ export function isDefaultGlassSettings(settings: GlassSettings): boolean {
   if (
     settings.enabled !== defaults.enabled ||
     settings.engine !== defaults.engine ||
+    settings.background !== defaults.background ||
     Math.abs(settings.tintScale - 1) > 0.001 ||
     Math.abs(settings.frostScale - 1) > 0.001
   ) {

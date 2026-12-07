@@ -30,6 +30,7 @@ import { LayoutModeProvider } from "./context/LayoutModeContext";
 import { VoiceOutputProvider } from "./context/VoiceOutputContext";
 import { useIsMobile } from "./hooks/useIsMobile";
 import { antdThemeConfig } from "./styles/tokens/antd";
+import { radiusFactorFor } from "./styles/radiusScaleStorage";
 import { GlassSettingsProvider } from "./components/GlassLens";
 import "./styles/theme-vars.css";
 import "./styles/glass.css";
@@ -52,7 +53,8 @@ const GlobalStyle = createGlobalStyle`
 `;
 
 function ThemedApp() {
-  const { isDark, palette, customColor } = useTheme();
+  const { isDark, palette, customColor, radiusScale, radiusCustom } =
+    useTheme();
   const motion = useMotionTokens();
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
@@ -79,6 +81,7 @@ function ThemedApp() {
     isMobile,
     palette,
     customColor,
+    radiusScale: radiusFactorFor(radiusScale, radiusCustom),
     motion: {
       reduced: motion.reduced,
       fast: motion.duration.fast,

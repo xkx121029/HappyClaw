@@ -41,9 +41,7 @@ describe("glass settings — 默认值与档位表", () => {
         6,
       );
       expect(tuning.frost).toBe(GLASS_PRESETS[preset].material.frost);
-      expect(tuning.refraction).toBe(
-        GLASS_PRESETS[preset].material.refraction,
-      );
+      expect(tuning.refraction).toBe(GLASS_PRESETS[preset].material.refraction);
       expect(tuning.bevel).toBe(GLASS_PRESETS[preset].material.bevelDepth);
     }
   });
@@ -122,7 +120,9 @@ describe("glass settings — 容错解析", () => {
     });
     // 只覆盖了一个字段时，其余字段仍取默认档位
     expect(settings.tunings.send?.alpha).toBe(0.4);
-    expect(settings.tunings.send?.frost).toBe(GLASS_PRESETS.send.material.frost);
+    expect(settings.tunings.send?.frost).toBe(
+      GLASS_PRESETS.send.material.frost,
+    );
   });
 
   it("引擎偏好只接受已知值", () => {
@@ -197,8 +197,9 @@ describe("glass settings — 本地持久化与文档同步", () => {
     writeGlassSettings(settings);
     window.removeEventListener(GLASS_SETTINGS_EVENT, listener);
 
-    expect(JSON.parse(window.localStorage.getItem(GLASS_SETTINGS_KEY) ?? "{}"))
-      .toMatchObject({ tintScale: 1.3 });
+    expect(
+      JSON.parse(window.localStorage.getItem(GLASS_SETTINGS_KEY) ?? "{}"),
+    ).toMatchObject({ tintScale: 1.3 });
     expect(events).toHaveLength(1);
     expect(document.documentElement.dataset.glass).toBe("on");
     expect(readGlassSettings().tintScale).toBe(1.3);
@@ -234,5 +235,52 @@ describe("glass settings — 本地持久化与文档同步", () => {
     expect(
       document.documentElement.style.getPropertyValue("--hc-g-card-tint"),
     ).toMatch(/^rgba?\(/);
+  });
+
+  it("玻璃背景：默认纯色，切换后写入 data-glass-scene 与明暗两套渐变", () => {
+    const defaults = createDefaultGlassSettings();
+    expect(defaults.background).toBe("plain");
+
+    applyGlassDocument(defaults, "light");
+    // plain 时不能留 data-glass-scene，否则 CSS 的 [data-glass-scene] 会命中。
+    expect(document.documentElement.dataset.glassScene).toBeUndefined();
+    expect(
+      document.documentElement.style.getPropertyValue("--hc-scene-light"),
+    ).toBe("none");
+
+    applyGlassDocument({ ...defaults, background: "ocean" }, "light");
+    expect(document.documentElement.dataset.glassScene).toBe("ocean");
+    const light =
+      document.documentElement.style.getPropertyValue("--hc-scene-light");
+    const dark =
+      document.documentElement.style.getPropertyValue("--hc-scene-dark");
+    expect(light).toContain("radial-gradient");
+    expect(dark).toContain("radial-gradient");
+    // 深色版本必须更淡，否则深色下面会糊成一片亮色。
+    expect(dark).not.toBe(light);
+
+    // 关闭玻璃时场景要跟着关掉，避免留下没有玻璃的彩色背景。
+    applyGlassDocument(
+      { ...createDefaultGlassSettings(), background: "ocean", enabled: false },
+      "light",
+    );
+    expect(document.documentElement.dataset.glassScene).toBeUndefined();
+  });
+
+  it("玻璃背景：未知取值回落纯色，不抛错", () => {
+    const parsed = normalizeGlassSettings({ background: "nope" });
+    expect(parsed.background).toBe("plain");
+    expect(normalizeGlassSettings({ background: "grove" }).background).toBe(
+      "grove",
+    );
+  });
+
+  it("改背景后不再算默认态", () => {
+    expect(
+      isDefaultGlassSettings({
+        ...createDefaultGlassSettings(),
+        background: "sunset",
+      }),
+    ).toBe(false);
   });
 });

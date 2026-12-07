@@ -23,6 +23,8 @@ export interface AntdThemeInput {
   isMobile: boolean;
   palette: ThemePalette;
   customColor?: string | null;
+  /** Radius ramp multiplier from `radiusScaleStorage` (紧凑 / 标准 / 圆润). */
+  radiusScale?: number;
   /** Motion durations in ms from `motion/tokens.ts` (respects user preference). */
   motion: {
     reduced: boolean;
@@ -38,6 +40,7 @@ export function antdThemeConfig({
   isMobile,
   palette,
   customColor,
+  radiusScale = 1,
   motion,
 }: AntdThemeInput): ThemeConfig {
   const mode: Mode = isDark ? "dark" : "light";
@@ -45,6 +48,9 @@ export function antdThemeConfig({
   const brandTokens = brandTokensFor(palette, isDark, customColor ?? undefined);
   const focusRing = brandFocusRing(palette, isDark, customColor ?? undefined);
   const ms = (value: number) => (motion.reduced ? "0.001s" : `${value}ms`);
+  // Same multipliers as `html[data-radius-scale]` in theme-vars.css so antd
+  // controls and CSS surfaces round by the same amount.
+  const radius = (value: number) => Math.max(1, Math.round(value * radiusScale));
 
   return {
     algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
@@ -56,10 +62,10 @@ export function antdThemeConfig({
       fontSizeLG: FONT_SIZE.lg,
       fontSizeXL: FONT_SIZE.xl,
       lineHeight: 1.5715,
-      borderRadius: RADIUS.md,
-      borderRadiusXS: RADIUS.xs,
-      borderRadiusSM: RADIUS.sm,
-      borderRadiusLG: RADIUS.lg,
+      borderRadius: radius(RADIUS.md),
+      borderRadiusXS: radius(RADIUS.xs),
+      borderRadiusSM: radius(RADIUS.sm),
+      borderRadiusLG: radius(RADIUS.lg),
       controlHeight: isMobile ? 36 : CONTROL_HEIGHT.md,
       controlHeightSM: CONTROL_HEIGHT.sm,
       controlHeightLG: CONTROL_HEIGHT.lg,
@@ -117,7 +123,7 @@ export function antdThemeConfig({
         rowHoverBg: colors.bgSecondary,
         borderColor: colors.borderPrimary,
         headerSplitColor: "transparent",
-        headerBorderRadius: RADIUS.md,
+        headerBorderRadius: radius(RADIUS.md),
         cellPaddingBlock: 10,
       },
       Modal: {
@@ -127,10 +133,10 @@ export function antdThemeConfig({
       },
       Tooltip: {
         colorBgSpotlight: isDark ? "#262a3a" : "#111827",
-        borderRadius: RADIUS.sm,
+        borderRadius: radius(RADIUS.sm),
       },
       Tag: {
-        borderRadiusSM: RADIUS.sm,
+        borderRadiusSM: radius(RADIUS.sm),
         // 全局把 colorFillQuaternary 设成了 transparent，未指定 color 的 Tag
         // 因此没有底色（深色主题下看起来是黑块）。这里给默认态一个真实底色。
         defaultBg: colors.bgSecondary,

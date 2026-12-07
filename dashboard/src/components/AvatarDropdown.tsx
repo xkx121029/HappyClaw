@@ -36,6 +36,7 @@ import {
   USER_AVATAR_PRESETS,
 } from "./AvatarPicker";
 import { GlassSettingsPanel } from "./GlassLens/GlassSettingsPanel";
+import AppearanceLab from "./AppearanceLab";
 import styles from "./AvatarDropdown.module.less";
 
 // The curve editor only appears inside the settings drawer, so keep it out of
@@ -420,6 +421,17 @@ export default function AvatarDropdown({
             writeFontScale(next);
           }}
         />
+      </section>
+
+      <div className={styles.settingsDivider} />
+
+      <section className={styles.settingsSection}>
+        <div className={styles.settingsSectionHead}>
+          <h3 className={styles.settingsSectionTitle}>
+            {t("account.appearance")}
+          </h3>
+        </div>
+        <AppearanceLab />
       </section>
 
       <div className={styles.settingsDivider} />

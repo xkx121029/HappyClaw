@@ -87,3 +87,38 @@
   font-size: var(--fn-text-2xs);
   color: var(--fn-text-quaternary);
 }
+
+/* 玻璃背景：一排色块，每块就是该场景的渐变缩略图。 */
+.swatchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.swatchBtn {
+  width: 48px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-md);
+  cursor: pointer;
+  transition:
+    border-color var(--fn-transition-fast),
+    transform var(--fn-transition-fast);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.swatchActive {
+  border-color: var(--fn-color-brand);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--fn-color-brand) 26%, transparent);
+}

@@ -153,7 +153,7 @@ html[data-happyclaw-desktop-chrome="windows"] .happyclaw-win-menu-item {
   margin: 0;
   padding: 0 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--fn-radius-xs);
   background: transparent;
   color: var(--fn-text-primary, #1a1a1a);
   font:
@@ -183,7 +183,7 @@ html[data-happyclaw-desktop-chrome="windows"] .happyclaw-win-menu-popup {
   margin: 0;
   padding: 6px;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 8px;
+  border-radius: var(--fn-radius-md);
   background: #ffffff;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
   color: var(--fn-text-primary, #1a1a1a);
@@ -206,7 +206,7 @@ html[data-happyclaw-desktop-chrome="windows"] .happyclaw-win-menu-command {
   margin: 0;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--fn-radius-sm);
   background: transparent;
   color: inherit;
   font:

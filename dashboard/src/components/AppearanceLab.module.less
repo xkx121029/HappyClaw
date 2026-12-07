@@ -1,0 +1,87 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rowHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.label {
+  font-size: var(--fn-text-xs);
+  color: var(--fn-text-secondary);
+  font-weight: 500;
+}
+
+.value {
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--fn-text-2xs);
+  color: var(--fn-text-quaternary);
+  line-height: 1.5;
+}
+
+.slider {
+  margin: 2px 2px 0;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.previewLabel {
+  font-size: var(--fn-text-xs);
+  color: var(--fn-text-tertiary);
+}
+
+.previewCard {
+  border-radius: var(--fn-card-radius, var(--fn-radius-lg));
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fn-text-sm);
+}
+
+.previewBody {
+  margin: 8px 0;
+  font-size: var(--fn-text-xs);
+  color: var(--fn-text-secondary);
+  line-height: 1.55;
+}
+
+.previewActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}

@@ -114,6 +114,14 @@
           metas[i].setAttribute("content", themeColor);
           metas[i].removeAttribute("media");
         }
+        // Restore the corner-radius ramp before first paint (same key as
+        // radiusScaleStorage.ts) so the shell never flashes square corners.
+        try {
+          var radius = localStorage.getItem("happyclaw:radius-scale");
+          if (radius === "compact" || radius === "rounded") {
+            document.documentElement.setAttribute("data-radius-scale", radius);
+          }
+        } catch (e3) {}
       })();
     </script>
     <!--

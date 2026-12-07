@@ -180,7 +180,12 @@ export function GlassLens({
   );
 }
 
-export { GLASS_PRESETS, GLASS_Z_INDEX, materialFor, surfaceFor } from "./presets";
+export {
+  GLASS_PRESETS,
+  GLASS_Z_INDEX,
+  materialFor,
+  surfaceFor,
+} from "./presets";
 export type {
   GlassLayerKind,
   GlassMaterial,
@@ -199,9 +204,11 @@ export {
 } from "./GlassSettingsContext";
 export type { GlassSettingsContextValue } from "./GlassSettingsContext";
 export {
+  GLASS_BACKGROUND_ORDER,
   GLASS_PRESET_ORDER,
   GLASS_SETTINGS_KEY,
   createDefaultGlassSettings,
+  glassBackgroundPreview,
   isDefaultGlassSettings,
   normalizeGlassSettings,
   presetTuning,

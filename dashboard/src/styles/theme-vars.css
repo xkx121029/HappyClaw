@@ -314,7 +314,8 @@ html[data-theme="dark"] {
 
   /* ---- Shadows: same geometry as light, deeper alphas ---- */
   --fn-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --fn-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --fn-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 2px 6px -2px rgba(0, 0, 0, 0.4);
   --fn-shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.5),
     0 2px 4px -2px rgba(0, 0, 0, 0.4);
   --fn-shadow-lg: 0 12px 24px -8px rgba(0, 0, 0, 0.55),
@@ -941,4 +942,35 @@ html[data-font-scale="large"] {
   --happyclaw-reading-font-size: 17px;
   --happyclaw-message-font-size: 16px;
   --happyclaw-list-font-size: 14.5px;
+}
+
+/* ---------- CORNER RADIUS SCALE (紧凑 / 标准 / 圆润 / 自定义) ----------
+   全站只有一个来源：`--fn-radius-factor`。
+     - `--fn-radius-*` 全部由 factor 推导（基准值来自 tokens/scales.ts 的 4/6/8/12/16/20）；
+     - `--fn-radius-factor` 同时驱动旧组件里的 `calc(Npx * var(--fn-radius-factor))`；
+     - 移动端 `--m-radius-*` 也引用同一组变量（见 mobile.css）；
+     - antd 读同一个倍率（radiusScaleStorage.ts → tokens/antd.ts）。
+   自定义档的倍率由用户选的 md 像素值反推，写在 `--fn-radius-custom-factor`。
+   Spacing、字号与断点不受影响。 */
+:root {
+  --fn-radius-factor: 1;
+  --fn-radius-custom-factor: 1;
+  --fn-radius-xs: calc(4px * var(--fn-radius-factor));
+  --fn-radius-sm: calc(6px * var(--fn-radius-factor));
+  --fn-radius-md: calc(8px * var(--fn-radius-factor));
+  --fn-radius-lg: calc(12px * var(--fn-radius-factor));
+  --fn-radius-xl: calc(16px * var(--fn-radius-factor));
+  --fn-radius-2xl: calc(20px * var(--fn-radius-factor));
+}
+
+html[data-radius-scale="compact"] {
+  --fn-radius-factor: 0.72;
+}
+
+html[data-radius-scale="rounded"] {
+  --fn-radius-factor: 1.4;
+}
+
+html[data-radius-scale="custom"] {
+  --fn-radius-factor: var(--fn-radius-custom-factor);
 }
