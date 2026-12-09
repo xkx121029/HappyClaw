@@ -38,11 +38,13 @@ import { useRailShortcuts } from "../../hooks/useRailShortcuts";
 import { DESKTOP_CHROME_HEIGHT } from "../../utils/desktopChrome";
 import { BaoProvider } from "../../components/Bao/BaoContext";
 import { usePluginToolUis } from "../../plugins/toolRenderers";
-import ShellCommandPalette, {
-  useShellPaletteShortcut,
-} from "../../components/CommandPalette/ShellCommandPalette";
+import { useShellPaletteShortcut } from "../../components/CommandPalette/useShellPaletteShortcut";
 import { SHELL_PALETTE_EVENT } from "../../components/CommandPalette/paletteEvents";
-import ShortcutSheet from "../ShortcutSheet";
+
+const LazyShellCommandPalette = lazy(
+  () => import("../../components/CommandPalette/ShellCommandPalette"),
+);
+const LazyShortcutSheet = lazy(() => import("../ShortcutSheet"));
 
 const Chat = lazy(() => import("../../pages/Chat"));
 const WorkbenchPage = lazy(() => import("../../pages/Control/Workbench"));
@@ -555,20 +557,27 @@ export default function MainLayout() {
             {showMobileTabBar && <MobileTabBar />}
 
             {/* Shell-level ⌘K palette and the `?` cheatsheet live above every
-                route so they work on pages that never mount the chat shell. */}
-            <ShellCommandPalette
-              open={paletteOpen}
-              onClose={() => setPaletteOpen(false)}
-              onOpenShortcuts={() => {
-                setPaletteOpen(false);
-                setShortcutSheetOpen(true);
-              }}
-            />
-            <ShortcutSheet
-              open={shortcutSheetOpen}
-              onClose={() => setShortcutSheetOpen(false)}
-              includeComposer={isChatRoute}
-            />
+                route so they work on pages that never mount the chat shell.
+                Loaded on demand to keep them out of the first-screen chunk. */}
+            <Suspense fallback={null}>
+              {paletteOpen && (
+                <LazyShellCommandPalette
+                  open={paletteOpen}
+                  onClose={() => setPaletteOpen(false)}
+                  onOpenShortcuts={() => {
+                    setPaletteOpen(false);
+                    setShortcutSheetOpen(true);
+                  }}
+                />
+              )}
+              {shortcutSheetOpen && (
+                <LazyShortcutSheet
+                  open={shortcutSheetOpen}
+                  onClose={() => setShortcutSheetOpen(false)}
+                  includeComposer={isChatRoute}
+                />
+              )}
+            </Suspense>
           </div>
         </BaoProvider>
       </BackupOperationProvider>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -152,30 +152,4 @@ export default function ShellCommandPalette({
       footerNote={t("palette.localOnly", "仅本机")}
     />
   );
-}
-
-/**
- * Ctrl/Cmd+K anywhere in the shell.
- *
- * The chat page binds the same key for its richer palette and calls
- * `preventDefault`, so this handler yields whenever a page already took it.
- */
-export function useShellPaletteShortcut(
-  enabled: boolean,
-  onOpen: () => void,
-): void {
-  useEffect(() => {
-    if (!enabled) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      const mod = event.metaKey || event.ctrlKey;
-      if (!mod || event.defaultPrevented) return;
-      if (event.key.toLowerCase() !== "k" || event.shiftKey || event.altKey) {
-        return;
-      }
-      event.preventDefault();
-      onOpen();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled, onOpen]);
 }

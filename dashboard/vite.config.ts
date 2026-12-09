@@ -90,6 +90,12 @@ export default defineConfig(({ mode }) => {
           chunkFileNames: "assets/[name].[hash].js",
           assetFileNames: "assets/[name].[hash].[ext]",
           manualChunks(id) {
+            if (
+              id.includes("recharts") ||
+              id.includes("victory-vendor") ||
+              /[\\/]d3-[^\\/]+[\\/]/.test(id)
+            )
+              return "vendor-charts";
             if (id.includes("node_modules")) {
               if (id.includes("react-dom")) return "vendor-react";
               if (id.includes("react-router")) return "vendor-react";
@@ -197,15 +203,24 @@ export default defineConfig(({ mode }) => {
           globPatterns: [
             "assets/entry.*.js",
             "assets/vendor-react.*.js",
-            "assets/vendor-antd.*.js",
             "assets/vendor-utils.*.js",
             "assets/vendor-icons.*.js",
+            "assets/AppShell.*.js",
             "assets/*.woff2",
           ],
-          // vendor-antd (incl. the ColorPicker color engine) exceeds the
-          // 2 MiB workbox default; raise the precache limit so it stays
-          // offline-available instead of silently skipped.
-          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          // Heavy, route-specific chunks stay on-demand (CacheFirst below).
+          globIgnores: [
+            "assets/aiden0z-*",
+            "assets/pdf.worker*",
+            "assets/wardley*",
+            "assets/mermaid*",
+            "assets/cytoscape*",
+            "assets/PieChart*",
+            "assets/PdfDocumentPreview*",
+            "assets/xlsx*",
+          ],
+          // Precache only the shell chunks; big lazy chunks load when visited.
+          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           // FastAPI already serves the SPA fallback. A Workbox NavigationRoute
           // would Cache-First the old shell; use NetworkFirst below instead.
           navigateFallback: null,
