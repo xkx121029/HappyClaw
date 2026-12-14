@@ -109,6 +109,19 @@ After `happyclaw run`, open **http://127.0.0.1:8088**:
 
 Bao and SOLO are also pinned above the grouped navigation. The sidebar itself is customizable: groups, order and visibility are stored per install.
 
+### A look inside
+
+<p align="center">
+  <img src="docs/assets/use-02-chat.png" alt="Chat with an expert: streaming replies, tool calls and attachments" width="49%" />
+  <img src="docs/assets/use-03-agent.png" alt="Experts: per-expert model, workspace, skills and cron" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/assets/use-05-cron.png" alt="Automation: visual scheduled jobs and run history" width="49%" />
+  <img src="docs/assets/use-08-browser-ai.png" alt="Browser AI+: Chromium automation and screenshots" width="49%" />
+</p>
+
+<p align="center"><sub>Chat · Experts · Automation · Browser AI+ — screenshots may lag slightly behind the current build.</sub></p>
+
 Interactive API docs are off by default; set `"enable_api_docs": true` in `config.json` to serve `/api/docs`.
 
 ## 🧠 Architecture
@@ -119,6 +132,10 @@ Interactive API docs are off by default; set `"enable_api_docs": true` in `confi
 
 The whole stack is one process. `HappyClawServer.start()` wires the runtime tree in dependency order and attaches FastAPI/uvicorn; there is no worker, no external queue and no required service beyond the model provider you configure. Configuration, chat history, workspaces and credentials live in `~/.happyclaw/`.
 
+<p align="center">
+  <img src="docs/assets/readme-lifecycle.svg" alt="One turn, end to end: you → FastAPI → AgentManager → harness → model, then streaming tokens, tool calls and HITL approvals back" width="100%" />
+</p>
+
 ### Rust host integration (optional)
 
 The sibling `happyclaw-rs` repository can serve the same HTTP/WS contract. It has two turn backends:
@@ -127,6 +144,8 @@ The sibling `happyclaw-rs` repository can serve the same HTTP/WS contract. It ha
 - `--pipeline native` — fully in Rust: providers/models come from the same SQLite control plane (`providers`, `agents`, `settings`) and chat streams through OpenAI-compatible or Anthropic APIs without starting Python. Scope is browser chat turns; IM, knowledge retrieval, plugins and browser/desktop/PTY execution still require the Python host or sidecar.
 
 Sidecar contract: `src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`.
+
+The Rust host has reached M1–M8: control plane and migrations, threads/history, cron, tools, knowledge metadata, backups, TLS serving and the native kernel. It mirrors the dashboard's HTTP surface; capabilities that still live only in Python return an explicit `501 HOST_NOT_IMPLEMENTED` or a real empty state instead of fabricated data.
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -344,7 +363,7 @@ HappyClaw is a productized build on top of an upstream open-source engine, not a
 - Documentation rewritten around "start it and work": no login, team, permission or multi-tenant setup chapters.
 - Installers, Docker metadata, the dashboard and the CLI help text now present the product as HappyClaw.
 - Legacy account tables, `/api/auth/*` endpoints and metadata flags remain in the schema but no longer participate in access control.
-- Upstream team-era docs and some internal module names may still mention HappyClaw; where they do, treat them as historical context.
+- Upstream team-era docs and some internal module names may still mention Octop; where they do, treat them as historical context.
 
 **What stays the same**
 
@@ -399,3 +418,10 @@ MIT — see [LICENSE](LICENSE).
 HappyClaw is derived from an upstream open-source project (MIT), and builds on its `happyclaw-harness` (LangGraph chat runtime) and `happyclaw-gateway` (IM channel pipeline) libraries. Thanks to the upstream maintainers and to the FastAPI, React and Ant Design projects this workbench is assembled from.
 
 **Character artwork —** special thanks to [@blessonism](https://github.com/blessonism) and the [grok-icon-study](https://github.com/blessonism/grok-icon-study) project, which provided the character design that gives HappyClaw its face.
+
+---
+
+<p align="center">
+  <img src="docs/assets/happyclaw-logo.svg" alt="HappyClaw" width="220" />
+</p>
+<p align="center"><sub>HappyClaw · MIT · <a href="#-quick-start">Back to top ↑</a> · <a href="README_CN.md">中文</a></sub></p>

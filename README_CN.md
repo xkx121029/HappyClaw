@@ -109,6 +109,19 @@ happyclaw run
 
 宝与 SOLO 也固定在分组导航之上。侧栏本身可自定义：分组、顺序与显隐按本机保存。
 
+### 界面一览
+
+<p align="center">
+  <img src="docs/assets/use-02-chat.png" alt="对话：流式回复、工具调用与附件" width="49%" />
+  <img src="docs/assets/use-03-agent.png" alt="专家：每个专家独立的模型、工作区、技能与定时任务" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/assets/use-05-cron.png" alt="自动化：可视化定时任务与执行记录" width="49%" />
+  <img src="docs/assets/use-08-browser-ai.png" alt="浏览器 AI+：Chromium 自动化与截图" width="49%" />
+</p>
+
+<p align="center"><sub>对话 · 专家 · 自动化 · 浏览器 AI+ —— 截图可能略滞后于当前构建。</sub></p>
+
 交互式 API 文档默认关闭；在 `config.json` 中设置 `"enable_api_docs": true` 后访问 `/api/docs`。
 
 ## 🧠 架构
@@ -118,6 +131,10 @@ happyclaw run
 </p>
 
 整个栈就是一个进程。`HappyClawServer.start()` 按依赖顺序装配运行时树并挂载 FastAPI/uvicorn；没有独立 worker，没有外部队列，除了你自己配置的模型供应商之外不需要任何外部服务。配置、会话历史、工作区与凭据都在 `~/.happyclaw/`。
+
+<p align="center">
+  <img src="docs/assets/readme-lifecycle-zh.svg" alt="一次对话的完整链路：你 → FastAPI → AgentManager → Harness → 模型，再把流式 token、工具调用与 HITL 审批返回" width="100%" />
+</p>
 
 <details>
 <summary><b>仓库结构</b></summary>
@@ -143,6 +160,17 @@ vendor/        随仓库分发的 happyclaw 依赖 wheel
 </details>
 
 完整说明见 [docs/architecture.md](docs/architecture.md)。
+
+### Rust 宿主集成（可选）
+
+同级的 `happyclaw-rs` 仓库可以承载同一套 HTTP/WS 契约，提供两种 turn 后端：
+
+- `--pipeline sidecar`：Rust 宿主监管 `python -m happyclaw.infra.sidecar`，走 NDJSON v1 端点（`request`/`response`/`chunk`/`cancel`，另有 `--health`）。它复用本仓库的 `AgentManager`，工具、记忆、IM 与浏览器行为完全一致。
+- `--pipeline native`：完全在 Rust 内完成。供应商与模型来自同一套 SQLite 控制面（`providers`、`agents`、`settings`），对话直接走 OpenAI 兼容或 Anthropic 接口，不启动 Python。范围限于浏览器对话；IM、知识库检索、插件与浏览器/桌面/PTY 执行仍需 Python 宿主或 sidecar。
+
+sidecar 契约：`src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`。
+
+Rust 宿主已推进到 M1–M8：控制面与迁移、会话/历史、定时任务、工具、知识库元数据、备份、TLS 服务与原生内核。它对齐控制台的 HTTP 面；仍只在 Python 侧实现的能力会返回明确的 `501 HOST_NOT_IMPLEMENTED` 或真实空态，不伪造数据。
 
 ## 📦 安装
 
@@ -335,7 +363,7 @@ HappyClaw 在上游开源项目基础上做了产品化修改，不是重写。A
 - 文档改写为「启动即工作」：删除登录、团队、权限与多租户部署章节。
 - 安装脚本、Docker 元数据、控制台与 CLI 帮助文案统一为 HappyClaw。
 - 旧账号表、`/api/auth/*` 端点与相关元数据字段保留在 schema 中，但不再参与访问控制。
-- 上游团队时期的文档与部分内部模块名仍可能出现 HappyClaw，请按历史背景理解。
+- 上游团队时期的文档与部分内部模块名仍可能出现 Octop，请按历史背景理解。
 
 **保持不变的部分**
 
@@ -390,3 +418,10 @@ HappyClaw 在上游开源项目基础上做了产品化修改，不是重写。A
 HappyClaw 在上游开源项目（MIT）基础上修改而来，并依赖其 `happyclaw-harness`（LangGraph 对话运行时）与 `happyclaw-gateway`（IM 通道管线）。感谢上游维护者，以及本项目所组装的 FastAPI、React 与 Ant Design 社区。
 
 **形象素材**：特别感谢 [@blessonism](https://github.com/blessonism) 的 [grok-icon-study](https://github.com/blessonism/grok-icon-study) 项目，为 HappyClaw 提供了角色形象。
+
+---
+
+<p align="center">
+  <img src="docs/assets/happyclaw-logo.svg" alt="HappyClaw" width="220" />
+</p>
+<p align="center"><sub>HappyClaw · MIT · <a href="#-快速开始">回到顶部 ↑</a> · <a href="README.md">English</a></sub></p>

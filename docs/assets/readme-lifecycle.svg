@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="lifeTitle lifeDesc">
+  <title id="lifeTitle">One turn, end to end</title>
+  <desc id="lifeDesc">A message travels from the dashboard through the FastAPI layer and AgentManager into happyclaw-harness, calls the model and tools, then streams tokens back.</desc>
+  <style>
+    :root{--bg:#FFFFFF;--card:#FFFFFF;--line:#F1E2DA;--ink:#1B1E26;--muted:#5B6270;--faint:#98A0AC;--soft:#FFF0EA;--code:#F6F8FB;--brand:#FF6B4A;}
+    @media (prefers-color-scheme: dark){:root{--bg:#0F1117;--card:#171B22;--line:#2B313D;--ink:#F2F4F8;--muted:#A7AEBB;--faint:#7B8390;--soft:#35221D;--code:#12161D;--brand:#FF7A5C;}}
+    .bg{fill:var(--bg)} .card{fill:var(--card);stroke:var(--line)} .ink{fill:var(--ink)} .muted{fill:var(--muted)} .faint{fill:var(--faint)}
+    .soft{fill:var(--soft)} .code{fill:var(--code);stroke:var(--line)}
+    .txt{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif}
+    .mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+    .arrow{stroke:#FF6B4A;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#FF6B4A"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1200" height="400" rx="26"/>
+  <text class="txt faint" x="40" y="46" font-size="11.5" letter-spacing="1.8">ONE TURN, END TO END</text>
+  <text class="txt ink" x="40" y="78" font-size="24" font-weight="700">From a keystroke to a streamed answer</text>
+
+  <!-- nodes -->
+  <g>
+    <rect class="card" x="40" y="110" width="196" height="120" rx="14"/>
+    <rect class="soft" x="58" y="128" width="40" height="24" rx="12"/>
+    <text class="txt" x="78" y="145" text-anchor="middle" font-size="11" fill="#FF6B4A" font-weight="700">01</text>
+    <text class="txt ink" x="58" y="180" font-size="17" font-weight="700">You</text>
+    <text class="txt muted" x="58" y="204" font-size="12">Dashboard or CLI</text>
+  </g>
+  <path class="arrow" d="M240 170 H268" marker-end="url(#ah)"/>
+
+  <g>
+    <rect class="card" x="272" y="110" width="196" height="120" rx="14"/>
+    <rect class="soft" x="290" y="128" width="40" height="24" rx="12"/>
+    <text class="txt" x="310" y="145" text-anchor="middle" font-size="11" fill="#FF6B4A" font-weight="700">02</text>
+    <text class="txt ink" x="290" y="180" font-size="17" font-weight="700">FastAPI</text>
+    <text class="txt muted" x="290" y="204" font-size="12">/api · WS · SSE</text>
+  </g>
+  <path class="arrow" d="M472 170 H500" marker-end="url(#ah)"/>
+
+  <g>
+    <rect class="card" x="504" y="110" width="196" height="120" rx="14"/>
+    <rect class="soft" x="522" y="128" width="40" height="24" rx="12"/>
+    <text class="txt" x="542" y="145" text-anchor="middle" font-size="11" fill="#FF6B4A" font-weight="700">03</text>
+    <text class="txt ink" x="522" y="180" font-size="17" font-weight="700">AgentManager</text>
+    <text class="txt muted" x="522" y="204" font-size="12">resolve expert + workspace</text>
+  </g>
+  <path class="arrow" d="M704 170 H732" marker-end="url(#ah)"/>
+
+  <g>
+    <rect class="card" x="736" y="110" width="196" height="120" rx="14"/>
+    <rect class="soft" x="754" y="128" width="40" height="24" rx="12"/>
+    <text class="txt" x="774" y="145" text-anchor="middle" font-size="11" fill="#FF6B4A" font-weight="700">04</text>
+    <text class="txt ink" x="754" y="180" font-size="17" font-weight="700">Harness</text>
+    <text class="txt muted" x="754" y="204" font-size="12">LangGraph turn loop</text>
+  </g>
+  <path class="arrow" d="M936 170 H964" marker-end="url(#ah)"/>
+
+  <g>
+    <rect class="card" x="968" y="110" width="192" height="120" rx="14"/>
+    <rect class="soft" x="986" y="128" width="40" height="24" rx="12"/>
+    <text class="txt" x="1006" y="145" text-anchor="middle" font-size="11" fill="#FF6B4A" font-weight="700">05</text>
+    <text class="txt ink" x="986" y="180" font-size="17" font-weight="700">Model</text>
+    <text class="txt muted" x="986" y="204" font-size="12">OpenAI · Anthropic · Ollama</text>
+  </g>
+
+  <!-- return path -->
+  <path class="arrow" d="M1064 234 V286 H138 V234" marker-end="url(#ah)" stroke-dasharray="6 6" opacity="0.75"/>
+  <rect class="code" x="430" y="266" width="340" height="40" rx="20"/>
+  <text class="txt muted" x="600" y="291" text-anchor="middle" font-size="12.5">streaming tokens · tool calls · HITL approvals</text>
+
+  <!-- side notes -->
+  <g>
+    <rect class="card" x="40" y="330" width="360" height="44" rx="12"/>
+    <text class="txt muted" x="58" y="357" font-size="12">Tools, memory, browser and IM stay in the same process</text>
+    <rect class="card" x="420" y="330" width="360" height="44" rx="12"/>
+    <text class="txt muted" x="438" y="357" font-size="12">Every workspace file lives under <tspan class="mono">~/.happyclaw/</tspan></text>
+    <rect class="card" x="800" y="330" width="360" height="44" rx="12"/>
+    <text class="txt muted" x="818" y="357" font-size="12">No worker, no external queue, no extra service</text>
+  </g>
+</svg>
