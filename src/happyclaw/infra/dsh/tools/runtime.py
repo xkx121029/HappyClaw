@@ -359,6 +359,13 @@ class RuntimeTools:
                 f"bundle {self.plugin_id} entry {entry} does not exist; build lib/ first",
             )
 
+        sandbox = self._sandbox
+        if sandbox is None or self.grant.workspace_root is None:
+            raise _fail(
+                DshToolErrorCode.TOOL_CAPABILITY_UNAVAILABLE,
+                "no sandbox is assembled for this workspace, so exec is refused",
+            )
+
         required = str(
             (envelope.metadata.get("required_engines") or {}).get("node") or DEFAULT_ENGINE
         )
@@ -375,12 +382,6 @@ class RuntimeTools:
                 f"host node {version} does not satisfy {required} required by {self.plugin_id}",
             )
 
-        sandbox = self._sandbox
-        if sandbox is None or self.grant.workspace_root is None:
-            raise _fail(
-                DshToolErrorCode.TOOL_CAPABILITY_UNAVAILABLE,
-                "no sandbox is assembled for this workspace, so exec is refused",
-            )
         cordis = self.grant.cordis_entry or find_cordis_entry(entry.parent)
         if cordis is None or not cordis.is_file():
             raise _fail(

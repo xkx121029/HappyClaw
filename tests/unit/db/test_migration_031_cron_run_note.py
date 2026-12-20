@@ -24,7 +24,7 @@ def test_031_is_idempotent_when_the_column_landed_before_the_watermark(
     db = SqlitePool(tmp_path / "upgrade.db")
     run_migrations(db)
     assert "note" in _columns(db, "cron_runs")
-    assert _version(db) == 31
+    assert _version(db) == 32
 
     # Crash window: the column exists but the version row still says 30.
     with db.connect() as conn:
@@ -33,7 +33,7 @@ def test_031_is_idempotent_when_the_column_landed_before_the_watermark(
     run_migrations(db)
 
     assert "note" in _columns(db, "cron_runs")
-    assert _version(db) == 31
+    assert _version(db) == 32
 
 
 def test_031_survives_restore_without_cron_tables(tmp_path: Path) -> None:
@@ -51,7 +51,7 @@ def test_031_survives_restore_without_cron_tables(tmp_path: Path) -> None:
 
     run_migrations(db)
 
-    assert _version(db) == 31
+    assert _version(db) == 32
     # ``cron_jobs`` is still absent, so the ledger must not silently reappear
     # half-built; the always-repair pass keeps both tables absent.
     assert _columns(db, "cron_jobs") == set()
@@ -74,5 +74,5 @@ def test_031_recreates_ledger_with_note_when_cron_jobs_survive(
 
     run_migrations(db)
 
-    assert _version(db) == 31
+    assert _version(db) == 32
     assert "note" in _columns(db, "cron_runs")

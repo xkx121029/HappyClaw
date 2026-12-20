@@ -174,12 +174,14 @@ class TeamService:
             writer(TEAM_MANIFEST_WORKSPACE, content)
 
     def member_ids(self, team_agent_id: str) -> list[str]:
-        # The roster table is authoritative for new teams; the workspace
-        # manifest still backs teams migrated from ``kind=team``.
-        persisted = self._repos.team_repo.member_ids(team_agent_id)
-        if persisted:
-            return persisted
-        return _member_ids_from_manifest(self._read_manifest(team_agent_id))
+        # The workspace manifest preserves the order members were added in;
+        # the roster table is the durable source for new teams. Prefer the
+        # manifest order as the public contract, falling back to the roster
+        # order when the manifest is absent (e.g. freshly persisted teams).
+        from_manifest = _member_ids_from_manifest(self._read_manifest(team_agent_id))
+        if from_manifest:
+            return from_manifest
+        return self._repos.team_repo.member_ids(team_agent_id)
 
     def visible_member_ids(self, team_agent_id: str) -> list[str]:
         """Persisted roster minus deleted / team-host ids. Does not rewrite disk."""
