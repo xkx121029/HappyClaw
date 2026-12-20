@@ -72,7 +72,25 @@ export function monacoSameOrigin(rootDir: string): Plugin {
       }
       const outDir = options.dir;
       if (!outDir) return;
-      fs.cpSync(vsDir, path.join(outDir, "monaco", "vs"), { recursive: true });
+      const target = path.join(outDir, "monaco", "vs");
+      // Chunk names in min/vs are content-hashed; copying over an older build
+      // would leave stale chunks behind and grow the artifact on every rebuild.
+      fs.rmSync(target, { recursive: true, force: true });
+      fs.cpSync(vsDir, target, {
+        recursive: true,
+        filter: (src) => {
+          // monaco-editor 0.57's min/vs ships the active chunked build (root
+          // hashed chunks + assets/ workers, wired by editor.main.js) next to
+          // the legacy per-language AMD workers. Nothing in the chunk graph
+          // references the legacy workers, so copying them just ships ~7.6 MB
+          // of dead weight (ts.worker.js alone is 6.4 MB).
+          const rel = path.relative(vsDir, src);
+          if (/^language[\\/](typescript|css|html|json)[\\/](ts|css|html|json)\.worker\.js$/.test(rel)) {
+            return false;
+          }
+          return true;
+        },
+      });
     },
   };
 }

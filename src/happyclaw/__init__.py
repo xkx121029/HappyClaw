@@ -1,4 +1,4 @@
-"""HappyClaw — smarter self-hosted AI assistant (multi-user, multi-agent)."""
+"""HappyClaw — self-hosted, single-user AI assistant workspace (one local owner, multiple agents)."""
 
 from __future__ import annotations
 

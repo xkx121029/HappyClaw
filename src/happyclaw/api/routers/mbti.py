@@ -196,7 +196,7 @@ async def get_type(
     """Get details for a single MBTI type."""
     profile = get_profile(code)
     if profile is None:
-        raise HTTPException(status_code=404, detail=f"Unknown MBTI type: {code}")
+        raise HTTPException(status_code=404, detail=f"未知的 MBTI 类型：{code}")
     return _profile_to_response(profile)
 
 
@@ -646,7 +646,7 @@ def _score_answers(answers: dict[str, str]) -> tuple[str, dict[str, Any]]:
     if answered < 20:
         raise HTTPException(
             status_code=400,
-            detail=f"Too few answers ({answered}/28). At least 20 required.",
+            detail=f"作答数量不足（{answered}/28），至少需要 20 题。",
         )
 
     # Calculate result
@@ -695,14 +695,14 @@ async def submit_test(
 
     profile = get_profile(code)
     if profile is None:
-        raise HTTPException(status_code=500, detail=f"Profile not found for {code}")
+        raise HTTPException(status_code=500, detail=f"未找到 {code} 的人格档案。")
 
     applied = False
     if req.auto_apply:
         if not x_happyclaw_agent_id:
             raise HTTPException(
                 status_code=400,
-                detail="X-HappyClaw-Agent-Id header required when auto_apply is true",
+                detail="auto_apply 为 true 时需要提供 X-HappyClaw-Agent-Id 请求头。",
             )
         row = _resolve_agent_row(server, user, x_happyclaw_agent_id)
         try:
@@ -754,14 +754,14 @@ async def apply_type(
     code = req.code.upper()
     profile = get_profile(code)
     if profile is None:
-        raise HTTPException(status_code=404, detail=f"Unknown MBTI type: {code}")
+        raise HTTPException(status_code=404, detail=f"未知的 MBTI 类型：{code}")
 
     row = _resolve_agent_row(server, user, x_happyclaw_agent_id)
     try:
         await _persist_persona(server, x_happyclaw_agent_id, row, code)
     except Exception as exc:
         logger.exception("Failed to apply MBTI %s to agent %s", code, x_happyclaw_agent_id)
-        raise HTTPException(status_code=500, detail="Failed to persist persona") from exc
+        raise HTTPException(status_code=500, detail="保存人格档案失败。") from exc
 
     return ApplyResponse(
         success=True,

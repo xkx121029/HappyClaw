@@ -11,7 +11,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import fields, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from happyclaw_harness import HarnessAgentConfig
 from happyclaw_harness.builtin.tools.ask_user import ASK_USER_TOOL_NAME
@@ -28,6 +28,8 @@ from happyclaw.infra.dsh.switches import stage_enabled as dsh_stage_enabled
 from happyclaw.infra.utils.locale import resolve_user_locale
 
 if TYPE_CHECKING:
+    from langchain.agents.middleware import InterruptOnConfig
+
     from happyclaw.infra.db.repos.agents import AgentRow
 
 logger = logging.getLogger(__name__)
@@ -242,203 +244,104 @@ def _search_tools(settings_repo: Any, agent_cfg: dict[str, Any]) -> list[Any]:
 class AgentHarnessConfigMixin(AgentManagerBase):
     """Translate an AgentRow into a HarnessAgentConfig."""
 
-    def _build_harness_config(
-        self, row: AgentRow, *, workspace_override: Path | None = None
-    ) -> HarnessAgentConfig:
-        """Convert an AgentRow into a HarnessAgentConfig.
+    def _cron_tool_bundle(self, *, team_host: bool) -> list[Any] | None:
+        """Cron tools only mount for standalone agents (a team host schedules nothing)."""
+        if team_host or self._cron_manager is None:
+            return None
+        from happyclaw.infra.cron.tools import build_cronjob_tools  # noqa: PLC0415
 
-        ``workspace_override`` builds a pooled instance for a project directory
-        owned by this expert; expert-level state (memory) stays in the private
-        ``agents/<id>`` directory.
-        """
-        from happyclaw_harness.middleware.bootstrap import bootstrap_marker_exists  # noqa: PLC0415
+        return build_cronjob_tools(self._cron_manager)
 
-        from happyclaw.infra.agents.workspace.dir import (  # noqa: PLC0415
-            harness_workspace_path,
-            resolve_workspace_host_path,
-            system_files_path_from_config,
-        )
-
-        cfg = self._agent_config_dict(row)
-        raw = cfg.get("workspace_dir")
-        stored = self._repos.agent_repo.get(row.agent_id) is not None
-        if workspace_override is not None:
-            workspace_dir = workspace_override
-            harness_workspace = workspace_override
-            cfg = dict(cfg)
-            cfg["workspace_dir"] = str(workspace_override)
-            workspace_dir.mkdir(parents=True, exist_ok=True)
-        elif isinstance(raw, str) and raw.strip() and stored:
-            # Host mkdir may remap an unwritable leftover (e.g. /root/.octop/…)
-            # and persist the new path; re-read so harness gets that string.
-            workspace_dir = self.resolve_workspace_dir(row.agent_id)
-            persisted = self.get_config(row.agent_id)
-            if persisted:
-                cfg = persisted
-            raw = cfg.get("workspace_dir")
-            if isinstance(raw, str) and raw.strip():
-                harness_workspace = harness_workspace_path(raw, cfg)
-            else:
-                harness_workspace = workspace_dir
-        elif isinstance(raw, str) and raw.strip():
-            # Unit tests pass an in-memory row that is not in the repo.
-            harness_workspace = harness_workspace_path(raw, cfg)
-            workspace_dir = resolve_workspace_host_path(raw, cfg)
-            workspace_dir.mkdir(parents=True, exist_ok=True)
-        else:
-            # Legacy / incomplete row: backfill classic host workspace (also
-            # lifts profile keys such as skill_package_ids into columns).
-            workspace_dir = self.resolve_workspace_dir(row.agent_id)
-            harness_workspace = workspace_dir
-            persisted = self.get_config(row.agent_id)
-            if persisted:
-                cfg = persisted
-
-        backend = self._backend_spec_for_row(row, cfg=cfg, workspace_dir=workspace_dir)
-        if workspace_override is not None:
-            backend = _scope_local_backend_to_workspace(backend, workspace_override)
-            # The workspace facade must resolve virtual absolute paths against
-            # the same root as the harness backend, or ``/report.html`` would
-            # still land in the expert home instead of the conversation.
-            cfg = dict(cfg)
-            cfg["backend"] = backend
-        ws = self._backend_workspace_for_row(
-            row,
-            cfg=cfg,
-            workspace_dir=workspace_dir,
-            allow_ephemeral_remote=self._spec_is_opensandbox(backend),
-        )
-
-        from happyclaw.infra.agents.teams import is_team_agent  # noqa: PLC0415
-
-        team_host = is_team_agent(row)
-
-        cron_tools: list[Any] | None = None
-        if not team_host and self._cron_manager is not None:
-            from happyclaw.infra.cron.tools import build_cronjob_tools  # noqa: PLC0415
-
-            cron_tools = build_cronjob_tools(self._cron_manager)
-
+    def _knowledge_tool_bundle(self, *, team_host: bool) -> list[Any]:
+        # Import stays unconditional so the module graph is identical for either branch.
         from happyclaw.infra.knowledge.tools import (  # noqa: PLC0415
             KnowledgeToolServices,
             build_knowledge_tools,
         )
 
-        knowledge_tools: list[Any] = []
-        if not team_host:
-            knowledge_tools = build_knowledge_tools(KnowledgeToolServices(self))
+        if team_host:
+            return []
+        return build_knowledge_tools(KnowledgeToolServices(self))
 
-        # 设备链路（HappyClaw ↔ 手机 App）：仅已配对时挂载；离线时由
-        # DeviceLinkToolGateMiddleware 把工具从模型可见列表中剔除。
-        device_tools: list[Any] = []
-        if not team_host:
-            try:
-                from happyclaw.infra.control.device_link.agent_tools import (  # noqa: PLC0415
-                    build_device_link_tools,
+    def _device_link_tool_bundle(self, *, team_host: bool) -> list[Any]:
+        """设备链路（HappyClaw ↔ 手机 App）：仅已配对时挂载；离线时由
+        DeviceLinkToolGateMiddleware 把工具从模型可见列表中剔除。"""
+        if team_host:
+            return []
+        try:
+            from happyclaw.infra.control.device_link.agent_tools import (  # noqa: PLC0415
+                build_device_link_tools,
+            )
+            from happyclaw.infra.control.device_link.manager import (  # noqa: PLC0415
+                get_device_link_manager,
+            )
+
+            if get_device_link_manager().is_paired():
+                return build_device_link_tools(
+                    self._config,
+                    user_repo=self._repos.user_repo,
+                    cron_manager=self._cron_manager,
                 )
-                from happyclaw.infra.control.device_link.manager import (  # noqa: PLC0415
-                    get_device_link_manager,
-                )
+        except Exception:  # noqa: BLE001
+            logger.warning("device link agent tools unavailable", exc_info=True)
+        return []
 
-                if get_device_link_manager().is_paired():
-                    device_tools = build_device_link_tools(
-                        self._config,
-                        user_repo=self._repos.user_repo,
-                        cron_manager=self._cron_manager,
-                    )
-            except Exception:  # noqa: BLE001
-                logger.warning("device link agent tools unavailable", exc_info=True)
-                device_tools = []
-
+    def _adb_tool_bundle(self, *, team_host: bool) -> list[Any]:
         # 本机 adb 通道：与设备直连并列，直接调用主机 adb 操作模拟器/USB 调试手机。
         # 主机没有 adb 时不挂载，避免给模型一堆必然失败的工具。
-        adb_tools: list[Any] = []
-        if not team_host:
-            try:
-                from happyclaw.infra.control.adb.runner import adb_available  # noqa: PLC0415
-                from happyclaw.infra.control.adb.tools import build_adb_tools  # noqa: PLC0415
+        if team_host:
+            return []
+        try:
+            from happyclaw.infra.control.adb.runner import adb_available  # noqa: PLC0415
+            from happyclaw.infra.control.adb.tools import build_adb_tools  # noqa: PLC0415
 
-                if adb_available():
-                    adb_tools = build_adb_tools(user_repo=self._repos.user_repo)
-            except Exception:  # noqa: BLE001
-                logger.warning("adb agent tools unavailable", exc_info=True)
-                adb_tools = []
+            if adb_available():
+                return build_adb_tools(user_repo=self._repos.user_repo)
+        except Exception:  # noqa: BLE001
+            logger.warning("adb agent tools unavailable", exc_info=True)
+        return []
 
-        from happyclaw_harness.plugins import PluginRegistry, build_plugin_tools  # noqa: PLC0415
+    def _agent_middleware_chain(
+        self,
+        *,
+        row: AgentRow,
+        backend: Any,
+        workspace_dir: Path,
+        harness_workspace: Path,
+        ws: Any,
+        plugin_middleware: list[Any],
+        device_tools: list[Any],
+        adb_tools: list[Any],
+        workspace_override: Path | None,
+    ) -> list[Any]:
+        """Build the middleware chain in the original construction order.
 
-        from happyclaw.infra.agents.plugins.plugin_tool_defaults import (  # noqa: PLC0415
-            agent_plugin_enabled,
-            expand_plugin_tools_default_on,
+        Split out of :meth:`_build_harness_config` as a pure structural move: the
+        same objects are appended in the same sequence, and the
+        ``_session_workspace_mw`` cache write still happens at its original point
+        (after the base list, before the quick-chat guard).
+        """
+        from happyclaw.infra.agents.middleware.binary_read_guard import (
+            BinaryReadGuardMiddleware,
         )
-
-        global_plugins = (
-            self._plugin_manager.global_enabled_map() if self._plugin_manager is not None else {}
-        )
-        registered = [(reg.plugin_id, reg.name) for reg in PluginRegistry().all_tools()]
-        agent_plugins = cfg.get("plugins")
-        agent_plugins_map = agent_plugins if isinstance(agent_plugins, dict) else {}
-        effective_plugins = dict(global_plugins)
-        plugin_tools: list[Any] = []
-        if not team_host:
-            for plugin in PluginRegistry().list_plugins():
-                if not agent_plugin_enabled(agent_plugins_map, plugin.manifest.id):
-                    effective_plugins[plugin.manifest.id] = False
-            mount_plugins = expand_plugin_tools_default_on(
-                agent_plugins_map,
-                registered_tools=registered,
-                global_plugins=effective_plugins,
-            )
-            plugin_tools = build_plugin_tools(
-                agent_plugins=mount_plugins,
-                global_plugins=effective_plugins,
-            )
-        else:
-            for plugin in PluginRegistry().list_plugins():
-                effective_plugins[plugin.manifest.id] = False
-        # Plugin authors may register tools with non-ASCII (e.g. Chinese) names,
-        # which strict LLM tool-name APIs reject. Rewrite them to legal names
-        # before binding, keeping the original in the description. Config keys
-        # and the plugin-side closures still use the original names.
-        from happyclaw.infra.agents.plugins.plugin_tool_names import (  # noqa: PLC0415
-            extract_original_plugin_label,
-            sanitize_plugin_tool_names,
-        )
-
-        sanitize_plugin_tool_names(
-            plugin_tools,
-            reserved={
-                str(getattr(t, "name", ""))
-                for t in [*(cron_tools or []), *knowledge_tools, *device_tools, *adb_tools]
-            },
-        )
-        self._plugin_tool_labels[row.agent_id] = {
-            str(getattr(tool, "name", "")): label
-            for tool in plugin_tools
-            if (label := extract_original_plugin_label(str(getattr(tool, "description", "") or "")))
-        }
-        plugin_middleware = PluginRegistry().build_middleware_chain(
-            global_enabled=effective_plugins
-        )
-        global_policy = self._security.harness_policy()
-        agent_override = cfg.get("security") if isinstance(cfg.get("security"), dict) else None
-        policy = SecurityPolicy.merge(global_policy, agent_override)
-
-        from happyclaw.infra.agents.middleware.binary_read_guard import BinaryReadGuardMiddleware
         from happyclaw.infra.agents.middleware.browser_profile import BrowserProfileMiddleware
         from happyclaw.infra.agents.middleware.conversation_context import (
             ConversationContextMiddleware,
+        )
+        from happyclaw.infra.agents.middleware.happyclaw_ui_offload import (
+            HappyClawUiOffloadMiddleware,
         )
         from happyclaw.infra.agents.middleware.mcp_output_schema import (
             McpOutputSchemaMiddleware,
             harness_handles_mcp_tool_errors,
         )
-        from happyclaw.infra.agents.middleware.happyclaw_ui_offload import HappyClawUiOffloadMiddleware
         from happyclaw.infra.agents.middleware.reasoning import ReasoningRequestMiddleware
         from happyclaw.infra.agents.middleware.thread_artifacts import ThreadArtifactsMiddleware
         from happyclaw.infra.agents.middleware.token_quota import TokenQuotaMiddleware
         from happyclaw.infra.agents.middleware.workspace_image import (
             WorkspaceImageMaterializeMiddleware,
         )
+        from happyclaw.infra.cognition.middleware import CognitionContextMiddleware
         from happyclaw.infra.knowledge.hint import KnowledgeSearchHintMiddleware
 
         # FilesystemGuard + ModelSettings live in happyclaw-harness (auto-mounted).
@@ -456,6 +359,9 @@ class AgentHarnessConfigMixin(AgentManagerBase):
             ),
             ReasoningRequestMiddleware(),
             KnowledgeSearchHintMiddleware(),
+            # 认知层：把召回的经验与知识追加到本轮系统提示末尾，模型不必先
+            # 主动调用工具才知道自己「知道什么」。
+            CognitionContextMiddleware(paths=self._paths, agent_id=row.agent_id),
             ConversationContextMiddleware(
                 thread_repo=self._repos.thread_repo,
                 project_repo=self._repos.project_repo,
@@ -535,6 +441,180 @@ class AgentHarnessConfigMixin(AgentManagerBase):
             )
 
             agent_middleware.append(DshSkillPromptMiddleware())
+        return agent_middleware
+
+    def _build_harness_config(
+        self,
+        row: AgentRow,
+        *,
+        workspace_override: Path | None = None,
+        plugin_backend: str | None = None,
+    ) -> HarnessAgentConfig:
+        """Convert an AgentRow into a HarnessAgentConfig.
+
+        ``workspace_override`` builds a pooled instance for a project directory
+        owned by this expert; expert-level state (memory) stays in the private
+        ``agents/<id>`` directory. ``plugin_backend`` pins the plugin backend
+        for this instance (thread-level override); when omitted the effective
+        backend is resolved from the agent/global scopes.
+        """
+        from happyclaw_harness.middleware.bootstrap import bootstrap_marker_exists  # noqa: PLC0415
+
+        from happyclaw.infra.agents.workspace.dir import (  # noqa: PLC0415
+            harness_workspace_path,
+            resolve_workspace_host_path,
+            system_files_path_from_config,
+        )
+
+        cfg = self._agent_config_dict(row)
+
+        from happyclaw.infra.agents.plugins.backend_scope import (  # noqa: PLC0415
+            backend_includes_dsh,
+            backend_includes_octop,
+            normalize_backend,
+            resolve_backend,
+        )
+
+        plugin_mode = normalize_backend(plugin_backend) or resolve_backend(
+            self._repos.settings_repo, agent_id=row.agent_id, allow_db=False
+        ).mode
+        include_octop = backend_includes_octop(plugin_mode)
+        include_dsh = backend_includes_dsh(plugin_mode)
+        raw = cfg.get("workspace_dir")
+        stored = self._repos.agent_repo.get(row.agent_id) is not None
+        if workspace_override is not None:
+            workspace_dir = workspace_override
+            harness_workspace = workspace_override
+            cfg = dict(cfg)
+            cfg["workspace_dir"] = str(workspace_override)
+            workspace_dir.mkdir(parents=True, exist_ok=True)
+        elif isinstance(raw, str) and raw.strip() and stored:
+            # Host mkdir may remap an unwritable leftover (e.g. /root/.octop/…)
+            # and persist the new path; re-read so harness gets that string.
+            workspace_dir = self.resolve_workspace_dir(row.agent_id)
+            persisted = self.get_config(row.agent_id)
+            if persisted:
+                cfg = persisted
+            raw = cfg.get("workspace_dir")
+            if isinstance(raw, str) and raw.strip():
+                harness_workspace = harness_workspace_path(raw, cfg)
+            else:
+                harness_workspace = workspace_dir
+        elif isinstance(raw, str) and raw.strip():
+            # Unit tests pass an in-memory row that is not in the repo.
+            harness_workspace = harness_workspace_path(raw, cfg)
+            workspace_dir = resolve_workspace_host_path(raw, cfg)
+            workspace_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            # Legacy / incomplete row: backfill classic host workspace (also
+            # lifts profile keys such as skill_package_ids into columns).
+            workspace_dir = self.resolve_workspace_dir(row.agent_id)
+            harness_workspace = workspace_dir
+            persisted = self.get_config(row.agent_id)
+            if persisted:
+                cfg = persisted
+
+        backend = self._backend_spec_for_row(row, cfg=cfg, workspace_dir=workspace_dir)
+        if workspace_override is not None:
+            backend = _scope_local_backend_to_workspace(backend, workspace_override)
+            # The workspace facade must resolve virtual absolute paths against
+            # the same root as the harness backend, or ``/report.html`` would
+            # still land in the expert home instead of the conversation.
+            cfg = dict(cfg)
+            cfg["backend"] = backend
+        ws = self._backend_workspace_for_row(
+            row,
+            cfg=cfg,
+            workspace_dir=workspace_dir,
+            allow_ephemeral_remote=self._spec_is_opensandbox(backend),
+        )
+
+        from happyclaw.infra.agents.teams import is_team_agent  # noqa: PLC0415
+
+        team_host = is_team_agent(row)
+
+        cron_tools = self._cron_tool_bundle(team_host=team_host)
+        knowledge_tools = self._knowledge_tool_bundle(team_host=team_host)
+        device_tools = self._device_link_tool_bundle(team_host=team_host)
+        adb_tools = self._adb_tool_bundle(team_host=team_host)
+
+        from happyclaw_harness.plugins import PluginRegistry, build_plugin_tools  # noqa: PLC0415
+
+        from happyclaw.infra.agents.plugins.plugin_tool_defaults import (  # noqa: PLC0415
+            agent_plugin_enabled,
+            dsh_allowed_plugin_ids,
+            expand_plugin_tools_default_on,
+        )
+
+        global_plugins = (
+            self._plugin_manager.global_enabled_map() if self._plugin_manager is not None else {}
+        )
+        registered = [(reg.plugin_id, reg.name) for reg in PluginRegistry().all_tools()]
+        agent_plugins = cfg.get("plugins")
+        agent_plugins_map = agent_plugins if isinstance(agent_plugins, dict) else {}
+        effective_plugins = dict(global_plugins)
+        plugin_tools: list[Any] = []
+        if include_octop and not team_host:
+            for plugin in PluginRegistry().list_plugins():
+                if not agent_plugin_enabled(agent_plugins_map, plugin.manifest.id):
+                    effective_plugins[plugin.manifest.id] = False
+            mount_plugins = expand_plugin_tools_default_on(
+                agent_plugins_map,
+                registered_tools=registered,
+                global_plugins=effective_plugins,
+            )
+            plugin_tools = build_plugin_tools(
+                agent_plugins=mount_plugins,
+                global_plugins=effective_plugins,
+            )
+        else:
+            # ``dsh`` mode (or a team host) must not mount Octop plugin tools or
+            # middleware; disabling them in the map is enough for both builders.
+            for plugin in PluginRegistry().list_plugins():
+                effective_plugins[plugin.manifest.id] = False
+        # Plugin authors may register tools with non-ASCII (e.g. Chinese) names,
+        # which strict LLM tool-name APIs reject. Rewrite them to legal names
+        # before binding, keeping the original in the description. Config keys
+        # and the plugin-side closures still use the original names.
+        from happyclaw.infra.agents.plugins.plugin_tool_names import (  # noqa: PLC0415
+            extract_original_plugin_label,
+            sanitize_plugin_tool_names,
+        )
+
+        sanitize_plugin_tool_names(
+            plugin_tools,
+            reserved={
+                str(getattr(t, "name", ""))
+                for t in [*(cron_tools or []), *knowledge_tools, *device_tools, *adb_tools]
+            },
+        )
+        self._plugin_tool_labels[row.agent_id] = {
+            str(getattr(tool, "name", "")): label
+            for tool in plugin_tools
+            if (label := extract_original_plugin_label(str(getattr(tool, "description", "") or "")))
+        }
+        plugin_middleware = PluginRegistry().build_middleware_chain(
+            global_enabled=effective_plugins
+        )
+        global_policy = self._security.harness_policy()
+        agent_override = cfg.get("security") if isinstance(cfg.get("security"), dict) else None
+        policy = SecurityPolicy.merge(global_policy, agent_override)
+
+        agent_middleware = self._agent_middleware_chain(
+            row=row,
+            backend=backend,
+            workspace_dir=workspace_dir,
+            harness_workspace=harness_workspace,
+            ws=ws,
+            plugin_middleware=plugin_middleware,
+            device_tools=device_tools,
+            adb_tools=adb_tools,
+            workspace_override=workspace_override,
+        )
+
+        # Per-agent DSH switches. ``None`` keeps default-on for every installed
+        # bundle; a set narrows the mounted/tool-visible plugins.
+        dsh_allowed = dsh_allowed_plugin_ids(agent_plugins_map) if include_dsh else set()
 
         merged_tools: list[Any] = []
         if cron_tools:
@@ -546,20 +626,47 @@ class AgentHarnessConfigMixin(AgentManagerBase):
             )
 
             merged_tools.append(build_present_file_tool(ws))
+            # self-evolution: the agent may file proposals about its own persona,
+            # memory or skills. Applying them still requires the user's approval.
+            from happyclaw.infra.evolution.flags import evolution_enabled  # noqa: PLC0415
+
+            if evolution_enabled():
+                from happyclaw.infra.evolution.tool import build_evolution_tool  # noqa: PLC0415
+
+                merged_tools.append(
+                    build_evolution_tool(paths=self._paths, agent_id=row.agent_id)
+                )
+            # cognitive layer: recall / reason / remember. Deterministic and
+            # model-free; the tools only read or write the cognition store.
+            from happyclaw.infra.cognition.tools import build_cognition_tools  # noqa: PLC0415
+
+            merged_tools.extend(
+                build_cognition_tools(
+                    paths=self._paths,
+                    agent_id=row.agent_id,
+                    thread_messages=self._repos.thread_message_repo,
+                )
+            )
         merged_tools.extend(device_tools)
         merged_tools.extend(adb_tools)
         merged_tools.extend(plugin_tools)
         merged_tools.extend(_search_tools(self._repos.settings_repo, cfg))
         # dsh:stage-tools — the only S2 insertion point. When the switch is off
         # this block neither imports the tools package nor touches the list.
-        if dsh_stage_enabled("tools"):
+        if include_dsh and dsh_stage_enabled("tools"):
             merged_tools.extend(self._dsh_plugin_tools(row, reserved=merged_tools))
         # dsh:compat-tools — independent of the DSH tool stage. Only active when
-        # HAPPYCLAW_DSH_COMPAT is on; a bundle that failed to mount contributes nothing.
-        if compat_enabled():
+        # the adapter is on and the resolved backend includes DSH; a bundle that
+        # failed to mount (or is disabled for this agent) contributes nothing.
+        if include_dsh and compat_enabled():
             from happyclaw.infra.dsh.compat.tools import compat_structured_tools  # noqa: PLC0415
 
-            merged_tools.extend(compat_structured_tools(reserved=merged_tools))
+            merged_tools.extend(
+                compat_structured_tools(
+                    reserved=merged_tools,
+                    allowed_plugin_ids=dsh_allowed,
+                )
+            )
         # agent_list / ask_agent: PeerAgentMiddleware (team_enabled=True), not config.tools.
 
         acp_section = cfg.get("acp")
@@ -595,7 +702,7 @@ class AgentHarnessConfigMixin(AgentManagerBase):
         else:
             bootstrap_enabled = not team_host
 
-        if dsh_skills_prompts_enabled() and not team_host and system_prompt:
+        if include_dsh and dsh_skills_prompts_enabled() and not team_host and system_prompt:
             # Opt-in: fold the deterministic DSH skills section into the graph
             # prompt. Flag off keeps the exact previous string and reads nothing.
             from happyclaw.infra.dsh.integration import (  # noqa: PLC0415
@@ -607,13 +714,13 @@ class AgentHarnessConfigMixin(AgentManagerBase):
             self._dsh().snapshots[row.agent_id] = snapshot
             system_prompt = compose_system_prompt(system_prompt, snapshot)
 
-        if compat_enabled() and not team_host and system_prompt:
+        if include_dsh and compat_enabled() and not team_host and system_prompt:
             # DSH bundles that publish memory/system-prompt context (for example
             # auto-memory) fold their rendered sections in here. Failures are
             # swallowed inside the bridge; they never reach the chat path.
             from happyclaw.infra.dsh.compat.prompt import compat_prompt_block  # noqa: PLC0415
 
-            compat_block = compat_prompt_block()
+            compat_block = compat_prompt_block(allowed_plugin_ids=dsh_allowed)
             if compat_block:
                 system_prompt = f"{system_prompt}\n\n{compat_block}"
 
@@ -813,7 +920,8 @@ class AgentHarnessConfigMixin(AgentManagerBase):
                     continue
                 current = dict(middleware.interrupt_on or {})
                 if ASK_USER_TOOL_NAME not in current:
-                    middleware.interrupt_on = {**current, ASK_USER_TOOL_NAME: dict(ask_rule)}
+                    current[ASK_USER_TOOL_NAME] = cast("InterruptOnConfig", dict(ask_rule))
+                    middleware.interrupt_on = current
         if applied.model_retry_enabled:
             factory = (
                 self._harness_manager.shared_factory if self._harness_manager is not None else None

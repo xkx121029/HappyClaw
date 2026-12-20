@@ -10,11 +10,12 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from happyclaw.api.deps import current_user
+from happyclaw.api.deps import current_user, get_server
+from happyclaw.infra.agents.plugins.backend_scope import resolve_backend
 from happyclaw.infra.dsh.compat.client_asset import resolve_client_file, slot_map
 from happyclaw.infra.dsh.compat.errors import DshCompatCode, DshCompatError
 from happyclaw.infra.dsh.compat.probe import HOST_SLOTS, run_inventory
@@ -60,8 +61,30 @@ def _require_plugin(plugin_id: str):
 
 
 @router.get("/status")
-async def status(_user: Any = Depends(current_user)) -> dict[str, Any]:
-    return get_registry().status()
+async def status(
+    agent_id: str | None = Query(None),
+    thread_id: str | None = Query(None),
+    project_id: str | None = Query(None),
+    server: Any = Depends(get_server),
+    _user: Any = Depends(current_user),
+) -> dict[str, Any]:
+    """Registry state plus the backend mode resolved for the given scope."""
+
+    payload = get_registry().status()
+    services = getattr(server, "services", None)
+    if services is not None:
+        payload["backend"] = resolve_backend(
+            services.settings_repo,
+            agent_id=agent_id,
+            thread_id=thread_id,
+            project_id=project_id,
+        ).to_dict()
+    payload["allowed_plugins"] = [
+        item.get("plugin_id")
+        for item in payload.get("plugins") or []
+        if isinstance(item, dict) and item.get("allowed")
+    ]
+    return payload
 
 
 @router.post("/refresh")

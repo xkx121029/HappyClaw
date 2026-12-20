@@ -314,7 +314,7 @@ def scan_install(
         path = _workspace_dir_from_config(row.config_json, services.paths.agents_dir, row.agent_id)
         grouped.setdefault(_norm(path), []).append(str(row.agent_id))
 
-    for normalized, agent_ids in sorted(grouped.items()):
+    for _normalized, agent_ids in sorted(grouped.items()):
         first = agent_by_id[agent_ids[0]]
         raw_path = _workspace_dir_from_config(
             first.config_json, services.paths.agents_dir, first.agent_id
@@ -386,11 +386,13 @@ def scan_install(
         )
         kind = _classify(workspace, home=home, agent_id=agent_id)
         before = DEFAULT_GROUP_NAME if kind == "default" else workspace.name
-        asset = next(
+        matched = next(
             (a for a in plan.workspaces if _norm(a.path) == _norm(workspace)), None
         )
-        independent = asset is not None and asset.kind == "default" and asset.has_user_files
-        after_data_first = (asset.project_name if independent else before) or before
+        independent = matched is not None and matched.kind == "default" and matched.has_user_files
+        after_data_first = (
+            matched.project_name if matched is not None and independent else before
+        ) or before
         after_merge = before
         plan.group_changes.append(
             GroupChange(
@@ -760,10 +762,10 @@ def apply_upgrade(
             row.config_json, services.paths.agents_dir, row.agent_id
         )
         kind = _classify(workspace, home=plan.home, agent_id=row.agent_id)
-        asset = next(
+        matched = next(
             (a for a in plan.workspaces if _norm(a.path) == _norm(workspace)), None
         )
-        independent = asset is not None and asset.kind == "default" and asset.has_user_files
+        independent = matched is not None and matched.kind == "default" and matched.has_user_files
 
         if kind == "default" and not independent:
             project = _default_project(
@@ -778,8 +780,8 @@ def apply_upgrade(
             merged_root = (
                 services.paths.project_root("default") / "legacy" / row.agent_id
             )
-            if asset is not None:
-                _copy_tree(Path(asset.path), merged_root, report)
+            if matched is not None:
+                _copy_tree(Path(matched.path), merged_root, report)
             if project.root_dir is None:
                 services.project_repo.update(
                     project.project_id,
@@ -788,7 +790,7 @@ def apply_upgrade(
             project_id = project.project_id
             snapshot = str(merged_root)
         else:
-            target_name = asset.project_name if asset is not None else workspace.name
+            target_name = matched.project_name if matched is not None else workspace.name
             project = _ensure_project(
                 services,
                 user_id=user_id,

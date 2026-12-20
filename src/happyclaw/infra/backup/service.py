@@ -19,13 +19,10 @@ from typing import TYPE_CHECKING, Any
 
 from happyclaw.config import BackupConfig, DatabaseConfig
 from happyclaw.infra.backup.auto import (
-    AUTO_BACKUP_JOB_ID,
     backup_config_from_payload,
     backup_status_payload,
     hold_backup_lock,
     raise_if_backup_busy,
-    run_auto_backup,
-    update_server_backup_config,
 )
 from happyclaw.infra.backup.store import (
     BackupFileInfo,
@@ -36,7 +33,12 @@ from happyclaw.infra.backup.store import (
     resolve_backup_path,
     write_backup_file,
 )
-from happyclaw.infra.backup.system_archive import create_system_backup, restore_system_backup
+from happyclaw.infra.backup.system_archive import (
+    check_archive_schema_supported,
+    create_system_backup,
+    probe_archive_sqlite_member,
+    restore_system_backup,
+)
 from happyclaw.infra.config_service import LocalConfigService
 from happyclaw.infra.db.repos.audit import ACTOR_ADMIN
 
@@ -146,7 +148,8 @@ class BackupService:
         # ``update_server_backup_config`` needs the server object to reschedule
         # the cron job; the router passes it in via a wrapper.  We only validate
         # and return the new payload here.
-        backup = settings.to_config()
+        # ``to_config()`` doubles as validation: malformed settings raise here.
+        settings.to_config()
         return {"ok": True, **self.get_auto_settings()}
 
     # -- create / export --------------------------------------------------
@@ -263,6 +266,7 @@ class BackupService:
             with tarfile.open(archive, mode="r:*") as tf:
                 members = tf.getmembers()
                 files = len(members)
+                members_by_name = {m.name: m for m in members}
                 manifest_member = next(
                     (m for m in members if m.name == "manifest.json"), None
                 )
@@ -281,8 +285,28 @@ class BackupService:
                         errors.append(
                             f"unsupported manifest version {manifest.manifest_version}"
                         )
-                    if manifest.db_file not in {m.name for m in members}:
+                    if manifest.db_file not in members_by_name:
                         errors.append(f"archive missing database file {manifest.db_file}")
+                    else:
+                        # 跨引擎归档在恢复时先被 driver 检查拒绝，这里不判断结构版本。
+                        runtime_dialect = getattr(self._pool, "dialect", None)
+                        archive_driver = manifest.database_driver or "sqlite"
+                        if runtime_dialect and archive_driver == runtime_dialect:
+                            schema_problem = check_archive_schema_supported(
+                                manifest, runtime_dialect
+                            )
+                            if schema_problem is not None:
+                                errors.append(schema_problem)
+                        if archive_driver == "sqlite":
+                            # 成员清单只能证明「文件在」，损坏库要读到恢复时才炸；
+                            # 提前 quick_check，坏备份在预检阶段就被拦下。
+                            problem = probe_archive_sqlite_member(
+                                tf,
+                                members_by_name[manifest.db_file],
+                                scratch_dir=archive.parent,
+                            )
+                            if problem is not None:
+                                errors.append(f"备份内的数据库已损坏：{problem}")
         except (tarfile.TarError, OSError) as exc:
             errors.append(f"cannot read archive: {exc}")
 

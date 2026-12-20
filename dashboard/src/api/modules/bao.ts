@@ -1,6 +1,14 @@
 import { request } from "../request";
 
 /** A project (workspace folder) and its agents as reported by the backend. */
+export interface BaoCapability {
+  domains: string[];
+  tools: string[];
+  skills: string[];
+  model_tier: "cheap" | "standard" | "strong";
+  io: Record<string, unknown>;
+}
+
 export interface BaoAgent {
   agent_id: string;
   name: string;
@@ -11,6 +19,10 @@ export interface BaoAgent {
   direct_dispatchable?: boolean;
   direct_dispatch_hint?: "team_member" | null;
   team_name?: string | null;
+  kind?: string;
+  visibility?: "library" | "run";
+  capabilities?: BaoCapability;
+  capability_summary?: string;
 }
 
 export interface BaoSession {
@@ -41,6 +53,8 @@ export interface BaoProject {
 export interface BaoOverview {
   updated_at: number;
   projects: BaoProject[];
+  runs?: BaoRun[];
+  unread_runs?: number;
   totals: {
     projects: number;
     agents: number;
@@ -48,7 +62,84 @@ export interface BaoOverview {
     active_turns: number;
     awaiting_user: number;
     failed_agents: number;
+    runs?: number;
+    unread_runs?: number;
   };
+}
+
+export type BaoRunStatus =
+  | "planning"
+  | "running"
+  | "awaiting"
+  | "done"
+  | "failed"
+  | "archived";
+
+export interface BaoRun {
+  run_id: string;
+  user_id: number;
+  scope: "global" | "project";
+  project_id: string | null;
+  requirement: string;
+  mode: "single" | "team";
+  plan: BaoPlan | Record<string, unknown>;
+  team_id: string | null;
+  status: BaoRunStatus;
+  result_text: string | null;
+  error_text: string | null;
+  created_at: number;
+  updated_at: number;
+  completed_at: number | null;
+  acknowledged_at: number | null;
+}
+
+export interface BaoPlanMember {
+  agent_id: string;
+  name: string;
+  role: string;
+  reason: string;
+  score: number;
+}
+
+export interface BaoPlanCandidate {
+  agent_id: string;
+  name: string;
+  score: number;
+  reasons: string[];
+  capabilities?: BaoCapability;
+  summary?: string;
+  state?: string;
+  model_ready?: boolean;
+}
+
+export interface BaoPlan {
+  mode: "single" | "team";
+  members: BaoPlanMember[];
+  confidence: number;
+  reason: string;
+  domains: string[];
+  needs_target: boolean;
+  candidates: BaoPlanCandidate[];
+  generated: {
+    name: string;
+    description: string;
+    template_name?: string | null;
+    default_model?: string | null;
+    capabilities?: BaoCapability;
+    visibility?: "run";
+    origin?: "generated";
+  } | null;
+}
+
+export interface BaoPlanResponse {
+  plan: BaoPlan;
+  updated_at: number;
+}
+
+export interface BaoRunsResponse {
+  updated_at: number;
+  runs: BaoRun[];
+  unread: number;
 }
 
 export interface BaoDispatchResult {
@@ -79,7 +170,10 @@ export interface BaoTask {
   project_name: string;
   task_text: string;
   source: string;
-  route_reason: { code: string; params: Record<string, string | number> } | null;
+  route_reason: {
+    code: string;
+    params: Record<string, string | number>;
+  } | null;
   status: BaoTaskStatus;
   result_text: string | null;
   error_text: string | null;
@@ -229,6 +323,60 @@ export const baoApi = {
     request<BaoDispatchResult>("/bao/dispatch", {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+
+  /** Read-only planning: score experts by capability, single or team. */
+  plan: (body: {
+    text: string;
+    scope: "global" | "project";
+    project_key?: string | null;
+    allow_generated?: boolean;
+  }) =>
+    request<BaoPlanResponse>("/bao/plan", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Execute a single-expert plan as one unified run. */
+  createRun: (body: {
+    text: string;
+    scope: "global" | "project";
+    project_key?: string | null;
+    agent_id?: string | null;
+    thread_id?: string | null;
+    plan?: BaoPlan | Record<string, unknown> | null;
+    generated?: BaoPlan["generated"];
+  }) =>
+    request<{ run: BaoRun; dispatch: BaoDispatchResult }>("/bao/runs", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** Create a runtime team from a plan and dispatch the requirement. */
+  createTeamFromPlan: (body: {
+    text: string;
+    scope: "global" | "project";
+    project_key?: string | null;
+    name?: string | null;
+    members: BaoPlanMember[];
+    status?: "ephemeral" | "saved";
+    plan?: BaoPlan | Record<string, unknown> | null;
+  }) =>
+    request<{ run: BaoRun; team: unknown; dispatch: BaoDispatchResult }>(
+      "/bao/teams/from-plan",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+    ),
+
+  runs: (limit = 50, ack = true) =>
+    request<BaoRunsResponse>(`/bao/runs?limit=${limit}&ack=${ack}`),
+
+  ackRuns: (ids: string[]) =>
+    request<{ ok: boolean; acknowledged: number }>("/bao/runs/ack", {
+      method: "POST",
+      body: JSON.stringify({ ids }),
     }),
 
   /** Server-side ledger; ``ack=false`` keeps unread counts for the Home inbox. */

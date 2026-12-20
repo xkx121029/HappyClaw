@@ -19,6 +19,7 @@ import {
   Space,
   Switch,
   Tag,
+  Tooltip,
   Typography,
 } from "antd";
 import { message } from "@/utils/antdMessage";
@@ -38,9 +39,8 @@ import { useSearchParams } from "react-router-dom";
 import cx from "classnames";
 import {
   pluginsApi,
-  type DshInstalledPlugin,
-  type DshInstalledView,
   type InstalledPlugin,
+  type UnifiedPluginRow,
 } from "../../../api/modules/plugins";
 
 import { ResizableTable } from "../../../components/ResizableTable";
@@ -86,21 +86,43 @@ function statusTag(row: InstalledPlugin, t: (key: string) => string) {
   );
 }
 
-/** Explicitly label DSH as having no UI surface: expected, not broken. */
-function dshSurfaceTag(
-  row: DshInstalledPlugin,
-  t: (key: string) => string,
-) {
-  const supported = row.runtime.surface_supported;
-  if (supported === true) return null;
-  const reason =
-    row.runtime.surface_reason ||
-    t("plugins.uiNoSurfaceHint");
+/** Which ecosystem owns the row: the host plugin dir or the DSH market root. */
+function sourceTag(row: UnifiedPluginRow, t: (key: string) => string) {
+  if (row.source === "dsh")
+    return (
+      <Tag bordered={false} color="purple">
+        {t("plugins.sourceDsh")}
+      </Tag>
+    );
+  return <Tag bordered={false}>{t("plugins.sourceOctop")}</Tag>;
+}
+
+/** Runtime readiness for a DSH row merged from /plugins/unified. */
+function dshStatusTag(row: UnifiedPluginRow, t: (key: string) => string) {
+  const hint = row.reason || row.reason_code || undefined;
+  if (row.state === "broken")
+    return (
+      <Tag color="error" bordered={false} title={hint}>
+        {t("plugins.dsh.runtimeBroken")}
+      </Tag>
+    );
+  if (row.loaded)
+    return (
+      <Tag color="success" bordered={false} title={hint}>
+        {t("plugins.dsh.runtimeVisible")}
+      </Tag>
+    );
   return (
-    <Tag bordered={false} title={reason}>
-      {t("plugins.uiNoSurface")}
+    <Tag color="warning" bordered={false} title={hint}>
+      {t("plugins.dsh.runtimeNotVisible")}
     </Tag>
   );
+}
+
+function rowStatusTag(row: UnifiedPluginRow, t: (key: string) => string) {
+  return row.source === "dsh"
+    ? dshStatusTag(row, t)
+    : statusTag(row, t);
 }
 
 function happyclawSurfacesNotice(
@@ -130,33 +152,42 @@ function happyclawSurfacesNotice(
   );
 }
 
-/** Runtime readiness for a DSH bundle, reusing the market panel's wording. */
-function dshRuntimeTag(
-  row: DshInstalledPlugin,
-  t: (key: string) => string,
-) {
-  if (row.error)
+/**
+ * Effective enable state for a merged row. Octop rows toggle per plugin;
+ * DSH rows follow the global DSH runtime switch (no per-plugin endpoint), so
+ * the switch is rendered disabled with an explanation instead of pretending.
+ */
+function EnabledControl({
+  row,
+  t,
+  togglingId,
+  onToggle,
+}: {
+  row: UnifiedPluginRow;
+  t: (key: string) => string;
+  togglingId: string | null;
+  onToggle: (row: UnifiedPluginRow, enabled: boolean) => void;
+}) {
+  if (row.source === "dsh") {
     return (
-      <Tag color="error" bordered={false}>
-        {t("plugins.statusError")}
-      </Tag>
+      <Tooltip title={t("plugins.dshRuntimeControlled")}>
+        <Switch
+          size="small"
+          checked={row.enabled !== false}
+          disabled
+          aria-label={t("plugins.dshRuntimeControlled")}
+        />
+      </Tooltip>
     );
-  if (row.runtime.status === "visible")
-    return (
-      <Tag color="success" bordered={false}>
-        {t("plugins.dsh.runtimeVisible")}
-      </Tag>
-    );
-  if (row.runtime.status === "broken")
-    return (
-      <Tag color="error" bordered={false}>
-        {t("plugins.dsh.runtimeBroken")}
-      </Tag>
-    );
+  }
   return (
-    <Tag color="warning" bordered={false}>
-      {t("plugins.dsh.runtimeNotVisible")}
-    </Tag>
+    <Switch
+      size="small"
+      checked={row.enabled !== false}
+      loading={togglingId === row.id}
+      disabled={!!row.error}
+      onChange={(checked) => onToggle(row, checked)}
+    />
   );
 }
 
@@ -164,10 +195,7 @@ function dshRuntimeTag(
 export function InstalledPluginsPanel() {
   const { t } = useTranslation();
   const [, setSearchParams] = useSearchParams();
-  const [plugins, setPlugins] = useState<InstalledPlugin[]>([]);
-  const [dshInstalled, setDshInstalled] = useState<DshInstalledView | null>(
-    null,
-  );
+  const [plugins, setPlugins] = useState<UnifiedPluginRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [installOpen, setInstallOpen] = useState(false);
   const [installUrl, setInstallUrl] = useState("");
@@ -177,24 +205,17 @@ export function InstalledPluginsPanel() {
   const [overwrite, setOverwrite] = useState(false);
   const [reloading, setReloading] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<InstalledPlugin | null>(null);
+  const [detail, setDetail] = useState<UnifiedPluginRow | null>(null);
   const { viewMode, setViewMode, showCardView } = useCardTableView("card");
 
   const fetchPlugins = useCallback(async () => {
     setLoading(true);
-    // DSH bundles are tracked by the market ledger, not ``/plugins``; fetch
-    // them separately so one failing source never blanks the host list.
-    void pluginsApi
-      .listDshInstalled()
-      .then(setDshInstalled)
-      .catch((err) => {
-        console.warn("[plugins] dsh installed list failed:", err);
-        setDshInstalled(null);
-      });
     try {
-      const rows = await pluginsApi.list();
-      setPlugins(rows);
-      void syncPluginUis(rows).catch((err) =>
+      // One request covers both ecosystems; `source` tells the UI which
+      // badge and actions apply to each row.
+      const data = await pluginsApi.listUnified();
+      setPlugins(data.plugins);
+      void syncPluginUis(data.plugins).catch((err) =>
         console.warn("[plugin-ui] sync after list failed:", err),
       );
     } catch (err) {
@@ -281,8 +302,22 @@ export function InstalledPluginsPanel() {
     }
   };
 
+  const handleUninstallDsh = async (pluginId: string) => {
+    try {
+      await pluginsApi.uninstallDsh(pluginId);
+      message.success(t("plugins.dshUninstallSuccess"));
+      if (detail?.id === pluginId) setDetail(null);
+      notifyPluginsChanged();
+      await fetchPlugins();
+    } catch (err) {
+      message.error(
+        apiErrorMessage(err, t("plugins.dshUninstallFailed"), t),
+      );
+    }
+  };
+
   const handleToggleEnabled = async (
-    row: InstalledPlugin,
+    row: UnifiedPluginRow,
     enabled: boolean,
   ) => {
     setTogglingId(row.id);
@@ -313,7 +348,7 @@ export function InstalledPluginsPanel() {
       key: "name",
       width: 220,
       ellipsis: true,
-      render: (_: unknown, row: InstalledPlugin) => (
+      render: (_: unknown, row: UnifiedPluginRow) => (
         <span className={styles.tableNameCell}>
           <PluginIconView icon={row.icon} size={28} />
           <span className={styles.tableNameText}>{row.name || row.id}</span>
@@ -338,6 +373,12 @@ export function InstalledPluginsPanel() {
       ),
     },
     {
+      title: t("plugins.colSource"),
+      key: "source",
+      width: 92,
+      render: (_: unknown, row: UnifiedPluginRow) => sourceTag(row, t),
+    },
+    {
       title: t("plugins.colKind"),
       dataIndex: "kind",
       key: "kind",
@@ -356,19 +397,20 @@ export function InstalledPluginsPanel() {
       title: t("plugins.colStatus"),
       key: "status",
       width: 110,
-      render: (_: unknown, row: InstalledPlugin) => statusTag(row, t),
+      render: (_: unknown, row: UnifiedPluginRow) => rowStatusTag(row, t),
     },
     {
       title: t("plugins.colEnabled"),
       key: "enabled",
       width: 88,
-      render: (_: unknown, row: InstalledPlugin) => (
-        <Switch
-          size="small"
-          checked={row.enabled !== false}
-          loading={togglingId === row.id}
-          disabled={!!row.error}
-          onChange={(checked) => void handleToggleEnabled(row, checked)}
+      render: (_: unknown, row: UnifiedPluginRow) => (
+        <EnabledControl
+          row={row}
+          t={t}
+          togglingId={togglingId}
+          onToggle={(target, checked) =>
+            void handleToggleEnabled(target, checked)
+          }
         />
       ),
     },
@@ -376,24 +418,40 @@ export function InstalledPluginsPanel() {
       title: t("plugins.colActions"),
       key: "actions",
       width: 128,
-      render: (_: unknown, row: InstalledPlugin) => (
+      render: (_: unknown, row: UnifiedPluginRow) => (
         <div className={styles.tableActions}>
           <Button type="link" size="small" onClick={() => setDetail(row)}>
             {t("plugins.viewDetails")}
           </Button>
-          <Popconfirm
-            title={t("plugins.uninstallConfirm", { id: row.id })}
-            onConfirm={() => void handleUninstall(row.id)}
-          >
-            <Button
-              type="text"
-              danger
-              size="small"
-              className={styles.iconBtn}
-              icon={<Trash2 size={15} />}
-              aria-label={t("plugins.uninstall")}
-            />
-          </Popconfirm>
+          {row.source === "dsh" ? (
+            <Popconfirm
+              title={t("plugins.dshUninstallConfirm", { id: row.id })}
+              onConfirm={() => void handleUninstallDsh(row.id)}
+            >
+              <Button
+                type="text"
+                danger
+                size="small"
+                className={styles.iconBtn}
+                icon={<Trash2 size={15} />}
+                aria-label={t("plugins.uninstall")}
+              />
+            </Popconfirm>
+          ) : (
+            <Popconfirm
+              title={t("plugins.uninstallConfirm", { id: row.id })}
+              onConfirm={() => void handleUninstall(row.id)}
+            >
+              <Button
+                type="text"
+                danger
+                size="small"
+                className={styles.iconBtn}
+                icon={<Trash2 size={15} />}
+                aria-label={t("plugins.uninstall")}
+              />
+            </Popconfirm>
+          )}
         </div>
       ),
     },
@@ -510,56 +568,6 @@ export function InstalledPluginsPanel() {
         </div>
       </div>
 
-      {dshInstalled && dshInstalled.plugins.length > 0 ? (
-        <section className={styles.dshInstalled}>
-          <div className={styles.dshInstalledHead}>
-            <div className={styles.dshInstalledHeading}>
-              <Text strong>
-                {t("plugins.dshInstalledTitle", {
-                  count: dshInstalled.plugins.length,
-                })}
-              </Text>
-              <span className={styles.dshInstalledHint}>
-                {t("plugins.dshInstalledHint", {
-                  path: dshInstalled.market_root,
-                })}
-              </span>
-            </div>
-            <Button
-              size="small"
-              icon={<Store size={14} />}
-              onClick={() =>
-                setSearchParams({ tab: "market" }, { replace: true })
-              }
-            >
-              {t("plugins.dshInstalledManage")}
-            </Button>
-          </div>
-          <div className={styles.dshInstalledList}>
-            {dshInstalled.plugins.map((row) => (
-              <div key={row.plugin_id} className={styles.dshInstalledRow}>
-                <div className={styles.dshInstalledMain}>
-                  <span className={styles.dshInstalledName}>
-                    {row.name || row.plugin_id}
-                  </span>
-                  <span className={styles.tableMono}>{row.plugin_id}</span>
-                </div>
-                <div className={styles.dshInstalledMeta}>
-                  <Tag bordered={false}>{row.version || "—"}</Tag>
-                  {dshRuntimeTag(row, t)}
-                  {dshSurfaceTag(row, t)}
-                </div>
-                <div className={styles.dshInstalledSource}>
-                  {t("plugins.dshInstalledSource", {
-                    source: row.source_url || t("plugins.dshInstalledLocalSource"),
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       {showCardView ? (
         loading ? (
           <div className={styles.loadingSkeleton}>
@@ -608,14 +616,23 @@ export function InstalledPluginsPanel() {
                           kind={row.kind}
                           group={row.group}
                           version={row.version}
-                          trailing={statusTag(row, t)}
+                          trailing={
+                            <>
+                              {sourceTag(row, t)}
+                              {rowStatusTag(row, t)}
+                            </>
+                          }
                         />
                       </div>
                     </div>
                     <p className={styles.cardDesc}>
-                      {row.error ||
-                        row.description ||
-                        t("plugins.noDescription")}
+                      {row.source === "dsh"
+                        ? row.reason ||
+                          row.description ||
+                          t("plugins.noDescription")
+                        : row.error ||
+                          row.description ||
+                          t("plugins.noDescription")}
                     </p>
                     {happyclawSurfacesNotice(row, t)}
                   </div>
@@ -628,28 +645,43 @@ export function InstalledPluginsPanel() {
                       {t("plugins.viewDetails")}
                     </button>
                     <span className={styles.cardFooterSpacer} />
-                    <Switch
-                      size="small"
-                      checked={enabled}
-                      loading={togglingId === row.id}
-                      disabled={!!row.error}
-                      onChange={(checked) =>
-                        void handleToggleEnabled(row, checked)
+                    <EnabledControl
+                      row={row}
+                      t={t}
+                      togglingId={togglingId}
+                      onToggle={(target, checked) =>
+                        void handleToggleEnabled(target, checked)
                       }
                     />
-                    <Popconfirm
-                      title={t("plugins.uninstallConfirm", { id: row.id })}
-                      onConfirm={() => void handleUninstall(row.id)}
-                    >
-                      <Button
-                        type="text"
-                        danger
-                        size="small"
-                        className={styles.iconBtn}
-                        icon={<Trash2 size={15} />}
-                        aria-label={t("plugins.uninstall")}
-                      />
-                    </Popconfirm>
+                    {row.source === "dsh" ? (
+                      <Popconfirm
+                        title={t("plugins.dshUninstallConfirm", { id: row.id })}
+                        onConfirm={() => void handleUninstallDsh(row.id)}
+                      >
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          className={styles.iconBtn}
+                          icon={<Trash2 size={15} />}
+                          aria-label={t("plugins.uninstall")}
+                        />
+                      </Popconfirm>
+                    ) : (
+                      <Popconfirm
+                        title={t("plugins.uninstallConfirm", { id: row.id })}
+                        onConfirm={() => void handleUninstall(row.id)}
+                      >
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          className={styles.iconBtn}
+                          icon={<Trash2 size={15} />}
+                          aria-label={t("plugins.uninstall")}
+                        />
+                      </Popconfirm>
+                    )}
                   </div>
                 </article>
               );
@@ -717,7 +749,15 @@ export function InstalledPluginsPanel() {
       >
         {detail ? (
           <div className={styles.drawerContent}>
-            {detail.error ? (
+            {detail.source === "dsh" &&
+            (detail.reason || detail.reason_code) ? (
+              <Alert
+                type={detail.state === "broken" ? "error" : "warning"}
+                showIcon
+                message={detail.reason || detail.reason_code}
+                className={styles.drawerAlert}
+              />
+            ) : detail.error ? (
               <Alert
                 type="error"
                 showIcon
@@ -736,8 +776,9 @@ export function InstalledPluginsPanel() {
               version={detail.version}
               trailing={
                 <>
-                  {statusTag(detail, t)}
-                  {detail.ui?.entry ? (
+                  {sourceTag(detail, t)}
+                  {rowStatusTag(detail, t)}
+                  {detail.source !== "dsh" && detail.ui?.entry ? (
                     <Tag color="blue" bordered={false}>
                       {t("plugins.hasUi")}
                     </Tag>
@@ -745,6 +786,11 @@ export function InstalledPluginsPanel() {
                 </>
               }
             />
+            {detail.source === "dsh" ? (
+              <div className={styles.dshNoSurfaceNote}>
+                {t("plugins.uiNoSurfaceHint")}
+              </div>
+            ) : null}
 
             <div className={styles.drawerEnableRow}>
               <div className={styles.drawerEnableText}>
@@ -752,15 +798,17 @@ export function InstalledPluginsPanel() {
                   {t("plugins.colEnabled")}
                 </span>
                 <span className={styles.drawerEnableHint}>
-                  {t("plugins.detailEnableHint")}
+                  {detail.source === "dsh"
+                    ? t("plugins.dshRuntimeControlled")
+                    : t("plugins.detailEnableHint")}
                 </span>
               </div>
-              <Switch
-                checked={detail.enabled !== false}
-                loading={togglingId === detail.id}
-                disabled={!!detail.error}
-                onChange={(checked) =>
-                  void handleToggleEnabled(detail, checked)
+              <EnabledControl
+                row={detail}
+                t={t}
+                togglingId={togglingId}
+                onToggle={(target, checked) =>
+                  void handleToggleEnabled(target, checked)
                 }
               />
             </div>
@@ -772,20 +820,40 @@ export function InstalledPluginsPanel() {
               <div className={styles.detailList}>
                 <div className={styles.detailRow}>
                   <span className={styles.detailLabel}>
-                    {t("plugins.colPath")}
+                    {t("plugins.colSource")}
                   </span>
-                  <span className={cx(styles.detailValue, styles.detailMono)}>
-                    {detail.path || "—"}
+                  <span className={styles.detailValue}>
+                    {sourceTag(detail, t)}
                   </span>
                 </div>
                 <div className={styles.detailRow}>
                   <span className={styles.detailLabel}>
-                    {t("plugins.colUi")}
+                    {t("plugins.colPath")}
                   </span>
                   <span className={cx(styles.detailValue, styles.detailMono)}>
-                    {detail.ui?.entry || "—"}
+                    {detail.path || detail.install_dir || "—"}
                   </span>
                 </div>
+                {detail.source === "dsh" ? (
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>
+                      {t("plugins.dshSourceUrlLabel")}
+                    </span>
+                    <span className={cx(styles.detailValue, styles.detailMono)}>
+                      {detail.source_url ||
+                        t("plugins.dshInstalledLocalSource")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>
+                      {t("plugins.colUi")}
+                    </span>
+                    <span className={cx(styles.detailValue, styles.detailMono)}>
+                      {detail.ui?.entry || "—"}
+                    </span>
+                  </div>
+                )}
                 <div className={styles.detailRow}>
                   <span className={styles.detailLabel}>
                     {t("plugins.colRequires")}

@@ -13,6 +13,7 @@ merge them into the existing value at startup and leave everything else alone.
 from __future__ import annotations
 
 import os
+from typing import cast
 
 LOOPBACK_HOSTS: tuple[str, ...] = ("127.0.0.1", "localhost", "::1")
 
@@ -38,7 +39,7 @@ def skip_loopback_proxy(
                 merged.append(host)
         if merged != parts:
             target[key] = ",".join(merged)
-    return target
+    return cast("dict[str, str]", target)
 
 
 def ensure_loopback_no_proxy() -> None:

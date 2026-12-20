@@ -37,7 +37,7 @@ async def set_desktop_geometry(
 ) -> dict[str, object]:
     """Resize the Linux virtual desktop (restarts Xvnc). Admin only."""
     if desktop_status().platform != "linux":
-        raise HTTPException(status_code=400, detail="geometry change is only supported on Linux")
+        raise HTTPException(status_code=400, detail="仅支持在 Linux 上修改桌面分辨率。")
     parse_geometry(body.geometry)
     loop = asyncio.get_running_loop()
     await loop.run_in_executor(None, partial(apply_geometry, body.geometry))

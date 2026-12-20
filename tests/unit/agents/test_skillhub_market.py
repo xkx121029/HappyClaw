@@ -763,3 +763,24 @@ def test_fetch_ranking_maps_url_timeout(monkeypatch: pytest.MonkeyPatch) -> None
             "recommended",
             timeout=7,
         )
+
+
+def test_failure_message_is_user_facing_chinese() -> None:
+    """HTTP details must not leak English host/zip text to the local owner."""
+    cases = [
+        (skillhub_market.SkillHubSkillNotFound("no skill"), "未找到该技能"),
+        (skillhub_market.SkillHubMarketTimeout("timed out"), "超时"),
+        (skillhub_market.SkillHubPackageTooLarge("too big"), "体积限制"),
+        (skillhub_market.SkillHubPackageError("unsafe zip path entry"), "校验未通过"),
+        (skillhub_market.SkillHubMarketError("HTTP 500"), "暂时不可用"),
+    ]
+    for exc, expected in cases:
+        message = skillhub_market.skill_market_failure_message(exc)
+        assert expected in message
+        assert _has_cjk(message)
+
+
+def test_failure_message_never_echoes_exception_text() -> None:
+    exc = skillhub_market.SkillHubMarketError("SkillHub request failed: HTTP 500")
+    assert "HTTP 500" not in skillhub_market.skill_market_failure_message(exc)
+

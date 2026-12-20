@@ -53,7 +53,9 @@ class BaoFollowupService:
         proactive_repo: Any | None = None,
         user_repo: Any | None = None,
     ) -> None:
-        services = getattr(server, "services", None)
+        # ``server`` 是鸭子类型对象，``services`` 只在运行期解析；显式 Any 让
+        # mypy 不把缺省值 None 带进后续属性访问（缺失时仍按原样抛 AttributeError）。
+        services: Any = getattr(server, "services", None)
         self._server = server
         self._gateway = gateway
         self._task_repo = task_repo or services.bao_task_repo

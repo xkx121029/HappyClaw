@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="rose">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favico.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="HappyClaw" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>HappyClaw</title>
+    <script id="hc-boot-theme">
+      (function () {
+        var KEY = "hc.theme";
+        var LEGACY = "theme";
+        var root = document.documentElement;
+        function systemDark() {
+          try {
+            return window.matchMedia("(prefers-color-scheme: dark)").matches;
+          } catch (e) {
+            return false;
+          }
+        }
+        function isPref(v) {
+          return v === "light" || v === "dark" || v === "system";
+        }
+        function read() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            if (raw) return JSON.parse(raw) || {};
+          } catch (e) {}
+          // One-time migration from the legacy dashboard preference.
+          try {
+            var legacy = localStorage.getItem(LEGACY);
+            if (!legacy) return {};
+            if (isPref(legacy)) return { preference: legacy };
+            var parsed = JSON.parse(legacy);
+            if (parsed && isPref(parsed.preference)) {
+              return { preference: parsed.preference, accent: parsed.palette };
+            }
+          } catch (e2) {}
+          return {};
+        }
+        var stored = read();
+        var pref = isPref(stored.preference) ? stored.preference : "system";
+        var mode = pref === "dark" || (pref === "system" && systemDark()) ? "dark" : "light";
+        root.setAttribute("data-theme", mode);
+        if (typeof stored.accent === "string" && stored.accent) {
+          root.setAttribute("data-accent", stored.accent);
+        }
+        if (stored.radius === "sharp" || stored.radius === "round") {
+          root.setAttribute("data-radius", stored.radius);
+        }
+        if (stored.fontScale === "compact" || stored.fontScale === "large") {
+          root.setAttribute("data-font-scale", stored.fontScale);
+        }
+        var color = mode === "dark" ? "#0d0e11" : "#f6f7f9";
+        var metas = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < metas.length; i++) {
+          metas[i].setAttribute("content", color);
+          metas[i].removeAttribute("media");
+        }
+      })();
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #f6f7f9;
+      }
+      html[data-theme="dark"],
+      html[data-theme="dark"] body {
+        background: #0d0e11;
+      }
+      #root {
+        min-height: 100%;
+        min-height: 100lvh;
+      }
+      #hc-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483646;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: radial-gradient(680px 360px at 50% -10%, rgba(232, 93, 117, 0.12), transparent 70%),
+          #f6f7f9;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+        color: #4b5563;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      html[data-theme="dark"] #hc-boot {
+        background: radial-gradient(680px 360px at 50% -10%, rgba(240, 139, 154, 0.1), transparent 70%),
+          #0d0e11;
+        color: rgba(255, 255, 255, 0.62);
+      }
+      .hc-boot-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        animation: hc-boot-in 380ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+      }
+      .hc-boot-logo {
+        display: block;
+        height: 64px;
+        width: auto;
+        max-width: min(240px, 72vw);
+        object-fit: contain;
+      }
+      .hc-boot-logo-dark {
+        display: none;
+      }
+      html[data-theme="dark"] .hc-boot-logo-light {
+        display: none;
+      }
+      html[data-theme="dark"] .hc-boot-logo-dark {
+        display: block;
+      }
+      .hc-boot-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+      }
+      .hc-boot-spinner {
+        position: relative;
+        display: block;
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .hc-boot-spinner::before,
+      .hc-boot-spinner::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+      }
+      .hc-boot-spinner::before {
+        border: 2px solid rgba(232, 93, 117, 0.16);
+      }
+      .hc-boot-spinner::after {
+        background: conic-gradient(from 0deg, transparent 0 55%, rgba(232, 93, 117, 0.45) 80%, #e85d75 100%);
+        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + 0.5px));
+        mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + 0.5px));
+        animation: hc-boot-spin 0.9s linear infinite;
+      }
+      @keyframes hc-boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes hc-boot-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hc-boot-stack,
+        .hc-boot-spinner::after {
+          animation: none;
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        if (typeof Object.hasOwn !== "function") {
+          Object.defineProperty(Object, "hasOwn", {
+            value: function hasOwn(object, property) {
+              return Object.prototype.hasOwnProperty.call(object, property);
+            },
+            configurable: true,
+            writable: true,
+          });
+        }
+        var KEY = "hc.chunk-reload";
+        var recovering = false;
+        function isAsset(url) {
+          return typeof url === "string" && url.indexOf("/assets/") !== -1;
+        }
+        function recover() {
+          if (recovering) return;
+          try {
+            if (sessionStorage.getItem(KEY) === "1") {
+              sessionStorage.removeItem(KEY);
+              return;
+            }
+            sessionStorage.setItem(KEY, "1");
+          } catch (e) {}
+          recovering = true;
+          location.reload();
+        }
+        window.addEventListener(
+          "error",
+          function (e) {
+            var t = e.target;
+            if (!t || !t.tagName) return;
+            if (t.tagName === "SCRIPT" && isAsset(t.src)) recover();
+            if (t.tagName === "LINK" && isAsset(t.href) && (t.rel || "").indexOf("stylesheet") !== -1) {
+              recover();
+            }
+          },
+          true,
+        );
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <div id="hc-boot" role="status" aria-live="polite">
+        <div class="hc-boot-stack">
+          <img class="hc-boot-logo hc-boot-logo-light" src="/logo_horizontal_dark.png" alt="HappyClaw" height="64" />
+          <img class="hc-boot-logo hc-boot-logo-dark" src="/logo_horizontal_white.png" alt="HappyClaw" height="64" />
+          <p class="hc-boot-status">
+            <span class="hc-boot-spinner" aria-hidden="true"></span>
+            <span id="hc-boot-text">正在打开…</span>
+          </p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

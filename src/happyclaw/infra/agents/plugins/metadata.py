@@ -167,10 +167,13 @@ def _parse_ui_nav(
     if re.fullmatch(PLUGIN_UI_PAGE_ID_PATTERN, nav_id) is None:
         nav_id = plugin_id
     title, titles = _parse_ui_title(raw.get("title"), nav_id)
-    try:
-        order = int(raw.get("order"))
-    except (TypeError, ValueError):
-        order = 1000
+    raw_order = raw.get("order")
+    order = 1000
+    if raw_order is not None:
+        try:
+            order = int(raw_order)
+        except (TypeError, ValueError):
+            order = 1000
     icon = _resolve_relative_asset(plugin_dir, plugin_id, raw.get("icon"))
     return {
         "id": nav_id,
@@ -196,10 +199,12 @@ def _parse_ui_invoke(raw: Any) -> dict[str, Any]:
                     tools.append(name)
                 if len(tools) >= PLUGIN_UI_INVOKE_MAX_TOOLS:
                     break
-        try:
-            timeout = float(raw.get("timeout_seconds"))
-        except (TypeError, ValueError):
-            timeout = PLUGIN_UI_INVOKE_DEFAULT_TIMEOUT_SECONDS
+        raw_timeout = raw.get("timeout_seconds")
+        if raw_timeout is not None:
+            try:
+                timeout = float(raw_timeout)
+            except (TypeError, ValueError):
+                timeout = PLUGIN_UI_INVOKE_DEFAULT_TIMEOUT_SECONDS
     timeout = max(
         PLUGIN_UI_INVOKE_MIN_TIMEOUT_SECONDS,
         min(timeout, PLUGIN_UI_INVOKE_MAX_TIMEOUT_SECONDS),

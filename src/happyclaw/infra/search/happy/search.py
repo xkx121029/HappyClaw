@@ -61,18 +61,18 @@ def _fuse(outcomes: list[tuple[str, list[RawResult]]], limit: int) -> list[RawRe
     fused: dict[str, dict[str, Any]] = {}
     for engine, items in outcomes:
         weight = ENGINE_META.get(engine, ("", "", 0.8))[2]
-        for idx, item in enumerate(items, start=1):
-            key = normalize_url(item.url)
+        for idx, raw in enumerate(items, start=1):
+            key = normalize_url(raw.url)
             if not key:
                 continue
             entry = fused.setdefault(
-                key, {"item": item, "rrf": 0.0, "engines": [], "raw_score": 0.0}
+                key, {"item": raw, "rrf": 0.0, "engines": [], "raw_score": 0.0}
             )
             entry["rrf"] += weight / (60 + idx)
             entry["engines"].append(engine)
-            if item.raw_score >= entry["raw_score"]:
-                entry["raw_score"] = item.raw_score
-                entry["item"] = item
+            if raw.raw_score >= entry["raw_score"]:
+                entry["raw_score"] = raw.raw_score
+                entry["item"] = raw
 
     merged: list[RawResult] = []
     for rank_no, entry in enumerate(

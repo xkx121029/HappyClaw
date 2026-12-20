@@ -29,7 +29,7 @@ from langgraph.config import get_config
 from happyclaw.infra.agents.middleware.thread_artifacts import current_thread_id
 from happyclaw.infra.projects.session import QUICK_KIND, SESSION_KIND
 
-__all__ = ["ConversationContextMiddleware", "render_context_block"]
+__all__ = ["ConversationContextMiddleware"]
 
 # Workspace entries that belong to the product, not to the user's work.
 _SYSTEM_FILES = frozenset(

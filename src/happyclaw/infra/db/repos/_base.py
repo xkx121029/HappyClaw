@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import time
 from collections.abc import Mapping, Sequence
 from typing import Any, Protocol, TypeVar
@@ -12,6 +13,29 @@ UNSET = object()
 
 # Row mapping returned by the DB driver (sqlite3.Row today; asyncpg.Record later).
 DbRow = Mapping[str, Any]
+
+_pg_errors: Any = None
+_pg_errors_checked = False
+
+
+def is_pg_unique_violation(exc: BaseException) -> bool:
+    """True when *exc* is a unique-violation on either dialect.
+
+    psycopg loads lazily so SQLite-only boots never pay the driver import
+    (~0.9s cold); PostgreSQL installs load it on the first conflict mapping.
+    """
+    global _pg_errors, _pg_errors_checked
+    if isinstance(exc, sqlite3.IntegrityError):
+        return "unique" in str(exc).lower()
+    if not _pg_errors_checked:
+        _pg_errors_checked = True
+        try:
+            from psycopg import errors as _mod  # noqa: PLC0415
+        except ImportError:  # pragma: no cover - optional PostgreSQL driver
+            _pg_errors = None
+        else:
+            _pg_errors = _mod
+    return _pg_errors is not None and isinstance(exc, _pg_errors.UniqueViolation)
 
 
 class _FromRow(Protocol[R_co]):

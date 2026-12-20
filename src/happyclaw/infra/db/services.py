@@ -15,11 +15,11 @@ from happyclaw.infra.crypto.sealed_repos import (
 from happyclaw.infra.db.pool import DatabasePool
 from happyclaw.infra.db.repos.agents import AgentRepo
 from happyclaw.infra.db.repos.audit import AuditRepo
+from happyclaw.infra.db.repos.auth_challenges import AuthChallengeRepo
+from happyclaw.infra.db.repos.backends import BackendRepo
 from happyclaw.infra.db.repos.bao_messages import BaoMessageRepo
 from happyclaw.infra.db.repos.bao_proactive import BaoProactiveRepo
 from happyclaw.infra.db.repos.bao_tasks import BaoTaskRepo
-from happyclaw.infra.db.repos.auth_challenges import AuthChallengeRepo
-from happyclaw.infra.db.repos.backends import BackendRepo
 from happyclaw.infra.db.repos.bridge_connections import BridgeConnectionRepo
 from happyclaw.infra.db.repos.care_push import CarePushRepo
 from happyclaw.infra.db.repos.channels import ChannelRepo
@@ -35,11 +35,13 @@ from happyclaw.infra.db.repos.projects import ProjectRepo
 from happyclaw.infra.db.repos.providers import ProviderRepo
 from happyclaw.infra.db.repos.published_experts import PublishedExpertRepo
 from happyclaw.infra.db.repos.resource_group_grants import ResourceGroupGrantRepo
+from happyclaw.infra.db.repos.runs import RunRepo
 from happyclaw.infra.db.repos.secrets import SecretRepo
 from happyclaw.infra.db.repos.sessions import SessionRepo
 from happyclaw.infra.db.repos.settings import SettingsRepo
 from happyclaw.infra.db.repos.skill_packages import SkillPackageRepo
 from happyclaw.infra.db.repos.sso import SsoRepo
+from happyclaw.infra.db.repos.teams import TeamRepo
 from happyclaw.infra.db.repos.thread_messages import ThreadMessageRepo
 from happyclaw.infra.db.repos.threads import ThreadRepo
 from happyclaw.infra.db.repos.trajectory_events import TrajectoryEventRepo
@@ -74,6 +76,8 @@ class RepoBundle:
     bao_task_repo: BaoTaskRepo
     bao_message_repo: BaoMessageRepo
     bao_proactive_repo: BaoProactiveRepo
+    team_repo: TeamRepo
+    run_repo: RunRepo
     trajectory_event_repo: TrajectoryEventRepo
     secret_repo: SecretRepo
     audit_repo: AuditRepo
@@ -119,6 +123,8 @@ class RepoBundle:
             bao_task_repo=BaoTaskRepo(db),
             bao_message_repo=BaoMessageRepo(db),
             bao_proactive_repo=BaoProactiveRepo(db),
+            team_repo=TeamRepo(db),
+            run_repo=RunRepo(db),
             trajectory_event_repo=TrajectoryEventRepo(db),
             secret_repo=secret_repo,
             audit_repo=AuditRepo(db),
@@ -211,6 +217,14 @@ class SharedServices:
     @property
     def bao_proactive_repo(self) -> BaoProactiveRepo:
         return self.repos.bao_proactive_repo
+
+    @property
+    def team_repo(self) -> TeamRepo:
+        return self.repos.team_repo
+
+    @property
+    def run_repo(self) -> RunRepo:
+        return self.repos.run_repo
 
     @property
     def trajectory_event_repo(self) -> TrajectoryEventRepo:

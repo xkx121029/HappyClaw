@@ -11,6 +11,7 @@ import hashlib
 import math
 import re
 from datetime import datetime, timezone
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .models import RawResult, tokenize
@@ -93,21 +94,23 @@ def _highlight(snippet: str, query: str) -> list[str]:
     return [text[:300]] if matched else []
 
 
-def rank(groups: dict[str, list[RawResult]], query: str, *, pool_size: int = 50) -> list[dict]:
+def rank(
+    groups: dict[str, list[RawResult]], query: str, *, pool_size: int = 50
+) -> list[dict[str, Any]]:
     """返回已排序、已结构化的结果列表（rank 为全局排名）。"""
-    fused: dict[str, dict] = {}
+    fused: dict[str, dict[str, Any]] = {}
     for source, items in groups.items():
         weight = SOURCE_WEIGHTS.get(source, 0.8)
-        for idx, item in enumerate(items, start=1):
-            key = _dedup_key(item)
+        for idx, raw in enumerate(items, start=1):
+            key = _dedup_key(raw)
             entry = fused.setdefault(
-                key, {"item": item, "rrf": 0.0, "raw_score": 0.0, "sources": set()}
+                key, {"item": raw, "rrf": 0.0, "raw_score": 0.0, "sources": set()}
             )
             entry["rrf"] += weight / (60 + idx)
-            entry["raw_score"] = max(entry["raw_score"], item.raw_score)
+            entry["raw_score"] = max(entry["raw_score"], raw.raw_score)
             entry["sources"].add(source)
-            if item.raw_score >= entry["raw_score"]:
-                entry["item"] = item
+            if raw.raw_score >= entry["raw_score"]:
+                entry["item"] = raw
 
     # 粗排：按 RRF 取候选池
     candidates = sorted(fused.values(), key=lambda e: e["rrf"], reverse=True)[
@@ -115,21 +118,22 @@ def rank(groups: dict[str, list[RawResult]], query: str, *, pool_size: int = 50)
     ]
 
     # 精排：加权可解释打分
-    scored: list[dict] = []
+    scored: list[dict[str, Any]] = []
     for entry in candidates:
-        item: RawResult = entry["item"]
+        entry_item: RawResult = entry["item"]
         relevance = _round(entry["raw_score"])
-        freshness = _freshness(item.published_at)
-        authority = _authority(item.domain)
+        freshness = _freshness(entry_item.published_at)
+        authority = _authority(entry_item.domain)
         source_weight = max((SOURCE_WEIGHTS.get(s, 0.8) for s in entry["sources"]), default=0.8)
         score = _round(0.6 * relevance + 0.2 * freshness + 0.1 * authority + 0.1 * source_weight)
+        published = _parse_dt(entry_item.published_at)
         scored.append(
             {
                 "rank": 0,
-                "title": item.title,
-                "url": item.url,
-                "snippet": item.snippet,
-                "source": item.source,
+                "title": entry_item.title,
+                "url": entry_item.url,
+                "snippet": entry_item.snippet,
+                "source": entry_item.source,
                 "score": score,
                 "score_breakdown": {
                     "relevance": relevance,
@@ -137,21 +141,19 @@ def rank(groups: dict[str, list[RawResult]], query: str, *, pool_size: int = 50)
                     "authority": authority,
                     "source_weight": source_weight,
                 },
-                "published_at": item.published_at,
-                "domain": item.domain,
-                "content_type": item.content_type,
-                "highlights": _highlight(item.snippet, query),
-                "engine": item.extra.get("engine"),
-                "_sort_ts": _parse_dt(item.published_at).timestamp()
-                if _parse_dt(item.published_at)
-                else 0.0,
+                "published_at": entry_item.published_at,
+                "domain": entry_item.domain,
+                "content_type": entry_item.content_type,
+                "highlights": _highlight(entry_item.snippet, query),
+                "engine": entry_item.extra.get("engine"),
+                "_sort_ts": published.timestamp() if published is not None else 0.0,
             }
         )
 
     scored.sort(key=lambda r: (-r["score"], -r["_sort_ts"]))
-    final: list[dict] = []
-    for idx, item in enumerate(scored[:pool_size], start=1):
-        item.pop("_sort_ts", None)
-        item["rank"] = idx
-        final.append(item)
+    final: list[dict[str, Any]] = []
+    for idx, row in enumerate(scored[:pool_size], start=1):
+        row.pop("_sort_ts", None)
+        row["rank"] = idx
+        final.append(row)
     return final

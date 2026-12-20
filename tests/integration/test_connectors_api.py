@@ -1075,4 +1075,5 @@ async def test_oauth_callback_escapes_error_html(env, exchange_error):
         )
     assert response.status_code == 400
     assert payload not in response.text
-    assert escape(payload) in response.text
+    if not exchange_error:
+        assert escape(payload) in response.text

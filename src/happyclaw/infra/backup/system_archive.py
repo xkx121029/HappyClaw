@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import shutil
+import sqlite3
 import tarfile
 import tempfile
 from datetime import UTC, datetime
@@ -67,6 +68,91 @@ _MANIFEST_NAME = "manifest.json"
 _SQLITE_DB_ARC = f"{_DB_DIR}/happyclaw.db"
 _PG_DUMP_ARC = f"{_DB_DIR}/happyclaw.dump"
 _MIGRATION_VERSION_SUFFIX = "-migrated-from-lightclaw"
+
+# 超过这个体积就跳过扫描：quick_check 要逐页读取，大库会把恢复前的校验拖到秒级。
+_MAX_INTEGRITY_SCAN_BYTES = 512 * 1024 * 1024
+
+
+def probe_sqlite_integrity(db_path: Path) -> str | None:
+    """只读探测备份包内的 SQLite 文件。
+
+    返回中文问题描述；文件正常或体积过大跳过扫描时返回 ``None``。只读打开，
+    不会创建 -wal/-shm，也不会改写备份包内容。
+    """
+    try:
+        size = db_path.stat().st_size
+    except OSError as exc:
+        return f"无法读取文件：{type(exc).__name__}: {exc}"
+    if size > _MAX_INTEGRITY_SCAN_BYTES:
+        logger.info(
+            "skip backup integrity scan: %s is %.1f GB",
+            db_path,
+            size / (1024**3),
+        )
+        return None
+    try:
+        # as_uri() 负责转义空格与反斜杠，避免临时目录路径把 URI 拼坏。
+        conn = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True, timeout=5)
+    except (sqlite3.Error, ValueError) as exc:
+        return f"无法打开数据库：{type(exc).__name__}: {exc}"
+    try:
+        rows = conn.execute("PRAGMA quick_check").fetchall()
+    except sqlite3.Error as exc:
+        return f"无法检查数据库：{type(exc).__name__}: {exc}"
+    finally:
+        conn.close()
+    problems = [str(row[0]) for row in rows if str(row[0]).lower() != "ok"]
+    return problems[0] if problems else None
+
+
+def probe_archive_sqlite_member(
+    tf: tarfile.TarFile,
+    member: tarfile.TarInfo,
+    *,
+    scratch_dir: Path | None = None,
+) -> str | None:
+    """只读探测归档内的 SQLite 成员，不改写归档也不碰在线库。
+
+    成员先落到 *scratch_dir*（默认系统临时目录）再打开 ``PRAGMA quick_check``；
+    解出的副本在函数返回前删除。返回中文问题描述，正常或跳过扫描时返回 ``None``。
+    """
+    if member.size > _MAX_INTEGRITY_SCAN_BYTES:
+        logger.info(
+            "skip archived db integrity scan: %s is %.1f GB",
+            member.name,
+            member.size / (1024**3),
+        )
+        return None
+    handle = tf.extractfile(member)
+    if handle is None:
+        return "无法读取归档内的数据库文件"
+    # 大库副本放在归档同盘，避免落到空间不足的系统临时盘。
+    with tempfile.TemporaryDirectory(prefix="happyclaw-verify-", dir=scratch_dir) as tmp:
+        db_path = Path(tmp) / "happyclaw.db"
+        try:
+            with db_path.open("wb") as out:
+                shutil.copyfileobj(handle, out, 1024 * 1024)
+        except OSError as exc:
+            return f"无法写出临时数据库副本：{type(exc).__name__}: {exc}"
+        return probe_sqlite_integrity(db_path)
+
+
+def check_archive_schema_supported(manifest: BackupManifest, dialect: str) -> str | None:
+    """只读判断归档结构版本能否被本机迁移链接住。
+
+    恢复路径在写库前就会拒绝「备份版本比本机上限更新」的归档
+    （``BACKUP_SCHEMA_INCOMPATIBLE``）；预检阶段提前给出同一结论，
+    避免用户挑到根本恢复不了的备份才失败。旧版本可被 ``run_migrations``
+    升级，因此只有「更旧」不报错。返回中文问题描述，兼容时返回 ``None``。
+    """
+    runtime_schema_version = _max_discovered_version(dialect)
+    if manifest.schema_version <= runtime_schema_version:
+        return None
+    return (
+        f"该备份的数据库结构版本 {manifest.schema_version} 高于当前支持上限 "
+        f"{runtime_schema_version}，恢复会失败；请先升级 HappyClaw 再恢复"
+    )
+
 
 # Align with workspace zip export; keep backups smaller / faster.
 _SKIP_DIR_NAMES = frozenset(
@@ -661,6 +747,15 @@ def restore_system_backup(
         db_path = extracted / manifest.db_file
         if not db_path.is_file():
             raise HappyClawError(ErrorCode.SLASH_BAD_ARGS, "backup archive missing database file")
+        if archive_driver == "sqlite":
+            integrity_problem = probe_sqlite_integrity(db_path)
+            if integrity_problem is not None:
+                raise HappyClawError(
+                    ErrorCode.SLASH_BAD_ARGS,
+                    f"备份包内的数据库已损坏：{integrity_problem}"
+                    f"（文件：{manifest.db_file}）。尚未改动任何数据，请换用其他备份。",
+                    status=400,
+                )
 
         saved_chats = (
             capture_chat_tables(pool, Path(tmp) / "preserved-chats.sqlite")

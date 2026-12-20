@@ -148,7 +148,7 @@ export default function MBTITest({
         .then(setQuestions)
         .catch(() => message.error(t("personalization.mbti.loadQuestionsFailed")));
     }
-  }, [open]);
+  }, [open, t]);
 
   // Reset when closing
   useEffect(() => {

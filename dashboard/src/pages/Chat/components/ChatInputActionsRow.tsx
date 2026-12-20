@@ -29,9 +29,11 @@ import {
   Route,
   Info,
   Search,
+  Layers,
 } from "lucide-react";
 import { Tooltip, Popover } from "antd";
 import cx from "classnames";
+import { PluginBackendSelect } from "../../../components/PluginBackendSelect";
 import { message } from "@/utils/antdMessage";
 import type { ResolvedModel } from "../../../api/types";
 import type { KnowledgeBase } from "../../../api/modules/knowledgeBases";
@@ -1120,6 +1122,41 @@ export default function ChatInputActionsRow({
             disabledHint={settingsLockedHint}
           />
         )}
+        {threadId ? (
+          <Popover
+            trigger="click"
+            placement="topLeft"
+            overlayClassName={styles.skillPickerPopover}
+            content={
+              <div style={{ padding: 8, maxWidth: 420 }}>
+                <div style={{ marginBottom: 8 }}>
+                  {t("plugins.backend.threadLabel")}
+                </div>
+                <PluginBackendSelect
+                  scope="thread"
+                  scopeId={threadId}
+                  agentId={agentId}
+                  threadId={threadId}
+                  size="small"
+                />
+              </div>
+            }
+          >
+            <Tooltip
+              title={t("plugins.backend.threadLabel")}
+              mouseEnterDelay={0.4}
+            >
+              <button
+                className={styles.secondaryBtn}
+                type="button"
+                aria-label={t("plugins.backend.threadLabel")}
+                disabled={lockThreadSettings}
+              >
+                <Layers size={16} />
+              </button>
+            </Tooltip>
+          </Popover>
+        ) : null}
         <Popover
           trigger="click"
           placement="topLeft"

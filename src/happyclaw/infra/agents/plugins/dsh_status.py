@@ -305,6 +305,12 @@ class DshStatusMixin(PluginManagerBase):
             return status
 
         missing = _node_dependency_gaps(slot, package)
+        from happyclaw.infra.agents.plugins.plugin_build import (  # noqa: PLC0415
+            resolve_node,
+            toolchain_summary,
+        )
+
+        status["toolchain"] = toolchain_summary(slot)
         if missing:
             status.update(
                 status="not_loaded",
@@ -353,7 +359,11 @@ class DshStatusMixin(PluginManagerBase):
                 reason="已对 Agent 可见；未做运行时探针",
             )
             if probe:
-                result = _probe_dsh_entry(slot, entry_path)
+                result = _probe_dsh_entry(
+                    slot,
+                    entry_path,
+                    node=resolve_node().get("path"),
+                )
                 status["probe"] = result
                 if result["ok"]:
                     status.update(reason="已对 Agent 可见，且入口已在 Node 中实测加载成功")

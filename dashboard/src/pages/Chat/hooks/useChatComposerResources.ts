@@ -321,6 +321,9 @@ export function useChatComposerResources(
       window.removeEventListener("focus", onFocus);
       window.removeEventListener(CONNECTORS_CHANGED_EVENT, loadConnectors);
     };
+    // expertMcpKey 是 expertMcpServers 的内容指纹；用 key 而不是数组引用，
+    // 避免父组件每次渲染新建数组导致重复拉取连接器。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     resolvedAgentId,
     currentUserId,
@@ -427,6 +430,8 @@ export function useChatComposerResources(
     return () => {
       cancelled = true;
     };
+    // expertKbKey 是 expertKnowledgeBaseIds 的内容指纹，理由同上。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     resolvedAgentId,
     currentUserId,

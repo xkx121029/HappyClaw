@@ -85,7 +85,9 @@ def test_switch_on_without_provider_adds_nothing_but_reports_reason(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    baseline = _tool_names(manager._build_harness_config(_row()))
+    # DSH tools only assemble in dsh/fusion backend mode (plugins.backend.*);
+    # the env switches alone no longer mount them, so pin the mode here.
+    baseline = _tool_names(manager._build_harness_config(_row(), plugin_backend="dsh"))
 
     root = tmp_path / "local"
     write_package(root / "demo", "demo")
@@ -98,7 +100,7 @@ def test_switch_on_without_provider_adds_nothing_but_reports_reason(
     market.mkdir()
     monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(market))
 
-    names = _tool_names(manager._build_harness_config(_row()))
+    names = _tool_names(manager._build_harness_config(_row(), plugin_backend="dsh"))
 
     assert names == baseline
     status = manager.dsh_tools_status()
@@ -113,7 +115,7 @@ def test_switch_on_with_provider_mounts_prefixed_tool(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    baseline = set(_tool_names(manager._build_harness_config(_row())))
+    baseline = set(_tool_names(manager._build_harness_config(_row(), plugin_backend="dsh")))
 
     root = tmp_path / "local"
     write_package(root / "demo", "demo")
@@ -126,7 +128,7 @@ def test_switch_on_with_provider_mounts_prefixed_tool(
         lambda envelope: [replace(fixture_tool.build_definition(), name="echo")],
     )
 
-    names = _tool_names(manager._build_harness_config(_row()))
+    names = _tool_names(manager._build_harness_config(_row(), plugin_backend="dsh"))
 
     assert "dsh__demo__echo" in names
     assert set(names) - baseline == {"dsh__demo__echo"}
@@ -155,7 +157,7 @@ def test_exec_stage_mounts_granted_bundle_without_provider(
     write_package(root / "demo", "demo")
     _enable_exec(monkeypatch, root, "dsh:demo")
 
-    config = manager._build_harness_config(_row())
+    config = manager._build_harness_config(_row(), plugin_backend="dsh")
     names = _tool_names(config)
 
     assert "dsh__demo__startup" in names
@@ -215,7 +217,7 @@ def test_exec_stage_skips_when_workspace_is_unresolvable(
     monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(market))
     monkeypatch.setattr(manager, "_dsh_sandbox_root", lambda row: None)
 
-    names = _tool_names(manager._build_harness_config(_row()))
+    names = _tool_names(manager._build_harness_config(_row(), plugin_backend="dsh"))
 
     assert not any(name.startswith("dsh__demo__") for name in names)
     status = manager.dsh_tools_status()

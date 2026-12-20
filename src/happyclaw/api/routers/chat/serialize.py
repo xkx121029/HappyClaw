@@ -9,10 +9,7 @@ import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
-from typing import Any
-
-from langchain_core.messages import messages_from_dict
-from langchain_core.runnables import RunnableConfig
+from typing import Any, cast
 
 from happyclaw.api.common.agent_workspace import resolve_agent_workspace_dir
 from happyclaw.i18n.domains.attachment import attachment_empty_image
@@ -433,8 +430,10 @@ def _isolated_sqlite_checkpoint_messages(
         # from this connection's same snapshot, never the live saver/cache.
         isolated.is_setup = True
         conn.execute("BEGIN")
-        config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
-        for checkpoint_tuple in isolated.list(config, limit=1):
+        config: dict[str, Any] = {"configurable": {"thread_id": thread_id}}
+        # ``SqliteSaver.list`` 形参是 ``RunnableConfig | None``，与这里的纯 dict
+        # 结构等价（langgraph 运行期只按 ``configurable`` 取值），故就地收窄类型。
+        for checkpoint_tuple in isolated.list(cast("Any", config), limit=1):
             messages = checkpoint_tuple.checkpoint.get("channel_values", {}).get("messages", [])
             return list(messages) if isinstance(messages, list) else []
         return []
@@ -452,6 +451,8 @@ def _load_projected_thread_messages(
     offset: int = 0,
 ) -> tuple[list[dict[str, Any]], bool]:
     """Read one page without touching the agent checkpoint database."""
+    from langchain_core.messages import messages_from_dict  # noqa: PLC0415
+
     rows, has_more = server.services.thread_message_repo.page(
         thread_id,
         limit=limit,
@@ -548,7 +549,9 @@ def _enrich_history_tool_media(
     Prefer each entry's ``agent_id`` (team speaker) so member tool media
     resolves against the producer workspace, not the room host.
     """
-    from happyclaw.infra.gateway.media.tool_media import enrich_tool_output_string_sync  # noqa: PLC0415
+    from happyclaw.infra.gateway.media.tool_media import (
+        enrich_tool_output_string_sync,  # noqa: PLC0415
+    )
 
     enriched: list[dict[str, Any]] = []
     for entry in messages:

@@ -3,23 +3,18 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 from dataclasses import dataclass, field
 from typing import Any
 
-try:
-    from psycopg import errors as pg_errors
-except ImportError:  # pragma: no cover - optional PostgreSQL driver
-    pg_errors = None  # type: ignore[assignment]
-
 from happyclaw.infra.db.pool import DatabasePool
-from happyclaw.infra.db.repos._base import DbRow, bool_int, insert_returning_id, map_rows, now_ts
-
-
-def _is_unique_violation(exc: BaseException) -> bool:
-    if isinstance(exc, sqlite3.IntegrityError):
-        return "unique" in str(exc).lower()
-    return pg_errors is not None and isinstance(exc, pg_errors.UniqueViolation)
+from happyclaw.infra.db.repos._base import (
+    DbRow,
+    bool_int,
+    insert_returning_id,
+    is_pg_unique_violation,
+    map_rows,
+    now_ts,
+)
 
 
 def _parse_extra(raw: object) -> dict[str, Any]:
@@ -192,7 +187,7 @@ class SsoRepo:
                         ),
                     )
                 except Exception as exc:
-                    if not _is_unique_violation(exc):
+                    if not is_pg_unique_violation(exc):
                         raise
                     existing = conn.execute(
                         "SELECT * FROM sso_providers WHERE kind = ?", (kind,)

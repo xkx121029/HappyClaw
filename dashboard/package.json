@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
+    "dev:next": "vite --config vite.next.config.ts",
+    "build:next": "tsc -p next/tsconfig.json --noEmit && vite build --config vite.next.config.ts",
+    "build:next:prod": "tsc -p next/tsconfig.json --noEmit && vite build --config vite.next.config.ts --mode next-prod",
     "build": "tsc -b && vite build",
     "build:fast": "BUILD_FAST=1 vite build",
     "build:docker": "vite build",
@@ -14,6 +17,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:next": "vitest run --config vitest.next.config.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "preview": "vite preview",

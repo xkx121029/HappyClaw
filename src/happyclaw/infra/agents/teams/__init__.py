@@ -2,6 +2,8 @@
 
 from happyclaw.infra.agents.teams.jobs import TeamJobTracker
 from happyclaw.infra.agents.teams.service import (
+    BAO_KIND,
+    BAO_SCOPE_TEAM,
     HOST_TOOLS_ALLOWED,
     HOST_TOOLS_DISABLED,
     TEAM_AVATAR_URL,
@@ -22,6 +24,8 @@ from happyclaw.infra.agents.teams.team_manager import (
 )
 
 __all__ = [
+    "BAO_KIND",
+    "BAO_SCOPE_TEAM",
     "HOST_TOOLS_ALLOWED",
     "HOST_TOOLS_DISABLED",
     "TEAM_AVATAR_URL",

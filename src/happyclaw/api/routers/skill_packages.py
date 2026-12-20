@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import logging
 from dataclasses import asdict
 from typing import Any, Literal
 
@@ -29,8 +30,14 @@ from happyclaw.infra.skills.skill_package_store import (
     is_skill_package_name_conflict,
     raise_skill_package_name_taken,
 )
-from happyclaw.infra.skills.skill_packages import SkillPackageError
-from happyclaw.infra.skills.skillhub_market import SkillHubMarketError as SkillHubDownloadError
+from happyclaw.infra.skills.skill_packages import (
+    SkillPackageError,
+    skill_import_failure_reason,
+)
+from happyclaw.infra.skills.skillhub_market import (
+    SkillHubMarketError as SkillHubDownloadError,
+)
+from happyclaw.infra.skills.skillhub_market import skill_market_failure_message
 from happyclaw.infra.users.groups import (
     RESOURCE_SKILL_PACKAGE,
     GroupAccess,
@@ -40,6 +47,8 @@ from happyclaw.infra.utils.frontmatter import parse_frontmatter
 from happyclaw.infra.utils.locale import Locale, resolve_request_locale
 
 router = APIRouter(prefix="/skill-packages")
+
+logger = logging.getLogger(__name__)
 
 _SAFE_SKILLHUB_REASONS: dict[SkillHubMarketErrorKind, str] = {
     SkillHubMarketErrorKind.NOT_FOUND: "skillset not found",
@@ -417,7 +426,8 @@ async def package_hub_search(
     try:
         return await search_skillhub(query, limit=effective_limit)
     except SkillHubMarketError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("SkillHub search failed: %s", exc)
+        raise HTTPException(status_code=502, detail=skill_market_failure_message(exc)) from exc
 
 
 @router.get("/hub/rankings", summary="SkillHub rankings for installing into packages")
@@ -438,9 +448,11 @@ async def package_hub_rankings(
     try:
         return await fetch_skillhub_rankings(rtype)
     except SkillHubMarketTimeout as exc:
-        raise HTTPException(status_code=504, detail=str(exc)) from exc
+        logger.warning("SkillHub rankings timed out: %s", exc)
+        raise HTTPException(status_code=504, detail=skill_market_failure_message(exc)) from exc
     except SkillHubMarketError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("SkillHub rankings failed: %s", exc)
+        raise HTTPException(status_code=502, detail=skill_market_failure_message(exc)) from exc
 
 
 @router.post("", summary="Create a global skill package")
@@ -834,7 +846,8 @@ async def export_skill_package(
         packed = await asyncio.to_thread(_read_package_skill_files, store, package_id)
         payload = await asyncio.to_thread(build_skills_zip, packed)
     except SkillPackageError as exc:
-        raise HappyClawError(ErrorCode.SLASH_BAD_ARGS, str(exc)) from exc
+        logger.warning("Skill package export failed: %s", exc)
+        raise HappyClawError(ErrorCode.SLASH_BAD_ARGS, "技能包内容不完整，无法导出。") from exc
     filename = f"{(row.name or package_id).strip() or package_id}.zip"
     return Response(
         content=payload,
@@ -1014,28 +1027,32 @@ async def import_package_skill(
             name=exc.slug,
         ) from exc
     except SkillPackageError as exc:
+        logger.warning("Skill package import failed: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
     except ValueError as exc:
+        logger.warning("Skill import arguments rejected: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
     except RuntimeError as exc:
+        logger.warning("Skill import runtime failure: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
     except (HTTPError, URLError, TimeoutError, OSError) as exc:
+        logger.warning("Skill bundle download failed: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
 
     return _package_skill_or_404(store, package_id, package.slug)
@@ -1083,7 +1100,7 @@ async def hub_install_package_skill(
     except SkillPackageError:
         raise HTTPException(
             status_code=400,
-            detail="skill_name is required and must not contain path separators or start with .",
+            detail="skill_name 不能为空，且不能包含路径分隔符或以 . 开头。",
         ) from None
 
     display_name = (body.display_name or "").strip()
@@ -1099,26 +1116,29 @@ async def hub_install_package_skill(
         else {}
     )
     if len(display_name) > 200:
-        raise HTTPException(status_code=400, detail="display_name is too long")
+        raise HTTPException(status_code=400, detail="display_name 过长。")
     if any(len(value) > 200 for value in label.values()):
-        raise HTTPException(status_code=400, detail="localized skill label is too long")
+        raise HTTPException(status_code=400, detail="本地化的技能标签过长。")
     if any(len(value) > 1024 for value in summary.values()):
-        raise HTTPException(status_code=400, detail="localized skill summary is too long")
+        raise HTTPException(status_code=400, detail="本地化的技能简介过长。")
     if len(icon_url) > 2048 or (icon_url and not valid_skillhub_icon_url(icon_url)):
-        raise HTTPException(status_code=400, detail="icon_url must be an HTTP(S) URL")
+        raise HTTPException(status_code=400, detail="icon_url 必须是 HTTP(S) URL。")
 
     target = _PackageInstallTarget(store=store, package_id=package_id, server=server)
     transport = "http"
     try:
         files = await download_skillhub_package(skill_name)
     except SkillHubPackageTooLarge as exc:
-        raise HTTPException(status_code=413, detail=str(exc)) from exc
+        logger.warning("SkillHub package too large: %s", exc)
+        raise HTTPException(status_code=413, detail=skill_market_failure_message(exc)) from exc
     except SkillHubPackageError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("SkillHub package invalid: %s", exc)
+        raise HTTPException(status_code=502, detail=skill_market_failure_message(exc)) from exc
     except SkillHubMarketError as exc:
+        logger.warning("SkillHub package download failed: %s", exc)
         raise HTTPException(
             status_code=skill_market_failure_status(exc),
-            detail=str(exc),
+            detail=skill_market_failure_message(exc),
         ) from exc
 
     try:
@@ -1139,9 +1159,11 @@ async def hub_install_package_skill(
             name=exc.slug,
         ) from exc
     except SkillPackageTooLarge as exc:
-        raise HTTPException(status_code=413, detail=str(exc)) from exc
+        logger.warning("Skill package too large on install: %s", exc)
+        raise HTTPException(status_code=413, detail="技能包超出体积限制，无法安装。") from exc
     except SkillPackageError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("Skill package invalid on install: %s", exc)
+        raise HTTPException(status_code=502, detail="技能包校验未通过，文件可能已损坏。") from exc
 
     return {
         "installed": True,

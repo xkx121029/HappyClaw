@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any
+from typing import Any, cast
 
 from happyclaw.api.routers.bao.common import (
     _hex_or_none,
@@ -21,6 +21,7 @@ from happyclaw.api.routers.bao.constants import (
     DEFAULT_BAO_NAME,
     DEFAULT_BAO_SHAPE,
 )
+from happyclaw.infra.agents.capabilities import capabilities_for_row, capability_summary
 from happyclaw.infra.agents.workspace.dir import workspace_dir_from_config_json
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.gateway.threads import thread_row_has_messages
@@ -146,9 +147,10 @@ def _referenced_task(server: Any, user: Any, history: list[Any]) -> dict[str, An
         if task_id:
             row = repo.get(str(task_id))
             if row is not None:
-                return row.to_dict()
+                # ``to_dict()`` 在仓储侧是鸭子类型 Any，返回契约要求显式收窄。
+                return cast("dict[str, Any]", row.to_dict())
     rows = repo.list_for_user(user.id, limit=1)
-    return rows[0].to_dict() if rows else None
+    return cast("dict[str, Any]", rows[0].to_dict()) if rows else None
 
 
 def _pending_clarify(history: list[Any]) -> dict[str, Any] | None:
@@ -286,6 +288,7 @@ def _overview_payload(server: Any, user: Any, session_limit: int) -> dict[str, A
         shared_factory = getattr(harness_manager, "shared_factory", None)
         model_ready = bool(shared_factory) or bool((row.default_model or "").strip())
         team_host = team_hosts.get(row.agent_id)
+        caps = capabilities_for_row(row)
         agent_entry = {
             "agent_id": row.agent_id,
             "name": row.name,
@@ -295,6 +298,10 @@ def _overview_payload(server: Any, user: Any, session_limit: int) -> dict[str, A
             "direct_dispatchable": team_host is None,
             "direct_dispatch_hint": "team_member" if team_host else None,
             "team_name": team_host["team_name"] if team_host else None,
+            "kind": str(getattr(row, "kind", "expert") or "expert"),
+            "visibility": str(getattr(row, "visibility", "library") or "library"),
+            "capabilities": caps,
+            "capability_summary": capability_summary(caps),
         }
         project["agents"].append(agent_entry)
 
@@ -365,9 +372,31 @@ def _overview_payload(server: Any, user: Any, session_limit: int) -> dict[str, A
             str(project["name"] or "").casefold(),
         )
     )
+    # Lazy auto-sedimentation: opening Bao is a natural checkpoint to promote
+# generated experts that have proven useful. Never let it break the panel.
+    try:
+        from happyclaw.infra.agents.promotion import scan_promotions  # noqa: PLC0415
+
+        scan_promotions(server.services.db, user_id=user.id)
+    except Exception:  # noqa: BLE001
+        pass
+    run_repo = getattr(server.services, "run_repo", None)
+    runs: list[dict[str, Any]] = []
+    unread_runs = 0
+    if run_repo is not None:
+        try:
+            raw_runs = run_repo.list_for_user(user.id, limit=20)
+            if isinstance(raw_runs, list):
+                runs = [row.to_dict() for row in raw_runs]
+                unread_runs = int(run_repo.count_unread(user.id))
+        except Exception:  # noqa: BLE001 - the panel must render without the ledger
+            runs = []
+            unread_runs = 0
     return {
         "updated_at": int(time.time()),
         "projects": payload_projects,
+        "runs": runs,
+        "unread_runs": unread_runs,
         "totals": {
             "projects": len(payload_projects),
             "agents": sum(len(project["agents"]) for project in payload_projects),
@@ -396,6 +425,8 @@ def _agent_ref(agent: dict[str, Any]) -> dict[str, Any]:
         "direct_dispatchable": agent.get("direct_dispatchable", True),
         "direct_dispatch_hint": agent.get("direct_dispatch_hint"),
         "team_name": agent.get("team_name"),
+        "capabilities": agent.get("capabilities") or {},
+        "capability_summary": agent.get("capability_summary") or "",
     }
 
 

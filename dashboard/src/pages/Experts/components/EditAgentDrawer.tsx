@@ -415,7 +415,7 @@ function EditAgentDrawerBody({
     return () => {
       cancelled = true;
     };
-  }, [agent.agent_id, agent.state, form, message, t]);
+  }, [agent.agent_id, agent.state, agent.color, form, message, t]);
 
   const handleSave = useCallback(async () => {
     const values = await form.validateFields();
@@ -567,6 +567,7 @@ function EditAgentDrawerBody({
     onSaved,
     pathMappings,
     skillPackagesSupported,
+    message,
     t,
   ]);
 

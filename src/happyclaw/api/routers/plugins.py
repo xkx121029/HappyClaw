@@ -10,8 +10,9 @@ import mimetypes
 import shutil
 import tempfile
 import time
+from contextlib import suppress
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
@@ -21,6 +22,16 @@ from pydantic import BaseModel, Field
 from happyclaw.api.common.agent import assert_agent_owner as _assert_agent_owner
 from happyclaw.api.common.upload_limit import read_upload_capped
 from happyclaw.api.deps import current_user, get_server, require_permission
+from happyclaw.infra.agents.plugins.backend_scope import (
+    DEFAULT_PLUGIN_BACKEND,
+    PLUGIN_BACKENDS,
+    clear_backend,
+    dsh_runtime_preference,
+    list_backend_overrides,
+    resolve_backend,
+    set_backend,
+    set_dsh_runtime_preference,
+)
 from happyclaw.infra.agents.plugins.constants import (
     PLUGIN_UI_API_VERSION,
     PLUGIN_UI_DATA_DOMAINS,
@@ -110,7 +121,22 @@ class AgentPluginItem(BaseModel):
     global_enabled: bool = True
     agent_enabled: bool = True
     enabled: bool = True
+    source: Literal["octop", "dsh"] = "octop"
+    state: str | None = None
+    reason_code: str | None = None
     tools: list[PluginToolMeta] = Field(default_factory=list)
+
+
+class PluginBackendPatch(BaseModel):
+    """Write or clear one plugin-backend override."""
+
+    scope: Literal["global", "project", "agent", "thread"]
+    scope_id: str | None = None
+    mode: Literal["octop", "dsh", "fusion"] | None = None
+
+
+class DshRuntimePatch(BaseModel):
+    enabled: bool | None = None
 
 
 class AgentPluginsResponse(BaseModel):
@@ -130,6 +156,217 @@ def _plugin_manager(server: HappyClawServer) -> PluginManager:
     if mgr is None:
         raise HappyClawError(ErrorCode.INTERNAL_ERROR, "plugin manager not initialized")
     return mgr
+
+
+def _settings_repo(server: HappyClawServer) -> Any:
+    services = server.services
+    if services is None:
+        raise HappyClawError(ErrorCode.INTERNAL_ERROR, "services not initialized")
+    return services.settings_repo
+
+
+def _dsh_rows(server: HappyClawServer) -> list[dict[str, Any]]:
+    payload = _plugin_manager(server).list_dsh_installed()
+    rows = payload.get("plugins") if isinstance(payload, dict) else None
+    return list(rows) if isinstance(rows, list) else []
+
+
+def _backend_payload(
+    server: HappyClawServer,
+    *,
+    agent_id: str | None = None,
+    thread_id: str | None = None,
+    project_id: str | None = None,
+) -> dict[str, Any]:
+    from happyclaw.infra.dsh.compat.switch import compat_enabled, runtime_override  # noqa: PLC0415
+
+    settings = _settings_repo(server)
+    if thread_id and not project_id:
+        # A conversation may inherit from its project; resolve that here so the
+        # selector's "inherited" label shows the real source.
+        with suppress(Exception):
+            thread = server.services.repos.thread_repo.get(thread_id) if server.services else None
+            if thread is not None:
+                project_id = str(getattr(thread, "project_id", "") or "") or None
+    resolution = resolve_backend(
+        settings,
+        agent_id=agent_id,
+        thread_id=thread_id,
+        project_id=project_id,
+    )
+    return {
+        **resolution.to_dict(),
+        "available": list(PLUGIN_BACKENDS),
+        "default": DEFAULT_PLUGIN_BACKEND,
+        "overrides": list_backend_overrides(settings),
+        "dsh_runtime": {
+            "enabled": compat_enabled(),
+            "override": runtime_override(),
+            "preference": dsh_runtime_preference(settings),
+        },
+    }
+
+
+async def _reload_backend_agents(server: HappyClawServer, agent_id: str | None = None) -> None:
+    runtime = server.app_runtime
+    if runtime is None:
+        return
+    if agent_id:
+        await runtime.agent_registry.reload(agent_id)
+    else:
+        await runtime.agent_registry.reload_all()
+
+
+@router.get("/backend", summary="Resolve the effective plugin backend")
+async def get_plugin_backend(
+    agent_id: str | None = Query(None),
+    thread_id: str | None = Query(None),
+    project_id: str | None = Query(None),
+    server: HappyClawServer = Depends(get_server),
+    _user: Any = Depends(current_user),
+) -> dict[str, Any]:
+    """Thread > agent > project > global > default, with the winning source."""
+
+    return _backend_payload(
+        server,
+        agent_id=agent_id,
+        thread_id=thread_id,
+        project_id=project_id,
+    )
+
+
+@router.put("/backend", summary="Write or clear a plugin-backend override")
+async def put_plugin_backend(
+    body: PluginBackendPatch,
+    server: HappyClawServer = Depends(get_server),
+    _user: Any = Depends(require_permission("plugins")),
+) -> dict[str, Any]:
+    settings = _settings_repo(server)
+    if body.scope != "global" and not str(body.scope_id or "").strip():
+        raise HappyClawError(
+            ErrorCode.PLUGIN_TOOL_BAD_ARGUMENTS,
+            f"scope_id is required for scope {body.scope!r}",
+        )
+    if body.mode is None:
+        clear_backend(settings, scope=body.scope, scope_id=body.scope_id)
+    else:
+        set_backend(settings, scope=body.scope, mode=body.mode, scope_id=body.scope_id)
+    if body.scope == "agent" and body.scope_id:
+        await _reload_backend_agents(server, body.scope_id)
+    elif body.scope == "global":
+        await _reload_backend_agents(server)
+    return _backend_payload(
+        server,
+        agent_id=body.scope_id if body.scope == "agent" else None,
+        thread_id=body.scope_id if body.scope == "thread" else None,
+        project_id=body.scope_id if body.scope == "project" else None,
+    )
+
+
+@router.get("/dsh/runtime", summary="Read the DSH runtime switch")
+async def get_dsh_runtime(
+    server: HappyClawServer = Depends(get_server),
+    _user: Any = Depends(current_user),
+) -> dict[str, Any]:
+    return cast("dict[str, Any]", _backend_payload(server)["dsh_runtime"])
+
+
+@router.put("/dsh/runtime", summary="Enable or disable the DSH runtime")
+async def put_dsh_runtime(
+    body: DshRuntimePatch,
+    server: HappyClawServer = Depends(get_server),
+    _user: Any = Depends(require_permission("plugins")),
+) -> dict[str, Any]:
+    from happyclaw.infra.dsh.compat.switch import set_runtime_override  # noqa: PLC0415
+
+    settings = _settings_repo(server)
+    set_dsh_runtime_preference(settings, body.enabled)
+    if body.enabled is not None:
+        set_runtime_override(bool(body.enabled))
+    from happyclaw.infra.dsh.compat.registry import get_registry  # noqa: PLC0415
+
+    registry = get_registry()
+    if body.enabled is False:
+        # Turning the runtime off must also stop live Node processes; a cached
+        # ``allowed`` flag alone would leave them running until the next TTL.
+        for state in registry.refresh(force=True):
+            if state.runtime is not None:
+                registry.stop(state.plugin_id)
+    else:
+        registry.refresh(force=True)
+    await _reload_backend_agents(server)
+    return cast("dict[str, Any]", _backend_payload(server)["dsh_runtime"])
+
+
+@router.get("/unified", summary="List Octop and DSH plugins in one shape")
+async def list_unified_plugins(
+    agent_id: str | None = Query(None),
+    server: HappyClawServer = Depends(get_server),
+    _user: Any = Depends(current_user),
+) -> dict[str, Any]:
+    """Merge both ecosystems for the installed tab without double requests.
+
+    ``source`` tells the UI which badge and actions apply; ``state``/``reason``
+    come from the DSH readiness probe, and Octop rows keep their existing
+    ``error`` field.
+    """
+
+    from happyclaw.infra.dsh.compat.switch import compat_enabled  # noqa: PLC0415
+
+    manager = _plugin_manager(server)
+    agent_cfg: dict[str, Any] = {}
+    if agent_id and server.app_runtime is not None:
+        agent_cfg = server.app_runtime.agent_registry.get_config(agent_id)
+    plugins_cfg = agent_cfg.get("plugins") if isinstance(agent_cfg.get("plugins"), dict) else {}
+
+    rows: list[dict[str, Any]] = []
+    for plugin in manager.list_installed():
+        plugin_id = str(plugin.get("id") or "")
+        global_enabled = plugin.get("enabled", True) is not False
+        agent_enabled = agent_plugin_enabled(plugins_cfg, plugin_id)
+        rows.append(
+            {
+                **plugin,
+                "id": plugin_id,
+                "source": "octop",
+                "global_enabled": global_enabled,
+                "agent_enabled": agent_enabled,
+                "enabled": global_enabled and agent_enabled,
+            }
+        )
+
+    dsh_enabled = compat_enabled()
+    for row in _dsh_rows(server):
+        plugin_id = str(row.get("plugin_id") or "")
+        runtime_raw = row.get("runtime")
+        runtime: dict[str, Any] = runtime_raw if isinstance(runtime_raw, dict) else {}
+        agent_enabled = agent_plugin_enabled(plugins_cfg, plugin_id)
+        rows.append(
+            {
+                "id": plugin_id,
+                "native_id": plugin_id[4:] if plugin_id.startswith("dsh:") else plugin_id,
+                "source": "dsh",
+                "name": row.get("name"),
+                "version": row.get("version"),
+                "description": row.get("description") or "",
+                "versions": row.get("versions") or [],
+                "installed": True,
+                "global_enabled": dsh_enabled,
+                "agent_enabled": agent_enabled,
+                "enabled": dsh_enabled and agent_enabled,
+                "loaded": runtime.get("status") in ("ready", "loaded", "installed"),
+                "state": runtime.get("status"),
+                "reason_code": runtime.get("error_code") or row.get("error"),
+                "reason": runtime.get("reason") or "",
+                "install_dir": row.get("install_dir"),
+                "source_url": row.get("source_url"),
+            }
+        )
+
+    return {
+        "backend": _backend_payload(server, agent_id=agent_id),
+        "plugins": rows,
+    }
 
 
 @router.get("", summary="List installed plugins")
@@ -801,6 +1038,8 @@ def _invoke_timeout(row: dict[str, Any]) -> float:
     ui = row.get("ui")
     invoke = ui.get("invoke") if isinstance(ui, dict) else None
     raw = invoke.get("timeout_seconds") if isinstance(invoke, dict) else None
+    if raw is None:
+        return PLUGIN_UI_INVOKE_DEFAULT_TIMEOUT_SECONDS
     try:
         timeout = float(raw)
     except (TypeError, ValueError):
@@ -1051,6 +1290,38 @@ def _agent_plugins_response(
                 tools=[PluginToolMeta.model_validate(tool) for tool in plugin.get("tools") or []],
             )
         )
+
+    # DSH bundles live in their own ledger. They share the same per-agent
+    # ``plugins`` map (``dsh:<native>``) so the switch list is one list.
+    from happyclaw.infra.dsh.compat.switch import compat_enabled  # noqa: PLC0415
+
+    dsh_runtime_on = compat_enabled()
+    for row in _dsh_rows(server):
+        plugin_id = str(row.get("plugin_id") or "")
+        if not plugin_id:
+            continue
+        runtime_raw = row.get("runtime")
+        runtime: dict[str, Any] = runtime_raw if isinstance(runtime_raw, dict) else {}
+        agent_enabled = agent_plugin_enabled(plugins_cfg, plugin_id)
+        state = str(runtime.get("status") or "unknown")
+        items.append(
+            AgentPluginItem(
+                id=plugin_id,
+                version=row.get("version"),
+                name=row.get("name"),
+                kind="dsh",
+                description=row.get("description") or "",
+                icon=row.get("icon"),
+                group="dsh",
+                loaded=state in ("ready", "loaded", "installed"),
+                global_enabled=dsh_runtime_on,
+                agent_enabled=agent_enabled,
+                enabled=dsh_runtime_on and agent_enabled,
+                source="dsh",
+                state=state,
+                reason_code=runtime.get("error_code") or row.get("error"),
+            )
+        )
     return AgentPluginsResponse(plugins=items)
 
 
@@ -1087,7 +1358,12 @@ async def patch_agent_plugins(
         for item in _plugin_manager(server).list_installed()
         if not item.get("error")
     }
-    unknown = sorted(set(body.plugins) - installed)
+    installed_dsh = {
+        str(row.get("plugin_id"))
+        for row in _dsh_rows(server)
+        if row.get("plugin_id")
+    }
+    unknown = sorted(set(body.plugins) - installed - installed_dsh)
     if unknown:
         raise HappyClawError(ErrorCode.NOT_FOUND, f"plugin {unknown[0]!r} not found")
 

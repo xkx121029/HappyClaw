@@ -239,7 +239,7 @@ async def put_tool_settings(
     if is_team_agent(row):
         raise HTTPException(
             status_code=400,
-            detail="team host tools are fixed to member dispatch",
+            detail="团队主持人的工具固定为成员派发，不可在此修改。",
         )
 
     registry = server.app_runtime.agent_registry
@@ -274,19 +274,19 @@ async def patch_tool_setting(
 
     name = tool_name.strip()
     if not name:
-        raise HTTPException(status_code=400, detail="tool name is required")
+        raise HTTPException(status_code=400, detail="工具名不能为空。")
 
     registry = server.app_runtime.agent_registry
     if is_team_agent(row):
         raise HTTPException(
             status_code=400,
-            detail="team host tools are fixed to member dispatch",
+            detail="团队主持人的工具固定为成员派发，不可在此修改。",
         )
     if body.source == "builtin":
         if name in CRITICAL_TOOLS:
             raise HTTPException(
                 status_code=400,
-                detail=f"tool {name!r} cannot be disabled",
+                detail=f"工具 {name!r} 不可禁用。",
             )
         cfg = registry.get_config(agent_id)
         disabled = set(normalize_tools_disabled(cfg.get("tools_disabled")))
@@ -300,7 +300,7 @@ async def patch_tool_setting(
         if not plugin_id:
             raise HTTPException(
                 status_code=400,
-                detail="plugin_id is required for plugin tools",
+                detail="插件工具必须提供 plugin_id。",
             )
         cfg = registry.get_config(agent_id)
         merged = merge_plugins_tool_settings(

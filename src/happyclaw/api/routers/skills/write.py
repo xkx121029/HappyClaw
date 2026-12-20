@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import logging
 from collections.abc import Sequence
 from typing import Any
 
@@ -34,6 +35,7 @@ from happyclaw.infra.skills.skill_packages import (
     SkillPackageError,
     SkillPackageTooLarge,
     resolve_skill_package,
+    skill_import_failure_reason,
     validate_skill_slug,
 )
 from happyclaw.infra.skills.skill_transfer import (
@@ -43,6 +45,8 @@ from happyclaw.infra.utils.frontmatter import parse_frontmatter
 from happyclaw.infra.utils.locale import resolve_request_locale
 
 # --- write endpoints --------------------------------------------------------
+
+logger = logging.getLogger(__name__)
 
 
 class SkillFilePart(BaseModel):
@@ -339,28 +343,32 @@ async def import_skill_from_url(
             name=exc.slug,
         ) from exc
     except SkillPackageError as exc:
+        logger.warning("Skill package import failed: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
     except ValueError as exc:
+        logger.warning("Skill import arguments rejected: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
     except RuntimeError as exc:
+        logger.warning("Skill import runtime failure: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
     except (HTTPError, URLError, TimeoutError, OSError) as exc:
+        logger.warning("Skill bundle download failed: %s", exc)
         raise HappyClawError.localized(
             ErrorCode.SKILL_IMPORT_FAILED,
             locale,
-            reason=str(exc),
+            reason=skill_import_failure_reason(exc),
         ) from exc
 
     skill_md = next(

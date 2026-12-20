@@ -4,16 +4,11 @@ from __future__ import annotations
 
 import logging
 import shutil
-import sqlite3
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-try:
-    from psycopg import errors as pg_errors
-except ImportError:  # pragma: no cover - optional PostgreSQL driver
-    pg_errors = None  # type: ignore[assignment]
-
 from happyclaw.infra.db.file_store import SKILL_PACKAGE_FILES, open_postgres_files
+from happyclaw.infra.db.repos._base import is_pg_unique_violation
 from happyclaw.infra.db.repos.skill_packages import SkillPackageRepo, SkillPackageRow
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.skills.blob_mirror import SkillPackageBlobMirror
@@ -42,13 +37,10 @@ def normalize_copy_policy(value: object) -> str:
 
 def is_skill_package_name_conflict(exc: BaseException) -> bool:
     """Return whether a database integrity error violates the package name key."""
-    if isinstance(exc, sqlite3.IntegrityError):
-        msg = str(exc).lower()
-        return "unique" in msg and "skill_packages" in msg and "name" in msg
-    if pg_errors is not None and isinstance(exc, pg_errors.UniqueViolation):
-        msg = str(exc).lower()
-        return "skill_packages" in msg and "name" in msg
-    return False
+    if not is_pg_unique_violation(exc):
+        return False
+    msg = str(exc).lower()
+    return "skill_packages" in msg and "name" in msg
 
 
 def raise_skill_package_name_taken(name: str) -> None:

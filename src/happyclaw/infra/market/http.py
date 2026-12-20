@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import errno
 import json
-import os
 import socket
 from typing import Any
 from urllib.error import HTTPError, URLError

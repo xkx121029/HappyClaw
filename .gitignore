@@ -75,6 +75,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 dashboard/dist/
+dashboard/next-dist/
 src/happyclaw/dashboard/**
 src/happyclaw/dashboard/assets/*
 !src/happyclaw/dashboard/__init__.py

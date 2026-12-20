@@ -602,11 +602,11 @@ async def _run_codex_device_poll(
             f"codex_oauth.pending.{state_id}",
             json.dumps({"status": "error", "error": "登录超时，请重新开始", "user_id": user_id}),
         )
-    except Exception as exc:
+    except Exception:
         logger.exception("codex device oauth poll failed")
         settings.set(
             f"codex_oauth.pending.{state_id}",
-            json.dumps({"status": "error", "error": str(exc), "user_id": user_id}),
+            json.dumps({"status": "error", "error": "登录失败，请重新开始", "user_id": user_id}),
         )
 
 

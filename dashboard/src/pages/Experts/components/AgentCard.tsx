@@ -398,6 +398,23 @@ export const AgentCard = memo(function AgentCard({
                 value={agent.persona_mbti}
                 onClick={isOwner ? () => setMbtiCatalogOpen(true) : undefined}
               />
+              {agent.capability_summary ? (
+                <Tooltip title={agent.capability_summary}>
+                  <Tag color="blue" bordered={false}>
+                    {agent.capability_summary}
+                  </Tag>
+                </Tooltip>
+              ) : null}
+              {agent.scope_visibility === "run" ? (
+                <Tag color="orange" bordered={false}>
+                  {t("experts.scope.run", "临时")}
+                </Tag>
+              ) : null}
+              {agent.origin === "promoted" ? (
+                <Tag color="green" bordered={false}>
+                  {t("experts.origin.promoted", "已转正")}
+                </Tag>
+              ) : null}
             </div>
           </div>
 

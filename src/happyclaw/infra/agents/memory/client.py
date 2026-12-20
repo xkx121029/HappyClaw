@@ -104,7 +104,9 @@ _CACHE = _MemoryCache()
 
 
 def _open_memory_for_agent(server: Any, agent_id: str) -> tuple[Any, Any]:
-    from happyclaw.infra.agents.workspace.resolve import resolve_agent_workspace_dir  # noqa: PLC0415
+    from happyclaw.infra.agents.workspace.resolve import (
+        resolve_agent_workspace_dir,  # noqa: PLC0415
+    )
 
     workspace = resolve_agent_workspace_dir(server, agent_id)
     row = server.services.agent_repo.get(agent_id)
@@ -225,4 +227,5 @@ __all__ = [
     "memory_db_path",
     "memory_db_path_for_cfg",
     "memory_namespace",
+    "require_agent_owner_row",
 ]

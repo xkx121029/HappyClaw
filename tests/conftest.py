@@ -32,6 +32,19 @@ def _module_path(nodeid: str) -> str:
     return nodeid.split("::", 1)[0]
 
 
+@pytest.fixture(autouse=True)
+def _suspend_background_update_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the upgrade auto-check loop from sleeping through test teardown."""
+    from happyclaw.infra.setup.auto_update import AutoUpdateLoop
+
+    async def _noop_run(self: Any) -> None:  # noqa: ARG001
+        return None
+
+    monkeypatch.setattr(AutoUpdateLoop, "run", _noop_run)
+
+
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         module = _module_path(item.nodeid)

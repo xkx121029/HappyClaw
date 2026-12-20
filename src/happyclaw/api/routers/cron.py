@@ -273,7 +273,7 @@ async def list_cron_runs(
     if existing is None:
         raise HappyClawError(ErrorCode.NOT_FOUND, "cron job not found")
     _assert_cron_manage(agent_id=agent_id, agent_row=agent_row, user=user, row=existing)
-    return mgr.list_runs(cron_id, limit=limit)
+    return cast("list[dict[str, Any]]", mgr.list_runs(cron_id, limit=limit))
 
 
 @router.delete("/agents/{agent_id}/cron/{cron_id}", status_code=204, summary="Delete cron job")

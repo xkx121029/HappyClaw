@@ -247,7 +247,10 @@ async def patch_instance(
                 ErrorCode.CONNECTOR_NOT_FOUND, f"instance {instance_id!r} not found"
             ) from exc
         except ValueError as exc:
-            raise HappyClawError(ErrorCode.CONNECTOR_INVALID_CREDENTIALS, str(exc)) from exc
+            logger.warning("custom MCP patch failed: %s", exc)
+            raise HappyClawError(
+                ErrorCode.CONNECTOR_INVALID_CREDENTIALS, "自定义 MCP 服务配置无效，请检查后重试。"
+            ) from exc
         _schedule_connector_reload(server, custom_user_id, all_users=True)
         for item in svc.list_instances_for_api(custom_user_id):
             if item["instance_id"] in {instance_id, f"custom:{synthetic_name}"}:
@@ -373,7 +376,10 @@ async def delete_instance(
         try:
             svc.put_custom_servers(custom_user_id, servers)
         except ValueError as exc:
-            raise HappyClawError(ErrorCode.CONNECTOR_INVALID_CREDENTIALS, str(exc)) from exc
+            logger.warning("custom MCP delete failed: %s", exc)
+            raise HappyClawError(
+                ErrorCode.CONNECTOR_INVALID_CREDENTIALS, "自定义 MCP 服务删除失败，请稍后重试。"
+            ) from exc
         server.services.audit_repo.write(
             actor=user.username,
             action="connector.custom_mcp.delete_server",
@@ -415,7 +421,10 @@ async def delete_instance(
         try:
             await _connector_service(server).disconnect_qcc(instance_id)
         except ValueError as exc:
-            raise HappyClawError(ErrorCode.CONNECTOR_INVALID_CREDENTIALS, str(exc)) from exc
+            logger.warning("qcc disconnect failed: %s", exc)
+            raise HappyClawError(
+                ErrorCode.CONNECTOR_INVALID_CREDENTIALS, "QCC 授权解除失败，请稍后重试。"
+            ) from exc
     elif inst.kind not in ("agently-cli", "dingtalk-cli"):
         repo.delete(instance_id)
         GroupAccess(server.services.repos).clear(RESOURCE_CONNECTOR, instance_id)
@@ -478,9 +487,9 @@ async def test_instance(
             instance_id=instance_id,
             config=server.services.config,
         )
-    except Exception as exc:
+    except Exception:
         logger.exception("connector test failed for %s", instance_id)
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": "连接器测试失败，请检查网络或凭据后重试。"}
 
 
 @router.post("/connectors/test-credentials", summary="Test credentials")
@@ -518,9 +527,9 @@ async def test_credentials(
             instance_id="probe",
             config=server.services.config,
         )
-    except Exception as exc:
+    except Exception:
         logger.exception("connector credential test failed for %s", body.kind)
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": "连接器测试失败，请检查网络或凭据后重试。"}
 
 
 @refresh_router.post("/connector-instances/{instance_id}/refresh", summary="Refresh OAuth tokens")

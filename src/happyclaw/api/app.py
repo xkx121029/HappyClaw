@@ -435,6 +435,7 @@ def deferred_router_specs() -> list[_RouterMount]:
     from happyclaw.api.routers import (  # noqa: PLC0415
         acp,
         admin,
+        agent_capabilities,
         agent_files,
         agent_mcp,
         agent_tools,
@@ -443,12 +444,14 @@ def deferred_router_specs() -> list[_RouterMount]:
         browser,
         channels,
         cloud,
+        cognition,
         connectors,
         cron,
         desktop,
         device_link,
         dsh_compat,
         envs,
+        evolution,
         experts,
         internal_mcp,
         knowledge_bases,
@@ -462,8 +465,8 @@ def deferred_router_specs() -> list[_RouterMount]:
         phone_access,
         plugins,
         proactive_care,
-        providers,
         projects,
+        providers,
         search,
         settings,
         skill_packages,
@@ -479,11 +482,13 @@ def deferred_router_specs() -> list[_RouterMount]:
         voice,
         workspace,
     )
+    from happyclaw.api.routers.connector import router as connector_router  # noqa: PLC0415
     from happyclaw.api.routers.decision import router as decision_router  # noqa: PLC0415
     from happyclaw.api.routers.filesystem import router as filesystem_router  # noqa: PLC0415
-    from happyclaw.api.routers.connector import router as connector_router  # noqa: PLC0415
     from happyclaw.api.routers.observability import router as observability_router  # noqa: PLC0415
-    from happyclaw.api.routers.providers import admin_router as admin_providers_router  # noqa: PLC0415
+    from happyclaw.api.routers.providers import (
+        admin_router as admin_providers_router,  # noqa: PLC0415
+    )
     from happyclaw.api.routers.security import router as security_router  # noqa: PLC0415
     from happyclaw.api.routers.storage_backends import (  # noqa: PLC0415
         admin_router as admin_storage_router,
@@ -502,6 +507,7 @@ def deferred_router_specs() -> list[_RouterMount]:
         _RouterMount(user_avatars.router, "/api/users", ["users"]),
         _RouterMount(_retired_multi_user_router(), "/api", []),
         _RouterMount(agent_tools.router, "/api", ["agents"]),
+        _RouterMount(agent_capabilities.router, "/api", ["agents"]),
         _RouterMount(acp.router, "/api", ["agents"]),
         _RouterMount(agent_mcp.router, "/api", ["agent-mcp"]),
         _RouterMount(connectors.router, "/api", ["connectors"]),
@@ -554,6 +560,8 @@ def deferred_router_specs() -> list[_RouterMount]:
         _RouterMount(terminal.router, "/api", ["terminal"]),
         _RouterMount(uploads.router, "/api", ["chat"]),
         _RouterMount(update.router, "/api", ["update"]),
+        _RouterMount(evolution.router, "/api", ["evolution"]),
+        _RouterMount(cognition.router, "/api", ["cognition"]),
         _RouterMount(browser.router, "/api", ["browser"]),
         _RouterMount(desktop.router, "/api", ["desktop"]),
         # 手机 App 直连（跨局域网 TLS）：服务端地址由用户显式配置，

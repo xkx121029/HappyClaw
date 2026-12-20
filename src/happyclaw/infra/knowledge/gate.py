@@ -106,9 +106,13 @@ def warn_if_local_embedding_deps_missing(
     while settings and indexes on the data volume remain. Startup should say
     so instead of leaving the feature silently unusable.
     """
-    capability = get_capability(settings_get, provider_repo)
-    if not capability["feature_enabled"] or capability["backend"] != "onnx":
+    # 先做零成本的开关判断：``get_capability`` 会真的 import fastembed（冷盘上约 4.5s），
+    # 而功能关闭或走远程 embedding 时这条告警本来就不会输出，启动路径不该付这笔导入。
+    if not _as_bool(settings_get(_FEATURE_ENABLED_KEY)):
         return
+    if (settings_get(_EMBEDDING_BACKEND_KEY) or "onnx").strip().lower() != "onnx":
+        return
+    capability = get_capability(settings_get, provider_repo)
     if capability["checks"]["deps_available"]:
         return
     logger.warning(

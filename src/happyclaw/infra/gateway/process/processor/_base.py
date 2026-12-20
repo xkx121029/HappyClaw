@@ -76,7 +76,7 @@ class _ProcessorBase:
         self._usage_repo = usage_repo
         self._thread_message_repo = thread_message_repo
         self._gateway = gateway
-        self._hitl = hitl or HitlChannelCoordinator()
+        self._hitl = hitl or HitlChannelCoordinator(audit_repo=audit_repo)
         self._trajectory_service = trajectory_service
         self._title_inflight: set[str] = set()
         self._pending_system_prompt: set[str] = set()

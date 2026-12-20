@@ -7,10 +7,19 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from pydantic import BaseModel, Field
 
 from happyclaw.api.deps import current_user, get_server, require_permission
@@ -25,6 +34,7 @@ from happyclaw.api.routers.update_store import (
 from happyclaw.infra.desktop import desktop_shell_enabled
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.server import HappyClawServer
+from happyclaw.infra.setup.auto_update import read_policy, write_policy
 from happyclaw.infra.setup.release_manifest import CHANNELS, ManifestError, load_manifest
 from happyclaw.infra.setup.self_update import (
     UpgradeResult,
@@ -36,7 +46,6 @@ from happyclaw.infra.setup.self_update import (
     is_prerelease,
     is_valid_version,
     parse_changelog_for_version,
-    parse_version,
     run_upgrade,
     validate_upgrade_target,
 )
@@ -47,6 +56,7 @@ from happyclaw.infra.setup.service import (
     is_service_installed,
     restart_service,
 )
+from happyclaw.infra.setup.upgrade_guard import UpgradeGuard
 from happyclaw.infra.utils.locale import DEFAULT_LOCALE, resolve_locale, resolve_request_locale
 
 logger = logging.getLogger(__name__)
@@ -69,6 +79,12 @@ class UpgradeBody(BaseModel):
         description="Pin a newer release. Same/older versions are rejected before installation. "
         "Defaults to the channel latest (stable when stable_only).",
     )
+
+
+class UpdatePolicyBody(BaseModel):
+    auto_check: bool | None = None
+    auto_install: bool | None = None
+    rollback_on_failure: bool | None = None
 
 
 class ReleaseArtifactModel(BaseModel):
@@ -296,15 +312,13 @@ async def check_release_manifest(
 
     normalized_channel = channel.strip().lower()
     if normalized_channel not in CHANNELS:
-        raise HTTPException(status_code=400, detail="channel must be stable or beta")
+        raise HTTPException(status_code=400, detail="channel 必须是 stable 或 beta。")
 
     current = (current_version or "").strip() or get_local_version()
     if not is_valid_version(current):
-        raise HTTPException(
-            status_code=400, detail="current_version must be a PEP 440 version"
-        )
+        raise HTTPException(status_code=400, detail="current_version 必须是 PEP 440 格式的版本号。")
 
-    checked_at = datetime.now(timezone.utc).isoformat()
+    checked_at = datetime.now(UTC).isoformat()
 
     def _failure(*, code: str, message: str, configured: bool) -> ReleaseCheckResponse:
         return ReleaseCheckResponse(
@@ -418,6 +432,8 @@ async def _upgrade_worker(
     allow_prerelease: bool = False,
     version: str | None = None,
     locale: str = DEFAULT_LOCALE,
+    attempt_id: str | None = None,
+    guard: UpgradeGuard | None = None,
 ) -> None:
     await update_task(task_id, stage="downloading", percent=20)
     upgrade_task = asyncio.create_task(
@@ -443,6 +459,8 @@ async def _upgrade_worker(
                 await update_task(task_id, stage="installing", percent=percent)
     except Exception as exc:
         logger.exception("upgrade task %s failed unexpectedly", task_id)
+        if guard is not None and attempt_id is not None:
+            guard.finish(attempt_id, success=False, error=str(exc) or type(exc).__name__)
         await update_task(
             task_id,
             status=UpgradeTaskStatus.ERROR,
@@ -454,6 +472,8 @@ async def _upgrade_worker(
         return
     mirror_errors = result.mirror_errors or None
     if not result.success:
+        if guard is not None and attempt_id is not None:
+            guard.finish(attempt_id, success=False, error=result.error or "upgrade failed")
         await update_task(
             task_id,
             status=UpgradeTaskStatus.ERROR,
@@ -464,6 +484,8 @@ async def _upgrade_worker(
             mirror_errors=mirror_errors,
         )
         return
+    if guard is not None and attempt_id is not None:
+        guard.finish(attempt_id, success=True)
     new_version = result.installed_version or version
     await update_task(
         task_id,
@@ -501,6 +523,16 @@ async def trigger_upgrade(
     )
     validate_upgrade_target(target, await asyncio.to_thread(get_local_version))
     allow_prerelease = bool(target and is_prerelease(target))
+    guard = _guard(server)
+    attempt = (
+        guard.begin(
+            target_version=target or (info.version if info is not None else ""),
+            channel="stable" if stable_only else "beta",
+            auto=False,
+        )
+        if guard is not None
+        else None
+    )
     task = await create_task()
     asyncio.create_task(
         _upgrade_worker(
@@ -511,9 +543,15 @@ async def trigger_upgrade(
                 user_locale=getattr(_, "locale", None),
                 explicit=resolve_request_locale(request),
             ),
+            attempt_id=attempt.id if attempt is not None else None,
+            guard=guard,
         )
     )
-    return {"task_id": task.task_id, "status": "started"}
+    return {
+        "task_id": task.task_id,
+        "status": "started",
+        "attempt_id": attempt.id if attempt is not None else None,
+    }
 
 
 @router.get("/progress")
@@ -629,3 +667,99 @@ async def restart_service_endpoint(
         raise HappyClawError(ErrorCode.INTERNAL_ERROR, str(exc)) from exc
     background_tasks.add_task(_restart_service_task, runtime)
     return {"status": "restarting", "service_mode": mode}
+
+# ---------------------------------------------------------------------------
+# Upgrade guard: attempt ledger, rollback and auto-update policy
+# ---------------------------------------------------------------------------
+
+
+def _settings(server: Any) -> Any:
+    services = getattr(server, "services", None)
+    return getattr(services, "settings_repo", None) if services is not None else None
+
+
+def _guard(server: Any) -> UpgradeGuard | None:
+    """Build the upgrade ledger, or ``None`` when the server has no path layout.
+
+    Router unit tests drive these handlers with a stub server; the ledger is
+    orthogonal to the upgrade decision, so a missing ``paths`` simply disables it.
+    """
+    paths = getattr(server, "paths", None)
+    if paths is None:
+        return None
+    return UpgradeGuard(paths=paths, settings_repo=_settings(server))
+
+
+@router.get("/attempts", summary="Recent upgrade attempts")
+async def list_attempts(
+    limit: int = Query(20, ge=1, le=50),
+    server: Any = Depends(get_server),
+    _: Any = Depends(current_user),
+) -> dict[str, Any]:
+    guard = _guard(server)
+    if guard is None:
+        return {"attempts": [], "last_good_version": None, "rollback_target": None}
+    target = guard.rollback_target()
+    return {
+        "attempts": [item.to_dict() for item in guard.attempts(limit=limit)],
+        "last_good_version": guard.last_good_version(),
+        "rollback_target": target.to_dict() if target is not None else None,
+    }
+
+
+@router.post("/rollback", summary="Roll back to the previous known-good version")
+async def rollback_upgrade(
+    request: Request,
+    server: Any = Depends(get_server),
+    user: Any = Depends(require_permission("update")),
+) -> dict[str, Any]:
+    _reject_shell_updates()
+    guard = _guard(server)
+    target = guard.rollback_target() if guard is not None else None
+    if guard is None or target is None or not target.from_version:
+        raise HappyClawError(
+            ErrorCode.EVOLUTION_ROLLBACK_UNAVAILABLE, "没有可回滚的历史版本"
+        )
+    result = await asyncio.to_thread(
+        run_upgrade,
+        version=target.from_version,
+        allow_downgrade=True,
+        locale=resolve_locale(
+            user_locale=getattr(user, "locale", None),
+            explicit=resolve_request_locale(request),
+        ),
+    )
+    if result.success:
+        guard.mark_rolled_back(target.id)
+    return {
+        "success": result.success,
+        "attempt_id": target.id,
+        "version": result.installed_version or target.from_version,
+        "error": result.error,
+        "mirror_errors": result.mirror_errors or None,
+    }
+
+
+@router.get("/policy", summary="Auto-update policy")
+async def get_policy(
+    server: Any = Depends(get_server),
+    _: Any = Depends(current_user),
+) -> dict[str, Any]:
+    settings = _settings(server)
+    return read_policy(settings)
+
+
+@router.patch("/policy", summary="Update the auto-update policy")
+async def set_policy(
+    body: UpdatePolicyBody,
+    server: Any = Depends(get_server),
+    _: Any = Depends(require_permission("update")),
+) -> dict[str, Any]:
+    _reject_shell_updates()
+    settings = _settings(server)
+    values: dict[str, bool] = {}
+    for name in ("auto_check", "auto_install", "rollback_on_failure"):
+        value = getattr(body, name)
+        if value is not None:
+            values[name] = bool(value)
+    return write_policy(settings, values)

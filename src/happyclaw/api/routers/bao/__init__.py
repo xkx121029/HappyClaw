@@ -59,6 +59,15 @@ from happyclaw.api.routers.bao.routes_dispatch import _dispatch_core, dispatch_t
 from happyclaw.api.routers.bao.routes_dispatch import router as dispatch_router
 from happyclaw.api.routers.bao.routes_overview import get_overview
 from happyclaw.api.routers.bao.routes_overview import router as overview_router
+from happyclaw.api.routers.bao.routes_plan import (
+    acknowledge_runs,
+    create_run,
+    create_team_from_plan,
+    get_run,
+    list_runs,
+    plan_task,
+)
+from happyclaw.api.routers.bao.routes_plan import router as plan_router
 from happyclaw.api.routers.bao.routes_routing import _model_route, logger, route_task
 from happyclaw.api.routers.bao.routes_routing import router as routing_router
 from happyclaw.api.routers.bao.routes_tasks import (
@@ -107,6 +116,7 @@ router.include_router(tasks_router)
 router.include_router(chat_router)
 router.include_router(import_router)
 router.include_router(dispatch_router)
+router.include_router(plan_router)
 
 __all__ = [
     "BAO_LOOK_MAX",
@@ -163,10 +173,16 @@ __all__ = [
     "_team_member_info",
     "_text_matches",
     "_visible_agent_rows",
+    "acknowledge_runs",
     "acknowledge_tasks",
     "chat",
     "chat_history",
+    "create_run",
+    "create_team_from_plan",
     "dispatch_task",
+    "get_run",
+    "list_runs",
+    "plan_task",
     "get_overview",
     "get_settings",
     "host_path_text",

@@ -596,7 +596,10 @@ async def test_import_rejects_adapter_upload_outside_skill_root(
     )
 
     assert r.status_code == 502
-    assert r.json()["error"]["code"] == "SKILL_IMPORT_FAILED"
+    error = r.json()["error"]
+    assert error["code"] == "SKILL_IMPORT_FAILED"
+    # 原始异常信息只留在服务端日志，响应体不能带出上传路径细节。
+    assert "skills/other/escape.md" not in error["message"]
 
 
 # --- local zip-style files create / overwrite -----------------------------

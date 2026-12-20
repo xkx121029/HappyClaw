@@ -361,7 +361,15 @@ export default function WorkspaceDrawer({
         setTreeLoading(false);
       }
     },
-    [agentId, threadQuery, workspaceReady, t, buildWorkspaceRootNode, isMobile],
+    [
+      agentId,
+      threadQuery,
+      workspaceReady,
+      t,
+      message,
+      buildWorkspaceRootNode,
+      isMobile,
+    ],
   );
 
   useEffect(() => {
@@ -385,7 +393,9 @@ export default function WorkspaceDrawer({
     try {
       const data = await request<FileInfo[]>(
         withFromWorkspace(
-          `/agents/${agentId}/workspace/tree?path=${encodeURIComponent(path)}${threadQuery}`,
+          `/agents/${agentId}/workspace/tree?path=${encodeURIComponent(
+            path,
+          )}${threadQuery}`,
         ),
       );
       const children = toTreeNodes(data, path);
@@ -439,7 +449,7 @@ export default function WorkspaceDrawer({
         );
       }
     },
-    [agentId, threadQuery, workspaceReady, t, refreshRoot],
+    [agentId, threadQuery, workspaceReady, t, message, refreshRoot],
   );
 
   const loadDirEntries = useCallback(
@@ -465,7 +475,7 @@ export default function WorkspaceDrawer({
         setDirLoading(false);
       }
     },
-    [agentId, threadQuery, workspaceReady, t],
+    [agentId, threadQuery, workspaceReady, t, message],
   );
 
   const handleDelete = async (target: TreeKey) => {
@@ -768,7 +778,9 @@ export default function WorkspaceDrawer({
     try {
       const r = await request<{ content: string }>(
         withFromWorkspace(
-          `/agents/${agentId}/workspace/file?path=${encodeURIComponent(path)}${threadQuery}`,
+          `/agents/${agentId}/workspace/file?path=${encodeURIComponent(
+            path,
+          )}${threadQuery}`,
         ),
       );
       setContent(r.content);
@@ -900,7 +912,9 @@ export default function WorkspaceDrawer({
     try {
       const r = await request<{ content: string }>(
         withFromWorkspace(
-          `/agents/${agentId}/workspace/doc?path=${encodeURIComponent(path)}${threadQuery}`,
+          `/agents/${agentId}/workspace/doc?path=${encodeURIComponent(
+            path,
+          )}${threadQuery}`,
         ),
       );
       setContent(r.content);
@@ -923,7 +937,9 @@ export default function WorkspaceDrawer({
       if (isEditableDoc(path)) {
         await request(
           withFromWorkspace(
-            `/agents/${agentId}/workspace/doc?path=${encodeURIComponent(path)}${threadQuery}`,
+            `/agents/${agentId}/workspace/doc?path=${encodeURIComponent(
+              path,
+            )}${threadQuery}`,
           ),
           {
             method: "PUT",

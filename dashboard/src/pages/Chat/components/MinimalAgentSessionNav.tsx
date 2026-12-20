@@ -435,6 +435,7 @@ export default function MinimalAgentSessionNav({
     sortedAgents,
     searching || navScope === "projects",
   );
+  const patchCatalog = catalog.patch;
   const visibleAgents = useMemo(() => {
     if (!searching) return sortedAgents;
     return sortedAgents.filter((agent) => {
@@ -866,9 +867,9 @@ export default function MinimalAgentSessionNav({
           storedPreviewLimit(limitsRef.current, agentId),
         ),
       }));
-      catalog.patch(agentId, updater);
+      patchCatalog(agentId, updater);
     },
-    [catalog.patch],
+    [patchCatalog],
   );
 
   const handleDelete = useCallback(

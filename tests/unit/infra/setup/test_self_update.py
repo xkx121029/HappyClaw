@@ -13,6 +13,7 @@ import pytest
 from happyclaw.infra.setup.self_update import (
     UpgradeResult,
     _all_mirrors_failed,
+    _verify_upgrade,
     build_upgrade_command,
     fetch_pypi_info,
     index_label,
@@ -1238,3 +1239,29 @@ def test_version_ordering_matches_desktop_comparator(left: str, right: str, want
     left_key, right_key = parse_version(left), parse_version(right)
     sign = (left_key > right_key) - (left_key < right_key)
     assert sign == want, f"{left} vs {right}: server={sign}, desktop={want}"
+
+
+def test_verify_upgrade_accepts_a_downgrade_only_when_allowed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Rollback installs an older pinned version on purpose."""
+    from happyclaw.infra.setup import self_update  # noqa: PLC0415
+
+    monkeypatch.setattr(self_update, "get_version_in_dir", lambda *_a, **_k: "1.0.3")
+    monkeypatch.setattr(self_update.time, "sleep", lambda _seconds: None)
+
+    rolled_back = _verify_upgrade(
+        "1.0.4",
+        sys.executable,
+        [],
+        version="1.0.3",
+        target=tmp_path,
+        allow_downgrade=True,
+    )
+    assert rolled_back.success is True
+    assert rolled_back.installed_version == "1.0.3"
+
+    refused = _verify_upgrade(
+        "1.0.4", sys.executable, [], version="1.0.3", target=tmp_path
+    )
+    assert refused.success is False

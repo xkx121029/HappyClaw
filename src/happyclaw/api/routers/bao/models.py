@@ -22,6 +22,7 @@ class BaoDispatchBody(BaseModel):
         default=None, description="Router decision persisted for audit"
     )
     source: str = Field(default="bao", max_length=32)
+    run_id: str | None = Field(default=None, max_length=64)
 
 
 class BaoTaskImportBody(BaseModel):
@@ -65,4 +66,41 @@ class BaoRouteBody(BaseModel):
 
 
 class TaskAckBody(BaseModel):
+    ids: list[str] = Field(default_factory=list, max_length=200)
+
+
+class BaoPlanBody(BaseModel):
+    """One requirement Bao must turn into a single-expert or team plan."""
+
+    text: str = Field(min_length=1, max_length=20_000)
+    scope: Literal["global", "project"] = "global"
+    project_key: str | None = None
+    allow_generated: bool = True
+
+
+class BaoRunBody(BaseModel):
+    """Execute a plan: one expert, or a generated expert for this run."""
+
+    text: str = Field(min_length=1, max_length=20_000)
+    scope: Literal["global", "project"] = "global"
+    project_key: str | None = None
+    agent_id: str | None = None
+    thread_id: str | None = None
+    plan: dict[str, Any] | None = None
+    generated: dict[str, Any] | None = None
+
+
+class BaoTeamFromPlanBody(BaseModel):
+    """Create a runtime team from a plan and dispatch the requirement."""
+
+    text: str = Field(min_length=1, max_length=20_000)
+    scope: Literal["global", "project"] = "global"
+    project_key: str | None = None
+    name: str | None = Field(default=None, max_length=120)
+    members: list[dict[str, Any]] = Field(default_factory=list)
+    status: Literal["ephemeral", "saved"] = "ephemeral"
+    plan: dict[str, Any] | None = None
+
+
+class BaoRunAckBody(BaseModel):
     ids: list[str] = Field(default_factory=list, max_length=200)

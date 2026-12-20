@@ -15,8 +15,8 @@ _OCTOP_COMMON="$(dirname "$0")/common.sh"
 [ -f "$_OCTOP_COMMON" ] || _OCTOP_COMMON="/var/apps/octop-native/cmd/common.sh"
 [ -f "$_OCTOP_COMMON" ] && source "$_OCTOP_COMMON"
 
-# 释放 Octop 端口（8088=Docker 版，8089=本地版），杀掉残留/孤儿进程，避免重装端口冲突。
-free_octop_ports
+# 释放 HappyClaw 端口（8088=Docker 版，8089=本地版），杀掉残留/孤儿进程，避免重装端口冲突。
+free_happyclaw_ports
 
 PKGVAR="${TRIM_PKGVAR:-/var/apps/octop-native/var}"
 APPDEST="${TRIM_APPDEST:-/var/apps/octop-native}"

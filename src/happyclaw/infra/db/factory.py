@@ -2,11 +2,28 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from happyclaw.config import HappyClawConfig, database_env_configured
 from happyclaw.infra.db.pool import DatabasePool, PostgresPool, SqlitePool
+from happyclaw.infra.errors import corrupt_database_error, database_open_failed_error
 from happyclaw.infra.utils.paths import PathLayout
+
+# SQLite reports both "this file is not a database" and "permission denied /
+# locked / disk full" as ``DatabaseError``; only the former justifies telling the
+# owner to move the file aside and rebuild.
+_CORRUPT_DB_MARKERS = (
+    "file is not a database",
+    "file is encrypted or is not a database",
+    "database disk image is malformed",
+    "malformed database schema",
+)
+
+
+def _looks_corrupt(detail: str) -> bool:
+    lowered = detail.lower()
+    return any(marker in lowered for marker in _CORRUPT_DB_MARKERS)
 
 
 def resolve_sqlite_db_path(config: HappyClawConfig, paths: PathLayout) -> Path:
@@ -37,4 +54,15 @@ def open_database(config: HappyClawConfig, paths: PathLayout) -> DatabasePool:
     if db_cfg.is_postgresql:
         return PostgresPool(db_cfg.postgresql_conninfo())
 
-    return SqlitePool(resolve_sqlite_db_path(config, paths))
+    db_path = resolve_sqlite_db_path(config, paths)
+    try:
+        return SqlitePool(db_path)
+    except sqlite3.DatabaseError as exc:
+        # A damaged/foreign file would otherwise surface as a raw traceback and
+        # the process would exit without telling the owner how to recover. Other
+        # open failures (permissions, locks, disk full) must not be reported as
+        # corruption — the recovery advice differs.
+        detail = str(exc)
+        if _looks_corrupt(detail):
+            raise corrupt_database_error(db_path, detail) from exc
+        raise database_open_failed_error(db_path, detail) from exc

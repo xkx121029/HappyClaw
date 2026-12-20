@@ -108,8 +108,17 @@ build-frontend:
 	cd $(DASHBOARD_DIR) && npm ci
 	@echo "[build-frontend] Building dashboard (output: $(DASHBOARD_DEST))..."
 	# Render peaks above 2GB (Full GC, then OOM at 2048 on GitHub runners).
-	cd $(DASHBOARD_DIR) && NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npm run build
+	cd $(DASHBOARD_DIR) && NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npm run build:next:prod
 	@echo "[build-frontend] Done."
+
+# Legacy console, kept for rollback while the rewrite settles.
+.PHONY: build-frontend-legacy
+build-frontend-legacy:
+	@echo "[build-frontend-legacy] Installing npm dependencies..."
+	cd $(DASHBOARD_DIR) && npm ci
+	@echo "[build-frontend-legacy] Building legacy dashboard (output: $(DASHBOARD_DEST))..."
+	cd $(DASHBOARD_DIR) && NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npm run build
+	@echo "[build-frontend-legacy] Done."
 
 # Byte-compile the backend so a directory-copy deployment (desktop shell, installer
 # that copies src/ into place) starts without compiling ~2400 modules on first boot.
@@ -208,12 +217,16 @@ publish-test:
 dev:
 	@echo "[dev] Starting frontend and backend dev servers (Ctrl-C to stop both)..."
 	@trap 'kill 0' SIGINT; \
-	(cd $(DASHBOARD_DIR) && npm run dev) & \
+	(cd $(DASHBOARD_DIR) && npm run dev:next) & \
 	($(RUN) happyclaw run) & \
 	wait
 
 .PHONY: dev-frontend
 dev-frontend:
+	cd $(DASHBOARD_DIR) && npm run dev:next
+
+.PHONY: dev-frontend-legacy
+dev-frontend-legacy:
 	cd $(DASHBOARD_DIR) && npm run dev
 
 .PHONY: dev-backend

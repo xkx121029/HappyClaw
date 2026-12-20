@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any
-
-from happyclaw_gateway.models import ChannelSubject
+from typing import TYPE_CHECKING, Any
 
 from happyclaw.infra.db.pool import DatabasePool
 from happyclaw.infra.db.repos._base import DbRow, now_ts, sql_in_placeholders
@@ -15,6 +13,9 @@ from happyclaw.infra.utils.weixin_context import (
     selected_weixin_token,
     with_weixin_send_token,
 )
+
+if TYPE_CHECKING:
+    from happyclaw_gateway.models import ChannelSubject
 
 
 def _decode_metadata(raw: str | None) -> dict[str, Any] | None:
@@ -101,6 +102,10 @@ class SessionRow:
         )
 
     def to_channel_subject(self) -> ChannelSubject:
+        # Deferred import: pulling ``happyclaw_gateway`` at module level drags
+        # aiohttp + the whole gateway package into every boot (~1.8s pre-listen).
+        from happyclaw_gateway.models import ChannelSubject  # noqa: PLC0415
+
         meta = dict(self.channel_metadata or {})
         meta.setdefault("channel_type", self.channel_type)
         meta.setdefault("user_id", self.user_id)

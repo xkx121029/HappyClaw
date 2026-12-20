@@ -1,6 +1,6 @@
 # 专家团队模式
 
-主持专家是团队主持人：独立工作区、记忆、通道，负责调度。成员仍是普通专家，可单独聊天、可加入多个团队。过程是群聊上墙，收尾由主持人总结并判断是否收工。
+团队由宝实例担任团长：宝负责调度，成员仍是普通专家，可单独聊天、可加入多个团队。过程是群聊上墙，收尾由宝总结并判断是否收工。团队默认临时，任务结束归档；用户可保存复用。
 
 ## 已确认决策
 
@@ -44,9 +44,9 @@
 
 ## 身份模型
 
-团队不是平行实体，而是 `agents.kind = team` 的特殊专家：
+团队不是平行实体，而是「宝实例 + 成员」的运行时组合：
 
-| | 专家 (`kind=expert`) | 团队主持人 (`kind=team`) |
+| | 专家 (`kind=expert`) | 宝团长 (`kind=bao`, `bao_scope=team`) |
 |--|--|--|
 | 工作区 / checkpoint / 记忆 | 有 | 有（团队记忆根） |
 | 系统提示 | 专家模板 | 隐藏调度模板 + 运行时「先消化再改写」约束（用户不可见专家库） |
@@ -54,11 +54,18 @@
 | 可见 peer | 默认同用户其它专家 | 仅 `team_peers` = 团队成员 |
 | 通道 | 可绑（1:1） | 可绑（团队入口） |
 
-`team_id` = 主持人 `agent_id`。成员编制只写在主持人工作区 `.octop/manifest.json`（`kind` + `members`）。`agents.kind = team` 只作列表索引。
+`team_id` = 宝团长 `agent_id`。旧 `agents.kind = team` 在 schema v32 原地转换为 `kind=bao` + `bao_scope=team`，保留 id、工作区、会话与 checkpoint。
 
 ## 数据
 
-团队主持人仍是普通 `agents` 行（`kind=team`，迁移 `016_agent_teams`）。编制只在工作区清单里：
+团队元数据在 `teams` / `team_members`：
+
+| 表 | 关键列 |
+|--|--|
+| `teams` | `team_id`、`leader_agent_id`、`status`（ephemeral / saved / archived）、`origin_run_id` |
+| `team_members` | `team_id`、`agent_id`、`role`、`joined_at`、`left_at` |
+
+工作区 `.octop/manifest.json` 仍保留，作为旧团队兼容与 harness 读取来源：
 
 ```json
 {
@@ -67,7 +74,7 @@
 }
 ```
 
-`GET /api/teams` / `GET /api/agents` 的 `member_ids` 都从这份清单读。没有成员表。
+`GET /api/teams` / `GET /api/agents` 的 `member_ids` 优先读 `team_members`，为空时回退 manifest。新团队同时写两处。
 
 不拆 `threads.thread_id` 的 UNIQUE。LangGraph checkpoint 仍按专家隔离。
 

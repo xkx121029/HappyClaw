@@ -194,11 +194,14 @@ def test_windows_neutralize_foreign_drive_root_scopes_to_workspace() -> None:
     assert out["type"] == "local_shell"
 
 
-def test_windows_neutralize_same_drive_root_kept(tmp_path: Path) -> None:
+def test_windows_neutralize_same_drive_root_kept() -> None:
     """A drive root on the workspace's own drive is reachable and stays as-is."""
     spec = {"type": "local_shell", "root_dir": "C:/", "virtual_mode": True}
+    # Use an explicit workspace so the assertion does not depend on which drive
+    # pytest's tmp_path happens to live on (TEMP can sit on E:).
+    ws = Path("C:/Users/me/.happyclaw/agents/AGT001")
     with patch("happyclaw.infra.backend.resolver.os", SimpleNamespace(name="nt")):
-        out = windows_neutralize_host_root(spec, workspace_dir=tmp_path)
+        out = windows_neutralize_host_root(spec, workspace_dir=ws)
     assert out == spec
 
 

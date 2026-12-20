@@ -175,7 +175,9 @@ def test_out_of_root_skill_is_rejected_not_silently_skipped(
     row = _row(agent_id=agent_id, workspace=ws, system_prompt=PRE_CHANGE_SYSTEM_PROMPT)
 
     with caplog.at_level(logging.WARNING, logger="happyclaw.infra.dsh.integration"):
-        cfg = manager._build_harness_config(row)
+        # Skills prompts only assemble in dsh/fusion backend mode; pin it so the
+        # env switch alone is not expected to mount the section.
+        cfg = manager._build_harness_config(row, plugin_backend="dsh")
 
     assert cfg.system_prompt == PRE_CHANGE_SYSTEM_PROMPT
     assert any(
@@ -186,5 +188,5 @@ def test_out_of_root_skill_is_rejected_not_silently_skipped(
 
     monkeypatch.setenv(DSH_SKILLS_STRICT_ENV, "1")
     with pytest.raises(DshSkillPathError) as excinfo:
-        manager._build_harness_config(row)
+        manager._build_harness_config(row, plugin_backend="dsh")
     assert excinfo.value.code.value == "DSH_SKILL_PATH_OUTSIDE_ROOT"

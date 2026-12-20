@@ -545,6 +545,7 @@ export function CustomMcpTab({ focusServerName }: CustomMcpTabProps) {
     };
 
     const onMessage = (ev: MessageEvent) => {
+      if (ev.origin !== window.location.origin) return;
       if (ev.data?.type !== "happyclaw:connector-oauth") return;
       if (ev.data.state_id !== stateId) return;
       void claimPending();

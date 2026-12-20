@@ -885,6 +885,7 @@ def _verify_fpk_upgrade(
     *,
     version: str | None = None,
     locale: str = DEFAULT_LOCALE,
+    allow_downgrade: bool = False,
 ) -> UpgradeResult:
     result = _verify_upgrade(
         local_ver,
@@ -893,6 +894,7 @@ def _verify_fpk_upgrade(
         version=version,
         locale=locale,
         target=Path(site_packages),
+        allow_downgrade=allow_downgrade,
     )
     if result.success:
         result.message = tr("update.fpk_completed", locale, version=result.installed_version)
@@ -906,6 +908,7 @@ def _run_fpk_upgrade(
     allow_prerelease: bool = False,
     version: str | None = None,
     locale: str = DEFAULT_LOCALE,
+    allow_downgrade: bool = False,
 ) -> UpgradeResult:
     """FnOS FPK 部署下的在线升级：把新版安装到 launcher 实际加载的打包目录。
 
@@ -974,7 +977,13 @@ def _run_fpk_upgrade(
             mirror_errors.append(f"{label}: {err_snippet or 'unknown error'}")
             continue
         res = _verify_fpk_upgrade(
-            local_ver, site_packages, python_exe, mirror_errors, version=version, locale=locale
+            local_ver,
+            site_packages,
+            python_exe,
+            mirror_errors,
+            version=version,
+            locale=locale,
+            allow_downgrade=allow_downgrade,
         )
         if res.success:
             return res
@@ -990,15 +999,17 @@ def run_upgrade(
     allow_prerelease: bool = False,
     version: str | None = None,
     locale: str = DEFAULT_LOCALE,
+    allow_downgrade: bool = False,
 ) -> UpgradeResult:
     # Desktop-hosted sidecars must never mutate HAPPYCLAW_GREEN_PACKAGES: the shell
     # owns the runtime and upgrades it atomically with the shell release.
     if desktop_shell_enabled():
         return UpgradeResult(success=False, error="updates are managed by the desktop shell")
-    try:
-        validate_upgrade_target(version, get_local_version())
-    except HappyClawError as exc:
-        return UpgradeResult(success=False, error=exc.localized_message(locale))
+    if not allow_downgrade:
+        try:
+            validate_upgrade_target(version, get_local_version())
+        except HappyClawError as exc:
+            return UpgradeResult(success=False, error=exc.localized_message(locale))
     # Cache this running updater's locale bundles before installation replaces
     # its package resources, so result messages use the matching translations.
     lookup("update.completed", locale)
@@ -1014,6 +1025,7 @@ def run_upgrade(
             allow_prerelease=allow_prerelease,
             version=version,
             locale=locale,
+            allow_downgrade=allow_downgrade,
         )
 
     # Windows keeps the running happyclaw.exe locked (os error 32), so pip / uv
@@ -1026,6 +1038,7 @@ def run_upgrade(
             allow_prerelease=allow_prerelease,
             version=version,
             locale=locale,
+            allow_downgrade=allow_downgrade,
         )
     except BaseException:
         restore_console_scripts(stashed)
@@ -1043,6 +1056,7 @@ def _run_managed_upgrade(
     allow_prerelease: bool = False,
     version: str | None = None,
     locale: str = DEFAULT_LOCALE,
+    allow_downgrade: bool = False,
 ) -> UpgradeResult:
     installer = detect_installer()
     venv_python = resolve_venv_python()
@@ -1122,7 +1136,12 @@ def _run_managed_upgrade(
                     )
                     if rc == 0:
                         result = _verify_upgrade(
-                            local_ver, venv_python, mirror_errors, version=version, locale=locale
+                            local_ver,
+                            venv_python,
+                            mirror_errors,
+                            version=version,
+                            locale=locale,
+                            allow_downgrade=allow_downgrade,
                         )
                         if result.success:
                             return result
@@ -1146,7 +1165,12 @@ def _run_managed_upgrade(
         rc, err_snippet = _run_install_cmd(cmd, label, verbose=verbose, timeout=timeout)
         if rc == 0:
             result = _verify_upgrade(
-                local_ver, venv_python, mirror_errors, version=version, locale=locale
+                local_ver,
+                venv_python,
+                mirror_errors,
+                version=version,
+                locale=locale,
+                allow_downgrade=allow_downgrade,
             )
             if result.success:
                 return result
@@ -1164,6 +1188,7 @@ def _verify_upgrade(
     version: str | None = None,
     locale: str = DEFAULT_LOCALE,
     target: Path | None = None,
+    allow_downgrade: bool = False,
 ) -> UpgradeResult:
     target = target if target is not None else green_packages_dir()
     actual_ver: str | None = None
@@ -1175,7 +1200,7 @@ def _verify_upgrade(
         )
         if (
             actual_ver
-            and is_newer(actual_ver, local_ver)
+            and (allow_downgrade or is_newer(actual_ver, local_ver))
             and (version is None or parse_version(actual_ver) == parse_version(version))
         ):
             return UpgradeResult(

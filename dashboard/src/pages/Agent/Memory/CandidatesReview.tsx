@@ -38,6 +38,7 @@ import {
 } from "antd";
 import { message } from "@/utils/antdMessage";
 
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -52,23 +53,46 @@ import styles from "./CandidatesReview.module.less";
 
 const PAGE_SIZE = 20;
 
-const STATUS_OPTIONS: { value: CandidateStatus | ""; label: string }[] = [
-  { value: "pending", label: "待处理" },
-  { value: "needs_review", label: "待复核" },
-  { value: "conflict", label: "可能冲突" },
-  { value: "promoted", label: "已采纳" },
-  { value: "rejected", label: "已忽略" },
-  { value: "", label: "全部" },
-];
+type StatusOption = { value: CandidateStatus | ""; label: string };
 
-const KIND_OPTIONS: { value: AtomKind | ""; label: string }[] = [
-  { value: "", label: "全部类型" },
-  { value: "Fact", label: "事实" },
-  { value: "Decision", label: "决定" },
-  { value: "Task", label: "任务" },
-  { value: "Preference", label: "偏好" },
-  { value: "ConflictCandidate", label: "可能冲突" },
-];
+function statusOptions(t: TFunction): StatusOption[] {
+  return [
+    { value: "pending", label: t("memory.candidates.statusPending", "待处理") },
+    {
+      value: "needs_review",
+      label: t("memory.candidates.statusNeedsReview", "待复核"),
+    },
+    {
+      value: "conflict",
+      label: t("memory.candidates.statusConflict", "可能冲突"),
+    },
+    {
+      value: "promoted",
+      label: t("memory.candidates.statusPromoted", "已采纳"),
+    },
+    {
+      value: "rejected",
+      label: t("memory.candidates.statusRejected", "已忽略"),
+    },
+    { value: "", label: t("memory.candidates.statusAll", "全部") },
+  ];
+}
+
+type KindOption = { value: AtomKind | ""; label: string };
+
+function kindOptions(t: TFunction): KindOption[] {
+  return [
+    { value: "", label: t("memory.kind.all", "全部类型") },
+    { value: "Fact", label: t("memory.kind.fact", "事实") },
+    { value: "Decision", label: t("memory.kind.decision", "决定") },
+    { value: "Task", label: t("memory.kind.task", "任务") },
+    { value: "Preference", label: t("memory.kind.preference", "偏好") },
+    {
+      value: "ConflictCandidate",
+      label: t("memory.kind.conflict", "可能冲突"),
+    },
+  ];
+}
 
 interface Props {
   agentId: string;
@@ -93,6 +117,9 @@ export default function CandidatesReview({ agentId }: Props) {
   // per-row pending state so the spinning button is local, not global
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const loadFailedLabel = t("memory.loadFailed", "加载失败");
+  const opFailedLabel = t("memory.candidates.opFailed", "操作失败");
+
   const load = useCallback(async () => {
     setLoading(true);
     const body: ListCandidatesBody = {
@@ -106,14 +133,15 @@ export default function CandidatesReview({ agentId }: Props) {
       setItems(r.items);
       setTotal(r.total);
     } catch (e) {
-      message.error((e as Error).message ?? "load failed");
+      message.error((e as Error).message ?? loadFailedLabel);
     } finally {
       setLoading(false);
     }
     // ``t`` is intentionally NOT a dependency — the i18n hook returns
     // a fresh ``t`` ref on every render, which would re-fire the load
-    // effect on every keystroke / hover.
-  }, [agentId, page, status, kind]);
+    // effect on every keystroke / hover. ``loadFailedLabel`` only changes
+    // when the active language changes, which is a legitimate reload.
+  }, [agentId, page, status, kind, loadFailedLabel]);
 
   useEffect(() => {
     if (!agentId) return;
@@ -126,16 +154,22 @@ export default function CandidatesReview({ agentId }: Props) {
       const r = await memoryDashboardApi.promoteCandidate(agentId, c.id);
       const detail =
         r.merged > 0
-          ? `与现有记忆合并 ${r.merged} 条`
+          ? t("memory.candidates.mergeDetail", "与现有记忆合并 {{n}} 条", {
+              n: r.merged,
+            })
           : r.needs_review > 0
-          ? `需复核 ${r.needs_review} 条`
-          : `新增采纳 ${r.promoted} 条`;
+          ? t("memory.candidates.reviewDetail", "需复核 {{n}} 条", {
+              n: r.needs_review,
+            })
+          : t("memory.candidates.promotedDetail", "新增采纳 {{n}} 条", {
+              n: r.promoted,
+            });
       message.success(
         t("memory.candidates.promoteOk", "已采纳") + ` · ${detail}`,
       );
       void load();
     } catch (e) {
-      message.error((e as Error).message ?? "操作失败");
+      message.error((e as Error).message ?? opFailedLabel);
     } finally {
       setBusyId(null);
     }
@@ -153,7 +187,7 @@ export default function CandidatesReview({ agentId }: Props) {
       setRejectReason("");
       void load();
     } catch (e) {
-      message.error((e as Error).message ?? "操作失败");
+      message.error((e as Error).message ?? opFailedLabel);
     } finally {
       setRejecting(false);
     }
@@ -174,7 +208,7 @@ export default function CandidatesReview({ agentId }: Props) {
               setStatus(v);
               setPage(1);
             }}
-            options={STATUS_OPTIONS}
+            options={statusOptions(t)}
           />
         </div>
         <div className={styles.candidatesFilterField}>
@@ -188,7 +222,7 @@ export default function CandidatesReview({ agentId }: Props) {
               setKind(v);
               setPage(1);
             }}
-            options={KIND_OPTIONS}
+            options={kindOptions(t)}
           />
         </div>
       </div>
@@ -224,10 +258,10 @@ export default function CandidatesReview({ agentId }: Props) {
                 >
                   <Space size={4} wrap>
                     <Tag color={kindColor(c.candidate_type)}>
-                      {kindLabel(c.candidate_type)}
+                      {kindLabel(c.candidate_type, t)}
                     </Tag>
                     <Tag color={statusColor(c.status)}>
-                      {statusLabel(c.status)}
+                      {statusLabel(c.status, t)}
                     </Tag>
                     <ImportanceStars importance={c.importance} />
                   </Space>
@@ -297,27 +331,35 @@ export default function CandidatesReview({ agentId }: Props) {
           <div>
             <Space size={4} wrap style={{ marginBottom: 12 }}>
               <Tag color={kindColor(selected.candidate_type)}>
-                {kindLabel(selected.candidate_type)}
+                {kindLabel(selected.candidate_type, t)}
               </Tag>
               <Tag color={statusColor(selected.status)}>
-                {statusLabel(selected.status)}
+                {statusLabel(selected.status, t)}
               </Tag>
               <ImportanceStars importance={selected.importance} />
             </Space>
-            <Typography.Title level={5}>草稿内容</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.candidates.draftContent", "草稿内容")}
+            </Typography.Title>
             <Typography.Paragraph>{selected.assertion}</Typography.Paragraph>
-            <Typography.Title level={5}>原话依据</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.tree.evidence", "原话依据")}
+            </Typography.Title>
             <Typography.Paragraph type="secondary">
               “{selected.verbatim_quote}”
             </Typography.Paragraph>
-            <Typography.Title level={5}>HappyClaw 的建议</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.candidates.suggestion", "HappyClaw 的建议")}
+            </Typography.Title>
             <Typography.Paragraph>
               {selected.recommended_action}
               {selected.promotion_reason
                 ? ` — ${selected.promotion_reason}`
                 : ""}
             </Typography.Paragraph>
-            <Typography.Title level={5}>关于谁 / 什么</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.candidates.aboutSubject", "关于谁 / 什么")}
+            </Typography.Title>
             <Typography.Paragraph>{selected.subject_name}</Typography.Paragraph>
           </div>
         ) : null}
@@ -362,22 +404,36 @@ export default function CandidatesReview({ agentId }: Props) {
 // ---------------------------------------------------------------------------
 
 function GuidanceBanner({ status }: { status: CandidateStatus | "" }) {
+  const { t } = useTranslation();
   if (status === "pending") {
     return (
       <Alert
         type="info"
         showIcon
         style={{ marginBottom: 14 }}
-        message="关于「待处理」草稿"
+        message={t("memory.candidates.aboutPending", "关于「待处理」草稿")}
         description={
           <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: "1.8" }}>
-            <li>这些草稿由 HappyClaw 从对话中自动提取，正在等待系统规则判断。</li>
             <li>
-              系统会自动决定：直接采纳、合并到已有记忆、标记为待复核或丢弃——
-              <strong>无需手动干预</strong>。
+              {t(
+                "memory.candidates.pendingItem1",
+                "这些草稿由 HappyClaw 从对话中自动提取，正在等待系统规则判断。",
+              )}
             </li>
             <li>
-              如需提前处理，可切换到「待复核」或「可能冲突」状态查看需要你决策的草稿。
+              {t(
+                "memory.candidates.pendingItem2a",
+                "系统会自动决定：直接采纳、合并到已有记忆、标记为待复核或丢弃——",
+              )}
+              <strong>
+                {t("memory.candidates.pendingNoAction", "无需手动干预。")}
+              </strong>
+            </li>
+            <li>
+              {t(
+                "memory.candidates.pendingItem3",
+                "如需提前处理，可切换到「待复核」或「可能冲突」状态查看需要你决策的草稿。",
+              )}
             </li>
           </ul>
         }
@@ -391,19 +447,34 @@ function GuidanceBanner({ status }: { status: CandidateStatus | "" }) {
         type="warning"
         showIcon
         style={{ marginBottom: 14 }}
-        message="关于「待复核」草稿"
+        message={t("memory.candidates.aboutReview", "关于「待复核」草稿")}
         description={
           <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: "1.8" }}>
             <li>
-              <strong>采纳</strong> → 立即进入长期记忆，下次对话优先使用。
+              <strong>{t("memory.candidates.promote", "采纳")}</strong>
+              {t(
+                "memory.candidates.reviewAdoptDesc",
+                " → 立即进入长期记忆，下次对话优先使用。",
+              )}
             </li>
             <li>
-              <strong>忽略</strong> →
-              不会进入长期记忆，可附上原因（保存在操作日志中，便于日后回顾）。
+              <strong>{t("memory.candidates.reject", "忽略")}</strong>
+              {t(
+                "memory.candidates.reviewRejectDesc",
+                " → 不会进入长期记忆，可附上原因（保存在操作日志中，便于日后回顾）。",
+              )}
             </li>
             <li>
-              <strong>⏰ 若 7 天内未处理</strong>
-              ，系统会自动将其加入长期记忆，但置信度较低，排序靠后，不影响主要对话。
+              <strong>
+                {t(
+                  "memory.candidates.reviewTimeoutTitle",
+                  "⏰ 若 7 天内未处理",
+                )}
+              </strong>
+              {t(
+                "memory.candidates.reviewTimeoutDesc",
+                "，系统会自动将其加入长期记忆，但置信度较低，排序靠后，不影响主要对话。",
+              )}
             </li>
           </ul>
         }
@@ -417,21 +488,40 @@ function GuidanceBanner({ status }: { status: CandidateStatus | "" }) {
         type="error"
         showIcon
         style={{ marginBottom: 14 }}
-        message="关于「可能冲突」草稿"
+        message={t("memory.candidates.aboutConflict", "关于「可能冲突」草稿")}
         description={
           <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: "1.8" }}>
             <li>
-              这些草稿与已有长期记忆存在矛盾，系统无法自动裁决，需要你来决定哪个是准确的。
+              {t(
+                "memory.candidates.conflictItem1",
+                "这些草稿与已有长期记忆存在矛盾，系统无法自动裁决，需要你来决定哪个是准确的。",
+              )}
             </li>
             <li>
-              <strong>采纳</strong> → 以这条草稿为准，进入长期记忆。
+              <strong>{t("memory.candidates.promote", "采纳")}</strong>
+              {t(
+                "memory.candidates.conflictAdoptDesc",
+                " → 以这条草稿为准，进入长期记忆。",
+              )}
             </li>
             <li>
-              <strong>忽略</strong> → 保留原有记忆不变。
+              <strong>{t("memory.candidates.reject", "忽略")}</strong>
+              {t(
+                "memory.candidates.conflictRejectDesc",
+                " → 保留原有记忆不变。",
+              )}
             </li>
             <li>
-              <strong>⚠️ 冲突草稿没有自动超时</strong>
-              ，不处理会一直停留在此队列。
+              <strong>
+                {t(
+                  "memory.candidates.conflictNoTimeout",
+                  "⚠️ 冲突草稿没有自动超时",
+                )}
+              </strong>
+              {t(
+                "memory.candidates.conflictNoTimeoutDesc",
+                "，不处理会一直停留在此队列。",
+              )}
             </li>
           </ul>
         }
@@ -463,18 +553,18 @@ function kindColor(k: string): string {
   }
 }
 
-function kindLabel(k: string): string {
+function kindLabel(k: string, t: TFunction): string {
   switch (k) {
     case "Fact":
-      return "事实";
+      return t("memory.kind.fact", "事实");
     case "Decision":
-      return "决定";
+      return t("memory.kind.decision", "决定");
     case "Task":
-      return "任务";
+      return t("memory.kind.task", "任务");
     case "Preference":
-      return "偏好";
+      return t("memory.kind.preference", "偏好");
     case "ConflictCandidate":
-      return "可能冲突";
+      return t("memory.kind.conflict", "可能冲突");
     default:
       return k;
   }
@@ -497,34 +587,39 @@ function statusColor(s: string): string {
   }
 }
 
-function statusLabel(s: string): string {
+function statusLabel(s: string, t: TFunction): string {
   switch (s) {
     case "pending":
-      return "待处理";
+      return t("memory.candidates.statusPending", "待处理");
     case "needs_review":
-      return "待复核";
+      return t("memory.candidates.statusNeedsReview", "待复核");
     case "conflict":
-      return "可能冲突";
+      return t("memory.candidates.statusConflict", "可能冲突");
     case "promoted":
-      return "已采纳";
+      return t("memory.candidates.statusPromoted", "已采纳");
     case "rejected":
-      return "已忽略";
+      return t("memory.candidates.statusRejected", "已忽略");
     default:
       return s;
   }
 }
 function ImportanceStars({ importance }: { importance: string }) {
+  const { t } = useTranslation();
   const n = importance === "high" ? 3 : importance === "medium" ? 2 : 1;
+  const level =
+    importance === "high"
+      ? t("memory.importance.high", "非常重要")
+      : importance === "medium"
+      ? t("memory.importance.medium", "重要")
+      : t("memory.importance.low", "一般");
   return (
     <span
-      title={`重要程度：${
-        importance === "high"
-          ? "非常重要"
-          : importance === "medium"
-          ? "重要"
-          : "一般"
-      }`}
-      style={{ color: "#faad14", fontSize: "var(--fn-text-xs)", letterSpacing: 1 }}
+      title={t("memory.tree.importance", "重要程度：{{level}}", { level })}
+      style={{
+        color: "#faad14",
+        fontSize: "var(--fn-text-xs)",
+        letterSpacing: 1,
+      }}
     >
       {"★".repeat(n)}
       <span style={{ color: "#d9d9d9" }}>{"★".repeat(3 - n)}</span>

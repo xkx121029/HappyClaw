@@ -11,7 +11,6 @@ from pydantic import BaseModel, Field
 
 from happyclaw.api.deps import current_user, get_server, require_permission
 from happyclaw.infra.auth.ldap.config import LDAP_KIND
-from happyclaw.infra.auth.mfa import MfaService
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.users.identity import Role, User
 from happyclaw.infra.users.permissions import (
@@ -146,6 +145,8 @@ def _row_to_dict(
     retry_after = max(0, locked_until - now) if locked else 0
     mfa_active = False
     if server is not None and getattr(server, "services", None) is not None:
+        from happyclaw.infra.auth.mfa import MfaService  # noqa: PLC0415
+
         mfa_active = MfaService(server.services).has_verified_factor(int(r.id))
     return {
         "id": r.id,
@@ -647,6 +648,8 @@ async def admin_reset_mfa(
     row = server.user_manager.get_row(user_id)
     if row is None:
         raise HappyClawError(ErrorCode.NOT_FOUND, "user not found")
+    from happyclaw.infra.auth.mfa import MfaService  # noqa: PLC0415
+
     MfaService(server.services).admin_reset(target_user_id=user_id, actor=actor.username)
     return Response(status_code=204)
 

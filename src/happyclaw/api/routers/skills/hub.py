@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import Depends
@@ -20,6 +21,8 @@ from happyclaw.infra.skills.skill_packages import (
     SkillPackageTooLarge,
     validate_skill_slug,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class LocalizedSkillCopy(BaseModel):
@@ -47,15 +50,17 @@ async def _hub_search(*, q: str, limit: int) -> list[dict[str, Any]]:
     from happyclaw.infra.skills.skillhub_market import (  # noqa: PLC0415
         SkillHubMarketError,
         search_skillhub,
+        skill_market_failure_message,
         skill_market_failure_status,
     )
 
     try:
         return await search_skillhub(query, limit=effective_limit)
     except SkillHubMarketError as exc:
+        logger.warning("SkillHub search failed: %s", exc)
         raise HTTPException(
             status_code=skill_market_failure_status(exc),
-            detail=str(exc),
+            detail=skill_market_failure_message(exc),
         ) from exc
 
 
@@ -67,14 +72,17 @@ async def _hub_rankings(ranking_type: str) -> dict[str, Any]:
         SkillHubMarketError,
         SkillHubMarketTimeout,
         fetch_skillhub_rankings,
+        skill_market_failure_message,
     )
 
     try:
         return await fetch_skillhub_rankings(rtype)
     except SkillHubMarketTimeout as exc:
-        raise HTTPException(status_code=504, detail=str(exc)) from exc
+        logger.warning("SkillHub rankings timed out: %s", exc)
+        raise HTTPException(status_code=504, detail=skill_market_failure_message(exc)) from exc
     except SkillHubMarketError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("SkillHub rankings failed: %s", exc)
+        raise HTTPException(status_code=502, detail=skill_market_failure_message(exc)) from exc
 
 
 @router.get("/skills/hub/search", summary="Search SkillHub without an agent")
@@ -159,6 +167,7 @@ async def hub_install_skill(
         SkillHubPackageError,
         SkillHubPackageTooLarge,
         download_skillhub_package,
+        skill_market_failure_message,
         skill_market_failure_status,
     )
 
@@ -167,7 +176,7 @@ async def hub_install_skill(
     except SkillPackageError:
         raise HTTPException(
             status_code=400,
-            detail="skill_name is required and must not contain path separators or start with .",
+            detail="skill_name 不能为空，且不能包含路径分隔符或以 . 开头。",
         ) from None
     display_name = (body.display_name or "").strip()
     icon_url = (body.icon_url or "").strip()
@@ -182,13 +191,13 @@ async def hub_install_skill(
         else {}
     )
     if len(display_name) > 200:
-        raise HTTPException(status_code=400, detail="display_name is too long")
+        raise HTTPException(status_code=400, detail="display_name 过长。")
     if any(len(value) > 200 for value in label.values()):
-        raise HTTPException(status_code=400, detail="localized skill label is too long")
+        raise HTTPException(status_code=400, detail="本地化的技能标签过长。")
     if any(len(value) > 1024 for value in summary.values()):
-        raise HTTPException(status_code=400, detail="localized skill summary is too long")
+        raise HTTPException(status_code=400, detail="本地化的技能简介过长。")
     if len(icon_url) > 2048 or (icon_url and not valid_skillhub_icon_url(icon_url)):
-        raise HTTPException(status_code=400, detail="icon_url must be an HTTP(S) URL")
+        raise HTTPException(status_code=400, detail="icon_url 必须是 HTTP(S) URL。")
 
     ctx = await _ctx(agent_id, user=user, as_user=as_user, server=server)
     target = _AgentWorkspaceInstallTarget(
@@ -201,13 +210,16 @@ async def hub_install_skill(
     try:
         files = await download_skillhub_package(skill_name)
     except SkillHubPackageTooLarge as exc:
-        raise HTTPException(status_code=413, detail=str(exc)) from exc
+        logger.warning("SkillHub package too large: %s", exc)
+        raise HTTPException(status_code=413, detail=skill_market_failure_message(exc)) from exc
     except SkillHubPackageError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("SkillHub package invalid: %s", exc)
+        raise HTTPException(status_code=502, detail=skill_market_failure_message(exc)) from exc
     except SkillHubMarketError as exc:
+        logger.warning("SkillHub package download failed: %s", exc)
         raise HTTPException(
             status_code=skill_market_failure_status(exc),
-            detail=str(exc),
+            detail=skill_market_failure_message(exc),
         ) from exc
 
     await _guard_package_only_skill_write(ctx.workspace, ctx.config, server, skill_name, user)
@@ -226,12 +238,14 @@ async def hub_install_skill(
     except SkillAlreadyExistsError as exc:
         raise HTTPException(
             status_code=409,
-            detail=f"skill '{exc.slug}' already exists",
+            detail=f"技能 {exc.slug!r} 已存在。",
         ) from exc
     except SkillPackageTooLarge as exc:
-        raise HTTPException(status_code=413, detail=str(exc)) from exc
+        logger.warning("Skill package too large on install: %s", exc)
+        raise HTTPException(status_code=413, detail="技能包超出体积限制，无法安装。") from exc
     except SkillPackageError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("Skill package invalid on install: %s", exc)
+        raise HTTPException(status_code=502, detail="技能包校验未通过，文件可能已损坏。") from exc
 
     return {
         "installed": True,

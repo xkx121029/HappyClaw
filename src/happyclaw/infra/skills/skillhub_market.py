@@ -79,6 +79,23 @@ class SkillHubPackageTooLarge(SkillHubPackageError):
     """A downloaded SkillHub package exceeded a safety limit."""
 
 
+def skill_market_failure_message(exc: BaseException) -> str:
+    """User-facing Chinese copy for a failed skill-market request.
+
+    The exception text itself stays in the server log: it carries host names,
+    HTTP codes and zip-entry details that mean nothing to the local owner.
+    """
+    if isinstance(exc, SkillHubSkillNotFound):
+        return "技能市场中未找到该技能，可能尚未发布。"
+    if isinstance(exc, SkillHubMarketTimeout):
+        return "技能市场响应超时，请稍后重试。"
+    if isinstance(exc, SkillHubPackageTooLarge):
+        return "技能包超出体积限制，无法安装。"
+    if isinstance(exc, SkillHubPackageError):
+        return "技能包校验未通过，文件可能已损坏。"
+    return "技能市场暂时不可用，请稍后重试。"
+
+
 def _resolve_host(host: str | None) -> str:
     try:
         return skill_market_origin(host)

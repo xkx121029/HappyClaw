@@ -47,7 +47,7 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, NoReturn, cast
 
 from happyclaw.infra.plugins.sandbox.audit import (
     InMemorySandboxLedger,
@@ -330,7 +330,9 @@ class PluginSandbox:
                     if declaration.declares(SandboxCapability.FS_WRITE)
                     else SandboxCapability.FS_READ
                 )
-                self._check_path(tool_name, capability, raw, stage=STAGE_PROBE)
+                self._check_path(
+                    tool_name, capability, cast("str | Path", raw), stage=STAGE_PROBE
+                )
 
             if plan.command_arg is not None:
                 argv = self._coerce_argv(arguments.get(plan.command_arg))

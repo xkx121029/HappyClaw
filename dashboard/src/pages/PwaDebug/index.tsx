@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 import {
   subscribePwaPrompt,
   getPwaInstallSnapshot,
@@ -56,6 +57,7 @@ function StatusDot({ status }: { status: CheckItem["status"] }) {
 }
 
 export default function PwaDebugPage() {
+  const { t } = useTranslation();
   const [checks, setChecks] = useState<CheckItem[]>([]);
   const [swLog, setSwLog] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
@@ -516,7 +518,7 @@ export default function PwaDebugPage() {
           color: "var(--fn-text-primary)",
         }}
       >
-        PWA 诊断
+        {t("pwaDebug.title", "PWA 诊断")}
       </h2>
       <p
         style={{
@@ -525,7 +527,10 @@ export default function PwaDebugPage() {
           color: "var(--fn-text-tertiary)",
         }}
       >
-        在手机上访问此页面，查看 PWA 安装条件是否满足
+        {t(
+          "pwaDebug.subtitle",
+          "在手机上访问此页面，查看 PWA 安装条件是否满足",
+        )}
       </p>
 
       {/* Check list */}
@@ -597,7 +602,9 @@ export default function PwaDebugPage() {
             cursor: forceInstalling ? "not-allowed" : "pointer",
           }}
         >
-          {forceInstalling ? "安装尝试中…" : "强制尝试安装"}
+          {forceInstalling
+            ? t("pwaDebug.installing", "安装尝试中…")
+            : t("pwaDebug.forceInstall", "强制尝试安装")}
         </button>
         <button
           onClick={handleCopyLog}
@@ -611,7 +618,9 @@ export default function PwaDebugPage() {
             cursor: "pointer",
           }}
         >
-          {copied ? "已复制 ✓" : "复制诊断报告"}
+          {copied
+            ? t("pwaDebug.copied", "已复制 ✓")
+            : t("pwaDebug.copyReport", "复制诊断报告")}
         </button>
         <button
           onClick={handleClearDismissed}
@@ -625,7 +634,7 @@ export default function PwaDebugPage() {
             cursor: "pointer",
           }}
         >
-          清除「不安装」标记
+          {t("pwaDebug.clearDismissed", "清除「不安装」标记")}
         </button>
         <button
           onClick={() => void handleWaitPrompt()}
@@ -639,7 +648,7 @@ export default function PwaDebugPage() {
             cursor: "pointer",
           }}
         >
-          等待安装事件（8s）
+          {t("pwaDebug.waitPrompt", "等待安装事件（8s）")}
         </button>
         <button
           onClick={() => void handleResetPwa()}
@@ -653,7 +662,7 @@ export default function PwaDebugPage() {
             cursor: "pointer",
           }}
         >
-          重置 PWA 状态（注销 SW）
+          {t("pwaDebug.resetPwa", "重置 PWA 状态（注销 SW）")}
         </button>
         {installSnap.prompt && (
           <button
@@ -670,7 +679,7 @@ export default function PwaDebugPage() {
               cursor: "pointer",
             }}
           >
-            直接 prompt（已捕获）
+            {t("pwaDebug.directPrompt", "直接 prompt（已捕获）")}
           </button>
         )}
       </div>

@@ -140,6 +140,30 @@ def test_warns_when_enabled_local_embedding_deps_are_missing(
     assert "local-embedding" in caplog.text
 
 
+def test_skip_path_does_not_import_embedding_runtime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """关闭状态或远程后端时，不得为一条不会输出的告警去 import fastembed。"""
+    calls: list[str] = []
+
+    def _probe() -> bool:
+        calls.append("probe")
+        return False
+
+    monkeypatch.setattr(gate, "local_embedding_deps_available", _probe)
+
+    gate.warn_if_local_embedding_deps_missing({}.get)
+    gate.warn_if_local_embedding_deps_missing(
+        {
+            "knowledge_bases_enabled": "true",
+            "knowledge_embedding_backend": "remote",
+            "knowledge_embedding_model": "embed-1",
+        }.get
+    )
+
+    assert calls == []
+
+
 def test_skips_embedding_dep_warning_when_runtime_is_present_or_unused(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,

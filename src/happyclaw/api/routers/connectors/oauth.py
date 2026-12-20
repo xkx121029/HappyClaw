@@ -303,13 +303,12 @@ async def oauth_callback(
         if ctx.get("token_endpoint"):
             tokens["oauth_token_endpoint"] = ctx["token_endpoint"]
         delete_oauth_ctx(server.services.settings_repo, row.state_id)
-    except Exception as exc:
+    except Exception:
         logger.exception("oauth callback failed for %s", row.kind)
         return _oauth_callback_html(
             request,
             "callback_token_exchange_failed",
             status_code=400,
-            detail=str(exc),
         )
 
     pending_payload: dict[str, Any] = {
@@ -333,13 +332,12 @@ async def oauth_callback(
             _schedule_connector_reload(server, row.user_id)
             pending_payload["server_name"] = server_name
             pending_payload["applied"] = True
-        except Exception as exc:
+        except Exception:
             logger.exception("custom MCP oauth apply failed")
             return _oauth_callback_html(
                 request,
                 "callback_save_failed",
                 status_code=400,
-                detail=str(exc),
             )
 
     # Store tokens in a short-lived settings key for frontend pickup, or auto-create instance.

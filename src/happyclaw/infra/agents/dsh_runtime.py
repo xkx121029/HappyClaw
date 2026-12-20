@@ -44,7 +44,7 @@ def attach_dsh_runtime(manager: AgentManager) -> DshRuntime:
     if isinstance(existing, DshRuntime):
         return existing
     runtime = DshRuntime(manager)
-    manager.dsh = runtime  # type: ignore[attr-defined]
+    manager.dsh = runtime
     return runtime
 
 

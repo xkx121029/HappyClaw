@@ -79,23 +79,47 @@ class AgentPoolMixin(AgentManagerBase):
             return None
         return resolved.path
 
-    def pooled_agent_id(self, agent_id: str, workspace: Path) -> str:
-        digest = hashlib.sha1(str(workspace).encode("utf-8")).hexdigest()[:10]  # noqa: S324
+    def pooled_agent_id(self, agent_id: str, workspace: Path | None, *, mode: str = "") -> str:
+        marker = f"{workspace or ''}|{mode}"
+        digest = hashlib.sha1(marker.encode("utf-8")).hexdigest()[:10]  # noqa: S324
         return f"{agent_id}~{digest}"
 
     async def _dispatch_agent_id(self, agent_id: str, thread_id: str) -> str:
-        """Registry id to run this turn under: base agent or a pooled instance."""
+        """Registry id to run this turn under: base agent or a pooled instance.
+
+        The effective plugin backend is resolved per thread. A conversation that
+        overrides the agent/global backend gets its own pooled runtime, because
+        the tool list is fixed when the harness graph is built.
+        """
         if self._harness_manager is None:
             return agent_id
+        from happyclaw.infra.agents.plugins.backend_scope import (  # noqa: PLC0415
+            resolve_backend,
+            resolve_backend_for_thread,
+        )
+
+        resolution = resolve_backend_for_thread(
+            self._repos.settings_repo,
+            self._repos.thread_repo,
+            agent_id=agent_id,
+            thread_id=thread_id or None,
+            allow_db=False,
+        )
+        base_mode = resolve_backend(
+            self._repos.settings_repo, agent_id=agent_id, allow_db=False
+        ).mode
+        mode = resolution.mode
         workspace = self.thread_workspace_path(agent_id, thread_id)
-        if workspace is None:
+        if workspace is None and mode == base_mode:
             return agent_id
-        key = _norm_path(workspace)
+        key = _norm_path(workspace) if workspace is not None else ""
+        if mode != base_mode:
+            key = f"{key}|{mode}" if key else f"mode:{mode}"
         pooled = self._workspace_pool.get(agent_id, {}).get(key)
         if pooled and self._happyclaw_harness_or_none(pooled) is not None:
             self._pool_last_used[pooled] = time.monotonic()
             return pooled
-        return await self._ensure_pooled_instance(agent_id, workspace)
+        return await self._ensure_pooled_instance(agent_id, workspace, mode=mode)
 
     def _seed_pooled_workspace(self, agent_id: str, workspace: Path) -> None:
         """Copy expert context files into a fresh conversation directory.
@@ -117,38 +141,49 @@ class AgentPoolMixin(AgentManagerBase):
             with suppress(OSError):
                 shutil.copy2(source, target)
 
-    async def _ensure_pooled_instance(self, agent_id: str, workspace: Path) -> str:
+    async def _ensure_pooled_instance(
+        self, agent_id: str, workspace: Path | None, *, mode: str = ""
+    ) -> str:
         assert self._harness_manager is not None
-        key = _norm_path(workspace)
-        pooled = self.pooled_agent_id(agent_id, workspace)
+        root = workspace if workspace is not None else self.resolve_workspace_dir(agent_id)
+        key = _norm_path(workspace) if workspace is not None else ""
+        if workspace is None and mode:
+            key = f"mode:{mode}"
+        pooled = self.pooled_agent_id(agent_id, workspace, mode=mode)
         async with self._lifecycle_lock_for(agent_id):
             existing = self._happyclaw_harness_or_none(pooled)
             if existing is not None:
                 self._workspace_pool.setdefault(agent_id, {})[key] = pooled
-                self._pool_workspaces[pooled] = str(workspace)
+                self._pool_workspaces[pooled] = str(root)
                 self._pool_last_used[pooled] = time.monotonic()
                 return pooled
             await self._acquire_pool_slot(agent_id)
             row = self.get_row(agent_id)
             if row is None:
                 return agent_id
-            self._seed_pooled_workspace(agent_id, workspace)
-            cfg = self._build_harness_config(row, workspace_override=workspace)
+            if workspace is not None:
+                self._seed_pooled_workspace(agent_id, workspace)
+            cfg = self._build_harness_config(
+                row,
+                workspace_override=workspace,
+                plugin_backend=mode or None,
+            )
             entry = await self._harness_manager.acreate_agent(
                 cfg,
                 agent_id=pooled,
-                metadata={"parent_agent_id": agent_id, "workspace": str(workspace)},
+                metadata={"parent_agent_id": agent_id, "workspace": str(root)},
                 tags=["pooled"],
                 init_workspace=True,
             )
             await self._wire_pooled_agent(row, entry.agent, cfg)
             self._workspace_pool.setdefault(agent_id, {})[key] = pooled
-            self._pool_workspaces[pooled] = str(workspace)
+            self._pool_workspaces[pooled] = str(root)
             self._pool_last_used[pooled] = time.monotonic()
             logger.info(
-                "Agent %s: pooled runtime for workspace %s (%s)",
+                "Agent %s: pooled runtime for workspace %s mode=%s (%s)",
                 agent_id,
-                workspace,
+                root,
+                mode or "-",
                 pooled,
             )
             return pooled
@@ -204,7 +239,13 @@ class AgentPoolMixin(AgentManagerBase):
         while True:
             await self._release_idle_pool()
             total = len(self._pool_last_used)
-            per_agent = len(self._workspace_pool.get(agent_id, {}))
+            # Mode-only variants (no workspace) must not crowd out a project
+            # runtime slot; they still count toward the process-wide total.
+            per_agent = sum(
+                1
+                for key in self._workspace_pool.get(agent_id, {})
+                if not str(key).startswith("mode:")
+            )
             if total < limit_total and per_agent < limit_agent:
                 return
             if loop.time() >= deadline:

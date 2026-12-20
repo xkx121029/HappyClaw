@@ -10,9 +10,9 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from difflib import SequenceMatcher
-from typing import Any, Iterable
+from typing import Any, Iterable, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 KIND_SCHEDULE = "schedule"
@@ -284,8 +284,8 @@ _ALARM_TIME_RE = re.compile(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", re.IGNORECASE)
 _CN_WEEKDAYS = "一二三四五六日"
 
 
-def _alarm_at(text: str, now: datetime) -> datetime | None:
-    """把系统闹钟文案（"Sun 9:00 PM" / "周日 21:00"）落成当天的时间点。"""
+def _alarm_at(text: str, now: datetime) -> int | None:
+    """把系统闹钟文案（"Sun 9:00 PM" / "周日 21:00"）落成当天的时间点（毫秒时间戳）。"""
     match = _ALARM_TIME_RE.search(text)
     if not match:
         return None
@@ -320,7 +320,8 @@ def item_from_alarm(raw: dict[str, Any], now: datetime) -> TodayItem | None:
         next_alarm = ""
     if raw.get("hasAlarm") is False:
         next_alarm = ""
-    alarms = raw.get("alarms") if isinstance(raw.get("alarms"), list) else []
+    raw_alarms = raw.get("alarms")
+    alarms: list[Any] = raw_alarms if isinstance(raw_alarms, list) else []
     # 设备给了绝对时间戳就用它，格式化文案只作兜底与展示
     explicit_at = raw.get("nextAlarmAt")
     if not isinstance(explicit_at, (int, float)) or explicit_at <= 0:
@@ -339,8 +340,8 @@ def item_from_alarm(raw: dict[str, Any], now: datetime) -> TodayItem | None:
     if not first:
         return None
     try:
-        hour = int(first.get("hour"))
-        minute = int(first.get("minute"))
+        hour = int(cast("Any", first.get("hour")))
+        minute = int(cast("Any", first.get("minute")))
     except (TypeError, ValueError):
         return None
     candidate = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
@@ -417,6 +418,7 @@ def item_from_care(text: str, created_at: int | None) -> TodayItem | None:
 
 
 def _same_local_day(at_ms: int, now: datetime, tz_name: str) -> bool:
+    tz: tzinfo
     try:
         tz = ZoneInfo(tz_name)
     except ZoneInfoNotFoundError:
@@ -551,6 +553,7 @@ def merge_items(items: Iterable[TodayItem]) -> list[TodayItem]:
 
 
 def day_bounds(now: datetime, tz_name: str = "Asia/Shanghai") -> tuple[int, int]:
+    tz: tzinfo
     try:
         tz = ZoneInfo(tz_name)
     except ZoneInfoNotFoundError:
@@ -578,6 +581,7 @@ def build_timeline(
 def format_clock(at_ms: int | None, tz_name: str = "Asia/Shanghai") -> str:
     if at_ms is None:
         return "今天"
+    tz: tzinfo
     try:
         tz = ZoneInfo(tz_name)
     except ZoneInfoNotFoundError:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
@@ -32,7 +32,9 @@ from happyclaw.infra.gateway.media.backend_files import (
     is_host_absolute_path,
     resolve_preview_payload,
 )
-from happyclaw.infra.utils.doc_edit import DocConverter, get_doc_converter
+
+if TYPE_CHECKING:
+    from happyclaw.infra.utils.doc_edit import DocConverter
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +73,8 @@ def _map_workspace_fs_error(exc: Exception, *, operation: str, path: str) -> Hap
 
 def _ensure_editable_doc(path: str) -> DocConverter:
     """Return the registered converter for *path* or reject with a 400."""
+    from happyclaw.infra.utils.doc_edit import get_doc_converter  # noqa: PLC0415
+
     converter = get_doc_converter(path)
     if converter is None:
         raise HappyClawError(
@@ -208,6 +212,8 @@ async def write_file(
         owner_only=True,
         thread_id=thread_id,
     )
+    from happyclaw.infra.utils.doc_edit import get_doc_converter  # noqa: PLC0415
+
     converter = get_doc_converter(path)
     if converter is not None:
         # Editable-document paths are always stored as the binary document

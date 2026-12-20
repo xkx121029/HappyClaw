@@ -11,7 +11,8 @@ from happyclaw.api.common.agent import assert_agent_owner
 from happyclaw.api.deps import current_user, get_server
 from happyclaw.infra.agents.manager import AgentCreateSpec
 from happyclaw.infra.agents.teams import (
-    TEAM_KIND,
+    BAO_KIND,
+    BAO_SCOPE_TEAM,
     TEAM_TEMPLATE_NAME,
     TEMPLATE_DIR,
     is_team_agent,
@@ -113,12 +114,14 @@ async def create_team(
         icon_url=team_icon_url(body.icon_url),
         welcome_message=body.welcome_message,
         template_name=TEAM_TEMPLATE_NAME,
-        kind=TEAM_KIND,
+        kind=BAO_KIND,
+        bao_scope=BAO_SCOPE_TEAM,
         config=config,
         member_ids=member_ids,
         mcp_servers=[],
     )
     row = await server.app_runtime.agent_registry.create(spec)
+    teams.ensure_team_row(row, member_ids, status="saved")
     return cast(
         dict[str, Any],
         teams.team_payload(server.app_runtime.agent_registry.get_row(row.agent_id) or row),
@@ -201,4 +204,5 @@ async def delete_team(
 ) -> None:
     _require_owned_team(server, user, team_id)
     assert server.app_runtime is not None
+    server.services.team_repo.delete(team_id)
     await server.app_runtime.agent_registry.delete(team_id)

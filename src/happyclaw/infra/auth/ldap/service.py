@@ -4,14 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sqlite3
 from collections.abc import Mapping
 from typing import Any
-
-try:
-    from psycopg import errors as pg_errors
-except ImportError:  # pragma: no cover - optional PostgreSQL driver
-    pg_errors = None  # type: ignore[assignment]
 
 from happyclaw.infra.auth.ldap.client import LdapClient, LdapIdentity, LdapProbeResult, LdapUnavailable
 from happyclaw.infra.auth.ldap.config import (
@@ -22,6 +16,7 @@ from happyclaw.infra.auth.ldap.config import (
     merge_config,
 )
 from happyclaw.infra.auth.sso.crypto import decrypt_secret, encrypt_secret
+from happyclaw.infra.db.repos._base import is_pg_unique_violation
 from happyclaw.infra.db.repos.sso import SsoProviderRow
 from happyclaw.infra.db.repos.user_roles import ADMIN_USER_ROLE_ID, role_assignment_for
 from happyclaw.infra.db.services import SharedServices
@@ -32,16 +27,6 @@ from happyclaw.infra.users.manager import UserManager, allocate_username
 from happyclaw.infra.utils.locale import normalize_locale
 
 logger = logging.getLogger(__name__)
-
-
-def _is_unique_violation(exc: BaseException) -> bool:
-    """Whether ``exc`` is a duplicate-key error from either supported driver.
-
-    Mirrors the helper the repo and user-manager layers keep for the same reason.
-    """
-    if isinstance(exc, sqlite3.IntegrityError):
-        return "unique" in str(exc).lower()
-    return pg_errors is not None and isinstance(exc, pg_errors.UniqueViolation)
 
 
 class LdapAuthService:
@@ -272,7 +257,7 @@ class LdapAuthService:
             # (two workers, same new user) and resolves to the winner's row. Any
             # other failure must surface — swallowing it would return a half-made
             # account and skip the policy merge and audit write below.
-            if not _is_unique_violation(exc):
+            if not is_pg_unique_violation(exc):
                 raise
             concurrent = self._services.user_repo.get_by_sso(row.id, identity.subject)
             if concurrent is None:

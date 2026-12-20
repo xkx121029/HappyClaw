@@ -217,6 +217,7 @@ export default function SoloPage() {
     createSession,
   } = useSessions(soloAgentId);
   const chat = useChat(threadId, soloAgentId, false);
+  const { loadHistory } = chat;
 
   // 会话的模型 / 推理设置由后端会话记录提供，主对话与 SOLO 因此看到同一个模型。
   const activeSession = useMemo(
@@ -226,7 +227,7 @@ export default function SoloPage() {
   // 新会话还没有后端记录时，回落到本专家上次在 SOLO 里选的模型。
   const rememberedModel = useMemo(
     () => readStoredModel(soloAgentId),
-    [soloAgentId, threadId],
+    [soloAgentId],
   );
   const composer = useChatComposerResources(
     soloAgentId,
@@ -257,8 +258,8 @@ export default function SoloPage() {
   // 不显式调用的话刷新或往返后会话会显示成空的。
   useEffect(() => {
     if (!threadId || !soloAgentId) return;
-    void chat.loadHistory(threadId);
-  }, [chat.loadHistory, soloAgentId, threadId]);
+    void loadHistory(threadId);
+  }, [loadHistory, soloAgentId, threadId]);
 
   const handleSelectAgent = useCallback(
     (agentId: string) => {

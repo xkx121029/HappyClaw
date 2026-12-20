@@ -13,8 +13,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+// 本文件 findBy* 走默认 1s 查询窗口，19 路并行全量门满载时渲染延迟会超过它
+// （2026-12-11 全量门 1 flake，单跑全绿）。仅本文件抬高窗口；vitest 每个测试
+// 文件独立模块注册表，不外溢到其他文件。
+configure({ asyncUtilTimeout: 15000 });
 
 vi.mock("../../../api/request", () => ({
   request: vi.fn(),

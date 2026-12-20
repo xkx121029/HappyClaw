@@ -19,7 +19,7 @@ LOG_FILE="${PKGVAR}/info.log"
 PID_FILE="${PKGVAR}/octop.pid"
 PORT="${OCTOP_PORT:-8089}"
 BIN="$APPDEST/bin/octop"
-START_WAIT_SECS="${OCTOP_START_WAIT_SECS:-90}"
+START_WAIT_SECS="${HAPPYCLAW_START_WAIT_SECS:-90}"
 
 if [ -n "${TRIM_DATA_SHARE_PATHS:-}" ]; then
     DATA_DIR="${TRIM_DATA_SHARE_PATHS%%:*}"
@@ -81,7 +81,7 @@ fail_start() {
         echo
         echo "---- ${LOG_FILE} ----"
         echo "$detail"
-    } > "${DATA_DIR}/octop-start-error.txt" 2>/dev/null || true
+    } > "${DATA_DIR}/happyclaw-start-error.txt" 2>/dev/null || true
     echo "[octop-native] $reason" > "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null || true
     echo "[octop-native] $reason" >&2 || true
     [ -n "$detail" ] && echo "$detail" >&2 || true
@@ -106,8 +106,8 @@ start_process() {
     # 这里再清一次，供设置回调等直调 start，以及 checkport 关闭后的自愈。
     if port_ready; then
         log_msg "端口 ${PORT} 仍被占用，先清理残留进程"
-        if type free_octop_ports >/dev/null 2>&1; then
-            free_octop_ports "$PORT"
+        if type free_happyclaw_ports >/dev/null 2>&1; then
+            free_happyclaw_ports "$PORT"
         fi
         if port_ready; then
             fail_start "端口 ${PORT} 仍被占用。请确认没有其它程序占用该端口。"
@@ -120,29 +120,29 @@ start_process() {
     if [ ! -f "${DATA_DIR}/.octop/octop.db" ] && [ ! -f "${DATA_DIR}/octop.db" ]; then
         log_msg "数据库尚未初始化，先执行 --prepare"
         if ! OCTOP_PORT="$PORT" OCTOP_BIND_HOST=0.0.0.0 run_as_service "$BIN" --prepare >> "${LOG_FILE}" 2>&1; then
-            fail_start "首次初始化失败。请打开数据目录 octop-start-error.txt，或确认已安装「Python 3.12」。"
+            fail_start "首次初始化失败。请打开数据目录 happyclaw-start-error.txt，或确认已安装「Python 3.12」。"
             return 1
         fi
     fi
 
     OCTOP_PORT="$PORT" OCTOP_BIND_HOST=0.0.0.0 run_as_service_bg "$BIN" --host 0.0.0.0 --port "$PORT"
-    octop_pid=$!
+    happyclaw_pid=$!
     # 先写 PID：飞牛若在端口就绪前杀掉 start（超时 / 用户取消），stop 仍找得到进程。
-    printf "%s" "$octop_pid" > "${PID_FILE}"
+    printf "%s" "$happyclaw_pid" > "${PID_FILE}"
 
     _abort_start() {
         trap - INT TERM HUP
-        if [ -n "${octop_pid:-}" ]; then
-            kill -TERM -- "-$octop_pid" 2>/dev/null || true
-            if type octop_kill_pid_tree >/dev/null 2>&1; then
-                octop_kill_pid_tree "$octop_pid" TERM
-                octop_kill_pid_tree "$octop_pid" KILL
+        if [ -n "${happyclaw_pid:-}" ]; then
+            kill -TERM -- "-$happyclaw_pid" 2>/dev/null || true
+            if type happyclaw_kill_pid_tree >/dev/null 2>&1; then
+                happyclaw_kill_pid_tree "$happyclaw_pid" TERM
+                happyclaw_kill_pid_tree "$happyclaw_pid" KILL
             else
-                kill -KILL "$octop_pid" 2>/dev/null || true
+                kill -KILL "$happyclaw_pid" 2>/dev/null || true
             fi
         fi
-        if type free_octop_ports >/dev/null 2>&1; then
-            free_octop_ports "$PORT"
+        if type free_happyclaw_ports >/dev/null 2>&1; then
+            free_happyclaw_ports "$PORT"
         fi
         rm -f "${PID_FILE}"
     }
@@ -157,21 +157,21 @@ start_process() {
     for i in $(seq 1 "$START_WAIT_SECS"); do
         if port_ready; then
             trap - INT TERM HUP
-            rm -f "${DATA_DIR}/octop-start-error.txt" "${PKGVAR}/last-error.txt"
-            log_msg "Octop pid=$octop_pid 端口 ${PORT} 已就绪"
+            rm -f "${DATA_DIR}/happyclaw-start-error.txt" "${PKGVAR}/last-error.txt"
+            log_msg "Octop pid=$happyclaw_pid 端口 ${PORT} 已就绪"
             return 0
         fi
-        if ! kill -0 "$octop_pid" 2>/dev/null; then
+        if ! kill -0 "$happyclaw_pid" 2>/dev/null; then
             trap - INT TERM HUP
             rm -f "${PID_FILE}"
-            fail_start "进程已退出，未能监听 ${PORT}。请打开数据目录 octop-start-error.txt。"
+            fail_start "进程已退出，未能监听 ${PORT}。请打开数据目录 happyclaw-start-error.txt。"
             return 1
         fi
         sleep 1
     done
 
     _abort_start
-    fail_start "在 ${START_WAIT_SECS} 秒内未能监听 ${PORT}。请打开数据目录 octop-start-error.txt。"
+    fail_start "在 ${START_WAIT_SECS} 秒内未能监听 ${PORT}。请打开数据目录 happyclaw-start-error.txt。"
     return 1
 }
 
@@ -183,8 +183,8 @@ stop_process() {
         if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
             # setsid 启动时 -$pid 即整组；失败则按进程树杀 runuser + Python 子进程。
             kill -TERM -- "-$pid" 2>/dev/null || true
-            if type octop_kill_pid_tree >/dev/null 2>&1; then
-                octop_kill_pid_tree "$pid" TERM
+            if type happyclaw_kill_pid_tree >/dev/null 2>&1; then
+                happyclaw_kill_pid_tree "$pid" TERM
             else
                 kill -TERM "$pid" 2>/dev/null || true
             fi
@@ -197,8 +197,8 @@ stop_process() {
             done
             if kill -0 "$pid" 2>/dev/null || port_ready; then
                 kill -KILL -- "-$pid" 2>/dev/null || true
-                if type octop_kill_pid_tree >/dev/null 2>&1; then
-                    octop_kill_pid_tree "$pid" KILL
+                if type happyclaw_kill_pid_tree >/dev/null 2>&1; then
+                    happyclaw_kill_pid_tree "$pid" KILL
                 else
                     kill -KILL "$pid" 2>/dev/null || true
                 fi
@@ -209,8 +209,8 @@ stop_process() {
 
     # PID 文件里可能只是 runuser 外壳；exec 后的 Python 仍占 8089。
     # 飞牛若在调用 start 前检查端口，残留监听会报「端口被占用」，但旧页面仍能打开。
-    if type free_octop_ports >/dev/null 2>&1; then
-        free_octop_ports "$PORT"
+    if type free_happyclaw_ports >/dev/null 2>&1; then
+        free_happyclaw_ports "$PORT"
     fi
 
     local i

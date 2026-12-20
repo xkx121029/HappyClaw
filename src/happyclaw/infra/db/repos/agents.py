@@ -6,7 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from happyclaw.infra.db.pool import DatabasePool
-from happyclaw.infra.db.repos._base import UNSET, DbRow, bool_int, map_rows, now_ts, optional_updates
+from happyclaw.infra.db.repos._base import (
+    UNSET,
+    DbRow,
+    bool_int,
+    map_rows,
+    now_ts,
+    optional_updates,
+)
 from happyclaw.infra.users.groups import RESOURCE_EXPERT, group_visibility_sql
 
 
@@ -76,6 +83,10 @@ class AgentRow:
     knowledge_base_ids: str | None = None
     mcp_servers: str | None = None
     kind: str = "expert"
+    capabilities_json: str | None = None
+    visibility: str = "library"
+    origin: str = "manual"
+    bao_scope: str | None = None
 
     @classmethod
     def from_row(cls, r: DbRow) -> AgentRow:
@@ -88,7 +99,7 @@ class AgentRow:
         except (KeyError, IndexError):
             kind_raw = None
         kind = str(kind_raw).strip() if kind_raw else "expert"
-        if kind not in {"expert", "team"}:
+        if kind not in {"expert", "bao", "team"}:
             kind = "expert"
         return cls(
             id=r["id"],
@@ -117,6 +128,10 @@ class AgentRow:
             knowledge_base_ids=_opt_str(r, "knowledge_base_ids"),
             mcp_servers=_opt_str(r, "mcp_servers"),
             kind=kind,
+            capabilities_json=_opt_str(r, "capabilities_json"),
+            visibility=_opt_str(r, "visibility") or "library",
+            origin=_opt_str(r, "origin") or "manual",
+            bao_scope=_opt_str(r, "bao_scope"),
         )
 
 
@@ -146,17 +161,23 @@ class AgentRepo:
         knowledge_base_ids: str | None = None,
         mcp_servers: str | None = None,
         kind: str = "expert",
+        capabilities_json: str | None = None,
+        visibility: str = "library",
+        origin: str = "manual",
+        bao_scope: str | None = None,
     ) -> str:
         ts = now_ts()
-        agent_kind = kind if kind in {"expert", "team"} else "expert"
+        agent_kind = kind if kind in {"expert", "bao", "team"} else "expert"
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO agents(agent_id, user_id, name, description, "
                 "persona_mbti, default_model, system_prompt, enabled, config_json, icon, "
                 "template_name, color, icon_name, icon_url, skill_package_ids, "
                 "published_expert_id, welcome_message, knowledge_base_ids, mcp_servers, "
-                "kind, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "kind, capabilities_json, visibility, origin, bao_scope, "
+                "created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                "?, ?, ?, ?, ?, ?)",
                 (
                     agent_id,
                     user_id,
@@ -177,6 +198,10 @@ class AgentRepo:
                     knowledge_base_ids,
                     mcp_servers,
                     agent_kind,
+                    capabilities_json,
+                    visibility,
+                    origin,
+                    bao_scope,
                     ts,
                     ts,
                 ),
@@ -286,6 +311,10 @@ class AgentRepo:
         welcome_message: str | None | object = UNSET,
         knowledge_base_ids: str | None | object = UNSET,
         mcp_servers: str | None | object = UNSET,
+        capabilities_json: str | None | object = UNSET,
+        visibility: str | None | object = UNSET,
+        origin: str | None | object = UNSET,
+        bao_scope: str | None | object = UNSET,
     ) -> None:
         fields, params = optional_updates(
             [
@@ -305,6 +334,10 @@ class AgentRepo:
                 ("welcome_message", welcome_message),
                 ("knowledge_base_ids", knowledge_base_ids),
                 ("mcp_servers", mcp_servers),
+                ("capabilities_json", capabilities_json),
+                ("visibility", visibility),
+                ("origin", origin),
+                ("bao_scope", bao_scope),
             ]
         )
         if not fields:

@@ -518,6 +518,8 @@ async def test_trigger_upgrade_pins_stable_when_prerelease_exists(
         allow_prerelease: bool = False,
         version: str | None = None,
         locale: str = "zh",
+        attempt_id: str | None = None,
+        guard: Any = None,
     ) -> None:
         captured["task_id"] = task_id
         captured["allow_prerelease"] = allow_prerelease
@@ -557,6 +559,8 @@ async def test_trigger_upgrade_defaults_to_channel_latest(
         allow_prerelease: bool = False,
         version: str | None = None,
         locale: str = "zh",
+        attempt_id: str | None = None,
+        guard: Any = None,
     ) -> None:
         captured["allow_prerelease"] = allow_prerelease
         captured["version"] = version

@@ -284,6 +284,9 @@ def test_parse_plugin_ui_meta_and_list(tmp_path: Path) -> None:
         "entry": "ui/dist/index.js",
         "manifest": "ui/dist/manifest.json",
         "surfaces": [],
+        "pages": [],
+        "nav": None,
+        "invoke": {"tools": [], "timeout_seconds": 120.0},
     }
 
     config_path = tmp_path / "config.json"
@@ -296,6 +299,9 @@ def test_parse_plugin_ui_meta_and_list(tmp_path: Path) -> None:
         "entry": "ui/dist/index.js",
         "manifest": "ui/dist/manifest.json",
         "surfaces": [],
+        "pages": [],
+        "nav": None,
+        "invoke": {"tools": [], "timeout_seconds": 120.0},
     }
     resolved = mgr.resolve_ui_file("with-ui", "dist/index.js")
     assert resolved.name == "index.js"

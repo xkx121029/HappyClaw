@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
-import pytest
-
-from happyclaw.infra.selfcheck import SelfCheckReport, StartupSelfCheck
+from happyclaw.infra.selfcheck import StartupSelfCheck
 
 
 class _FakeProviderRow:
@@ -29,7 +28,7 @@ class _FakePool:
     def __init__(self, fail: bool = False) -> None:
         self._fail = fail
 
-    def connection(self) -> Any:
+    def connect(self) -> Any:
         if self._fail:
             raise RuntimeError("db down")
         conn = MagicMock()
@@ -39,9 +38,11 @@ class _FakePool:
 
 
 def _paths(tmp_path: Path) -> MagicMock:
+    # 属性名必须和 PathLayout 一致（root / backups_dir / db），否则真实启动才暴露。
     paths = MagicMock()
-    paths.home = str(tmp_path)
+    paths.root = str(tmp_path)
     paths.backups_dir = str(tmp_path / "backups")
+    paths.db = str(tmp_path / "happyclaw.db")
     return paths
 
 
@@ -114,3 +115,65 @@ def test_report_to_dict_has_summary(tmp_path: Path) -> None:
     assert data["ok"] is True
     assert "summary" in data
     assert isinstance(data["items"], list)
+
+
+def test_database_integrity_ok_for_healthy_file(tmp_path: Path) -> None:
+    db_file = tmp_path / "happyclaw.db"
+    conn = sqlite3.connect(str(db_file))
+    conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)")
+    conn.execute("INSERT INTO t (name) VALUES ('x')")
+    conn.commit()
+    conn.close()
+
+    checker = StartupSelfCheck(
+        paths=_paths(tmp_path),
+        db_pool=_FakePool(),
+        providers_provider=_FakeProviderRepo([_FakeProviderRow("x", "k")]),
+    )
+    item = next(i for i in checker.run().items if i.name == "数据库完整性")
+    assert item.ok is True
+    assert "quick_check 通过" in item.detail
+
+
+def test_database_integrity_flags_corrupt_file(tmp_path: Path) -> None:
+    (tmp_path / "happyclaw.db").write_bytes(b"this is not a sqlite database" * 64)
+
+    checker = StartupSelfCheck(
+        paths=_paths(tmp_path),
+        db_pool=_FakePool(),
+        providers_provider=_FakeProviderRepo([_FakeProviderRow("x", "k")]),
+    )
+    report = checker.run()
+    item = next(i for i in report.items if i.name == "数据库完整性")
+    assert item.ok is False
+    assert "无法检查" in item.detail or "损坏" in item.detail
+    assert "happyclaw.db" in item.detail
+    assert report.ok is False
+
+
+def test_runs_against_real_path_layout(tmp_path: Path) -> None:
+    """真实 PathLayout 的属性名才对得上：假对象写错属性时这条会红。"""
+    from happyclaw.infra.utils.paths import PathLayout
+
+    (tmp_path / "backups").mkdir()
+    checker = StartupSelfCheck(
+        paths=PathLayout(tmp_path),
+        db_pool=_FakePool(),
+        providers_provider=_FakeProviderRepo([_FakeProviderRow("x", "k")]),
+    )
+    items = {i.name: i for i in checker.run().items}
+    assert items["主目录"].ok is True
+    assert items["磁盘空间"].ok is True
+    assert items["数据库完整性"].ok is True
+
+
+def test_database_integrity_skips_missing_file(tmp_path: Path) -> None:
+    checker = StartupSelfCheck(
+        paths=_paths(tmp_path),
+        db_pool=_FakePool(),
+        providers_provider=_FakeProviderRepo([_FakeProviderRow("x", "k")]),
+    )
+    item = next(i for i in checker.run().items if i.name == "数据库完整性")
+    assert item.ok is True
+    assert "尚未创建" in item.detail
+

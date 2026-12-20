@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -152,3 +153,50 @@ def test_postgresql_returns_postgres_pool(tmp_path: Path, monkeypatch: pytest.Mo
     pool = open_database(cfg, paths)
     assert pool.dialect == "postgresql"
     assert "happyclaw" in created["conninfo"]
+
+
+def test_corrupt_sqlite_file_raises_localized_error(tmp_path: Path):
+    """A damaged DB must not escape as a raw ``sqlite3.DatabaseError`` traceback."""
+    from happyclaw.infra.errors import ErrorCode, HappyClawError
+
+    root = tmp_path / ".octop"
+    root.mkdir()
+    (root / "config.json").write_text(json.dumps({"port": 8088}))
+    db_path = root / "happyclaw.db"
+    db_path.write_bytes(b"T64-CORRUPT-NOT-A-SQLITE-DB " * 64)
+    paths = PathLayout(root)
+    cfg = load_config(paths.config)
+
+    with pytest.raises(HappyClawError) as info:
+        open_database(cfg, paths)
+    assert info.value.code is ErrorCode.DB_FILE_CORRUPT
+    assert str(db_path) in info.value.message
+    assert "数据库" in info.value.message or "SQLite" in info.value.message
+    # The damaged file is left in place: recovery is the owner's decision.
+    assert db_path.exists()
+
+
+def test_unopenable_sqlite_file_is_not_reported_as_corruption(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Permission/lock/disk failures share ``DatabaseError`` but need different advice."""
+    from happyclaw.infra.db import factory as factory_mod
+    from happyclaw.infra.errors import ErrorCode, HappyClawError
+
+    root = tmp_path / ".octop"
+    root.mkdir()
+    (root / "config.json").write_text(json.dumps({"port": 8088}))
+    paths = PathLayout(root)
+    cfg = load_config(paths.config)
+
+    def _cannot_open(_path: object) -> object:
+        raise sqlite3.OperationalError("unable to open database file")
+
+    monkeypatch.setattr(factory_mod, "SqlitePool", _cannot_open)
+
+    with pytest.raises(HappyClawError) as info:
+        open_database(cfg, paths)
+    assert info.value.code is ErrorCode.DB_OPEN_FAILED
+    assert "unable to open database file" in info.value.message
+    # Must not tell the owner to move a healthy file aside.
+    assert "移走" not in info.value.message

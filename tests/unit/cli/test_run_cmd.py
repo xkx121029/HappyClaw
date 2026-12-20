@@ -345,3 +345,24 @@ def test_run_reads_legacy_host_key_for_compatibility(
     assert captured["host"] == "legacy.example.com"
     assert captured["port"] == 7000
     assert "Saved config to" not in r.output
+
+
+def test_run_prints_boot_error_without_traceback(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A corrupt control-plane DB must print guidance, not a Python traceback."""
+    _patch_home(monkeypatch, tmp_path)
+    from happyclaw.infra.errors import ErrorCode, HappyClawError
+
+    def _boom(**kw: object) -> None:
+        raise HappyClawError(ErrorCode.DB_FILE_CORRUPT, "数据库文件已损坏，请先从备份恢复")
+
+    import happyclaw.cli.commands.run as run_cmd
+
+    monkeypatch.setattr(run_cmd, "_run_uvicorn", _boom)
+
+    runner = CliRunner()
+    r = runner.invoke(cli, ["run"])
+    assert r.exit_code == 1
+    assert "数据库文件已损坏" in r.output
+    assert "Traceback" not in r.output

@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Sequence
+from collections.abc import Collection, Sequence
+from typing import Any
 
 from happyclaw.infra.dsh.compat.errors import DshCompatError
 from happyclaw.infra.dsh.compat.registry import get_registry
@@ -23,17 +24,29 @@ def _tool_name(native: str, name: str) -> str:
     return cleaned[:64]
 
 
-def compat_structured_tools(*, reserved: Sequence[Any] = ()) -> list[Any]:
-    """LangChain tools for every mounted bundle, ready to append to ``tools``."""
+def compat_structured_tools(
+    *,
+    reserved: Sequence[Any] = (),
+    allowed_plugin_ids: Collection[str] | None = None,
+) -> list[Any]:
+    """LangChain tools for every mounted bundle, ready to append to ``tools``.
+
+    ``allowed_plugin_ids`` narrows the list to the bundles enabled for the
+    current agent/conversation. ``None`` keeps every allowed bundle (the
+    pre-fusion behaviour).
+    """
 
     if not compat_enabled():
         return []
     from langchain_core.tools import StructuredTool  # noqa: PLC0415
 
+    allowed = None if allowed_plugin_ids is None else set(allowed_plugin_ids)
     reserved_names = {str(getattr(tool, "name", "")) for tool in reserved}
     registry = get_registry()
     tools: list[Any] = []
-    for state in registry.ensure_started():
+    for state in registry.ensure_started(allowed):
+        if allowed is not None and state.plugin_id not in allowed:
+            continue
         if state.host_state != "mounted":
             continue
         for definition in state.tools:

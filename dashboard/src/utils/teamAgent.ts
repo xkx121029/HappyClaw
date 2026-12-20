@@ -6,9 +6,12 @@ export const TEAM_AVATAR_URL = "/experts/avatars/team-host.svg";
 
 /** True when this agent is a team host (group chat), not a solo expert. */
 export function isTeamAgent(
-  agent: { kind?: string | null } | null | undefined,
+  agent: { kind?: string | null; bao_scope?: string | null } | null | undefined,
 ): boolean {
-  return agent?.kind === "team";
+  return (
+    agent?.kind === "team" ||
+    (agent?.kind === "bao" && agent?.bao_scope === "team")
+  );
 }
 
 /** Host tokens may be unlabeled or stamped with the room agent id. */

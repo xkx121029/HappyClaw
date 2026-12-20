@@ -411,6 +411,27 @@ export default function AgentExpertsTable({
       render: (desc: string | null | undefined) => desc || "—",
     },
     {
+      title: t("experts.table.capabilities", "能力"),
+      dataIndex: "capability_summary",
+      width: 200,
+      ellipsis: true,
+      render: (value: string | null | undefined, row) => (
+        <span>
+          {value || "—"}
+          {row.scope_visibility === "run" ? (
+            <Tag color="orange" bordered={false} style={{ marginLeft: 6 }}>
+              {t("experts.scope.run", "临时")}
+            </Tag>
+          ) : null}
+          {row.origin === "promoted" ? (
+            <Tag color="green" bordered={false} style={{ marginLeft: 6 }}>
+              {t("experts.origin.promoted", "已转正")}
+            </Tag>
+          ) : null}
+        </span>
+      ),
+    },
+    {
       title: t("experts.table.model", "模型"),
       dataIndex: "default_model",
       width: 140,

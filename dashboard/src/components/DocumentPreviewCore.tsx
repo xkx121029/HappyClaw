@@ -84,6 +84,9 @@ interface ExcelTableModel {
 
 const EXCEL_MAX_COLS = 40;
 const EXCEL_MAX_ROWS = 500;
+// Guard before xlsx.read(): crafted workbooks can trigger ReDoS/prototype-pollution
+// paths in xlsx@0.18.5, so refuse to parse oversized buffers at all.
+const EXCEL_MAX_BYTES = 20 * 1024 * 1024;
 
 function cellLooksLikeImageRef(value: string): boolean {
   const v = value.trim();
@@ -368,7 +371,9 @@ export default function DocumentPreviewCore({
   }, []);
   const [loading, setLoading] = useState(true);
   const [loadPhase, setLoadPhase] = useState<"file" | "parse">("file");
-  const [error, setError] = useState<"missing" | "error" | null>(null);
+  const [error, setError] = useState<"missing" | "tooLarge" | "error" | null>(
+    null,
+  );
   const [empty, setEmpty] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [excelSheets, setExcelSheets] = useState<ExcelSheetData[]>([]);
@@ -466,6 +471,15 @@ export default function DocumentPreviewCore({
             }
           }
         } else if (kind === "excel") {
+          if (buf.byteLength > EXCEL_MAX_BYTES) {
+            if (!cancelled) {
+              // 单独区分「文件过大」：重试同一个文件必然再次失败，
+              // 通用「无法加载预览」会让用户以为可以重试。
+              setError("tooLarge");
+              setLoading(false);
+            }
+            return;
+          }
           const xlsx = await import("xlsx");
           const wb = xlsx.read(buf, { type: "array", cellDates: true });
           let truncated = false;
@@ -551,7 +565,7 @@ export default function DocumentPreviewCore({
       pptxViewerRef.current?.destroy();
       pptxViewerRef.current = null;
     };
-  }, [kind, fetchBlob, reloadNonce, onBlobProgress]);
+  }, [kind, filename, fetchBlob, reloadNonce, onBlobProgress]);
 
   if (empty) {
     return (
@@ -575,11 +589,18 @@ export default function DocumentPreviewCore({
         >
           {error === "missing"
             ? t("workspace.fileMaybeDeleted", "文件可能已被删除")
+            : error === "tooLarge"
+            ? t(
+                "workspace.mediaTooLarge",
+                "文件超过 20 MB，已跳过预览；如需查看请下载后打开",
+              )
             : t("workspace.mediaLoadFailed", "无法加载预览")}
         </p>
-        <Button type="default" onClick={handleRetry}>
-          {t("workspace.retryPreview", "Retry")}
-        </Button>
+        {error !== "tooLarge" && (
+          <Button type="default" onClick={handleRetry}>
+            {t("workspace.retryPreview", "Retry")}
+          </Button>
+        )}
       </div>
     );
   }

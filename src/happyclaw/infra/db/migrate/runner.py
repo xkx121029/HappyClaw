@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from happyclaw.infra.db.migrate.agent_system import _ensure_agent_system_schema
 from happyclaw.infra.db.migrate.agents import (
     _backfill_agent_profile_from_config,
     _collapse_legacy_agent_welcome_columns,
@@ -120,6 +121,7 @@ def run_migrations(db: DatabasePool) -> None:
     _ensure_connectors_v13_schema(db)
     _ensure_user_policy_schema(db)
     _ensure_agent_teams_schema(db)
+    _ensure_agent_system_schema(db)
     _ensure_bao_task_followup_columns(db)
     _ensure_thread_conversation_mode_schema(db)
     _ensure_agent_profile_columns(db)

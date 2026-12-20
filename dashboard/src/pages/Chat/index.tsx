@@ -462,7 +462,7 @@ function ChatPageInner() {
     const seen = new Set<string>();
     const options: NonNullable<MenuProps["items"]> = [];
     for (const agent of agents) {
-      if (agent.kind === "team" || agent.agent_id === resolvedAgentId) continue;
+      if (isTeamAgent(agent) || agent.agent_id === resolvedAgentId) continue;
       const info = agentWorkspaces[agent.agent_id];
       if (!info) continue;
       const path =
@@ -536,7 +536,6 @@ function ChatPageInner() {
     agentWorkspaces,
     agents,
     agentsRoot,
-    currentWorkspacePath,
     navigate,
     resolvedAgentId,
     t,
@@ -546,8 +545,7 @@ function ChatPageInner() {
 
   // ``?quick=1`` keeps the URL self-describing: a quick thread must stay
   // recognisable after reloads and must not be re-classified as a normal chat.
-  const quickQuery =
-    new URLSearchParams(location.search).get("quick") === "1";
+  const quickQuery = new URLSearchParams(location.search).get("quick") === "1";
   const isQuickThread =
     quickQuery ||
     threadSession?.quickChat === true ||
@@ -581,45 +579,46 @@ function ChatPageInner() {
     setActiveQuickChatThread(isQuickThread ? activeThreadId : null);
   }, [activeThreadId, isQuickThread]);
   useEffect(() => () => setActiveQuickChatThread(null), []);
-  const workspaceChip = resolvedAgentId && (isQuickThread || currentWorkspacePath) ? (
-    isQuickThread ? (
-      // Quick chats never bind a workspace; keep the chip informative but
-      // non-interactive so users cannot accidentally "switch" out of the mode.
-      <span
-        className={styles.chatTitleQuickScope}
-        title={t("chat.quickChatNoWorkspace", {
-          defaultValue: "快速对话 · 不使用工作区",
-        })}
-      >
-        <Zap size={14} strokeWidth={2} aria-hidden />
-        <span className={styles.chatTitleWorkspaceLabel}>
-          {t("chat.quickChatNoWorkspace", {
+  const workspaceChip =
+    resolvedAgentId && (isQuickThread || currentWorkspacePath) ? (
+      isQuickThread ? (
+        // Quick chats never bind a workspace; keep the chip informative but
+        // non-interactive so users cannot accidentally "switch" out of the mode.
+        <span
+          className={styles.chatTitleQuickScope}
+          title={t("chat.quickChatNoWorkspace", {
             defaultValue: "快速对话 · 不使用工作区",
           })}
-        </span>
-      </span>
-    ) : (
-      <Dropdown
-        menu={{ items: workspaceMenuItems }}
-        trigger={["click"]}
-        placement="bottomRight"
-      >
-        <button
-          type="button"
-          className={styles.chatTitleWorkspaceBtn}
-          title={workspaceDisplayPath ?? workspaceLabel}
-          aria-label={t("chat.workspaceSwitch", {
-            defaultValue: "切换工作区",
-          })}
         >
-          <FolderOpen size={14} strokeWidth={2} aria-hidden />
+          <Zap size={14} strokeWidth={2} aria-hidden />
           <span className={styles.chatTitleWorkspaceLabel}>
-            {workspaceLabel}
+            {t("chat.quickChatNoWorkspace", {
+              defaultValue: "快速对话 · 不使用工作区",
+            })}
           </span>
-        </button>
-      </Dropdown>
-    )
-  ) : null;
+        </span>
+      ) : (
+        <Dropdown
+          menu={{ items: workspaceMenuItems }}
+          trigger={["click"]}
+          placement="bottomRight"
+        >
+          <button
+            type="button"
+            className={styles.chatTitleWorkspaceBtn}
+            title={workspaceDisplayPath ?? workspaceLabel}
+            aria-label={t("chat.workspaceSwitch", {
+              defaultValue: "切换工作区",
+            })}
+          >
+            <FolderOpen size={14} strokeWidth={2} aria-hidden />
+            <span className={styles.chatTitleWorkspaceLabel}>
+              {workspaceLabel}
+            </span>
+          </button>
+        </Dropdown>
+      )
+    ) : null;
 
   // Sidebar only lists "enabled" experts (harness running). Stopped / failed
   // experts are hidden so the nav stays focused on agents that can actually
@@ -1515,14 +1514,13 @@ function ChatPageInner() {
     } finally {
       setQuickChatBusy(false);
     }
-  }, [antMessage, handleQuickChat, quickChatAgentId, quickChatBusy, t]);
+  }, [handleQuickChat, quickChatAgentId, quickChatBusy, t]);
 
   // Quick chat: the sidebar entry lands here with ``?quick=1``. Create or
   // reuse the no-workspace thread, then navigate to it *with* the flag still
   // attached. The thread URL keeps the flag so a reload stays in quick mode.
   useEffect(() => {
-    const quick =
-      new URLSearchParams(location.search).get("quick") === "1";
+    const quick = new URLSearchParams(location.search).get("quick") === "1";
     // A thread id in the path means the URL already describes a concrete
     // conversation (quick or not); never create a new thread on reload.
     if (!quick || threadId) {

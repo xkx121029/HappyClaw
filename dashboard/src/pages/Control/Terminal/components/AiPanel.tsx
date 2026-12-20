@@ -190,15 +190,16 @@ export default function AiPanel({
     pinKey: "happyclaw:terminal-ai-thread:ops-engineer:v1",
   });
   const modelBlocked = needsModel || isAgentModelConfigError(bootError);
+  const agentId = agent?.agent_id ?? null;
 
   useEffect(() => {
-    if (!agent) {
+    if (!agentId) {
       setTerminalCtx(null);
       return;
     }
     let cancelled = false;
     terminalAiApi
-      .getContext(agent.agent_id, threadId)
+      .getContext(agentId, threadId)
       .then((data) => {
         if (!cancelled) setTerminalCtx(data);
       })
@@ -208,7 +209,7 @@ export default function AiPanel({
     return () => {
       cancelled = true;
     };
-  }, [agent?.agent_id, threadId]);
+  }, [agentId, threadId]);
 
   useEffect(() => {
     if (!agent) {

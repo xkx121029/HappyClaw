@@ -16,6 +16,7 @@ import {
   retainDisconnectedBridgeAgents,
   toBridgeShadowAgentId,
 } from "../utils/remoteExpert";
+import { isTeamAgent } from "../utils/teamAgent";
 
 /**
  * Multi-Agent navigation state.
@@ -69,10 +70,25 @@ export interface HappyClawAgent {
   unread_count?: number;
   /** True while BOOTSTRAP.md onboarding has not written ``.bootstrapped`` yet. */
   bootstrap_pending?: boolean;
-  /** ``expert`` (default) or ``team`` host. */
-  kind?: "expert" | "team" | string;
-  /** Member agent ids when ``kind === "team"``. */
+  /** ``expert`` (default), legacy ``team`` host, or ``bao`` orchestrator. */
+  kind?: "expert" | "team" | "bao" | string;
+  /** Bao scope when ``kind === "bao"``. */
+  bao_scope?: "global" | "project" | "team" | null;
+  /** Member agent ids for team hosts (legacy ``team`` or ``bao`` + team scope). */
   member_ids?: string[];
+  /** Capability registry used by Bao's planner. */
+  capabilities?: {
+    domains: string[];
+    tools: string[];
+    skills: string[];
+    model_tier: "cheap" | "standard" | "strong" | string;
+    io: Record<string, unknown>;
+  };
+  capability_summary?: string;
+  /** ``manual`` / ``generated`` / ``promoted``. */
+  origin?: "manual" | "generated" | "promoted" | string;
+  /** Library vs run-scoped (generated) expert. */
+  scope_visibility?: "library" | "run";
   welcome_message?: string | null;
   /** True when this row is a remote shadow expert via cloud collab. */
   bridge?: boolean;
@@ -361,6 +377,7 @@ export function mapBridgeAgent(
     icon_name?: string | null;
     color?: string | null;
     kind?: string | null;
+    bao_scope?: string | null;
     state?: string | null;
     member_ids?: unknown;
     is_owner?: boolean;
@@ -393,7 +410,7 @@ export function mapBridgeAgent(
         )
         .filter((id): id is string => Boolean(id))
     : undefined;
-  const kind = agent.kind === "team" ? "team" : "expert";
+  const kind = isTeamAgent(agent) ? "team" : "expert";
   const defaultModel =
     typeof agent.default_model === "string" ? agent.default_model.trim() : "";
   return {

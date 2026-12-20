@@ -129,6 +129,6 @@ export function usePluginNavSections(locale: string): NavSection[] {
 
   return useMemo(
     () => [...buildPluginNavSections(plugins, locale), ...buildDshNavSections()],
-    [plugins, locale, pageVersion],
+    [plugins, locale],
   );
 }

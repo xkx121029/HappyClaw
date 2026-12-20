@@ -705,6 +705,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     }, [
       text,
       attachments,
+      availableAgents,
       onSend,
       onQueue,
       disabled,
@@ -722,6 +723,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       reasoningMode,
       reasoningEffort,
       defaultModel,
+      antMessage,
       t,
     ]);
 
@@ -794,6 +796,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         onModelChange,
         onReasoningChange,
         availableAgents,
+        modal,
       ],
     );
 
@@ -907,6 +910,7 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       disabled,
       selectedModel,
       defaultModel,
+      antMessage,
       t,
     ]);
 

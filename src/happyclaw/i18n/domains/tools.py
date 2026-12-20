@@ -24,6 +24,14 @@ HITL_TOOL_EXCLUDE: frozenset[str] = frozenset(
         "memory_save",
         # Knowledge base
         "search_knowledge",
+        # Cognitive layer (local, deterministic, read/write only its own store)
+        "cognition_recall",
+        "cognition_reason",
+        "cognition_remember",
+        "cognition_causal",
+        "cognition_perceive",
+        "cognition_plan",
+        "cognition_gaps",
         # Cron
         "cronjob_list",
         "cronjob_get",

@@ -1413,3 +1413,43 @@ async def test_guard_approval_is_never_auto_approved() -> None:
     ]
     assert [chunk.get("type") for chunk in chunks] == ["hitl_required"]
     assert resumed == []
+
+
+def test_rejected_approval_is_audited_for_evolution() -> None:
+    class FakeAudit:
+        def __init__(self) -> None:
+            self.rows: list[dict[str, object]] = []
+
+        def write(self, **kwargs: object) -> None:
+            self.rows.append(kwargs)
+
+    audit = FakeAudit()
+    coordinator = HitlChannelCoordinator(audit_repo=audit)
+    record = coordinator.store.register(
+        thread_id="thr-1",
+        agent_id="main",
+        user_id=1,
+        session_key="sess",
+        channel_type="dashboard",
+        action_requests=[{"name": "execute", "args": {"command": "rm -rf /"}}],
+        review_configs=None,
+    )
+    coordinator.store.mark_resolved(record.pending_id, "rejected")
+
+    assert len(audit.rows) == 1
+    row = audit.rows[0]
+    assert row["action"] == "hitl.denied"
+    assert row["target"] == "main"
+    assert "execute" in str(row["payload"])
+
+    approved = coordinator.store.register(
+        thread_id="thr-2",
+        agent_id="main",
+        user_id=1,
+        session_key="sess",
+        channel_type="dashboard",
+        action_requests=[{"name": "execute"}],
+        review_configs=None,
+    )
+    coordinator.store.mark_resolved(approved.pending_id, "approved")
+    assert len(audit.rows) == 1

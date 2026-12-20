@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any
 
 from happyclaw.infra.db.pool import DatabasePool
 from happyclaw.infra.db.repos._base import DbRow
@@ -81,9 +82,12 @@ class BaoTaskRow:
     last_followup_at: int | None = None
     eval_status: str | None = None
     eval_at: int | None = None
+    run_id: str | None = None
+    step_role: str | None = None
+    step_no: int | None = None
 
     @classmethod
-    def from_row(cls, row: DbRow) -> "BaoTaskRow":
+    def from_row(cls, row: DbRow) -> BaoTaskRow:
         return cls(
             id=str(row["id"]),
             user_id=int(row["user_id"]),
@@ -114,6 +118,9 @@ class BaoTaskRow:
             ),
             eval_status=str(row["eval_status"]) if row["eval_status"] else None,
             eval_at=int(row["eval_at"]) if row["eval_at"] is not None else None,
+            run_id=str(row["run_id"]) if row["run_id"] else None,
+            step_role=str(row["step_role"]) if row["step_role"] else None,
+            step_no=int(row["step_no"]) if row["step_no"] is not None else None,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -143,6 +150,9 @@ class BaoTaskRow:
             "followup_count": self.followup_count,
             "last_followup_at": self.last_followup_at,
             "eval_status": self.eval_status,
+            "run_id": self.run_id,
+            "step_role": self.step_role,
+            "step_no": self.step_no,
         }
 
 
@@ -167,6 +177,9 @@ class BaoTaskRepo:
         route_reason: dict[str, Any] | None = None,
         dispatched_at: int | None = None,
         task_id: str | None = None,
+        run_id: str | None = None,
+        step_role: str | None = None,
+        step_no: int | None = None,
     ) -> BaoTaskRow:
         ts = int(dispatched_at if dispatched_at is not None else time.time())
         rid = task_id or new_ulid()
@@ -175,8 +188,8 @@ class BaoTaskRepo:
                 "INSERT INTO bao_tasks("
                 "id, user_id, agent_id, agent_name, thread_id, session_title, "
                 "project_key, project_name, task_text, source, route_reason_json, "
-                "status, created_at, dispatched_at, updated_at"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?)",
+                "status, run_id, step_role, step_no, created_at, dispatched_at, updated_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?, ?)",
                 (
                     rid,
                     user_id,
@@ -189,6 +202,9 @@ class BaoTaskRepo:
                     task_text,
                     source,
                     _json_or_empty(route_reason),
+                    run_id,
+                    step_role,
+                    step_no,
                     ts,
                     ts,
                     ts,
@@ -255,6 +271,15 @@ class BaoTaskRepo:
                 "WHERE id = ? AND status != 'running'",
                 (ts, ts, task_id),
             )
+            # A follow-up reopens the linked run so the ledger does not show a
+            # finished run while the nudge is still in flight.
+            conn.execute(
+                "UPDATE runs SET status = 'running', completed_at = NULL, updated_at = ? "
+                "WHERE run_id IN ("
+                "SELECT run_id FROM bao_tasks WHERE id = ? AND run_id IS NOT NULL"
+                ") AND status IN ('done', 'failed')",
+                (ts, task_id),
+            )
         return self.get(task_id)
 
     def mark_evaluated(
@@ -319,7 +344,39 @@ class BaoTaskRepo:
                     "WHERE thread_id = ? AND agent_id = ? AND status = 'running'",
                     (status, clipped, error, ts, ts, thread_id, agent_id),
                 )
+            self._mirror_runs(
+                conn,
+                thread_id=thread_id,
+                agent_id=agent_id,
+                status=status,
+                result_text=clipped,
+                error_text=error,
+                now=ts,
+            )
         return int(cursor.rowcount or 0)
+
+    @staticmethod
+    def _mirror_runs(
+        conn: Any,
+        *,
+        thread_id: str,
+        agent_id: str,
+        status: str,
+        result_text: str | None,
+        error_text: str | None,
+        now: int,
+    ) -> None:
+        """Keep the unified run ledger in step with the dispatch ledger."""
+        completed = now if status in TERMINAL_STATUSES else None
+        conn.execute(
+            "UPDATE runs SET status = ?, result_text = ?, error_text = ?, "
+            "updated_at = ?, completed_at = ? "
+            "WHERE run_id IN ("
+            "SELECT run_id FROM bao_tasks "
+            "WHERE thread_id = ? AND agent_id = ? AND run_id IS NOT NULL"
+            ") AND status NOT IN ('done', 'failed', 'archived')",
+            (status, result_text, error_text, now, completed, thread_id, agent_id),
+        )
 
     def acknowledge(
         self,
@@ -435,9 +492,9 @@ class BaoTaskRepo:
                     "INSERT INTO bao_tasks("
                     "id, user_id, agent_id, agent_name, thread_id, session_title, "
                     "project_key, project_name, task_text, source, route_reason_json, "
-                    "status, result_text, error_text, created_at, dispatched_at, "
+                    "status, run_id, result_text, error_text, created_at, dispatched_at, "
                     "updated_at, completed_at, acknowledged_at"
-                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'legacy', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'legacy', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         task_id,
                         user_id,
@@ -450,6 +507,7 @@ class BaoTaskRepo:
                         text,
                         _json_or_empty(route_reason if isinstance(route_reason, dict) else None),
                         status,
+                        task_id,
                         _clip(raw.get("result_text") or raw.get("resultText")),
                         _clip(raw.get("error_text") or raw.get("errorText")),
                         dispatched,
@@ -460,6 +518,23 @@ class BaoTaskRepo:
                     ),
                 )
                 imported += 1
+            conn.execute(
+                "INSERT INTO runs("
+                "run_id, user_id, scope, project_id, requirement, mode, plan_json, "
+                "team_id, status, result_text, error_text, created_at, updated_at, "
+                "completed_at, acknowledged_at"
+                ") SELECT id, user_id, 'global', NULL, task_text, 'single', "
+                "route_reason_json, NULL, "
+                "CASE status "
+                "WHEN 'running' THEN 'running' "
+                "WHEN 'awaiting' THEN 'awaiting' "
+                "WHEN 'done' THEN 'done' "
+                "WHEN 'failed' THEN 'failed' "
+                "ELSE 'running' END, "
+                "result_text, error_text, created_at, updated_at, completed_at, "
+                "acknowledged_at FROM bao_tasks "
+                "WHERE NOT EXISTS (SELECT 1 FROM runs r WHERE r.run_id = bao_tasks.id)"
+            )
         self.prune(user_id)
         return imported, skipped
 

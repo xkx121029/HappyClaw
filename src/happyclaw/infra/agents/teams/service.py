@@ -15,6 +15,8 @@ from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 TEAM_KIND = "team"
 EXPERT_KIND = "expert"
+BAO_KIND = "bao"
+BAO_SCOPE_TEAM = "team"
 TEAM_TEMPLATE_NAME = "team-host"
 TEAM_MIN_MEMBERS = 2
 TEAM_AVATAR_URL = "/experts/avatars/team-host.svg"
@@ -46,7 +48,11 @@ def agent_kind(row: AgentRow | None) -> str:
     if row is None:
         return EXPERT_KIND
     kind = getattr(row, "kind", None) or EXPERT_KIND
-    return TEAM_KIND if kind == TEAM_KIND else EXPERT_KIND
+    if kind == TEAM_KIND:
+        return TEAM_KIND
+    if kind == BAO_KIND and getattr(row, "bao_scope", None) == BAO_SCOPE_TEAM:
+        return TEAM_KIND
+    return EXPERT_KIND
 
 
 def is_team_agent(row: AgentRow | None) -> bool:
@@ -168,6 +174,11 @@ class TeamService:
             writer(TEAM_MANIFEST_WORKSPACE, content)
 
     def member_ids(self, team_agent_id: str) -> list[str]:
+        # The roster table is authoritative for new teams; the workspace
+        # manifest still backs teams migrated from ``kind=team``.
+        persisted = self._repos.team_repo.member_ids(team_agent_id)
+        if persisted:
+            return persisted
         return _member_ids_from_manifest(self._read_manifest(team_agent_id))
 
     def visible_member_ids(self, team_agent_id: str) -> list[str]:
@@ -251,6 +262,7 @@ class TeamService:
 
     def replace_members(self, team_agent_id: str, member_ids: list[str]) -> None:
         self._write_manifest(team_agent_id, list(member_ids))
+        self._repos.team_repo.replace_members(team_agent_id, member_ids)
 
     def drop_member(self, member_id: str) -> list[str]:
         """Remove an expert from every team roster. Returns changed team ids."""
@@ -271,6 +283,7 @@ class TeamService:
     def team_payload(self, row: AgentRow) -> dict[str, Any]:
         ids = self.visible_member_ids(row.agent_id)
         member_rows = [self._repos.agent_repo.get(member_id) for member_id in ids]
+        team_row = self._repos.team_repo.get(row.agent_id)
         return {
             "team_id": row.agent_id,
             "agent_id": row.agent_id,
@@ -283,6 +296,9 @@ class TeamService:
             "welcome_message": row.welcome_message,
             "state": row.last_state or "unknown",
             "kind": TEAM_KIND,
+            "leader_agent_id": row.agent_id,
+            "leader_kind": BAO_KIND,
+            "status": team_row.status if team_row is not None else "saved",
             "member_ids": ids,
             "members": [
                 {
@@ -299,6 +315,26 @@ class TeamService:
                 if member is not None
             ],
         }
+
+    def ensure_team_row(
+        self,
+        row: AgentRow,
+        member_ids: list[str],
+        *,
+        status: str = "saved",
+        origin_run_id: str | None = None,
+    ) -> Any:
+        """Persist team metadata and roster for a freshly created Bao leader."""
+        team = self._repos.team_repo.create(
+            team_id=row.agent_id,
+            user_id=int(row.user_id or 0),
+            name=row.name,
+            leader_agent_id=row.agent_id,
+            status=status,
+            origin_run_id=origin_run_id,
+        )
+        self._repos.team_repo.replace_members(row.agent_id, member_ids)
+        return team
 
     def list_for_user(self, user_id: int) -> list[dict[str, Any]]:
         return [

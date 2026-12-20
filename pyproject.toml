@@ -228,6 +228,12 @@ disable_error_code = ["attr-defined"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+# Several test directories share a basename (``test_service.py``,
+# ``test_planner.py``, ``test_agent_tools.py``) and not every directory is a
+# package. The default ``prepend`` import mode keys modules by basename, so a
+# full-suite run aborts with "import file mismatch". ``importlib`` keys them by
+# path instead, which makes ``pytest tests`` work as one command.
+addopts = "--import-mode=importlib"
 markers = [
     "live: tests that hit real LLM / external services (skipped by default)",
     "slow: expensive tests (integration boot, real harness, browser); skipped by make test-fast",

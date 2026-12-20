@@ -157,6 +157,19 @@ async def test_boot_start_timeout_marks_failed_and_continues(
 
     services = _make_services(tmp_path)
     _patch_harness(monkeypatch)
+    # 本用例只验证「挂起的 agent 不会拖住 boot()」，与默认子代理落盘无关。
+    # FakeHarnessAgent.seed_default_subagent() 会走真实磁盘（deepagents 的
+    # to_thread 上传），慢盘上可能吃满下面的 2s 断言，故在此隔离掉。
+    monkeypatch.setattr(
+        "tests.support.fakes.FakeHarnessAgent.seed_default_subagent",
+        AsyncMock(),
+    )
+    # 内置技能同步同样会真实写盘（_post_start_agent → sync_happyclaw_builtin_skills），
+    # 与本用例要验证的「超时后继续启动后面的 agent」无关，一并隔离。
+    monkeypatch.setattr(
+        "happyclaw.infra.agents.builtin_skills.sync_happyclaw_builtin_skills",
+        AsyncMock(return_value=[]),
+    )
     services.repos.agent_repo.create(agent_id="slow1", user_id=None, name="slow")
     services.repos.agent_repo.create(agent_id="ok1", user_id=None, name="ok")
     registry = AgentManager(repos=services.repos, paths=services.paths)

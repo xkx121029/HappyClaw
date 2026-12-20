@@ -22,7 +22,6 @@ from happyclaw.api.routers.chat.turn import (
     prepare_dashboard_turn,
     turn_has_content,
 )
-from happyclaw.infra.agents.teams.team_manager import subscribe_with_member_catchup
 from happyclaw.infra.bridge.ids import parse_bridge_agent_id
 from happyclaw.infra.errors import HappyClawError
 from happyclaw.infra.gateway.steer import SteerAdmitOk, SteerAdmitReject, SteerCoordinator
@@ -133,6 +132,10 @@ async def dashboard_chat_ws(
 
                 def _subscribe(tid: str = thread_id, cid: str = connection_id) -> None:
                     hub.subscribe(tid, cid)
+
+                from happyclaw.infra.agents.teams.team_manager import (  # noqa: PLC0415
+                    subscribe_with_member_catchup,
+                )
 
                 await subscribe_with_member_catchup(
                     gateway,

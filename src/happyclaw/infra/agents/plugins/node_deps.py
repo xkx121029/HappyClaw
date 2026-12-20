@@ -182,11 +182,32 @@ def _classify_dependency_failure(output: str) -> tuple[str, str]:
     return "DSH_DEP_INSTALL_FAILED", "unknown"
 
 
+def _node_declared_gaps(
+    slot: Path, package: dict[str, Any], *, include_dev: bool = False
+) -> list[str]:
+    """Declared packages missing from ``node_modules`` (deps + optional dev)."""
+
+    gaps = _node_dependency_gaps(slot, package)
+    if not include_dev:
+        return gaps
+    dev = package.get("devDependencies")
+    if not isinstance(dev, dict) or not dev:
+        return gaps
+    node_modules = slot / "node_modules"
+    for name in sorted(dev):
+        if not isinstance(name, str) or not name:
+            continue
+        if not (node_modules / name).exists() and name not in gaps:
+            gaps.append(name)
+    return gaps
+
+
 def _install_dsh_dependencies(
     slot: Path,
     package: dict[str, Any],
     *,
     on_output: Any = None,
+    include_dev: bool = False,
 ) -> dict[str, Any]:
     """Install the bundle's npm dependency closure inside its slot.
 
@@ -194,12 +215,15 @@ def _install_dsh_dependencies(
     ``dependencies`` fails at import time until those packages exist. This runs
     the real package manager in the slot so the closure lands next to the code.
 
+    ``include_dev`` is required when the bundle has a build step: its compiler
+    (tsc/tsup/esbuild) usually lives in ``devDependencies``.
+
     Failure is a report, not an exception: the files are installed either way,
     and the caller needs to tell "依赖装不上" from "装上了但运行时不可用".
     """
 
     dependencies = package.get("dependencies") if isinstance(package, dict) else None
-    if not isinstance(dependencies, dict) or not dependencies:
+    if (not isinstance(dependencies, dict) or not dependencies) and not include_dev:
         return {
             "status": "skipped",
             "manager": None,
@@ -209,9 +233,10 @@ def _install_dsh_dependencies(
             "message": "package.json 未声明 dependencies",
             "output_tail": "",
             "duration_ms": 0,
+            "dev": include_dev,
         }
 
-    missing = _node_dependency_gaps(slot, package)
+    missing = _node_declared_gaps(slot, package, include_dev=include_dev)
     if (slot / "node_modules").is_dir() and not missing:
         return {
             "status": "present",
@@ -222,6 +247,7 @@ def _install_dsh_dependencies(
             "message": "依赖闭包已存在",
             "output_tail": "",
             "duration_ms": 0,
+            "dev": include_dev,
         }
 
     manager_path = shutil.which("pnpm") or shutil.which("npm")
@@ -235,19 +261,17 @@ def _install_dsh_dependencies(
             "message": "找不到 pnpm 或 npm，无法安装依赖闭包",
             "output_tail": "",
             "duration_ms": 0,
+            "dev": include_dev,
         }
     manager = "pnpm" if Path(manager_path).name.lower().startswith("pnpm") else "npm"
     if manager == "pnpm":
-        argv = [manager_path, "install", "--prod", "--reporter=append-only"]
+        argv = [manager_path, "install", "--reporter=append-only"]
+        if not include_dev:
+            argv.insert(2, "--prod")
     else:
-        argv = [
-            manager_path,
-            "install",
-            "--omit=dev",
-            "--no-audit",
-            "--no-fund",
-            "--loglevel=error",
-        ]
+        argv = [manager_path, "install", "--no-audit", "--no-fund", "--loglevel=error"]
+        if not include_dev:
+            argv.insert(2, "--omit=dev")
     if os.name == "nt" and manager_path.lower().endswith((".cmd", ".bat")):
         argv = ["cmd.exe", "/c", *argv]
 
@@ -336,7 +360,7 @@ def _install_dsh_dependencies(
         updated = read_json_object(slot / "package.json") or package
     except JsonFileCorruptError:
         updated = package
-    still_missing = _node_dependency_gaps(slot, updated)
+    still_missing = _node_declared_gaps(slot, updated, include_dev=include_dev)
     if still_missing:
         return {
             "status": "failed",
@@ -347,6 +371,7 @@ def _install_dsh_dependencies(
             "message": "依赖安装完成，但 node_modules 仍缺少声明的包",
             "output_tail": tail,
             "duration_ms": duration_ms,
+            "dev": include_dev,
         }
     return {
         "status": "installed",
@@ -357,10 +382,11 @@ def _install_dsh_dependencies(
         "message": "依赖闭包已安装",
         "output_tail": tail,
         "duration_ms": duration_ms,
+        "dev": include_dev,
     }
 
 
-def _probe_dsh_entry(slot: Path, entry: str) -> dict[str, Any]:
+def _probe_dsh_entry(slot: Path, entry: str, *, node: str | None = None) -> dict[str, Any]:
     """Load the bundle's entry in a Node child process.
 
     Static checks cannot prove the code runs: a missing transitive package or a
@@ -369,7 +395,7 @@ def _probe_dsh_entry(slot: Path, entry: str) -> dict[str, Any]:
     """
 
     started = time.monotonic()
-    node = shutil.which("node")
+    node = node or shutil.which("node")
     if not node:
         return {
             "attempted": True,
@@ -461,3 +487,29 @@ def _probe_dsh_entry(slot: Path, entry: str) -> dict[str, Any]:
         "missing": [],
         "duration_ms": duration_ms,
     }
+
+
+def install_dsh_dependencies(
+    slot: Path,
+    package: dict[str, Any],
+    *,
+    include_dev: bool = False,
+    on_output: Any = None,
+) -> dict[str, Any]:
+    """Public wrapper around the install report used by the build pipeline."""
+
+    return _install_dsh_dependencies(
+        slot,
+        package,
+        on_output=on_output,
+        include_dev=include_dev,
+    )
+
+
+__all__ = [
+    "install_dsh_dependencies",
+    "_install_dsh_dependencies",
+    "_node_declared_gaps",
+    "_node_dependency_gaps",
+    "_probe_dsh_entry",
+]

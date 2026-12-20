@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useAgent } from "../../context/AgentContext";
+import { isTeamAgent } from "../../utils/teamAgent";
 import { MobileAvatar } from "../components/MobileAvatar";
 import { MobileChip, MobileDot } from "../components/MobileChip";
 import { MobileEmpty } from "../components/MobileEmpty";
@@ -218,7 +219,7 @@ export function ExpertsPage() {
                     className="m-rowflex m-wrap"
                     style={{ marginTop: 12, gap: 6 }}
                   >
-                    {agent.kind === "team" ? (
+                    {isTeamAgent(agent) ? (
                       <MobileChip>
                         {t("mobile.experts.team", "团队")}
                       </MobileChip>

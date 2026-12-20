@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,8 @@ from happyclaw.infra.cloud.tencent import (
 )
 
 router = APIRouter()
+
+logger = logging.getLogger(__name__)
 
 
 class CallbackBody(BaseModel):
@@ -210,7 +213,8 @@ async def regions(
     except CloudError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - SDK errors vary
-        raise HTTPException(status_code=502, detail=f"地域查询失败: {exc}") from exc
+        logger.exception("cloud regions query failed")
+        raise HTTPException(status_code=502, detail="读取腾讯云地域列表失败，请稍后重试。") from exc
     return {"regions": items}
 
 
@@ -234,7 +238,8 @@ async def instances(
     except CloudError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - SDK errors vary
-        raise HTTPException(status_code=502, detail=f"实例查询失败: {exc}") from exc
+        logger.exception("cloud instance list failed")
+        raise HTTPException(status_code=502, detail="读取云服务器列表失败，请稍后重试。") from exc
     return {
         "instances": payload["instances"],
         "regions": targets,
@@ -269,7 +274,8 @@ async def metrics(
     except CloudError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - SDK errors vary
-        raise HTTPException(status_code=502, detail=f"监控查询失败: {exc}") from exc
+        logger.exception("cloud metrics query failed")
+        raise HTTPException(status_code=502, detail="读取监控数据失败，请稍后重试。") from exc
 
 
 @router.post("/metrics/batch")
@@ -293,7 +299,8 @@ async def metrics_batch(
     except CloudError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - SDK errors vary
-        raise HTTPException(status_code=502, detail=f"批量监控查询失败: {exc}") from exc
+        logger.exception("cloud batch metrics query failed")
+        raise HTTPException(status_code=502, detail="读取批量监控数据失败，请稍后重试。") from exc
 
 
 @router.post("/metrics/cluster-trend")
@@ -324,7 +331,8 @@ async def metrics_cluster_trend(
     except CloudError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - SDK errors vary
-        raise HTTPException(status_code=502, detail=f"集群趋势查询失败: {exc}") from exc
+        logger.exception("cloud cluster trend query failed")
+        raise HTTPException(status_code=502, detail="读取集群监控趋势失败，请稍后重试。") from exc
 
 
 @router.post("/action")
@@ -346,7 +354,8 @@ async def action(
     except CloudError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - SDK errors vary
-        raise HTTPException(status_code=502, detail=f"操作失败: {exc}") from exc
+        logger.exception("cloud instance action failed")
+        raise HTTPException(status_code=502, detail="云服务器操作失败，请稍后重试。") from exc
 
 
 @router.post("/import-from-tccli")
@@ -367,7 +376,8 @@ async def import_from_tccli(
         if credential.remaining() <= CRED_REFRESH_SAFE_S:
             credential = await asyncio.to_thread(refresh_credential, credential)
     except CloudError as exc:
-        raise HTTPException(status_code=409, detail=f"本机凭证已失效: {exc}") from exc
+        logger.warning("tccli credential refresh failed: %s", exc)
+        raise HTTPException(status_code=409, detail="本机凭证已失效，请重新授权。") from exc
 
     _store(server).save(_uid(user), credential)
     return _status_payload(credential)

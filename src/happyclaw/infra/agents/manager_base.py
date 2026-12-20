@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -12,6 +13,9 @@ if TYPE_CHECKING:
     from happyclaw_harness import HarnessAgent, HarnessAgentConfig, HarnessAgentManager
 
     from happyclaw.config import HappyClawConfig
+    from happyclaw.infra.agents.connectors import ConnectorCoordinator
+    from happyclaw.infra.agents.dsh_runtime import DshRuntime
+    from happyclaw.infra.agents.experts.catalog import ExpertCatalog
     from happyclaw.infra.agents.memory.slim import MemorySlimCoordinator
     from happyclaw.infra.agents.plugins.manager import PluginManager
     from happyclaw.infra.agents.providers import HostModelFactory, ProviderStore
@@ -44,6 +48,7 @@ class AgentManagerBase:
     _config: HappyClawConfig
     _harness_manager: HarnessAgentManager | None
     _plugin_manager: PluginManager | None
+    _expert_catalog: ExpertCatalog | None
     _connector_svc: ConnectorService
     _providers: ProviderStore
     _host_models: HostModelFactory
@@ -60,8 +65,10 @@ class AgentManagerBase:
     _connector_user_override: dict[str, int]
     _plugin_tool_labels: dict[str, dict[str, str]]
     _teams: TeamService
+    _team_processor: Any | None
     _lock: asyncio.Lock
     _agent_lifecycle_locks: dict[str, asyncio.Lock]
+    _thread_execution_locks: dict[tuple[str, str], asyncio.Lock]
     # Pooled harness instances: one per (expert, project directory).
     _workspace_pool: dict[str, dict[str, str]]
     _pool_workspaces: dict[str, str]
@@ -169,7 +176,11 @@ class AgentManagerBase:
         raise NotImplementedError
 
     def _build_harness_config(
-        self, row: AgentRow, *, workspace_override: Path | None = None
+        self,
+        row: AgentRow,
+        *,
+        workspace_override: Path | None = None,
+        plugin_backend: str | None = None,
     ) -> HarnessAgentConfig:
         raise NotImplementedError
 
@@ -181,7 +192,10 @@ class AgentManagerBase:
     ) -> int | None:
         raise NotImplementedError
 
-    def _dsh(self) -> Any:
+    def _dsh(self) -> DshRuntime:
+        raise NotImplementedError
+
+    def _mcp(self) -> ConnectorCoordinator:
         raise NotImplementedError
 
     def get_agent(self, agent_id: str) -> HarnessAgent:
@@ -202,12 +216,23 @@ class AgentManagerBase:
     ) -> Any:
         raise NotImplementedError
 
+    def _agently_write_interrupts(self, user_id: int | None) -> dict[str, Any]:
+        raise NotImplementedError
+
     def _merge_agently_write_interrupts(
         self, cfg: HarnessAgentConfig, user_id: int | None
     ) -> HarnessAgentConfig:
         raise NotImplementedError
 
     def _apply_team_host_config(self, cfg: HarnessAgentConfig, row: Any) -> HarnessAgentConfig:
+        raise NotImplementedError
+
+    def _apply_peer_profile_metadata(
+        self,
+        metadata: dict[str, Any],
+        agent_id: str,
+        row_description: str | None,
+    ) -> None:
         raise NotImplementedError
 
     def _backend_workspace_for_row(
@@ -229,10 +254,16 @@ class AgentManagerBase:
     def _resolve_configured_fallback_model_ref(self) -> str | None:
         raise NotImplementedError
 
+    def get_thread_model(self, agent_id: str, thread_id: str) -> str | None:
+        raise NotImplementedError
+
     def _dsh_plugin_tools(self, row: Any, *, reserved: Sequence[Any]) -> list[Any]:
         raise NotImplementedError
 
     def _resolve_skill_package_dirs(self, agent_id: str) -> list[str]:
+        raise NotImplementedError
+
+    def _skill_package_store(self) -> Any:
         raise NotImplementedError
 
     def _normalize_skills_dir_config(self, value: Any) -> list[str]:
@@ -250,6 +281,33 @@ class AgentManagerBase:
         raise NotImplementedError
 
     def _unavailable_error(self, agent_id: str) -> HappyClawError:
+        raise NotImplementedError
+
+    def _require_live_agent(self, agent_id: str) -> None:
+        raise NotImplementedError
+
+    def _track_invocation(self, agent_id: str) -> AbstractAsyncContextManager[None]:
+        raise NotImplementedError
+
+    def _ensure_reclaim_task(self) -> None:
+        raise NotImplementedError
+
+    async def _dispatch_agent_id(self, agent_id: str, thread_id: str) -> str:
+        raise NotImplementedError
+
+    def _apply_pending_bootstrap_graph_refresh(self, agent_id: str) -> None:
+        raise NotImplementedError
+
+    def _prepare_stream_request(self, agent_id: str, request: dict[str, Any]) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def _stream_model_label(self, agent_id: str, request: dict[str, Any], thread_id: str) -> str:
+        raise NotImplementedError
+
+    async def _finalize_session_workspace(self, agent_id: str, thread_id: str) -> None:
+        raise NotImplementedError
+
+    def thread_workspace_path(self, agent_id: str, thread_id: str) -> Path | None:
         raise NotImplementedError
 
     def workspace_for_agent(self, agent_id: str) -> Any | None:

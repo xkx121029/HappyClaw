@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
+import logging
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -11,10 +12,14 @@ from happyclaw.api.deps import get_server, require_permission
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.setup.tls.manager import get_tls_manager
 from happyclaw.infra.setup.tls.modes import is_issue_eligible, validate_issue_domain
-from happyclaw.infra.setup.tls.preflight import PreflightResult
 from happyclaw.infra.utils.locale import resolve_request_locale
 
+if TYPE_CHECKING:
+    from happyclaw.infra.setup.tls.preflight import PreflightResult
+
 router = APIRouter()
+
+logger = logging.getLogger(__name__)
 
 
 class PreflightBody(BaseModel):
@@ -108,5 +113,8 @@ async def tls_issue(
     except RuntimeError as exc:
         if "already in progress" in str(exc):
             raise HappyClawError.localized(ErrorCode.TLS_ISSUE_IN_PROGRESS, locale) from exc
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        logger.exception("TLS certificate issuance failed")
+        raise HTTPException(
+            status_code=400, detail="证书签发失败，请稍后重试并查看服务端日志。"
+        ) from exc
     return _preflight_response(result)

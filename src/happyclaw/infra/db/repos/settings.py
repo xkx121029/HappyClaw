@@ -28,6 +28,26 @@ class SettingsRepo:
         with self._db.transaction() as conn:
             conn.execute("DELETE FROM settings WHERE key = ?", (key,))
 
+    def list_prefix(self, prefix: str) -> dict[str, str]:
+        """Return every key/value whose key starts with *prefix*.
+
+        ``%`` and ``_`` inside the prefix are escaped so a caller can use a
+        literal dotted namespace (``plugins.backend``) safely.
+        """
+
+        escaped = (
+            str(prefix)
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                "SELECT key, value FROM settings WHERE key LIKE ? ESCAPE '\\'",
+                (f"{escaped}%",),
+            ).fetchall()
+        return {str(row["key"]): str(row["value"]) for row in rows}
+
     def get_active_model(self) -> tuple[str, str]:
         """Return (provider_name, model_id); empty strings if not set."""
         raw = self.get(self._KEY_ACTIVE_MODEL) or ""

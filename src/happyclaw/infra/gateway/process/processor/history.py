@@ -208,9 +208,15 @@ class HistoryMixin(_ProcessorBase):
     ) -> None:
         """Keep partial tokens (and any error) when a turn is stopped or fails."""
         self._touch_thread_after_turn(thread_id, title_source)
-        await self._record_turn_history(thread_id, tracker)
+        await self._record_turn_history(thread_id, tracker, failed=True)
 
-    async def _record_turn_history(self, thread_id: str, tracker: TurnHistoryTracker) -> None:
+    async def _record_turn_history(
+        self,
+        thread_id: str,
+        tracker: TurnHistoryTracker,
+        *,
+        failed: bool = False,
+    ) -> None:
         if self._thread_message_repo is None:
             return
         items = tuple(tracker.inputs)
@@ -225,6 +231,41 @@ class HistoryMixin(_ProcessorBase):
                 exc_info=True,
             )
         self._write_shadow_history(thread_id, items)
+        self._auto_learn_turn(thread_id, items, failed=failed)
+
+    def _auto_learn_turn(
+        self,
+        thread_id: str,
+        items: Sequence[ThreadMessageInput],
+        *,
+        failed: bool,
+    ) -> None:
+        """Feed a finished turn into the cognitive layer (best effort).
+
+        Runs synchronously: two small JSON writes per turn, and one induction
+        pass every ``batch_size`` turns. Any failure is logged at debug level
+        and dropped — autonomous learning must never fail a chat turn.
+        """
+        from happyclaw.infra.cognition.autolearn import (  # noqa: PLC0415
+            AutoLearner,
+            autolearn_enabled,
+        )
+        from happyclaw.infra.cognition.rules import RuleBook  # noqa: PLC0415
+        from happyclaw.infra.utils.paths import PathLayout  # noqa: PLC0415
+
+        if not autolearn_enabled():
+            return
+        paths = getattr(self._agent_manager, "paths", None)
+        if not isinstance(paths, PathLayout):
+            return
+        try:
+            AutoLearner(paths, rule_book=RuleBook(paths)).observe(
+                items,
+                agent_id=self._thread_agent_id(thread_id),
+                failed=failed,
+            )
+        except Exception:
+            logger.debug("auto-learn failed thread=%s", thread_id, exc_info=True)
 
     async def _append_slash_checkpoint(
         self,

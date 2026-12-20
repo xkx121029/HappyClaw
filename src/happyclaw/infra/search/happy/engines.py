@@ -13,14 +13,15 @@ from __future__ import annotations
 import logging
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import Awaitable, Callable
+from typing import Any, cast
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from .models import RawResult
 
@@ -150,7 +151,7 @@ def _parse_ddg_html(html: str, limit: int) -> list[RawResult]:
         a = node.select_one("a.result__a")
         if not a:
             continue
-        url = _unwrap_url(a.get("href", ""))
+        url = _unwrap_url(cast("str", a.get("href", "")))
         if not url.startswith(("http://", "https://")):
             continue
         snip_node = node.select_one(".result__snippet")
@@ -165,7 +166,7 @@ def _parse_ddg_lite(html: str, limit: int) -> list[RawResult]:
     soup = BeautifulSoup(html, "html.parser")
     results: list[RawResult] = []
     for a in soup.select("a.result-link"):
-        url = _unwrap_url(a.get("href", ""))
+        url = _unwrap_url(cast("str", a.get("href", "")))
         if not url.startswith(("http://", "https://")):
             continue
         snip = a.find_next("td", class_="result-snippet")
@@ -206,7 +207,7 @@ async def _ddg_instant(ctx: EngineContext) -> list[RawResult]:
                 len(out) + 1,
             )
         )
-    topics: list = list(data.get("RelatedTopics") or [])
+    topics: list[dict[str, Any]] = list(data.get("RelatedTopics") or [])
     nested = [t for t in topics if isinstance(t, dict) and "Topics" in t]
     for group in nested:
         topics.extend(group.get("Topics") or [])
@@ -405,12 +406,12 @@ async def _bing_html(ctx: EngineContext) -> list[RawResult]:
     for node in soup.select("li.b_algo")[: ctx.limit]:
         a = node.select_one("h2 a")
         cap = node.select_one(".b_caption p") or node.select_one("p")
-        if not a or not a.get("href", "").startswith(("http://", "https://")):
+        if not a or not cast("str", a.get("href", "")).startswith(("http://", "https://")):
             continue
         out.append(
             _mk(
                 a.get_text(" ", strip=True),
-                a["href"],
+                cast("str", a["href"]),
                 cap.get_text(" ", strip=True) if cap else "",
                 len(out) + 1,
             )
@@ -431,12 +432,12 @@ async def _baidu_html(ctx: EngineContext) -> list[RawResult]:
     for node in soup.select(".result, .c-container")[: ctx.limit]:
         a = node.select_one("h3 a")
         cap = node.select_one(".c-abstract") or node.select_one(".c-span-last")
-        href = a.get("href") if a else ""
+        href: str = cast("str", a.get("href") if a else "")
         if not href or not href.startswith(("http://", "https://")):
             continue
         out.append(
             _mk(
-                a.get_text(" ", strip=True),
+                cast("Tag", a).get_text(" ", strip=True),
                 href,
                 cap.get_text(" ", strip=True) if cap else "",
                 len(out) + 1,
@@ -456,7 +457,7 @@ async def _so360_html(ctx: EngineContext) -> list[RawResult]:
         a = node.select_one("h3 a")
         if not a:
             continue
-        href = a.get("data-mdurl") or a.get("href") or ""
+        href: str = cast("str", a.get("data-mdurl") or a.get("href") or "")
         if not href.startswith(("http://", "https://")):
             continue
         cap = node.select_one(".res-desc") or node.select_one("p")
@@ -481,12 +482,12 @@ async def _mojeek(ctx: EngineContext) -> list[RawResult]:
     for node in soup.select("li.results-standard, .result")[: ctx.limit]:
         a = node.select_one("h2 a") or node.select_one("a.ob")
         cap = node.select_one("p.s") or node.select_one("p")
-        if not a or not a.get("href", "").startswith(("http://", "https://")):
+        if not a or not cast("str", a.get("href", "")).startswith(("http://", "https://")):
             continue
         out.append(
             _mk(
                 a.get_text(" ", strip=True),
-                a["href"],
+                cast("str", a["href"]),
                 cap.get_text(" ", strip=True) if cap else "",
                 len(out) + 1,
             )

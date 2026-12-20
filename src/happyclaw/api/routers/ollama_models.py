@@ -126,21 +126,17 @@ async def list_ollama_models(
         if isinstance(api_exc, OSError | ImportError) or _is_ollama_connection_error(api_exc):
             raise HTTPException(
                 status_code=503,
-                detail=(
-                    str(api_exc)
-                    if isinstance(api_exc, OSError | ImportError)
-                    else "Failed to connect to Ollama. Please ensure Ollama is installed and running."
-                ),
+                detail="无法连接 Ollama，请确认 Ollama 已安装并运行。",
             ) from api_exc
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to list Ollama models: {api_exc}",
+            detail="获取 Ollama 模型列表失败。",
         ) from api_exc
 
     if not _ollama_service_enabled(server):
         raise HTTPException(
             status_code=503,
-            detail="Ollama service is disabled. Enable it from the provider card.",
+            detail="Ollama 服务未启用，请在 provider 卡片中启用。",
         )
     return []
 
@@ -237,7 +233,7 @@ async def cancel_ollama_download(
     if not success:
         raise HTTPException(
             status_code=404,
-            detail=f"Task {task_id} not found or not cancellable",
+            detail=f"任务 {task_id} 不存在或不可取消。",
         )
     return {"status": "cancelled", "task_id": task_id}
 
@@ -257,16 +253,17 @@ async def delete_ollama_model(
 
         apply_models_dir(_ollama_models_dir(server) or None)
     except (OSError, ImportError) as exc:
+        logger.exception("Ollama manager is unavailable")
         raise HTTPException(
             status_code=503,
-            detail=str(exc),
+            detail="本地 Ollama 组件不可用，请检查安装后重试。",
         ) from exc
 
     try:
         OllamaModelManager.delete_model(name)
     except Exception as exc:
         logger.exception("Failed to delete Ollama model: %s", exc)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail="删除模型失败，请稍后重试。") from exc
 
     return {"status": "deleted", "name": name}
 
@@ -365,7 +362,7 @@ async def put_ollama_service(
         try:
             normalized = normalize_models_dir(body.models_dir)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail="Ollama 模型目录必须是绝对路径。") from exc
         server.services.settings_repo.set(SETTINGS_KEY_MODELS_DIR, normalized)
         models_dir_changed = normalized != previous_dir
 
@@ -386,14 +383,20 @@ async def put_ollama_service(
             try:
                 start_ollama_service()
             except Exception as exc:
-                raise HTTPException(status_code=503, detail=str(exc)) from exc
+                logger.exception("Ollama service restart failed")
+                raise HTTPException(
+                    status_code=503, detail="Ollama 服务重启失败，请检查安装后重试。"
+                ) from exc
     elif enabled:
         if models_dir_changed:
             stop_ollama_service()
         try:
             start_ollama_service()
         except Exception as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+            logger.exception("Ollama service start failed")
+            raise HTTPException(
+                status_code=503, detail="Ollama 服务启动失败，请检查安装后重试。"
+            ) from exc
     else:
         stop_ollama_service()
     return _service_status(

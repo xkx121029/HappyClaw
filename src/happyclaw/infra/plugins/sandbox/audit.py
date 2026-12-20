@@ -23,8 +23,8 @@ complete host path. Durable JSONL sinks live in
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Protocol
+from datetime import UTC, datetime
+from typing import Any, Protocol, cast
 from uuid import uuid4
 
 __all__ = [
@@ -121,7 +121,7 @@ def new_audit_record(
     clipped_reason, reason_cut = clip_text(reason, MAX_REASON_CHARS)
     return SandboxAuditRecord(
         record_id=uuid4().hex,
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         plugin_id=plugin_id,
         tool_name=tool_name,
         operation=operation,
@@ -130,7 +130,7 @@ def new_audit_record(
         stage=stage,
         error_code=error_code,
         root_error_code=root_error_code,
-        reason=clipped_reason,
+        reason=cast("str", clipped_reason),
         truncated=target_cut or reason_cut,
     )
 

@@ -160,6 +160,8 @@ export default function ChannelsPanel({ agentId }: ChannelsPanelProps) {
       }
     }
     return map;
+  // catalogVersion 用于在插件通道目录变化时强制重建映射；它不参与计算，但必须保留为依赖。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channels, catalogVersion]);
 
   const { featuredChannelKeys, moreChannelKeys } = useMemo(() => {

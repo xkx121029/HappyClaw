@@ -62,6 +62,7 @@ import AgentExpertsTable from "./components/AgentExpertsTable";
 import ExpertMarketTab from "./components/ExpertMarketTab";
 import { HappyClawEmptyMascot } from "../../components/EmptyState";
 import { isOwnedExpert, ownedExperts } from "../../utils/sharedExpert";
+import { isTeamAgent } from "../../utils/teamAgent";
 import {
   matchesExpertLocation,
   type ExpertLocationFilter,
@@ -80,6 +81,7 @@ function tabFromQuery(raw: string | null): TabKey | null {
 }
 
 type ViewMode = "card" | "table";
+type ScopeFilter = "all" | "library" | "run";
 const VIEW_STORAGE_KEY = "happyclaw:experts-view";
 
 function loadViewMode(): ViewMode {
@@ -182,6 +184,7 @@ export default function ExpertsPage() {
   const searchNeedle = searchQuery.trim().toLowerCase();
   const [locationFilter, setLocationFilter] =
     useState<ExpertLocationFilter>("all");
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -262,11 +265,12 @@ export default function ExpertsPage() {
   const ownedAgents = useMemo(() => ownedExperts(agents), [agents]);
   const [localAgents, setLocalAgents] = useState<HappyClawAgent[]>(agents);
   const expertAgents = useMemo(
-    () => localAgents.filter((item) => item.kind !== "team"),
+    () =>
+      localAgents.filter((item) => !isTeamAgent(item) && item.kind !== "bao"),
     [localAgents],
   );
   const teamAgents = useMemo(
-    () => localAgents.filter((item) => item.kind === "team"),
+    () => localAgents.filter((item) => isTeamAgent(item)),
     [localAgents],
   );
   const visibleExpertAgents = useMemo(
@@ -274,14 +278,18 @@ export default function ExpertsPage() {
       expertAgents.filter(
         (agent) =>
           matchesExpertLocation(agent, locationFilter) &&
+          (scopeFilter === "all" ||
+            (scopeFilter === "library" && agent.scope_visibility !== "run") ||
+            (scopeFilter === "run" && agent.scope_visibility === "run")) &&
           textMatchesQuery(
             searchNeedle,
             agent.name,
             agent.description,
             agent.template_name,
+            agent.capability_summary,
           ),
       ),
-    [expertAgents, locationFilter, searchNeedle],
+    [expertAgents, locationFilter, scopeFilter, searchNeedle],
   );
   const visibleTeamAgents = useMemo(
     () =>
@@ -307,7 +315,9 @@ export default function ExpertsPage() {
     () =>
       agents.filter(
         (item) =>
-          item.kind !== "team" && (isOwnedExpert(item) || item.is_shared),
+          !isTeamAgent(item) &&
+          item.kind !== "bao" &&
+          (isOwnedExpert(item) || item.is_shared),
       ),
     [agents],
   );
@@ -333,7 +343,7 @@ export default function ExpertsPage() {
         prev
           .filter((item) => item.agent_id !== agentId)
           .map((item) =>
-            item.kind === "team" && item.member_ids?.includes(agentId)
+            isTeamAgent(item) && item.member_ids?.includes(agentId)
               ? {
                   ...item,
                   member_ids: item.member_ids.filter((id) => id !== agentId),
@@ -528,6 +538,16 @@ export default function ExpertsPage() {
               {t("experts.totalAgents", { count: visibleExpertAgents.length })}
             </span>
             {locationFilterControl}
+            <Segmented
+              size="small"
+              value={scopeFilter}
+              onChange={(value) => setScopeFilter(value as ScopeFilter)}
+              options={[
+                { value: "all", label: t("experts.scope.all", "全部") },
+                { value: "library", label: t("experts.scope.library", "常驻") },
+                { value: "run", label: t("experts.scope.run", "临时") },
+              ]}
+            />
           </div>
           <div className={styles.gridToolbarRight}>
             {toolbarSearch}

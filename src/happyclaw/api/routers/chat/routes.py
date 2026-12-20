@@ -23,8 +23,6 @@ from happyclaw.infra.agents.experts.catalog import (
     welcome_payload_has_content,
 )
 from happyclaw.infra.agents.settings.profile import welcome_from_row
-from happyclaw.infra.agents.teams import is_team_agent
-from happyclaw.infra.agents.teams.welcome import team_host_welcome_payload
 from happyclaw.infra.gateway.hitl.coordinator import (
     HitlChannelCoordinator,
     HitlStreamContext,
@@ -64,6 +62,9 @@ async def get_chat_welcome(
     registry = server.app_runtime.agent_registry
     catalog = server.expert_catalog_lazy
     row = registry.get_row(agent_id)
+    from happyclaw.infra.agents.teams import is_team_agent  # noqa: PLC0415
+    from happyclaw.infra.agents.teams.welcome import team_host_welcome_payload  # noqa: PLC0415
+
     if is_team_agent(row):
         team_payload = await team_host_welcome_payload(row, registry, catalog)
         return {**team_payload, "task_examples": None}

@@ -95,10 +95,11 @@ def _post_json(path: str, body: dict[str, Any]) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
             raw = response.read().decode() or "{}"
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode(errors="replace")[:200]
-        raise CloudError(f"HTTP {exc.code}: {detail}") from exc
+        logger.warning("tencent oauth gateway HTTP %s: %s", exc.code, exc.read()[:200])
+        raise CloudError(f"腾讯云 OAuth 网关返回错误（HTTP {exc.code}）") from exc
     except Exception as exc:  # noqa: BLE001 - surface any transport failure
-        raise CloudError(f"腾讯云 OAuth 网关不可达: {exc}") from exc
+        logger.warning("tencent oauth gateway unreachable: %s", exc)
+        raise CloudError("腾讯云 OAuth 网关不可达，请检查网络后重试") from exc
 
     try:
         parsed = json.loads(raw)
@@ -107,7 +108,8 @@ def _post_json(path: str, body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise CloudError("腾讯云 OAuth 网关返回了意外的内容")
     if "Error" in parsed:
-        raise CloudError(json.dumps(parsed["Error"], ensure_ascii=False))
+        logger.warning("tencent oauth gateway error: %s", parsed["Error"])
+        raise CloudError("腾讯云 OAuth 网关返回错误，请稍后重试")
     return parsed
 
 
@@ -1139,7 +1141,8 @@ def credential_from_tccli(path: Path) -> CloudCredential:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise CloudError(f"tccli 凭证无法读取: {exc}") from exc
+        logger.warning("failed to read tccli credential: %s", exc)
+        raise CloudError("tccli 凭证无法读取，请重新授权") from exc
     if not isinstance(raw, dict) or str(raw.get("type") or "") != "oauth":
         raise CloudError("tccli 凭证不是 OAuth 类型")
     oauth = raw.get("oauth") or {}

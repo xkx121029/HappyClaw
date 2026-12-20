@@ -23,8 +23,7 @@ export default function ChatEditExpertDrawer({
   const memberExperts = useMemo(
     () =>
       agents.filter(
-        (item) =>
-          item.kind !== "team" && (isOwnedExpert(item) || item.is_shared),
+        (item) => !isTeamAgent(item) && (isOwnedExpert(item) || item.is_shared),
       ),
     [agents],
   );

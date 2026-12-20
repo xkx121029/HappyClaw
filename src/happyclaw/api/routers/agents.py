@@ -18,6 +18,7 @@ from happyclaw.api.common.agent_runtime import AgentRuntimeFields, runtime_field
 from happyclaw.api.common.validators import assert_user_backend_root_dirs
 from happyclaw.api.common.workspace import require_agent_workspace
 from happyclaw.api.deps import current_user, get_server
+from happyclaw.infra.agents.capabilities import capabilities_for_row, capability_summary
 from happyclaw.infra.agents.experts.avatar import (
     agent_avatar_api_path,
     delete_workspace_avatar,
@@ -203,6 +204,7 @@ def _row_dict(
             if isinstance(raw_packages, list)
             else []
         )
+    caps = capabilities_for_row(row)
     payload: dict[str, Any] = {
         "id": row.id,
         "agent_id": row.agent_id,
@@ -232,9 +234,18 @@ def _row_dict(
         "is_owner": _same_user_id(row.user_id, viewer_user_id),
         "owner_username": owner_username,
         "kind": getattr(row, "kind", None) or "expert",
+        "capabilities": caps,
+        "capability_summary": capability_summary(caps),
+        "origin": getattr(row, "origin", "manual") or "manual",
+        "bao_scope": getattr(row, "bao_scope", None),
+        # ``visibility`` is the sharing audience; this is the library/run scope.
+        "scope_visibility": getattr(row, "visibility", "library") or "library",
         **agent_runtime_values(cfg),
     }
-    if payload["kind"] == "team":
+    is_team_host = payload["kind"] == "team" or (
+        payload["kind"] == "bao" and payload["bao_scope"] == "team"
+    )
+    if is_team_host:
         registry = getattr(getattr(server, "app_runtime", None), "agent_registry", None)
         teams = getattr(registry, "teams", None)
         if teams is not None:

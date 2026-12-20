@@ -653,6 +653,30 @@ class DshCatalogMixin(PluginManagerBase):
         )
         return report
 
+    def _dsh_build_plugin(self, plugin_id: str, install_dir: Path) -> dict[str, Any]:
+        """Run the Node/TypeScript/native build pipeline for one slot."""
+
+        from happyclaw.infra.agents.plugins.plugin_build import ensure_plugin_ready  # noqa: PLC0415
+
+        self._dsh_progress_update(
+            plugin_id,
+            phase="build",
+            progress=0.85,
+            message="正在构建插件（TypeScript / 原生模块）",
+        )
+
+        def on_output(line: str) -> None:
+            self._dsh_progress_update(plugin_id, detail=line[:300], progress=0.88)
+
+        result = ensure_plugin_ready(install_dir, on_output=on_output)
+        self._dsh_progress_update(
+            plugin_id,
+            detail=result.message[:300],
+            progress=0.9,
+            error_code=result.code,
+        )
+        return result.to_dict()
+
     def install_dsh_market(
         self,
         plugin_id: str,
@@ -702,20 +726,31 @@ class DshCatalogMixin(PluginManagerBase):
             raise _market_happyclaw_error(failure) from failure
 
         dependency = self._dsh_install_dependencies(plugin_id, result.install_dir)
+        build = (
+            {
+                "ok": False,
+                "code": dependency.get("code"),
+                "stage": "dependencies",
+                "message": "依赖安装失败，跳过构建",
+            }
+            if dependency["status"] == "failed"
+            else self._dsh_build_plugin(plugin_id, result.install_dir)
+        )
         self._dsh_progress_update(
-            plugin_id, phase="probe", progress=0.9, message="正在做运行时能力探针"
+            plugin_id, phase="probe", progress=0.92, message="正在做运行时能力探针"
         )
         runtime = self._dsh_runtime_status(plugin_id, probe=True)
         if dependency["status"] == "failed":
             status = "installed_dependency_failed"
-        elif runtime["status"] == "visible":
-            status = "installed"
-        else:
+        elif not build.get("ok") or runtime["status"] != "visible":
             status = "installed_not_ready"
+        else:
+            status = "installed"
+        error_code = dependency.get("code") or build.get("code") or runtime.get("error_code")
         self._dsh_progress_finish(
             plugin_id,
             status="ok" if status == "installed" else "not_ready",
-            error_code=dependency.get("code") or runtime.get("error_code"),
+            error_code=str(error_code) if error_code else None,
         )
         return {
             "plugin_id": result.plugin_id,
@@ -724,6 +759,7 @@ class DshCatalogMixin(PluginManagerBase):
             "install_dir": str(result.install_dir),
             "status": status,
             "dependency": dependency,
+            "build": build,
             "runtime": runtime,
         }
 
@@ -766,20 +802,31 @@ class DshCatalogMixin(PluginManagerBase):
             raise _market_happyclaw_error(failure) from failure
 
         dependency = self._dsh_install_dependencies(plugin_id, result.install_dir)
+        build = (
+            {
+                "ok": False,
+                "code": dependency.get("code"),
+                "stage": "dependencies",
+                "message": "依赖安装失败，跳过构建",
+            }
+            if dependency["status"] == "failed"
+            else self._dsh_build_plugin(plugin_id, result.install_dir)
+        )
         self._dsh_progress_update(
-            plugin_id, phase="probe", progress=0.9, message="正在做运行时能力探针"
+            plugin_id, phase="probe", progress=0.92, message="正在做运行时能力探针"
         )
         runtime = self._dsh_runtime_status(plugin_id, probe=True)
         if dependency["status"] == "failed":
             status = "upgraded_dependency_failed"
-        elif runtime["status"] == "visible":
-            status = "upgraded"
-        else:
+        elif not build.get("ok") or runtime["status"] != "visible":
             status = "upgraded_not_ready"
+        else:
+            status = "upgraded"
+        error_code = dependency.get("code") or build.get("code") or runtime.get("error_code")
         self._dsh_progress_finish(
             plugin_id,
             status="ok" if status == "upgraded" else "not_ready",
-            error_code=dependency.get("code") or runtime.get("error_code"),
+            error_code=str(error_code) if error_code else None,
         )
         return {
             "plugin_id": result.plugin_id,
@@ -789,6 +836,7 @@ class DshCatalogMixin(PluginManagerBase):
             "install_dir": str(result.install_dir),
             "status": status,
             "dependency": dependency,
+            "build": build,
             "runtime": runtime,
         }
 

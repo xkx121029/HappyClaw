@@ -142,12 +142,12 @@ def configure_browser_idle_timeout(timeout_minutes: int) -> None:
 
 
 def harness_settings_for_screenshots_dir(screenshots_dir: Path) -> Any | None:
-    """Build :class:`HappyClawSettings` when happyclaw-browser is installed."""
+    """Build :class:`HappyclawSettings` when happyclaw-browser is installed."""
     try:
-        from happyclaw_browser.settings import HappyClawSettings
+        from happyclaw_browser import HappyclawSettings
     except ImportError:
         return None
-    return HappyClawSettings(screenshots_dir=screenshots_dir.resolve())
+    return HappyclawSettings(screenshots_dir=screenshots_dir.resolve())
 
 
 def legacy_harness_screenshots_dir() -> Path:

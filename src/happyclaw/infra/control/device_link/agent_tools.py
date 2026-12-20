@@ -91,7 +91,8 @@ def _error(
 
 
 def _failure(tool: str, command: str, reply: dict[str, Any]) -> str:
-    err = reply.get("error") if isinstance(reply.get("error"), dict) else {}
+    raw_err = reply.get("error")
+    err: dict[str, Any] = raw_err if isinstance(raw_err, dict) else {}
     return _dumps(
         {
             "ok": False,
@@ -347,7 +348,7 @@ def build_device_link_tools(
             return reply
         if not reply.get("ok"):
             return _failure(PHONE_SCREENSHOT, "screen.screenshot", reply)
-        result = reply.get("result") if isinstance(reply.get("result"), dict) else {}
+        result = _result_of(reply)
         artifact = reply.get("artifact")
         width, height = _parse_png_size(artifact)
         return _dumps(
@@ -379,7 +380,7 @@ def build_device_link_tools(
             return reply
         if not reply.get("ok"):
             return _failure(PHONE_UI_TREE, "screen.tree", reply)
-        result = reply.get("result") if isinstance(reply.get("result"), dict) else {}
+        result = _result_of(reply)
         return _dumps(
             {
                 "ok": True,
@@ -557,8 +558,8 @@ def build_device_link_tools(
                 PHONE_TIME_CONTEXT, "alarm.list", {}, config=config, user_repo=user_repo
             ),
         )
-        calendar = _as_dict(calendar_reply)  # type: ignore[arg-type]
-        alarm = _as_dict(alarm_reply)  # type: ignore[arg-type]
+        calendar = _as_dict(calendar_reply)
+        alarm = _as_dict(alarm_reply)
         for name, payload in (("calendar.list", calendar), ("alarm.list", alarm)):
             if not payload.get("ok", False) and payload.get("code") == "DEVICE_OFFLINE":
                 return _dumps(
@@ -572,8 +573,8 @@ def build_device_link_tools(
                     }
                 )
 
-        calendar_result = calendar.get("result") if isinstance(calendar.get("result"), dict) else {}
-        alarm_result = alarm.get("result") if isinstance(alarm.get("result"), dict) else {}
+        calendar_result = _result_of(calendar)
+        alarm_result = _result_of(alarm)
         cron_jobs = _cron_snapshot(cron_manager)
 
         calendar_events = calendar_result.get("items")

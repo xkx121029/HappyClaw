@@ -175,7 +175,7 @@ export function ProviderConfigModal({
         );
       }
     },
-    [apiPrefix, draftModels, form, isOnnx, onSaved, provider.id, t],
+    [apiPrefix, draftModels, form, isOnnx, message, onSaved, provider.id, t],
   );
 
   const stopOllamaPolling = useCallback(() => {
@@ -250,6 +250,7 @@ export function ProviderConfigModal({
     }
   }, [
     enableModelAfterDownload,
+    message,
     t,
     onSaved,
     fetchOllamaModels,
@@ -447,14 +448,14 @@ export function ProviderConfigModal({
         message.error(error || t("models.onnxDownloadFailed"));
       }
     },
-    [enableModelAfterDownload, refreshDownloadedIds, t],
+    [enableModelAfterDownload, message, refreshDownloadedIds, t],
   );
 
   const dismissDownloadProgressToBackground = useCallback(() => {
     setDownloadProgressOpen(false);
     setOnnxDownloadProgressHandler(undefined);
     message.info(t("models.localDownloadBackground"));
-  }, [t]);
+  }, [message, t]);
 
   const runOnnxDownloadWithProgress = useCallback(
     async (modelId: string) => {
@@ -496,7 +497,7 @@ export function ProviderConfigModal({
         );
       }
     },
-    [handleOnnxDownloadTerminal, t],
+    [handleOnnxDownloadTerminal, message, t],
   );
 
   // If progress UI remounts / reopens while a watch is running, re-attach handler.
@@ -594,6 +595,8 @@ export function ProviderConfigModal({
       formatSizeGb,
       isOllama,
       isOnnx,
+      message,
+      modal,
       onnxSizeById,
       runOnnxDownloadWithProgress,
       startOllamaPolling,
@@ -676,6 +679,9 @@ export function ProviderConfigModal({
       })),
     );
     setFormDirty(false);
+    // 只在打开弹窗或切换 provider 时回填表单；把 provider 字段放进依赖会让
+    // 后台刷新/本地模型开关把用户正在编辑的内容重置掉。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, provider.id, form]);
 
   const handleModelsChange = (models: ProviderModel[]) => {
@@ -1201,7 +1207,10 @@ export function ProviderConfigModal({
       {/* ===== Ollama local models section ===== */}
       {isOllama && (
         <>
-          <Divider orientation="left" style={{ fontSize: "var(--fn-text-xs)", marginTop: 24 }}>
+          <Divider
+            orientation="left"
+            style={{ fontSize: "var(--fn-text-xs)", marginTop: 24 }}
+          >
             {t("models.ollamaLocalModels")}
           </Divider>
 
@@ -1267,7 +1276,12 @@ export function ProviderConfigModal({
                       }}
                     >
                       <div>
-                        <span style={{ fontSize: "var(--fn-text-xs)", fontWeight: 500 }}>
+                        <span
+                          style={{
+                            fontSize: "var(--fn-text-xs)",
+                            fontWeight: 500,
+                          }}
+                        >
                           {m.name}
                         </span>
                         {m.size > 0 && (

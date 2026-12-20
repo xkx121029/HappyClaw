@@ -19,6 +19,23 @@ class SkillPackageTooLarge(SkillPackageError):
     """A resolved skill package exceeded a safety limit."""
 
 
+def skill_import_failure_reason(exc: BaseException) -> str:
+    """User-facing Chinese reason for a failed skill import.
+
+    The exception text stays in the server log: it carries archive entry names,
+    fetch URLs and parser details that mean nothing to the local owner.
+    """
+    if isinstance(exc, SkillPackageTooLarge):
+        return "技能包超出体积限制。"
+    if isinstance(exc, SkillPackageError):
+        return "技能包内容不完整或格式不正确。"
+    if isinstance(exc, ValueError):
+        return "技能信息不合法，请检查名称、版本或来源地址。"
+    if isinstance(exc, RuntimeError):
+        return "技能安装过程出现异常，请稍后重试。"
+    return "下载技能包失败，请检查网络或来源地址。"
+
+
 @dataclass(frozen=True)
 class ResolvedSkillPackage:
     """Canonical package produced by any skill source adapter."""

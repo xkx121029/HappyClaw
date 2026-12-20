@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from happyclaw.config import HappyClawConfig, load_config
 
@@ -48,7 +48,6 @@ class LocalConfigService:
         The file is rewritten via ``HappyClawConfig``'s own serialization so the
         rest of the document stays intact.
         """
-        config = self.load()
         raw = json.loads(self._path.read_text(encoding="utf-8"))
         raw["backup"] = asdict(backup)
         self._path.write_text(

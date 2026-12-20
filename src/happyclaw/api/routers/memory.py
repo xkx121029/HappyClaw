@@ -866,7 +866,7 @@ def _validated_aux_model(value: Any, providers: Any) -> str | None:
     if not providers.is_model_ref_usable(ref):
         raise HTTPException(
             status_code=400,
-            detail=f"aux_model {ref!r} is not an enabled model on a usable provider",
+            detail=f"辅助模型 {ref!r} 未在可用的 provider 上启用。",
         )
     return ref
 
@@ -890,7 +890,7 @@ def _coerce_aux_max_tokens(value: Any) -> int | None:
 def _coerce_aux_extra_body(value: Any) -> dict[str, Any] | None:
     """Normalize the aux ``extra_body``; empty object resets to unset."""
     if not isinstance(value, dict):
-        raise HTTPException(status_code=400, detail="extract_extra_body must be a JSON object")
+        raise HTTPException(status_code=400, detail="extract_extra_body 必须是 JSON 对象。")
     return dict(value) or None
 
 
@@ -939,7 +939,7 @@ async def put_extract_config(
         mode = str(patch["extract_trigger_mode"])
         if mode not in ("idle", "interval"):
             raise HTTPException(
-                status_code=400, detail="extract_trigger_mode must be 'idle' or 'interval'"
+                status_code=400, detail="extract_trigger_mode 必须是 'idle' 或 'interval'。"
             )
         merged["extract_trigger_mode"] = mode
     if "extract_idle_seconds" in patch:

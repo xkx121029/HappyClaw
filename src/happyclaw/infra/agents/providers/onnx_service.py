@@ -477,14 +477,15 @@ async def probe_local_model(model: str) -> dict[str, Any]:
     Runs entirely on-device: it must not issue any network request.
     """
     if not model:
-        return {"ok": False, "error": "no ONNX model selected"}
+        return {"ok": False, "error": "未选择本地嵌入模型。"}
     try:
         model = assert_catalog_model(model)
         await ensure_local_embedding_deps_async(allow_install=True)
     except (ValueError, RuntimeError) as exc:
-        return {"ok": False, "error": str(exc)}
+        logger.warning("Local embedding deps unavailable: %s", exc)
+        return {"ok": False, "error": "本地嵌入组件不可用，请检查安装后重试。"}
     if not is_model_downloaded(model):
-        return {"ok": False, "error": "model is not downloaded yet; download it before testing"}
+        return {"ok": False, "error": "模型尚未下载，请先下载后再测试。"}
 
     def _run() -> int:
         vectors = embed_texts(model, [_LOCAL_PROBE_TEXT])
@@ -497,7 +498,8 @@ async def probe_local_model(model: str) -> dict[str, Any]:
         loop = asyncio.get_running_loop()
         dim = await loop.run_in_executor(None, _run)
     except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+        logger.warning("Local embedding probe failed: %s", exc)
+        return {"ok": False, "error": "本地模型运行失败，请稍后重试。"}
     return {"ok": True, "latency_ms": (time.perf_counter() - started) * 1000.0, "dim": dim}
 
 

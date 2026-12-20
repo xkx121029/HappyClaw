@@ -1,0 +1,195 @@
+/* ==========================================================================
+   HappyClaw design tokens — the single source of truth for the new console.
+   Every component consumes these variables; no component hard-codes a color.
+   ========================================================================== */
+
+:root {
+  /* ---- accent palettes (hue / saturation / lightness) ------------------- */
+  --hc-h: 350;
+  --hc-s: 72%;
+  --hc-l: 62%;
+
+  /* ---- type ------------------------------------------------------------ */
+  --hc-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --hc-font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo,
+    Consolas, "Liberation Mono", monospace;
+  --hc-fs-scale: 1;
+  --hc-fs-2xs: max(12px, calc(12px * var(--hc-fs-scale)));
+  --hc-fs-xs: calc(13px * var(--hc-fs-scale));
+  --hc-fs-sm: calc(14px * var(--hc-fs-scale));
+  --hc-fs-md: calc(15px * var(--hc-fs-scale));
+  --hc-fs-lg: calc(16px * var(--hc-fs-scale));
+  --hc-fs-xl: calc(20px * var(--hc-fs-scale));
+  --hc-fs-2xl: calc(24px * var(--hc-fs-scale));
+  --hc-fs-3xl: calc(32px * var(--hc-fs-scale));
+  --hc-lh-tight: 1.28;
+  --hc-lh-normal: 1.55;
+  --hc-lh-relaxed: 1.72;
+  --hc-fw-regular: 400;
+  --hc-fw-medium: 500;
+  --hc-fw-semibold: 600;
+
+  /* ---- space (4px grid) ------------------------------------------------ */
+  --hc-sp-2xs: 4px;
+  --hc-sp-dense: 6px;
+  --hc-sp-xs: 8px;
+  --hc-sp-sm: 12px;
+  --hc-sp-md: 16px;
+  --hc-sp-lg: 20px;
+  --hc-sp-xl: 24px;
+  --hc-sp-2xl: 32px;
+  --hc-sp-3xl: 48px;
+
+  /* ---- radius ---------------------------------------------------------- */
+  --hc-radius-factor: 1;
+  --hc-r-xs: calc(4px * var(--hc-radius-factor));
+  --hc-r-sm: calc(6px * var(--hc-radius-factor));
+  --hc-r-md: calc(8px * var(--hc-radius-factor));
+  --hc-r-lg: calc(12px * var(--hc-radius-factor));
+  --hc-r-xl: calc(16px * var(--hc-radius-factor));
+  --hc-r-2xl: calc(22px * var(--hc-radius-factor));
+  --hc-r-full: 999px;
+
+  /* ---- control heights ------------------------------------------------- */
+  --hc-ctl-sm: 28px;
+  --hc-ctl-md: 34px;
+  --hc-ctl-lg: 40px;
+
+  /* ---- layout ---------------------------------------------------------- */
+  --hc-sidebar-w: 248px;
+  --hc-sidebar-w-collapsed: 68px;
+  --hc-topbar-h: 56px;
+  --hc-tabbar-h: 58px;
+  --hc-content-max: 1200px;
+
+  /* ---- motion ---------------------------------------------------------- */
+  --hc-dur-1: 120ms;
+  --hc-dur-2: 180ms;
+  --hc-dur-3: 260ms;
+  --hc-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --hc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- z-index --------------------------------------------------------- */
+  --hc-z-sticky: 10;
+  --hc-z-drawer: 60;
+  --hc-z-modal: 70;
+  --hc-z-popover: 80;
+  --hc-z-toast: 90;
+  --hc-z-command: 100;
+
+  /* ---- brand ----------------------------------------------------------- */
+  --hc-brand: hsl(var(--hc-h) var(--hc-s) var(--hc-l));
+  --hc-brand-hover: hsl(var(--hc-h) var(--hc-s) calc(var(--hc-l) - 5%));
+  --hc-brand-active: hsl(var(--hc-h) var(--hc-s) calc(var(--hc-l) - 10%));
+  --hc-brand-soft: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.12);
+  --hc-brand-softer: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.07);
+  --hc-brand-line: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.32);
+  --hc-brand-contrast: #ffffff;
+  --hc-brand-ink: hsl(var(--hc-h) var(--hc-s) 40%);
+  --hc-focus-ring: 0 0 0 3px hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.32);
+}
+
+/* ---- accent presets ---------------------------------------------------- */
+[data-accent="rose"] { --hc-h: 350; --hc-s: 72%; --hc-l: 62%; }
+[data-accent="indigo"] { --hc-h: 243; --hc-s: 66%; --hc-l: 61%; }
+[data-accent="blue"] { --hc-h: 212; --hc-s: 82%; --hc-l: 56%; }
+[data-accent="teal"] { --hc-h: 174; --hc-s: 62%; --hc-l: 40%; }
+[data-accent="emerald"] { --hc-h: 158; --hc-s: 58%; --hc-l: 40%; }
+[data-accent="violet"] { --hc-h: 268; --hc-s: 62%; --hc-l: 62%; }
+[data-accent="amber"] { --hc-h: 32; --hc-s: 88%; --hc-l: 50%; }
+[data-accent="slate"] { --hc-h: 220; --hc-s: 12%; --hc-l: 46%; }
+
+/* ---- light theme ------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --hc-bg-app: #f5f6f8;
+  --hc-bg-surface: #ffffff;
+  --hc-bg-raised: #ffffff;
+  --hc-bg-sunken: #eceef2;
+  --hc-bg-inset: #f1f3f6;
+  --hc-bg-hover: rgba(17, 24, 39, 0.045);
+  --hc-bg-active: rgba(17, 24, 39, 0.075);
+  --hc-bg-selected: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.1);
+  --hc-bg-overlay: rgba(15, 18, 24, 0.42);
+
+  --hc-text-1: #14161a;
+  --hc-text-2: #4a5160;
+  --hc-text-3: #737b8a;
+  --hc-text-4: #9aa1ad;
+  --hc-text-inverse: #ffffff;
+
+  --hc-border-1: #e6e8ec;
+  --hc-border-2: #d5d9e0;
+  --hc-border-3: #b9bfc9;
+
+  --hc-success: #1f8f5f;
+  --hc-success-soft: rgba(31, 143, 95, 0.12);
+  --hc-warning: #a86a12;
+  --hc-warning-soft: rgba(168, 106, 18, 0.13);
+  --hc-danger: #cf3f3f;
+  --hc-danger-soft: rgba(207, 63, 63, 0.12);
+  --hc-info: #2f6fed;
+  --hc-info-soft: rgba(47, 111, 237, 0.12);
+
+  --hc-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --hc-shadow-2: 0 2px 8px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --hc-shadow-3: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 8px rgba(16, 24, 40, 0.06);
+  --hc-shadow-4: 0 24px 64px rgba(16, 24, 40, 0.18);
+
+  --hc-scrollbar: rgba(17, 24, 39, 0.18);
+  --hc-scrollbar-hover: rgba(17, 24, 39, 0.3);
+}
+
+/* ---- dark theme -------------------------------------------------------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --hc-bg-app: #0c0d10;
+  --hc-bg-surface: #14161a;
+  --hc-bg-raised: #1a1d23;
+  --hc-bg-sunken: #08090b;
+  --hc-bg-inset: #101216;
+  --hc-bg-hover: rgba(255, 255, 255, 0.055);
+  --hc-bg-active: rgba(255, 255, 255, 0.09);
+  --hc-bg-selected: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.18);
+  --hc-bg-overlay: rgba(0, 0, 0, 0.62);
+
+  --hc-text-1: #f1f2f4;
+  --hc-text-2: #a9aeb8;
+  --hc-text-3: #7f8592;
+  --hc-text-4: #5d636e;
+  --hc-text-inverse: #14161a;
+
+  --hc-border-1: #23262d;
+  --hc-border-2: #2f333b;
+  --hc-border-3: #414652;
+
+  --hc-success: #4cc38a;
+  --hc-success-soft: rgba(76, 195, 138, 0.16);
+  --hc-warning: #e0a94a;
+  --hc-warning-soft: rgba(224, 169, 74, 0.16);
+  --hc-danger: #f0736f;
+  --hc-danger-soft: rgba(240, 115, 111, 0.16);
+  --hc-info: #6f9dff;
+  --hc-info-soft: rgba(111, 157, 255, 0.16);
+
+  --hc-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --hc-shadow-2: 0 2px 10px rgba(0, 0, 0, 0.55);
+  --hc-shadow-3: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --hc-shadow-4: 0 28px 72px rgba(0, 0, 0, 0.7);
+
+  --hc-scrollbar: rgba(255, 255, 255, 0.16);
+  --hc-scrollbar-hover: rgba(255, 255, 255, 0.28);
+
+  --hc-brand-ink: hsl(var(--hc-h) var(--hc-s) 72%);
+  --hc-brand-soft: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.2);
+  --hc-brand-softer: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.12);
+  --hc-brand-line: hsl(var(--hc-h) var(--hc-s) var(--hc-l) / 0.42);
+}
+
+/* ---- radius / type scale switches -------------------------------------- */
+[data-radius="sharp"] { --hc-radius-factor: 0.55; }
+[data-radius="round"] { --hc-radius-factor: 1.5; }
+[data-font-scale="compact"] { --hc-fs-scale: 0.96; }
+[data-font-scale="large"] { --hc-fs-scale: 1.07; }

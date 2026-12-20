@@ -77,6 +77,31 @@ def merge_plugins_tool_settings(
     return out
 
 
+def dsh_allowed_plugin_ids(agent_plugins: object) -> set[str] | None:
+    """Return the ``dsh:<native>`` ids this agent enabled.
+
+    ``None`` means "no explicit DSH switches were ever stored", which keeps the
+    historical default-on behaviour for every installed bundle. An explicit
+    list (even an empty one after disabling all) narrows the mounted set.
+    """
+
+    if not isinstance(agent_plugins, dict):
+        return None
+    ids = {str(key) for key in agent_plugins if str(key).startswith("dsh:")}
+    if not ids:
+        return None
+    return {plugin_id for plugin_id in ids if agent_plugin_enabled(agent_plugins, plugin_id)}
+
+
+__all__ = [
+    "agent_plugin_enabled",
+    "dsh_allowed_plugin_ids",
+    "expand_plugin_tools_default_on",
+    "merge_plugins_enabled_settings",
+    "merge_plugins_tool_settings",
+]
+
+
 def expand_plugin_tools_default_on(
     agent_plugins: dict[str, Any] | None,
     *,

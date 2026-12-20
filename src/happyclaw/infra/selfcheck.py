@@ -9,6 +9,7 @@ space.  Exposed at ``GET /api/health/selfcheck``.
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -47,6 +48,16 @@ class SelfCheckReport:
         return f"启动自检 {passed}/{total} 通过，异常项：{', '.join(failed)}"
 
 
+# 超过这个体积就跳过完整性扫描：quick_check 要逐页读取，大库会把自检拖到秒级。
+_INTEGRITY_SCAN_LIMIT_BYTES = 512 * 1024 * 1024
+
+
+def _format_size(size: int) -> str:
+    if size < 1024 * 1024:
+        return f"{size / 1024:.0f} KB"
+    return f"{size / (1024**2):.1f} MB"
+
+
 def _mask_secret(value: str | None) -> str:
     if not value:
         return "未配置"
@@ -72,6 +83,7 @@ class StartupSelfCheck:
     def run(self) -> SelfCheckReport:
         items: list[SelfCheckItem] = []
         items.append(self._check_database())
+        items.append(self._check_database_integrity())
         items.append(self._check_home_dir())
         items.append(self._check_backup_dir())
         items.append(self._check_model_providers())
@@ -82,7 +94,7 @@ class StartupSelfCheck:
 
     def _check_database(self) -> SelfCheckItem:
         try:
-            with self._pool.connection() as conn:
+            with self._pool.connect() as conn:
                 conn.execute("SELECT 1")
             return SelfCheckItem(name="数据库", ok=True, detail="连接正常")
         except Exception as exc:
@@ -92,8 +104,54 @@ class StartupSelfCheck:
                 detail=f"连接失败：{type(exc).__name__}: {exc}",
             )
 
+    def _check_database_integrity(self) -> SelfCheckItem:
+        """Read-only probe of the SQLite file; a broken file gets a Chinese hint."""
+        db_file = Path(self._paths.db)
+        if not db_file.exists():
+            return SelfCheckItem(
+                name="数据库完整性",
+                ok=True,
+                detail="数据库文件尚未创建（首次启动）",
+            )
+        size = db_file.stat().st_size
+        if size > _INTEGRITY_SCAN_LIMIT_BYTES:
+            return SelfCheckItem(
+                name="数据库完整性",
+                ok=True,
+                detail=f"跳过扫描：{db_file} 已 {size / (1024**3):.1f} GB",
+            )
+        try:
+            # The connection pool already holds this file; only a PRAGMA runs here,
+            # nothing is written.
+            conn = sqlite3.connect(str(db_file), timeout=5)
+            try:
+                rows = conn.execute("PRAGMA quick_check").fetchall()
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            return SelfCheckItem(
+                name="数据库完整性",
+                ok=False,
+                detail=f"无法检查：{type(exc).__name__}: {exc}（文件：{db_file}）",
+            )
+        problems = [str(row[0]) for row in rows if str(row[0]).lower() != "ok"]
+        if problems:
+            return SelfCheckItem(
+                name="数据库完整性",
+                ok=False,
+                detail=(
+                    f"检测到 {len(problems)} 处损坏：{problems[0]}（文件：{db_file}）。"
+                    "建议先从最近一次备份恢复；如要自行修复，先复制该文件再操作。"
+                ),
+            )
+        return SelfCheckItem(
+            name="数据库完整性",
+            ok=True,
+            detail=f"quick_check 通过（{_format_size(size)}）",
+        )
+
     def _check_home_dir(self) -> SelfCheckItem:
-        home = Path(self._paths.home)
+        home = Path(self._paths.root)
         if home.is_dir():
             return SelfCheckItem(name="主目录", ok=True, detail=str(home))
         return SelfCheckItem(name="主目录", ok=False, detail=f"目录不存在：{home}")
@@ -134,7 +192,7 @@ class StartupSelfCheck:
         )
 
     def _check_disk_space(self) -> SelfCheckItem:
-        home = Path(self._paths.home)
+        home = Path(self._paths.root)
         try:
             usage = shutil.disk_usage(home)
             free_gb = usage.free / (1024**3)

@@ -26,6 +26,7 @@ async def _dispatch_core(
     text: str,
     route_reason: dict[str, Any] | None = None,
     source: str = "bao",
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Shared dispatch path for ``/dispatch`` and ``/chat``.
 
@@ -134,6 +135,7 @@ async def _dispatch_core(
         source=source,
         route_reason=route_reason,
         dispatched_at=dispatched_at,
+        run_id=run_id,
     )
     # ``ws_channel`` reaches into the harness/deepagents stack for a single
     # constant; import it only when a task is actually queued.
@@ -148,6 +150,10 @@ async def _dispatch_core(
             status="failed",
             error_text="dispatch enqueue failed",
         )
+        if run_id:
+            server.services.run_repo.update_status(
+                run_id, "failed", error_text="dispatch enqueue failed"
+            )
         raise
     return {
         "dispatched": True,
@@ -184,4 +190,5 @@ async def dispatch_task(
         text=body.text,
         route_reason=body.route_reason,
         source=body.source,
+        run_id=body.run_id,
     )

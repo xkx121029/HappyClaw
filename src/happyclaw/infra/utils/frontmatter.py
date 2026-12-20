@@ -8,6 +8,10 @@ import yaml
 
 _BOM = "\ufeff"
 
+# libyaml 的 C 解析器与 SafeLoader 语义一致，纯 Python 解析器在子代理目录
+# （490 个 md）上要花 ~1s。PyYAML 未带 libyaml 时自动退回 SafeLoader。
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def _without_bom(text: str) -> str:
     """Drop a single leading UTF-8 BOM.
@@ -94,7 +98,7 @@ def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     raw = text[start + 3 : end - 4]  # skip opening ---\n, exclude closing \n---
     body = text[end:].lstrip("\n")
     try:
-        meta = yaml.safe_load(raw) or {}
+        meta = yaml.load(raw, Loader=_YAML_LOADER) or {}
         if not isinstance(meta, dict):
             return {}, text
         return meta, body

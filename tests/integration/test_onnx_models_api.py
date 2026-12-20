@@ -32,7 +32,7 @@ async def test_enable_without_weights_is_rejected(
         json={"enabled": True, "model": MODEL, "download_if_missing": False},
     )
     assert resp.status_code == 409, resp.text
-    assert "not downloaded" in resp.json()["detail"]
+    assert "尚未下载" in resp.json()["detail"]
 
     status = await client.get("/api/onnx-models/status", headers=auth)
     assert status.json()["enabled"] is False
@@ -141,4 +141,4 @@ async def test_knowledge_onnx_test_reports_missing_weights(
     resp = await client.post("/api/knowledge-bases/onnx-test", headers=auth, json={"model": MODEL})
     assert resp.status_code == 200, resp.text
     assert resp.json()["ok"] is False
-    assert "not downloaded" in resp.json()["error"]
+    assert "尚未下载" in resp.json()["error"]

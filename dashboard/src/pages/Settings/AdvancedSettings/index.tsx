@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useSearchParams } from "react-router-dom";
 import {
   Archive,
+  Brain,
   Lock,
   RefreshCw,
   Smartphone,
+  Sparkles,
   Variable,
   Activity,
 } from "lucide-react";
@@ -14,6 +16,8 @@ import BackupRestorePanel from "../BackupRestore";
 import { HttpsSettingsPanel } from "../HttpsSettings";
 import { PhoneAccessPanel } from "../PhoneAccess";
 import UpdateConfig from "./UpdateConfig";
+import EvolutionPanel from "./EvolutionPanel";
+import CognitionPanel from "./CognitionPanel";
 import PageShell from "../../../layouts/PageShell";
 import TabBar, { type TabBarItem } from "../../../components/TabLabel/TabBar";
 import tabStyles from "./tabContent.module.less";
@@ -27,7 +31,9 @@ type TabKey =
   | "backup"
   | "https"
   | "phone"
-  | "updates";
+  | "updates"
+  | "evolution"
+  | "cognition";
 
 const TABS: TabBarItem<TabKey>[] = [
   { key: "env-vars", labelKey: "nav.environments", icon: Variable },
@@ -36,6 +42,8 @@ const TABS: TabBarItem<TabKey>[] = [
   { key: "https", labelKey: "nav.https", icon: Lock },
   { key: "phone", labelKey: "nav.phoneAccess", icon: Smartphone },
   { key: "updates", labelKey: "nav.checkUpdates", icon: RefreshCw },
+  { key: "evolution", labelKey: "nav.evolution", icon: Sparkles },
+  { key: "cognition", labelKey: "nav.cognition", icon: Brain },
 ];
 
 function parseTab(raw: string | null): TabKey {
@@ -44,7 +52,9 @@ function parseTab(raw: string | null): TabKey {
     raw === "backup" ||
     raw === "https" ||
     raw === "phone" ||
-    raw === "updates"
+    raw === "updates" ||
+    raw === "evolution" ||
+    raw === "cognition"
   ) {
     return raw;
   }
@@ -86,6 +96,10 @@ export default function AdvancedSettingsPage() {
         return <PhoneAccessPanel />;
       case "updates":
         return <UpdateConfig />;
+      case "evolution":
+        return <EvolutionPanel />;
+      case "cognition":
+        return <CognitionPanel />;
     }
   };
 

@@ -51,10 +51,11 @@ import os
 import re
 import shutil
 import tempfile
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator, Literal, Mapping, Sequence
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 from happyclaw.infra.plugins.market.digest import count_files, sha256_tree
@@ -345,7 +346,9 @@ class MarketplaceIndex:
                 raise CapabilityExpansionError(
                     plugin_id, previous, release.version, added_caps
                 )
-            old_schema = _config_schema_of(plugin_root, current)
+            old_schema = _config_schema_of(
+                plugin_root, cast("Mapping[str, Any]", current)
+            )
             if downgrading and old_schema != inspection.config_schema:
                 raise ConfigSchemaChangedError(
                     plugin_id,
@@ -1106,4 +1109,4 @@ def _remove_orphan_slots(plugin_root: Path, before: set[str]) -> None:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")

@@ -150,7 +150,47 @@ export interface AgentPlugin {
   agent_enabled: boolean;
   /** Effective state: global and Agent switches must both be enabled. */
   enabled: boolean;
+  /** Which ecosystem owns this row. */
+  source?: "octop" | "dsh";
+  /** DSH readiness state (``ready``/``not_loaded``/``broken``…). */
+  state?: string | null;
+  reason_code?: string | null;
   tools: InstalledPlugin["tools"];
+}
+
+/** Plugin backend modes: Octop only, DSH only, or both in one turn. */
+export type PluginBackendMode = "octop" | "dsh" | "fusion";
+
+export type PluginBackendScope = "global" | "project" | "agent" | "thread";
+
+export interface PluginBackendResolution {
+  mode: PluginBackendMode;
+  source: "thread" | "agent" | "project" | "global" | "default";
+  scope_id?: string | null;
+  ignored: { scope: string; value: string }[];
+  available: PluginBackendMode[];
+  default: PluginBackendMode;
+  overrides: Record<string, string>;
+  dsh_runtime: {
+    enabled: boolean;
+    override: boolean | null;
+    preference: boolean | null;
+  };
+}
+
+export interface UnifiedPluginRow extends InstalledPlugin {
+  source: "octop" | "dsh";
+  native_id?: string;
+  global_enabled?: boolean;
+  agent_enabled?: boolean;
+  state?: string | null;
+  reason_code?: string | null;
+  reason?: string;
+  versions?: string[];
+  /** DSH rows only: install root inside the DSH market directory. */
+  install_dir?: string | null;
+  /** DSH rows only: index URL the release came from. */
+  source_url?: string | null;
 }
 
 export interface MarketPlugin {
@@ -609,6 +649,51 @@ export const pluginsApi = {  list(): Promise<InstalledPlugin[]> {
 
   listAgentPlugins(agentId: string): Promise<{ plugins: AgentPlugin[] }> {
     return request(`/plugins/agents/${encodeURIComponent(agentId)}`);
+  },
+
+  getBackend(params: {
+    agent_id?: string;
+    thread_id?: string;
+    project_id?: string;
+  } = {}): Promise<PluginBackendResolution> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value) query.set(key, value);
+    }
+    const suffix = query.toString();
+    return request(`/plugins/backend${suffix ? `?${suffix}` : ""}`);
+  },
+
+  setBackend(body: {
+    scope: PluginBackendScope;
+    scope_id?: string | null;
+    mode: PluginBackendMode | null;
+  }): Promise<PluginBackendResolution> {
+    return request("/plugins/backend", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  },
+
+  getDshRuntime(): Promise<PluginBackendResolution["dsh_runtime"]> {
+    return request("/plugins/dsh/runtime");
+  },
+
+  setDshRuntime(
+    enabled: boolean | null,
+  ): Promise<PluginBackendResolution["dsh_runtime"]> {
+    return request("/plugins/dsh/runtime", {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    });
+  },
+
+  listUnified(agentId?: string): Promise<{
+    backend: PluginBackendResolution;
+    plugins: UnifiedPluginRow[];
+  }> {
+    const suffix = agentId ? `?agent_id=${encodeURIComponent(agentId)}` : "";
+    return request(`/plugins/unified${suffix}`);
   },
 
   patchAgentPlugins(

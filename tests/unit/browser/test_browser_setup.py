@@ -328,12 +328,12 @@ def test_ensure_profile_writable_never_chmods_system_paths(
 def test_happyclaw_browser_profiles_dir_shared(tmp_path: Path) -> None:
     from happyclaw.infra.utils.browser_media import (
         BROWSER_PROFILES_REL,
-        octop_browser_profiles_dir,
+        happyclaw_browser_profiles_dir,
     )
     from happyclaw.infra.utils.paths import PathLayout
 
     paths = PathLayout(root=tmp_path / "happyclaw")
-    dest = octop_browser_profiles_dir(paths)
+    dest = happyclaw_browser_profiles_dir(paths)
     assert dest == paths.root / BROWSER_PROFILES_REL
     assert dest.is_dir()
     # Shared root — not under any agent workspace.
@@ -365,12 +365,12 @@ def test_legacy_profiles_migrated_once(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setattr(media, "legacy_harness_profiles_dir", lambda: legacy_root)
 
     paths = PathLayout(root=tmp_path / "happyclaw")
-    dest = media.octop_browser_profiles_dir(paths)
+    dest = media.happyclaw_browser_profiles_dir(paths)
     assert (dest / "default" / "Preferences").read_text(encoding="utf-8") == "{}"
     assert not legacy.exists()
 
     # Second call must not fail when legacy is empty/gone.
-    media.octop_browser_profiles_dir(paths)
+    media.happyclaw_browser_profiles_dir(paths)
     assert (dest / "default" / "Preferences").exists()
 
 

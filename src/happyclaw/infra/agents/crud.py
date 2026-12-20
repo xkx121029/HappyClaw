@@ -127,7 +127,7 @@ class AgentCrudMixin(AgentManagerBase):
             )
 
             if spec.user_id is not None:
-                kind = spec.kind if spec.kind in {"expert", "team"} else "expert"
+                kind = spec.kind if spec.kind in {"expert", "bao", "team"} else "expert"
                 if kind == "expert":
                     assert_agent_quota_available(
                         self._repos.user_policy_repo,
@@ -160,7 +160,7 @@ class AgentCrudMixin(AgentManagerBase):
             # be user-configurable. New agents always use the default prefix.
             config.pop("system_files_path", None)
             config["system_files_path"] = DEFAULT_SYSTEM_FILES_PATH
-            if spec.is_shared and spec.kind == "team":
+            if spec.is_shared and spec.kind in {"team", "bao"}:
                 raise HappyClawError(
                     ErrorCode.TEAM_NOT_SHAREABLE,
                     "teams cannot be shared",
@@ -177,7 +177,7 @@ class AgentCrudMixin(AgentManagerBase):
                 if spec.knowledge_base_ids is not None
                 else profile.get("knowledge_base_ids")
             )
-            if spec.kind == "team":
+            if spec.kind in {"team", "bao"}:
                 mcp_servers_json: str | None = dump_id_list([])
             elif spec.mcp_servers is not None:
                 mcp_servers_json = dump_id_list(spec.mcp_servers)
@@ -216,7 +216,15 @@ class AgentCrudMixin(AgentManagerBase):
                 ),
                 knowledge_base_ids=knowledge_ids_json,
                 mcp_servers=mcp_servers_json,
-                kind=spec.kind if spec.kind in {"expert", "team"} else "expert",
+                kind=spec.kind if spec.kind in {"expert", "bao", "team"} else "expert",
+                capabilities_json=(
+                    json.dumps(spec.capabilities, ensure_ascii=False)
+                    if isinstance(spec.capabilities, dict) and spec.capabilities
+                    else None
+                ),
+                visibility=spec.visibility,
+                origin=spec.origin,
+                bao_scope=spec.bao_scope,
             )
             row = self._repos.agent_repo.get(agent_id)
             assert row is not None
@@ -224,7 +232,7 @@ class AgentCrudMixin(AgentManagerBase):
                 self._repos.agent_repo.set_shared(agent_id, True)
                 row = self._repos.agent_repo.get(agent_id)
                 assert row is not None
-            if spec.kind == "team":
+            if spec.kind in {"team", "bao"}:
                 from happyclaw.infra.agents.teams.service import seed_team_template
 
                 try:
@@ -259,10 +267,10 @@ class AgentCrudMixin(AgentManagerBase):
                 try:
                     agent = await self._start_agent(row, init_workspace=True)
                 except Exception:
-                    if spec.kind == "team":
+                    if spec.kind in {"team", "bao"}:
                         await self._abort_incomplete_create(agent_id)
                     raise
-                if agent is not None and spec.kind == "team":
+                if agent is not None and spec.kind in {"team", "bao"}:
                     if self._spec_is_opensandbox(self._backend_spec_for_row(row)):
                         from happyclaw.infra.agents.teams.service import seed_team_template
 
@@ -310,7 +318,9 @@ class AgentCrudMixin(AgentManagerBase):
                     workspace_dir=workspace_dir,
                     paths=self._paths,
                 )
-                from happyclaw.infra.agents.workspace.dir import remove_agent_host_dirs  # noqa: PLC0415
+                from happyclaw.infra.agents.workspace.dir import (
+                    remove_agent_host_dirs,  # noqa: PLC0415
+                )
 
                 await asyncio.to_thread(
                     remove_agent_host_dirs, cfg, paths=self._paths, agent_id=agent_id

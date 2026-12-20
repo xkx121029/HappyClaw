@@ -138,6 +138,8 @@ export const ADVANCED_TAB_PERMISSIONS = {
   https: "tls",
   phone: "envs",
   updates: "update",
+  evolution: "update",
+  cognition: "update",
   captcha: "captcha",
   // Same gate as /api/settings/webauthn (require_permission("captcha")).
   webauthn: "captcha",

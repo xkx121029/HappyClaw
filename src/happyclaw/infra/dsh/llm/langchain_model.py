@@ -14,10 +14,16 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Mapping, Sequence
 from importlib.metadata import PackageNotFoundError, version
-from typing import Any
+from typing import Any, cast
 
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
+from langchain_core.messages import (
+    AIMessage,
+    AIMessageChunk,
+    BaseMessage,
+    ToolCallChunk,
+    UsageMetadata,
+)
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 
 from happyclaw.infra.dsh.llm.adapter import adapter_for
@@ -59,7 +65,7 @@ __all__ = [
 #: The ``happyclaw_harness`` release this adapter was implemented and verified
 #: against. Bump only together with the parity fixtures in
 #: ``tests/unit/infra/dsh/test_llm_parity.py``.
-REQUIRED_HARNESS_VERSION = "1.0.9"
+REQUIRED_HARNESS_VERSION = "1.0.14"
 
 # OpenAI wire vocabulary for the reasons DSH normalizes.
 _FINISH_TO_WIRE = {
@@ -145,7 +151,10 @@ def _message_blocks(message: BaseMessage) -> tuple[Role, list[Any]]:
 
 
 def _tool_schema(raw: Mapping[str, Any]) -> ToolSchema | None:
-    function = raw.get("function") if isinstance(raw.get("function"), Mapping) else raw
+    candidate = raw.get("function")
+    # ``cast`` keeps the original runtime semantics: a non-mapping ``function``
+    # value still flows through untouched (and fails there, as it always did).
+    function = cast("Mapping[str, Any]", candidate if isinstance(candidate, Mapping) else raw)
     name = str(function.get("name") or "")
     if not name:
         return None
@@ -239,7 +248,7 @@ def _event_to_chunk(event: Any, *, provider: str) -> ChatGenerationChunk | None:
             )
         )
     if isinstance(event, ToolCallDelta):
-        entry = {
+        entry: ToolCallChunk = {
             "name": event.name,
             "args": event.arguments_delta,
             "id": event.wire_id,
@@ -251,7 +260,10 @@ def _event_to_chunk(event: Any, *, provider: str) -> ChatGenerationChunk | None:
         )
     if isinstance(event, UsageChunk):
         return ChatGenerationChunk(
-            message=AIMessageChunk(content="", usage_metadata=_usage_metadata(event.usage))
+            message=AIMessageChunk(
+                content="",
+                usage_metadata=cast("UsageMetadata", _usage_metadata(event.usage)),
+            )
         )
     if isinstance(event, FinishChunk):
         if event.failure is not None:

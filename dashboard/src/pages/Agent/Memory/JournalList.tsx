@@ -9,6 +9,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, Empty, Pagination, Select, Skeleton, Space, Tag } from "antd";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 
 import {
   memoryDashboardApi,
@@ -25,16 +27,18 @@ import {
 
 const PAGE_SIZE = 30;
 
-const ACTION_OPTIONS = [
-  { value: "", label: "全部记录" },
-  { value: "extract_run", label: "提取运行" },
-  { value: "promote", label: "采纳" },
-  { value: "reject", label: "忽略" },
-  { value: "deprecate", label: "弃用" },
-  { value: "create", label: "新建" },
-  { value: "user_edit", label: "编辑" },
-  { value: "page_regen", label: "刷新主题" },
-];
+function buildActionOptions(t: TFunction) {
+  return [
+    { value: "", label: t("memory.journal.allRecords", "全部记录") },
+    { value: "extract_run", label: t("memory.journal.extractRun", "提取运行") },
+    { value: "promote", label: t("memory.journal.action.promote", "采纳") },
+    { value: "reject", label: t("memory.journal.action.reject", "忽略") },
+    { value: "deprecate", label: t("memory.journal.action.deprecate", "弃用") },
+    { value: "create", label: t("memory.journal.action.create", "新建") },
+    { value: "user_edit", label: t("memory.journal.action.update", "编辑") },
+    { value: "page_regen", label: t("memory.journal.pageRegen", "刷新主题") },
+  ];
+}
 
 const ACTION_COLOR: Record<string, string> = {
   extract_run: "cyan",
@@ -75,6 +79,8 @@ interface Props {
 
 export default function JournalList({ agentId }: Props) {
   const timeZone = useServerTimezone();
+  const { t } = useTranslation();
+  const actionOptions = useMemo(() => buildActionOptions(t), [t]);
   const [items, setItems] = useState<JournalItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -103,12 +109,17 @@ export default function JournalList({ agentId }: Props) {
     void load();
   }, [agentId, load]);
 
-  const days = useMemo(() => buildDays(items, timeZone), [items, timeZone]);
+  const days = useMemo(
+    () => buildDays(items, timeZone, t),
+    [items, timeZone, t],
+  );
 
   return (
     <Card size="small">
       <Space style={{ marginBottom: 16 }} wrap>
-        <span style={{ color: "#595959" }}>筛选类型:</span>
+        <span style={{ color: "#595959" }}>
+          {t("memory.journal.filterLabel", "筛选类型")}:
+        </span>
         <Select
           style={{ width: 180 }}
           value={action}
@@ -116,7 +127,7 @@ export default function JournalList({ agentId }: Props) {
             setAction(v);
             setPage(1);
           }}
-          options={ACTION_OPTIONS}
+          options={actionOptions}
         />
       </Space>
 
@@ -125,7 +136,7 @@ export default function JournalList({ agentId }: Props) {
       ) : items.length === 0 ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="暂无整理记录"
+          description={t("memory.journal.empty", "暂无整理记录")}
         />
       ) : (
         <div>
@@ -185,6 +196,7 @@ function DaySection({
   expanded: Record<string, boolean>;
   onToggle: (key: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div style={{ marginBottom: 20 }}>
       <div
@@ -198,7 +210,10 @@ function DaySection({
       >
         {day.label}
         <span style={{ marginLeft: 8, fontWeight: 400 }}>
-          · {day.groups.length} 项
+          ·{" "}
+          {t("memory.journal.itemCount", "{{n}} 项", {
+            n: day.groups.length,
+          })}
         </span>
       </div>
       <div style={{ position: "relative", paddingLeft: 16 }}>
@@ -264,7 +279,8 @@ function PipelineStoryRow({
   isExpanded: boolean;
   onToggle: () => void;
 }) {
-  const summary = pipelineSummary(group.items);
+  const { t } = useTranslation();
+  const summary = pipelineSummary(group.items, t);
   const dotColor = ACTION_HEX["capture"];
   return (
     <div style={{ marginBottom: 10 }}>
@@ -352,11 +368,12 @@ function SingleEventRow({
   item: JournalItem;
   timeZone: string;
 }) {
+  const { t } = useTranslation();
   const dotColor = ACTION_HEX[item.action] ?? "#bfbfbf";
   const story = singleEventStory(item);
   const isRun = item.action === "extract_run";
-  const runText = isRun ? extractRunSummary(item.after) : "";
-  const detailText = isRun ? "" : noteToChinese(item.note);
+  const runText = isRun ? extractRunSummary(item.after, t) : "";
+  const detailText = isRun ? "" : noteToChinese(item.note, t);
   return (
     <div style={{ marginBottom: 10, display: "flex", gap: 12 }}>
       <span
@@ -391,10 +408,10 @@ function SingleEventRow({
             color={ACTION_COLOR[item.action] ?? "default"}
             style={{ margin: 0 }}
           >
-            {actionLabel(item.action)}
+            {actionLabel(item.action, t)}
           </Tag>
           <span style={{ color: "#595959" }}>
-            {isRun ? runText : targetText(item)}
+            {isRun ? runText : targetText(item, t)}
           </span>
         </Space>
         {detailText ? (
@@ -415,24 +432,37 @@ function SingleEventRow({
 }
 
 /** Human summary for an ``extract_run`` row, built from its structured stats. */
-function extractRunSummary(after: ExtractRunStats | null | undefined): string {
+function extractRunSummary(
+  after: ExtractRunStats | null | undefined,
+  t: TFunction,
+): string {
   const s = after ?? {};
   if (s.failure_reason) {
     if (/no llm|not configured|no model/i.test(s.failure_reason)) {
-      return "未配置提取模型，本次未运行";
+      return t("memory.journal.runNoModel", "未配置提取模型，本次未运行");
     }
-    return "本次提取失败";
+    return t("memory.journal.runFailed", "本次提取失败");
   }
   const extracted = s.events_extracted ?? 0;
   if (extracted === 0) {
-    return `扫描 ${s.events_considered ?? 0} 段对话，无新增内容`;
+    return t("memory.journal.runNoNew", "扫描 {{n}} 段对话，无新增内容", {
+      n: s.events_considered ?? 0,
+    });
   }
   const promoted = s.promoted ?? 0;
   const candidates = s.candidates ?? 0;
   if (candidates === 0) {
-    return `处理 ${extracted} 段对话，未发现可记忆的内容`;
+    return t(
+      "memory.journal.runNoMemory",
+      "处理 {{n}} 段对话，未发现可记忆的内容",
+      { n: extracted },
+    );
   }
-  return `处理 ${extracted} 段对话，生成 ${candidates} 条草稿，晋升 ${promoted} 条记忆`;
+  return t(
+    "memory.journal.runSummary",
+    "处理 {{n}} 段对话，生成 {{candidates}} 条草稿，晋升 {{promoted}} 条记忆",
+    { n: extracted, candidates, promoted },
+  );
 }
 
 /** Child row for each pipeline detail in the expanded state. */
@@ -443,6 +473,7 @@ function DetailLine({
   item: JournalItem;
   timeZone: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       style={{
@@ -461,13 +492,15 @@ function DetailLine({
         color={ACTION_COLOR[item.action] ?? "default"}
         style={{ margin: 0, fontSize: "var(--fn-text-2xs)" }}
       >
-        {actionLabel(item.action)}
+        {actionLabel(item.action, t)}
       </Tag>
-      {targetText(item) ? (
-        <span style={{ color: "#8c8c8c" }}>{targetText(item)}</span>
+      {targetText(item, t) ? (
+        <span style={{ color: "#8c8c8c" }}>{targetText(item, t)}</span>
       ) : null}
-      {noteToChinese(item.note) ? (
-        <span style={{ color: "#bfbfbf" }}>— {noteToChinese(item.note)}</span>
+      {noteToChinese(item.note, t) ? (
+        <span style={{ color: "#bfbfbf" }}>
+          — {noteToChinese(item.note, t)}
+        </span>
       ) : null}
     </div>
   );
@@ -477,15 +510,20 @@ function DetailLine({
 // Data shaping: flat items -> DayBucket[Group[]].
 // ---------------------------------------------------------------------------
 
-function buildDays(items: JournalItem[], timeZone: string): DayBucket[] {
+function buildDays(
+  items: JournalItem[],
+  timeZone: string,
+  t: TFunction,
+): DayBucket[] {
   const groups = aggregate(items);
   const out: DayBucket[] = [];
   for (const g of groups) {
     const diffDays = calendarDaysAgo(g.timestamp, timeZone);
     let label: string;
-    if (diffDays === 0) label = "今天";
-    else if (diffDays === 1) label = "昨天";
-    else if (diffDays > 1 && diffDays < 7) label = `${diffDays} 天前`;
+    if (diffDays === 0) label = t("memory.journal.today", "今天");
+    else if (diffDays === 1) label = t("memory.journal.yesterday", "昨天");
+    else if (diffDays > 1 && diffDays < 7)
+      label = t("memory.journal.daysAgo", "{{n}} 天前", { n: diffDays });
     else label = formatServerYmd(g.timestamp, timeZone);
 
     const last = out[out.length - 1];
@@ -561,7 +599,10 @@ interface PipelineSummary {
   tags: { text: string; color: string }[];
 }
 
-function pipelineSummary(items: JournalItem[]): PipelineSummary {
+function pipelineSummary(
+  items: JournalItem[],
+  t: TFunction,
+): PipelineSummary {
   let captureN = 0;
   let extractN = 0;
   let regenN = 0;
@@ -570,25 +611,54 @@ function pipelineSummary(items: JournalItem[]): PipelineSummary {
     else if (it.action === "extract") extractN++;
     else if (it.action === "page_regen") regenN++;
   }
-  let title = "整理了一段对话";
+  let title = t("memory.journal.storyDefault", "整理了一段对话");
   if (captureN > 0 && extractN === 0 && regenN === 0) {
-    title = `记录了 ${captureN} 段对话`;
+    title = t("memory.journal.storyCaptured", "记录了 {{n}} 段对话", {
+      n: captureN,
+    });
   } else if (captureN > 0 && extractN > 0 && regenN === 0) {
-    title = `处理了 ${captureN} 段对话，生成 ${extractN} 条记忆草稿`;
+    title = t(
+      "memory.journal.storyCapturedExtracted",
+      "处理了 {{n}} 段对话，生成 {{m}} 条记忆草稿",
+      { n: captureN, m: extractN },
+    );
   } else if (captureN === 0 && extractN > 0 && regenN === 0) {
-    title = `生成了 ${extractN} 条记忆草稿`;
+    title = t("memory.journal.storyExtracted", "生成了 {{n}} 条记忆草稿", {
+      n: extractN,
+    });
   } else if (regenN > 0 && extractN === 0 && captureN === 0) {
-    title = `刷新了 ${regenN} 个主题摘要`;
+    title = t("memory.journal.storyRegenerated", "刷新了 {{n}} 个主题摘要", {
+      n: regenN,
+    });
   } else if (captureN > 0 && regenN > 0) {
-    title = `处理了 ${captureN} 段对话，并刷新了 ${regenN} 个主题摘要`;
+    title = t(
+      "memory.journal.storyCapturedRegenerated",
+      "处理了 {{n}} 段对话，并刷新了 {{m}} 个主题摘要",
+      { n: captureN, m: regenN },
+    );
   } else if (extractN > 0 && regenN > 0) {
-    title = `生成了 ${extractN} 条记忆草稿，并刷新了 ${regenN} 个主题摘要`;
+    title = t(
+      "memory.journal.storyExtractedRegenerated",
+      "生成了 {{n}} 条记忆草稿，并刷新了 {{m}} 个主题摘要",
+      { n: extractN, m: regenN },
+    );
   }
   const tags: { text: string; color: string }[] = [];
   if (captureN > 0)
-    tags.push({ text: `📥 ${captureN} 段对话`, color: "default" });
-  if (extractN > 0) tags.push({ text: `📝 ${extractN} 条草稿`, color: "blue" });
-  if (regenN > 0) tags.push({ text: `🔄 ${regenN} 次刷新`, color: "geekblue" });
+    tags.push({
+      text: t("memory.journal.tagCaptured", "📥 {{n}} 段对话", { n: captureN }),
+      color: "default",
+    });
+  if (extractN > 0)
+    tags.push({
+      text: t("memory.journal.tagExtracted", "📝 {{n}} 条草稿", { n: extractN }),
+      color: "blue",
+    });
+  if (regenN > 0)
+    tags.push({
+      text: t("memory.journal.tagRegenerated", "🔄 {{n}} 次刷新", { n: regenN }),
+      color: "geekblue",
+    });
   return { title, tags };
 }
 
@@ -614,38 +684,42 @@ function singleEventStory(item: JournalItem): { icon: string } {
   }
 }
 
-function targetText(j: JournalItem): string {
+function targetText(j: JournalItem, t: TFunction): string {
   // Backend-enriched target text lets us show the specific acted-on item; otherwise fall back to type.
-  if (j.target_summary) return `「${j.target_summary}」`;
-  if (j.target_atom_id) return "一条记忆";
-  if (j.target_entity_id) return "一个主题";
-  if (j.target_candidate_id) return "一条草稿";
+  if (j.target_summary)
+    return t("memory.journal.targetQuoted", "「{{name}}」", {
+      name: j.target_summary,
+    });
+  if (j.target_atom_id) return t("memory.journal.targetAtom", "一条记忆");
+  if (j.target_entity_id) return t("memory.journal.targetEntity", "一个主题");
+  if (j.target_candidate_id)
+    return t("memory.journal.targetCandidate", "一条草稿");
   return "";
 }
 
-function actionLabel(action: string): string {
+function actionLabel(action: string, t: TFunction): string {
   switch (action) {
     case "extract_run":
-      return "提取运行";
+      return t("memory.journal.extractRun", "提取运行");
     case "capture":
-      return "记录对话";
+      return t("memory.journal.capture", "记录对话");
     case "extract":
-      return "生成草稿";
+      return t("memory.journal.extract", "生成草稿");
     case "promote":
-      return "采纳";
+      return t("memory.journal.action.promote", "采纳");
     case "reject":
-      return "忽略";
+      return t("memory.journal.action.reject", "忽略");
     case "deprecate":
-      return "弃用";
+      return t("memory.journal.action.deprecate", "弃用");
     case "page_regen":
-      return "刷新主题";
+      return t("memory.journal.pageRegen", "刷新主题");
     case "create":
-      return "创建";
+      return t("memory.journal.create", "创建");
     case "update":
     case "user_edit":
-      return "更新";
+      return t("memory.journal.update", "更新");
     case "merge":
-      return "合并";
+      return t("memory.journal.merge", "合并");
     default:
       return action;
   }
@@ -656,21 +730,30 @@ function actionLabel(action: string): string {
  * Known English patterns are translated, user-provided Chinese reasons are
  * preserved, and other dev logs return null to avoid mixed-language noise.
  */
-function noteToChinese(note: string | null | undefined): string | null {
+function noteToChinese(
+  note: string | null | undefined,
+  t: TFunction,
+): string | null {
   const s = (note ?? "").trim();
   if (!s) return null;
 
   // Entity resolution during promotion: linked existing topic or created new topic.
   let m = /^entity resolved via alias ['"](.+)['"]$/i.exec(s);
-  if (m) return `关联到已有主题「${m[1]}」`;
+  if (m)
+    return t("memory.journal.noteAlias", "关联到已有主题「{{name}}」", {
+      name: m[1],
+    });
   m = /^no existing entity matched ['"](.+)['"];?\s*will create$/i.exec(s);
-  if (m) return `新建主题「${m[1]}」`;
+  if (m)
+    return t("memory.journal.noteNewEntity", "新建主题「{{name}}」", {
+      name: m[1],
+    });
 
   // Deprecation-related notes.
   if (/^atom deprecated without replacement/i.test(s))
-    return "弃用（无替代记忆）";
+    return t("memory.journal.noteDeprecated", "弃用（无替代记忆）");
   m = /^semantic duplicate; superseded by /i.exec(s);
-  if (m) return "语义重复，已被合并";
+  if (m) return t("memory.journal.noteDuplicate", "语义重复，已被合并");
 
   // Preserve user-provided Chinese reasons.
   if (/[一-鿿]/.test(s)) return s;

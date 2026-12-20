@@ -15,8 +15,6 @@ from happyclaw.api.deps import current_user, get_server, require_permission
 from happyclaw.config import HappyClawConfig
 from happyclaw.infra.agents.security import tool_execution_may_pause
 from happyclaw.infra.auth.captcha import current_env, load_view, save_settings
-from happyclaw.infra.auth.mfa.settings import load_view as load_webauthn_view
-from happyclaw.infra.auth.mfa.settings import save_settings as save_webauthn_settings
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.users.identity import User
 from happyclaw.infra.utils.download_links import DownloadLinkStore
@@ -361,6 +359,8 @@ async def get_webauthn_settings(
     server: Any = Depends(get_server),
 ) -> WebauthnSettingsResponse:
     """Return configured RP ID and allowed origins. Never derived from Host headers."""
+    from happyclaw.infra.auth.mfa.settings import load_view as load_webauthn_view  # noqa: PLC0415
+
     return WebauthnSettingsResponse.model_validate(
         load_webauthn_view(server.services.settings_repo)
     )
@@ -376,6 +376,10 @@ async def put_webauthn_settings(
     admin: User = Depends(require_permission("captcha")),
     server: Any = Depends(get_server),
 ) -> WebauthnSettingsResponse:
+    from happyclaw.infra.auth.mfa.settings import (  # noqa: PLC0415
+        save_settings as save_webauthn_settings,
+    )
+
     view = save_webauthn_settings(
         server.services.settings_repo,
         body.model_dump(exclude_unset=True),

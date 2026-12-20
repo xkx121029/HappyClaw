@@ -70,9 +70,17 @@ class DashboardTurnLike(Protocol):
     knowledge_base_ids: list[str] | None
     skills: list[str] | None
     default_model: str | None
-    reasoning_mode: str | None
+    # 只读属性声明：实际实现体上是 ``Literal[...] | None`` 的可变字段。
+    # 协议成员若写成可变属性就要求类型不变（invariance），``Literal`` 窄化后
+    # 无法满足 ``str | None``；这里只读（协变）才与真实字段相容。
+    @property
+    def reasoning_mode(self) -> str | None: ...
+
     reasoning_effort: str | None
-    conversation_mode: str | None
+
+    @property
+    def conversation_mode(self) -> str | None: ...
+
     hitl_policy: Any | None
     target_agent_ids: list[str] | None
     text: str | None

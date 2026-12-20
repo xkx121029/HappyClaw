@@ -920,8 +920,16 @@ def test_build_harness_config_includes_cronjob_tools_when_cron_manager_set(
         "cronjob_delete",
         "cronjob_run_now",
         "search_knowledge",
+        "cognition_recall",
+        "cognition_reason",
+        "cognition_remember",
+        "cognition_causal",
+        "cognition_perceive",
+        "cognition_plan",
+        "cognition_gaps",
         "happysearch_search",
         "present_file",
+        "evolution_propose",
     }
 
 
@@ -930,16 +938,38 @@ def test_build_harness_config_includes_search_knowledge_without_cron(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr("happyclaw.infra.control.adb.runner.adb_available", lambda: False)
+    from happyclaw.infra.cognition.middleware import CognitionContextMiddleware
     from happyclaw.infra.knowledge.hint import KnowledgeSearchHintMiddleware
 
     cfg = manager._build_harness_config(_row(agent_id="AGT001"))
     assert cfg.tools is not None
     assert {t.name for t in cfg.tools} == {
         "search_knowledge",
+        "cognition_recall",
+        "cognition_reason",
+        "cognition_remember",
+        "cognition_causal",
+        "cognition_perceive",
+        "cognition_plan",
+        "cognition_gaps",
         "happysearch_search",
         "present_file",
+        "evolution_propose",
     }
     assert any(isinstance(item, KnowledgeSearchHintMiddleware) for item in (cfg.middleware or []))
+    assert any(isinstance(item, CognitionContextMiddleware) for item in (cfg.middleware or []))
+
+
+def test_build_harness_config_skips_evolution_tool_when_disabled(
+    manager: AgentManager,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HAPPYCLAW_EVOLUTION", "0")
+
+    cfg = manager._build_harness_config(_row(agent_id="AGT001"))
+
+    assert cfg.tools is not None
+    assert "evolution_propose" not in {tool.name for tool in cfg.tools}
 
 
 def test_build_harness_config_pins_ask_user_pause(manager: AgentManager) -> None:

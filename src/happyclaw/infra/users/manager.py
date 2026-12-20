@@ -8,17 +8,11 @@ import hashlib
 import logging
 import re
 import shutil
-import sqlite3
 import time
 from pathlib import Path
 from typing import Any
 
-try:
-    from psycopg import errors as pg_errors
-except ImportError:  # pragma: no cover - optional PostgreSQL driver
-    pg_errors = None  # type: ignore[assignment]
-
-from happyclaw.infra.db.repos._base import UNSET
+from happyclaw.infra.db.repos._base import UNSET, is_pg_unique_violation
 from happyclaw.infra.db.repos.audit import ACTOR_ADMIN
 from happyclaw.infra.db.repos.users import UserRepo
 from happyclaw.infra.db.services import SharedServices
@@ -72,12 +66,6 @@ def _normalized_claim_email(claims: dict[str, Any]) -> str | None:
 def _claim_display_name(claims: dict[str, Any]) -> str | None:
     name = claims.get("name")
     return name.strip() if isinstance(name, str) and name.strip() else None
-
-
-def _is_unique_violation(exc: BaseException) -> bool:
-    if isinstance(exc, sqlite3.IntegrityError):
-        return "unique" in str(exc).lower()
-    return pg_errors is not None and isinstance(exc, pg_errors.UniqueViolation)
 
 
 class UserManager:
@@ -180,7 +168,7 @@ class UserManager:
                     role_name=role_name,
                 )
             except Exception as exc:
-                if _is_unique_violation(exc) and normalized_email is not None:
+                if is_pg_unique_violation(exc) and normalized_email is not None:
                     raise HappyClawError(
                         ErrorCode.EMAIL_TAKEN,
                         f"email {normalized_email!r} already exists",
@@ -295,7 +283,7 @@ class UserManager:
                             uid, provider_id=provider_id, subject=subject
                         )
                     except Exception as exc:
-                        if not _is_unique_violation(exc):
+                        if not is_pg_unique_violation(exc):
                             raise
                         row = self._services.user_repo.get_by_sso(provider_id, subject)
                         if row is not None:
@@ -372,7 +360,7 @@ class UserManager:
                     row.id, provider_id=provider_id, subject=subject
                 )
             except Exception as exc:
-                if _is_unique_violation(exc):
+                if is_pg_unique_violation(exc):
                     raise HappyClawError(
                         ErrorCode.SSO_IDENTITY_TAKEN,
                         "this identity is already linked to another user",
@@ -681,7 +669,7 @@ class UserManager:
         try:
             self._services.user_repo.set_email(row.id, normalized)
         except Exception as exc:
-            if _is_unique_violation(exc) and normalized is not None:
+            if is_pg_unique_violation(exc) and normalized is not None:
                 raise HappyClawError(
                     ErrorCode.EMAIL_TAKEN,
                     f"email {normalized!r} already exists",

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import secrets
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 HitlPendingStatus = Literal["pending", "approved", "rejected", "expired"]
+
+ResolvedHook = Callable[["HitlPendingRecord", str], None]
 
 _DEFAULT_TTL_SECONDS = 30 * 60
 
@@ -69,6 +73,7 @@ class HitlPendingStore:
     """Session-scoped pending HITL records (process-local, TTL-gc)."""
 
     ttl_seconds: float = _DEFAULT_TTL_SECONDS
+    on_resolved: ResolvedHook | None = None
     _records: dict[str, HitlPendingRecord] = field(default_factory=dict)
 
     def register(
@@ -347,6 +352,10 @@ class HitlPendingStore:
         record = self._records.get(pending_id)
         if record is not None:
             record.status = status
+            if status == "rejected" and self.on_resolved is not None:
+                # A hook must never break resume.
+                with contextlib.suppress(Exception):
+                    self.on_resolved(record, status)
 
     def append_ask_answer(self, pending_id: str, answer: str) -> HitlPendingRecord | None:
         """Record one IM answer and advance to the next question."""

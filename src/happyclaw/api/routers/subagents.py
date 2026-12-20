@@ -187,7 +187,7 @@ async def install_subagent(
     if not slug or "/" in slug or slug.startswith("."):
         raise HTTPException(
             status_code=400,
-            detail="slug is required and must not contain / or start with .",
+            detail="slug 不能为空，且不能包含 / 或以 . 开头。",
         )
 
     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)

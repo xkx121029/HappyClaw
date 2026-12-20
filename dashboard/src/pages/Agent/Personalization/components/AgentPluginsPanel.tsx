@@ -25,6 +25,7 @@ import {
 import { PluginIconView } from "../../../Admin/Plugins/PluginIconView";
 import { PluginGroupTag } from "../../../Admin/Plugins/PluginGroupTag";
 import { PluginSurfaceSlot } from "../../../../plugins/surfaces/PluginSurfaceSlot";
+import { PluginBackendSelect } from "../../../../components/PluginBackendSelect";
 import {
   PLUGIN_GROUP_ORDER,
   isKnownPluginGroup,
@@ -253,6 +254,24 @@ export default function AgentPluginsPanel({ agentId }: AgentPluginsPanelProps) {
       <div className={styles.hint}>
         <Info size={15} className={styles.hintIcon} />
         <span>{t("plugins.agentPluginHint")}</span>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          flexWrap: "wrap",
+          marginBottom: 8,
+        }}
+      >
+        <span>{t("plugins.backend.agentLabel")}</span>
+        <PluginBackendSelect
+          scope="agent"
+          scopeId={agentId}
+          agentId={agentId}
+          size="small"
+          onChange={() => void load()}
+        />
       </div>
       {/* DSH bundles contribute tabs to the plugin settings page here. */}
       <PluginSurfaceSlot slot="settings.plugins.tab" context={{ agentId }} />

@@ -169,6 +169,19 @@ async def test_resume_hitl_binds_thread_scope() -> None:
     manager._active_invocations = {}
     manager._thread_execution_locks = {}
     manager._bootstrap_graph_refresh_pending = set()
+    # resume_hitl 现在会先解析池化 dispatch id、校验可用性并收尾会话工作区；
+    # 本用例只验证 HITL 线程作用域绑定，这几处协作方直接替换为桩。
+    manager._require_live_agent = lambda _agent_id: None  # type: ignore[method-assign]
+    manager._stream_model_label = lambda *_args: ""  # type: ignore[method-assign]
+
+    async def _dispatch(agent_id: str, _thread_id: str) -> str:
+        return agent_id
+
+    async def _finalize(_agent_id: str, _thread_id: str) -> None:
+        return None
+
+    manager._dispatch_agent_id = _dispatch  # type: ignore[method-assign]
+    manager._finalize_session_workspace = _finalize  # type: ignore[method-assign]
 
     chunks = [item async for item in manager.resume_hitl("agt", "thr_live", [{"type": "approve"}])]
     assert chunks == []

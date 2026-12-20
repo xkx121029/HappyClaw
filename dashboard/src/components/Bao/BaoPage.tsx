@@ -5,22 +5,16 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import {
-  Button,
-  Checkbox,
-  Input,
-  Select,
-  Spin,
-  Switch,
-  Tag,
-} from "antd";
+import { Button, Checkbox, Input, Select, Spin, Switch, Tag } from "antd";
 import type { TFunction } from "i18next";
 import { Pencil, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
+  baoApi,
   type BaoChatMessage,
+  type BaoPlan,
   type BaoProject,
   type BaoRouteDecision,
 } from "../../api/modules/bao";
@@ -29,6 +23,7 @@ import { useBao } from "./BaoContext";
 import { findProject, type BaoScope } from "./baoModel";
 import type { BaoTaskRecord } from "./baoTaskStore";
 import { useBaoChat, useBaoOverview } from "./useBaoData";
+import { BaoPlanCard } from "./BaoPlanCard";
 import { Mascot, mascotStatusInk } from "../Mascot";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import styles from "./Bao.module.less";
@@ -113,6 +108,11 @@ export default function BaoPage() {
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [plan, setPlan] = useState<BaoPlan | null>(null);
+  const [planText, setPlanText] = useState("");
+  const [planning, setPlanning] = useState(false);
+  const [executingPlan, setExecutingPlan] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [manual, setManual] = useState<ManualTarget>(EMPTY_TARGET);
   const [ask, setAsk] = useState<{
@@ -124,7 +124,8 @@ export default function BaoPage() {
   useEffect(() => {
     const focus = () => composerRef.current?.focus();
     window.addEventListener("happyclaw:bao:focus-composer", focus);
-    return () => window.removeEventListener("happyclaw:bao:focus-composer", focus);
+    return () =>
+      window.removeEventListener("happyclaw:bao:focus-composer", focus);
   }, []);
 
   const activeProject = findProject(overview, projectKey);
@@ -175,7 +176,11 @@ export default function BaoPage() {
       return;
     }
     const target =
-      targetOverride === undefined ? (manualOpen ? manual : null) : targetOverride;
+      targetOverride === undefined
+        ? manualOpen
+          ? manual
+          : null
+        : targetOverride;
     if (target && !target.agentId) {
       setSendError(t("bao.dispatch.noAgent"));
       return;
@@ -213,20 +218,21 @@ export default function BaoPage() {
         const firstProject =
           scope === "project"
             ? activeProject
-            : (findProject(
+            : findProject(
                 overview,
                 decision.candidates?.projects[0]?.key ?? null,
               ) ??
               scopedProjects[0] ??
-              null);
+              null;
         const firstAgent =
           decision.candidates?.agents.find(
             (agent) =>
               agent.project_key === firstProject?.key &&
               agent.direct_dispatchable !== false,
           )?.agent_id ??
-          firstProject?.agents.find((agent) => agent.direct_dispatchable !== false)
-            ?.agent_id ??
+          firstProject?.agents.find(
+            (agent) => agent.direct_dispatchable !== false,
+          )?.agent_id ??
           null;
         setManual({
           projectKey: firstProject?.key ?? null,
@@ -250,6 +256,89 @@ export default function BaoPage() {
       setSendError(dispatchErrorMessage(err, t));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const requestPlan = async () => {
+    const value = text.trim();
+    if (!value || planning) return;
+    if (scope === "project" && !activeProject) {
+      setPlanError(
+        t("bao.scope.unknownProject", { project: projectKey ?? "" }),
+      );
+      return;
+    }
+    setPlanning(true);
+    setPlan(null);
+    setAsk(null);
+    setPlanError(null);
+    try {
+      const data = await baoApi.plan({
+        text: value,
+        scope,
+        project_key: scope === "project" ? projectKey : null,
+      });
+      setPlan(data.plan);
+      setPlanText(value);
+    } catch (err) {
+      setPlanError(dispatchErrorMessage(err, t));
+    } finally {
+      setPlanning(false);
+    }
+  };
+
+  const executePlan = async () => {
+    if (!plan || executingPlan) return;
+    const value = planText.trim();
+    if (!value) {
+      setPlanError(t("bao.plan.emptyText", "请先输入需求"));
+      return;
+    }
+    setExecutingPlan(true);
+    setPlanError(null);
+    try {
+      if (plan.mode === "team" && plan.members.length >= 2) {
+        await baoApi.createTeamFromPlan({
+          text: value,
+          scope,
+          project_key: scope === "project" ? projectKey : null,
+          name:
+            plan.domains.length > 0
+              ? `${plan.domains.slice(0, 2).join("·")}团队`
+              : undefined,
+          members: plan.members,
+          status: "ephemeral",
+          plan,
+        });
+      } else if (plan.members[0]) {
+        await baoApi.createRun({
+          text: value,
+          scope,
+          project_key: scope === "project" ? projectKey : null,
+          agent_id: plan.members[0].agent_id,
+          plan,
+        });
+      } else if (plan.generated) {
+        await baoApi.createRun({
+          text: value,
+          scope,
+          project_key: scope === "project" ? projectKey : null,
+          generated: plan.generated,
+          plan,
+        });
+      } else {
+        setPlanError(t("bao.plan.noTarget", "没有可执行的成员"));
+        return;
+      }
+      setPlan(null);
+      setPlanText("");
+      setText("");
+      await refreshTasks();
+      void reload(true);
+    } catch (err) {
+      setPlanError(dispatchErrorMessage(err, t));
+    } finally {
+      setExecutingPlan(false);
     }
   };
 
@@ -292,7 +381,7 @@ export default function BaoPage() {
 
   const projectScopeLabel = activeProject
     ? projectLabel(activeProject, t("bao.projects.defaultName"))
-    : (projectKey ?? t("bao.projects.defaultName"));
+    : projectKey ?? t("bao.projects.defaultName");
 
   return (
     <div className={styles.page}>
@@ -346,7 +435,11 @@ export default function BaoPage() {
               loading={loading}
               aria-label={isMobile ? t("bao.refresh") : undefined}
             >
-              {isMobile ? <RefreshCw size={16} strokeWidth={1.8} /> : t("bao.refresh")}
+              {isMobile ? (
+                <RefreshCw size={16} strokeWidth={1.8} />
+              ) : (
+                t("bao.refresh")
+              )}
             </Button>
           </div>
         </div>
@@ -431,16 +524,15 @@ export default function BaoPage() {
 
           {ask ? (
             <section className={styles.askCard}>
-              <div className={styles.askTitle}>
-                {t("bao.route.ask.title")}
-              </div>
-              <p className={styles.reason}>
-                {askReasonText(ask.decision, t)}
-              </p>
+              <div className={styles.askTitle}>{t("bao.route.ask.title")}</div>
+              <p className={styles.reason}>{askReasonText(ask.decision, t)}</p>
               {ask.decision.model_attempt?.tried ? (
                 <p className={styles.reason}>
                   {t("bao.route.model.attempted", {
-                    reason: modelAttemptText(ask.decision.model_attempt.code, t),
+                    reason: modelAttemptText(
+                      ask.decision.model_attempt.code,
+                      t,
+                    ),
                   })}
                 </p>
               ) : null}
@@ -478,8 +570,7 @@ export default function BaoPage() {
                     },
                     ...manualSessions.map((session) => ({
                       value: session.thread_id,
-                      label:
-                        session.title || t("bao.sessions.untitled"),
+                      label: session.title || t("bao.sessions.untitled"),
                     })),
                   ]}
                   style={{ minWidth: 200 }}
@@ -503,10 +594,53 @@ export default function BaoPage() {
                 </Button>
               </div>
               {ask.decision.reason.code === "no_agent" ? (
-                <Button type="link" size="small" onClick={() => navigate("/experts")}>
+                <Button
+                  type="link"
+                  size="small"
+                  onClick={() => navigate("/experts")}
+                >
                   {t("bao.projects.emptyAction")}
                 </Button>
               ) : null}
+            </section>
+          ) : null}
+
+          {plan ? (
+            <BaoPlanCard
+              plan={plan}
+              executing={executingPlan}
+              onExecute={() => void executePlan()}
+              onCancel={() => {
+                setPlan(null);
+                setPlanText("");
+              }}
+            />
+          ) : null}
+
+          {overview?.runs?.length ? (
+            <section className={styles.askCard}>
+              <div className={styles.askTitle}>
+                {t("bao.runs.title", "最近任务")}
+              </div>
+              <ul className={styles.welcomeList}>
+                {overview.runs.slice(0, 5).map((run) => (
+                  <li key={run.run_id}>
+                    <Tag
+                      color={
+                        run.status === "failed"
+                          ? "red"
+                          : run.status === "done"
+                          ? "green"
+                          : "blue"
+                      }
+                      bordered={false}
+                    >
+                      {run.status}
+                    </Tag>
+                    {run.requirement.slice(0, 48)}
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
         </div>
@@ -599,8 +733,17 @@ export default function BaoPage() {
                 />
               </>
             ) : null}
-            <span className={styles.composerHint}>{t("bao.composer.hint")}</span>
+            <span className={styles.composerHint}>
+              {t("bao.composer.hint")}
+            </span>
             <span className={styles.composerSpacer} />
+            <Button
+              loading={planning}
+              disabled={!text.trim() || projectMissing}
+              onClick={() => void requestPlan()}
+            >
+              {t("bao.plan.request", "先出计划")}
+            </Button>
             <Button
               type="primary"
               loading={submitting}
@@ -610,7 +753,7 @@ export default function BaoPage() {
               {submitting ? t("bao.composer.sending") : t("bao.composer.send")}
             </Button>
           </div>
-          {sendError ? (
+          {sendError || planError ? (
             <div className={styles.errorRow}>
               <Mascot
                 size={18}
@@ -619,7 +762,7 @@ export default function BaoPage() {
                 state="sad"
                 surface="var(--fn-bg-base)"
               />
-              <p className={styles.errorText}>{sendError}</p>
+              <p className={styles.errorText}>{sendError ?? planError}</p>
             </div>
           ) : null}
         </div>
@@ -692,10 +835,10 @@ function TaskCard({ task, locale, onOpen, onFollowUp }: TaskCardProps) {
     task.status === "failed"
       ? "sad"
       : task.status === "done"
-        ? "happy"
-        : task.status === "awaiting"
-          ? "listening"
-          : "working";
+      ? "happy"
+      : task.status === "awaiting"
+      ? "listening"
+      : "working";
   const glyphColor = mascotStatusInk(baoLook, pending ? "working" : null);
   return (
     <div className={styles.baoCard}>
@@ -730,8 +873,8 @@ function TaskCard({ task, locale, onOpen, onFollowUp }: TaskCardProps) {
               step.state === "done"
                 ? styles.stepDone
                 : step.state === "active"
-                  ? styles.stepActive
-                  : ""
+                ? styles.stepActive
+                : ""
             }`}
           >
             <span className={styles.stepDot} aria-hidden />
@@ -758,12 +901,15 @@ function TaskCard({ task, locale, onOpen, onFollowUp }: TaskCardProps) {
       ) : null}
       {task.status === "failed" ? (
         <div className={`${styles.result} ${styles.resultError}`}>
-          {t("bao.turn.error")}：
-          {task.errorText || t("bao.tasks.errorUnknown")}
+          {t("bao.turn.error")}：{task.errorText || t("bao.tasks.errorUnknown")}
         </div>
       ) : null}
       <div className={styles.cardActions}>
-        <span>{t("bao.turn.dispatchedAt", { time: formatTime(task.dispatchedAt, locale) })}</span>
+        <span>
+          {t("bao.turn.dispatchedAt", {
+            time: formatTime(task.dispatchedAt, locale),
+          })}
+        </span>
         {pending ? (
           <>
             <span>·</span>
@@ -853,10 +999,7 @@ function reasonText(
   return t(key, reason.params);
 }
 
-function askReasonText(
-  decision: BaoRouteDecision,
-  t: TFunction,
-): string {
+function askReasonText(decision: BaoRouteDecision, t: TFunction): string {
   switch (decision.reason.code) {
     case "team_member":
       return t("bao.route.ask.teamMember", {
@@ -879,7 +1022,8 @@ function dispatchErrorMessage(err: unknown, t: TFunction): string {
     if (err.code === "THREAD_TURN_ACTIVE") return t("bao.dispatch.busy");
     if (err.code === "AGENT_NO_MODEL") return t("bao.dispatch.noModel");
     if (err.code === "AGENT_NOT_RUNNING") return t("bao.dispatch.notRunning");
-    if (err.code === "TEAM_MEMBER_NOT_DIRECT") return t("bao.dispatch.teamMember");
+    if (err.code === "TEAM_MEMBER_NOT_DIRECT")
+      return t("bao.dispatch.teamMember");
     if (err.status >= 500) return t("bao.dispatch.serverError");
   }
   return t("bao.dispatch.failed", {

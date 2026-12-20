@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import cx from "classnames";
 import { isOwnedExpert } from "../../../utils/sharedExpert";
 import { isBridgeAgentId } from "../../../utils/remoteExpert";
+import { isTeamAgent } from "../../../utils/teamAgent";
 import { ExpertIcon } from "./iconForName";
 import styles from "../index.module.less";
 
@@ -16,6 +17,7 @@ export interface TeamMemberOption {
   icon_name?: string | null;
   icon_url?: string | null;
   kind?: string;
+  bao_scope?: string | null;
   is_shared?: boolean;
   is_owner?: boolean;
   bridge?: boolean | null;
@@ -28,7 +30,7 @@ interface TeamMemberPickerProps {
 }
 
 export function isPickableExpert(item: TeamMemberOption): boolean {
-  if (item.kind === "team") return false;
+  if (isTeamAgent(item)) return false;
   if (item.bridge || isBridgeAgentId(item.agent_id)) return false;
   return isOwnedExpert(item) || Boolean(item.is_shared);
 }

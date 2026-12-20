@@ -545,7 +545,8 @@ class DeviceLinkClient:
                 self._handle_event(frame["body"])
             elif kind == P.T_CAPTURE:
                 # 设备侧「说一句就记下来」：上行帧只有业务字段，没有 kind/data 包裹
-                body = frame.get("body") if isinstance(frame.get("body"), dict) else {}
+                raw_body = frame.get("body")
+                body: dict[str, Any] = raw_body if isinstance(raw_body, dict) else {}
                 at = body.get("capturedAt")
                 self._handle_event(
                     {
@@ -585,7 +586,7 @@ class DeviceLinkClient:
                     await asyncio.wait_for(self._pong_event.wait(), timeout=self._pong_timeout)
                 except asyncio.TimeoutError:
                     # 心跳超时：本端主动断连，交给 supervisor 退避重连（不重放命令）
-                    writer = self._writer
+                    writer: asyncio.StreamWriter | None = self._writer
                     self._local_close = (CLOSED_BY_HEARTBEAT, REASON_HEARTBEAT_TIMEOUT)
                     self._state.reason = REASON_HEARTBEAT_TIMEOUT
                     self._state.closed_by = CLOSED_BY_HEARTBEAT

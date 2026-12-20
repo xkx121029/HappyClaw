@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from happyclaw.infra.db.migrate.agent_system import _ensure_agent_system_schema
 from happyclaw.infra.db.migrate.agents import (
     _backfill_agent_profile_from_config,
     _ensure_agent_profile_columns,
@@ -261,7 +262,16 @@ def _apply_sqlite_migration(db: DatabasePool, version: int, path: Path) -> None:
         # SQLite has no ``ADD COLUMN IF NOT EXISTS``. A database that already
         # gained ``note`` but crashed before the version watermark advanced must
         # still be able to finish the upgrade.
-        _ensure_column(db, "cron_runs", "note", "TEXT")
+        # v30 skips ``cron_runs`` entirely when ``cron_jobs`` is absent (restore
+        # from an older physical schema), so guard here too instead of failing
+        # the whole upgrade chain on a table that was never created.
+        if _table_exists(db, "cron_runs"):
+            _ensure_column(db, "cron_runs", "note", "TEXT")
+        with db.connect() as conn:
+            conn.execute("UPDATE _schema_version SET version = ?", (version,))
+        return
+    if version == 32:
+        _ensure_agent_system_schema(db)
         with db.connect() as conn:
             conn.execute("UPDATE _schema_version SET version = ?", (version,))
         return

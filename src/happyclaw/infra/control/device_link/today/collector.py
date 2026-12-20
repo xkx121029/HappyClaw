@@ -125,7 +125,7 @@ class TodayCollector:
     # ------------------------------------------------------------------
 
     def config(self) -> dict[str, Any]:
-        cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+        cfg: dict[str, Any] = json.loads(json.dumps(DEFAULT_CONFIG))
         try:
             raw = json.loads(self._config_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -229,7 +229,8 @@ class TodayCollector:
             if not isinstance(event, dict):
                 continue
             kind = str(event.get("kind") or "")
-            data = event.get("data") if isinstance(event.get("data"), dict) else {}
+            raw_data = event.get("data")
+            data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
             try:
                 if kind in {"client.connected", "link.paired", "link.connected"}:
                     await self.run_once()

@@ -7,11 +7,10 @@ import logging
 import threading
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from happyclaw.config import HappyClawConfig
 from happyclaw.i18n import tr
-from happyclaw.infra.setup.tls.acme_issue import issue_certificate_http01
 from happyclaw.infra.setup.tls.listeners import TLS_HTTP_PORT, TLS_HTTPS_PORT
 from happyclaw.infra.setup.tls.modes import (
     TlsIssueMode,
@@ -19,11 +18,45 @@ from happyclaw.infra.setup.tls.modes import (
     tls_issue_mode,
     validate_issue_domain,
 )
-from happyclaw.infra.setup.tls.preflight import PreflightResult, run_preflight
 from happyclaw.infra.setup.tls.store import install_letsencrypt_cert, resolve_tls_paths
 from happyclaw.infra.utils.paths import PathLayout
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from happyclaw.infra.setup.tls.preflight import PreflightResult
+
 logger = logging.getLogger(__name__)
+
+
+def _issue_certificate(
+    *,
+    domain: str,
+    paths: PathLayout,
+    staging: bool,
+    on_progress: Callable[[str], None],
+) -> tuple[str, str, Any]:
+    """Import the ACME stack only when a certificate is actually issued.
+
+    ``acme_issue`` pulls ``acme`` + ``josepy`` + ``OpenSSL`` (~11s of cold reads on
+    slow volumes). The panel that needs it is optional and off by default, so the
+    import stays inside the worker thread instead of the deferred router batch.
+    """
+    from happyclaw.infra.setup.tls.acme_issue import issue_certificate_http01
+
+    return issue_certificate_http01(
+        domain=domain,
+        paths=paths,
+        staging=staging,
+        on_progress=on_progress,
+    )
+
+
+def _preflight(domain: str, config: HappyClawConfig, *, locale: str) -> PreflightResult:
+    """Import the preflight module (httpx, DNS helpers) only on first use."""
+    from happyclaw.infra.setup.tls.preflight import run_preflight
+
+    return run_preflight(domain, config, locale=locale)
 
 
 class TlsTaskState(StrEnum):
@@ -158,7 +191,7 @@ class TlsManager:
         *,
         locale: str = "en",
     ) -> PreflightResult:
-        return await asyncio.to_thread(run_preflight, domain, config, locale=locale)
+        return await asyncio.to_thread(_preflight, domain, config, locale=locale)
 
     async def start_issue(
         self,
@@ -225,7 +258,7 @@ class TlsManager:
                     self._set_task(state=TlsTaskState.ISSUING)
 
             cert_pem, key_pem, expires_at = await asyncio.to_thread(
-                issue_certificate_http01,
+                _issue_certificate,
                 domain=domain,
                 paths=paths,
                 staging=staging,

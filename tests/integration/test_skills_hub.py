@@ -248,7 +248,7 @@ async def test_hub_install_reports_http_failure(
     )
 
     assert r.status_code == 502, r.text
-    assert r.json()["detail"] == "upstream unavailable"
+    assert r.json()["detail"] == "技能市场暂时不可用，请稍后重试。"
 
 
 async def test_hub_install_reports_package_validation_failure(
@@ -278,4 +278,4 @@ async def test_hub_install_reports_package_validation_failure(
     )
 
     assert r.status_code == 502
-    assert r.json()["detail"] == "unsafe zip path entry"
+    assert r.json()["detail"] == "技能包校验未通过，文件可能已损坏。"

@@ -54,7 +54,8 @@ _INSTALL_ATTR = "_happyclaw_access_token_installed"
 
 
 def _header(scope: Scope, name: bytes) -> str | None:
-    for key, value in scope.get("headers", []):
+    headers: list[tuple[bytes, bytes]] = scope.get("headers", [])
+    for key, value in headers:
         if key.lower() == name:
             return value.decode("latin-1").strip()
     return None

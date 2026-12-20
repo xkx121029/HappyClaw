@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from happyclaw.i18n import error_message as i18n_error_message
-from happyclaw.infra.utils.locale import Locale, normalize_locale
+from happyclaw.infra.utils.locale import DEFAULT_LOCALE, Locale, normalize_locale
 
 
 class ErrorCode(StrEnum):
@@ -177,12 +177,26 @@ class ErrorCode(StrEnum):
     WEBAUTHN_INVALID_DOMAIN = "WEBAUTHN_INVALID_DOMAIN"
     WEBAUTHN_LOGIN_DISABLED = "WEBAUTHN_LOGIN_DISABLED"
     CONFIG_FILE_CORRUPT = "CONFIG_FILE_CORRUPT"
+    DB_FILE_CORRUPT = "DB_FILE_CORRUPT"
+    DB_OPEN_FAILED = "DB_OPEN_FAILED"
     TEAM_NOT_FOUND = "TEAM_NOT_FOUND"
     TEAM_MEMBERS_TOO_FEW = "TEAM_MEMBERS_TOO_FEW"
     TEAM_MEMBER_INVALID = "TEAM_MEMBER_INVALID"
     TEAM_MEMBER_BUSY = "TEAM_MEMBER_BUSY"
     TEAM_NOT_SHAREABLE = "TEAM_NOT_SHAREABLE"
     LOCAL_DOWNLOAD_UNAVAILABLE = "LOCAL_DOWNLOAD_UNAVAILABLE"
+    EVOLUTION_DISABLED = "EVOLUTION_DISABLED"
+    EVOLUTION_TARGET_INVALID = "EVOLUTION_TARGET_INVALID"
+    EVOLUTION_GATE_FAILED = "EVOLUTION_GATE_FAILED"
+    EVOLUTION_PROPOSAL_NOT_FOUND = "EVOLUTION_PROPOSAL_NOT_FOUND"
+    EVOLUTION_CODE_DISABLED = "EVOLUTION_CODE_DISABLED"
+    EVOLUTION_JOB_NOT_FOUND = "EVOLUTION_JOB_NOT_FOUND"
+    EVOLUTION_CHECK_UNSUPPORTED = "EVOLUTION_CHECK_UNSUPPORTED"
+    EVOLUTION_ROLLBACK_UNAVAILABLE = "EVOLUTION_ROLLBACK_UNAVAILABLE"
+    EVOLUTION_EVAL_REGRESSED = "EVOLUTION_EVAL_REGRESSED"
+    EVOLUTION_ISSUE_NOT_FOUND = "EVOLUTION_ISSUE_NOT_FOUND"
+    EVOLUTION_BUILD_DISABLED = "EVOLUTION_BUILD_DISABLED"
+    EVOLUTION_MERGE_BLOCKED = "EVOLUTION_MERGE_BLOCKED"
 
 
 _DEFAULT_STATUS: dict[ErrorCode, int] = {
@@ -353,12 +367,26 @@ _DEFAULT_STATUS: dict[ErrorCode, int] = {
     ErrorCode.WEBAUTHN_INVALID_DOMAIN: 400,
     ErrorCode.WEBAUTHN_LOGIN_DISABLED: 403,
     ErrorCode.CONFIG_FILE_CORRUPT: 400,
+    ErrorCode.DB_FILE_CORRUPT: 500,
+    ErrorCode.DB_OPEN_FAILED: 500,
     ErrorCode.TEAM_NOT_FOUND: 404,
     ErrorCode.TEAM_MEMBERS_TOO_FEW: 400,
     ErrorCode.TEAM_MEMBER_INVALID: 400,
     ErrorCode.TEAM_MEMBER_BUSY: 409,
     ErrorCode.TEAM_NOT_SHAREABLE: 400,
     ErrorCode.LOCAL_DOWNLOAD_UNAVAILABLE: 403,
+    ErrorCode.EVOLUTION_DISABLED: 403,
+    ErrorCode.EVOLUTION_TARGET_INVALID: 400,
+    ErrorCode.EVOLUTION_GATE_FAILED: 409,
+    ErrorCode.EVOLUTION_PROPOSAL_NOT_FOUND: 404,
+    ErrorCode.EVOLUTION_CODE_DISABLED: 403,
+    ErrorCode.EVOLUTION_JOB_NOT_FOUND: 404,
+    ErrorCode.EVOLUTION_CHECK_UNSUPPORTED: 400,
+    ErrorCode.EVOLUTION_ROLLBACK_UNAVAILABLE: 409,
+    ErrorCode.EVOLUTION_EVAL_REGRESSED: 409,
+    ErrorCode.EVOLUTION_ISSUE_NOT_FOUND: 404,
+    ErrorCode.EVOLUTION_BUILD_DISABLED: 409,
+    ErrorCode.EVOLUTION_MERGE_BLOCKED: 409,
 }
 
 
@@ -425,5 +453,41 @@ def corrupt_config_error(path: object, detail: str) -> HappyClawError:
     return HappyClawError(
         ErrorCode.CONFIG_FILE_CORRUPT,
         f"{path} is not valid JSON ({detail}); fix it and retry — no settings were changed",
+        details={"path": str(path), "detail": detail},
+    )
+
+
+def corrupt_database_error(
+    path: object, detail: str, locale: str | Locale = DEFAULT_LOCALE
+) -> HappyClawError:
+    """``HappyClawError`` for a SQLite file that cannot be opened as a database.
+
+    Boot previously died with a bare ``sqlite3.DatabaseError: file is not a
+    database`` traceback. This carries the path plus restore guidance in the
+    user's language, and never touches the file itself.
+    """
+    return HappyClawError.localized(
+        ErrorCode.DB_FILE_CORRUPT,
+        locale,
+        path=str(path),
+        detail=detail,
+        details={"path": str(path), "detail": detail},
+    )
+
+
+def database_open_failed_error(
+    path: object, detail: str, locale: str | Locale = DEFAULT_LOCALE
+) -> HappyClawError:
+    """``HappyClawError`` for a SQLite file that exists but cannot be opened.
+
+    Permission, locking, or disk-space failures also arrive as
+    ``sqlite3.DatabaseError``. Reporting those as "the file is damaged, move it
+    aside" is actively harmful advice, so they get their own code and message.
+    """
+    return HappyClawError.localized(
+        ErrorCode.DB_OPEN_FAILED,
+        locale,
+        path=str(path),
+        detail=detail,
         details={"path": str(path), "detail": detail},
     )

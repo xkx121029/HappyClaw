@@ -166,6 +166,44 @@ class AgentLifecycleMixin(AgentManagerBase):
                 )
                 return None
 
+    def _agent_runtime_bundle(
+        self, row: AgentRow
+    ) -> tuple[HarnessAgentConfig, dict[str, Any], list[str], str]:
+        from happyclaw.infra.utils.browser_media import (  # noqa: PLC0415
+            agent_outbound_screenshots_dir,
+            configure_browser_profiles_dir,
+            configure_browser_screenshots_dir,
+            happyclaw_browser_profiles_dir,
+        )
+
+        configure_browser_screenshots_dir(
+            agent_outbound_screenshots_dir(self.resolve_workspace_dir(row.agent_id)),
+        )
+        # Shared across agents — not under a single agent workspace.
+        configure_browser_profiles_dir(happyclaw_browser_profiles_dir(self._paths))
+        user_display = "User"
+        if row.user_id is not None:
+            owner = self._repos.user_repo.get(row.user_id)
+            if owner is not None:
+                user_display = owner.display_name or owner.username or user_display
+        cfg = self._build_harness_config(row)
+        metadata: dict[str, Any] = {
+            "user_id": row.user_id,
+            "description": row.description,
+            "display_name": row.name,
+            "icon": row.icon,
+            "template_name": row.template_name,
+        }
+        self._apply_peer_profile_metadata(metadata, row.agent_id, row.description)
+        tags: list[str] = []
+        from happyclaw.infra.agents.teams import is_team_agent  # noqa: PLC0415
+
+        if is_team_agent(row):
+            tags.append("team")
+        if row.template_name:
+            tags.append(row.template_name)
+        return cfg, metadata, tags, user_display
+
     async def _post_start_agent(
         self,
         row: AgentRow,

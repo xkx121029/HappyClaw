@@ -8,6 +8,7 @@ import { providerApi } from "../../api/modules/provider";
 import { request } from "../../api/request";
 import type { ResolvedModel } from "../../api/types";
 import { useAgent } from "../../context/AgentContext";
+import { isTeamAgent } from "../../utils/teamAgent";
 import type { HappyClawAgent } from "../../context/AgentContext";
 import { apiErrorMessage } from "../../utils/apiError";
 import { Mascot } from "../Mascot";
@@ -39,7 +40,7 @@ interface GuideStatus {
 
 function pickExpert(agents: HappyClawAgent[]): HappyClawAgent | null {
   return (
-    agents.find((item) => !item.bridge && item.kind !== "team") ??
+    agents.find((item) => !item.bridge && !isTeamAgent(item)) ??
     agents[0] ??
     null
   );
@@ -48,7 +49,8 @@ function pickExpert(agents: HappyClawAgent[]): HappyClawAgent | null {
 function workspaceOf(agent: HappyClawAgent | null): string {
   if (!agent) return "";
   const config = agent.config ?? {};
-  const direct = typeof config.workspace_dir === "string" ? config.workspace_dir : "";
+  const direct =
+    typeof config.workspace_dir === "string" ? config.workspace_dir : "";
   if (direct) return direct;
   const backend = config.backend as { root_dir?: unknown } | undefined;
   return typeof backend?.root_dir === "string" ? backend.root_dir : "";
@@ -110,9 +112,7 @@ function useGuideStatus(open: boolean): GuideStatus {
       await refresh({ silent: true, force: true });
       await reload();
     } catch (error) {
-      message.error(
-        apiErrorMessage(error, t("chat.enableExpertFailed"), t),
-      );
+      message.error(apiErrorMessage(error, t("chat.enableExpertFailed"), t));
     } finally {
       setEnabling(false);
     }
@@ -158,7 +158,11 @@ export default function BaoOnboarding({
 
   const steps: Step[] = useMemo(
     () => [
-      { key: "model", title: t("bao.guide.stepModel", "配置模型"), state: "curious" },
+      {
+        key: "model",
+        title: t("bao.guide.stepModel", "配置模型"),
+        state: "curious",
+      },
       {
         key: "expert",
         title: t("bao.guide.stepExpert", "专家与工作区"),
@@ -174,7 +178,11 @@ export default function BaoOnboarding({
         title: t("bao.guide.stepHealth", "健康检查"),
         state: "curious",
       },
-      { key: "done", title: t("bao.guide.stepDone", "完成"), state: "celebrate" },
+      {
+        key: "done",
+        title: t("bao.guide.stepDone", "完成"),
+        state: "celebrate",
+      },
     ],
     [name, t],
   );
@@ -214,10 +222,10 @@ export default function BaoOnboarding({
           status.models === null
             ? t("bao.guide.modelLoading", "正在读取模型配置…")
             : hasModels
-              ? t("bao.guide.modelReady", "已配置 {{count}} 个可用模型", {
-                  count: modelCount,
-                })
-              : t("bao.guide.modelMissing", "还没有可用模型")
+            ? t("bao.guide.modelReady", "已配置 {{count}} 个可用模型", {
+                count: modelCount,
+              })
+            : t("bao.guide.modelMissing", "还没有可用模型")
         }
       />
       <div style={{ display: "flex", gap: 8 }}>
@@ -280,10 +288,11 @@ export default function BaoOnboarding({
             fontSize: 12,
             wordBreak: "break-all",
             fontFamily:
-              'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+              "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
           }}
         >
-          {status.workspaceDir || t("bao.guide.workspaceUnknown", "暂时读不到，可在专家详情里查看")}
+          {status.workspaceDir ||
+            t("bao.guide.workspaceUnknown", "暂时读不到，可在专家详情里查看")}
         </span>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
@@ -345,8 +354,8 @@ export default function BaoOnboarding({
         status.backend === "ok"
           ? t("bao.guide.ok", "正常")
           : status.backend === "todo"
-            ? t("bao.guide.todo", "连接不上")
-            : t("bao.guide.checking", "检查中…"),
+          ? t("bao.guide.todo", "连接不上")
+          : t("bao.guide.checking", "检查中…"),
     },
     {
       key: "model",
@@ -356,8 +365,8 @@ export default function BaoOnboarding({
         status.models === null
           ? t("bao.guide.checking", "检查中…")
           : hasModels
-            ? t("bao.guide.modelCount", "{{count}} 个", { count: modelCount })
-            : t("bao.guide.todo", "未就绪"),
+          ? t("bao.guide.modelCount", "{{count}} 个", { count: modelCount })
+          : t("bao.guide.todo", "未就绪"),
     },
     {
       key: "expert",

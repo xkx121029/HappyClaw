@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 DEFAULT_ENGINES = (
     "ddg_html",
@@ -115,7 +116,7 @@ def searx_urls() -> tuple[str, ...]:
     return urls or DEFAULT_SEARX_URLS
 
 
-def snapshot() -> dict:
+def snapshot() -> dict[str, Any]:
     """配置快照：只读、无副作用，供状态查询使用。"""
     return {
         "enabled": enabled(),

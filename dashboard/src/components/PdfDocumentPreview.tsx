@@ -630,6 +630,9 @@ export default function PdfDocumentPreview({
   const activeOutline = useMemo(() => {
     if (!outline || outline.length === 0) return null;
     return activeOutlineItem(outline, currentPage, destPageCacheRef.current);
+  // outlineDestVersion 只用于在异步解析出目标页后强制重算；缓存本身在 ref 里，
+  // 所以它不会出现在 memo 函数体内，但必须保留为依赖。
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outline, currentPage, outlineDestVersion]);
 
   const renderOutline = useCallback(

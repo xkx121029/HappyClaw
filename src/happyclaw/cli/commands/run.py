@@ -183,12 +183,15 @@ def run(
     except HappyClawError as exc:
         fail_happyclaw(exc)
     certfile, keyfile = _maybe_generate_self_signed(ssl, ssl_certfile, ssl_keyfile)
-    _run_uvicorn(
-        host=host,
-        port=port,
-        reload=reload,
-        workers=workers,
-        log_level=log_level,
-        ssl_certfile=certfile,
-        ssl_keyfile=keyfile,
-    )
+    try:
+        _run_uvicorn(
+            host=host,
+            port=port,
+            reload=reload,
+            workers=workers,
+            log_level=log_level,
+            ssl_certfile=certfile,
+            ssl_keyfile=keyfile,
+        )
+    except HappyClawError as exc:
+        fail_happyclaw(exc)

@@ -10,15 +10,16 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import httpx
-
 from happyclaw.infra.auth.captcha.providers import get_provider
 from happyclaw.infra.auth.captcha.store import EffectiveCaptcha
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 
 logger = logging.getLogger(__name__)
 
-_HTTP_TIMEOUT = httpx.Timeout(10.0, connect=5.0)
+# httpx 冷导入约 0.7s，且只在真正远程校验时才用得上；模块级导入会把它
+# 拖进启动预监听路径（server.start → boot_from_services），因此延迟到调用点。
+_HTTP_TIMEOUT_SECONDS = 10.0
+_HTTP_CONNECT_TIMEOUT_SECONDS = 5.0
 _TEST_URLS: dict[str, str] = {}
 
 
@@ -56,8 +57,11 @@ async def ensure_captcha(
         cam_key=effective.cam_key,
     )
     url = _TEST_URLS.get(provider.slug) or call.url
+    import httpx  # noqa: PLC0415
+
+    timeout = httpx.Timeout(_HTTP_TIMEOUT_SECONDS, connect=_HTTP_CONNECT_TIMEOUT_SECONDS)
     try:
-        async with httpx.AsyncClient(timeout=_HTTP_TIMEOUT) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             if call.json_body is not None:
                 resp = await client.post(url, json=call.json_body, headers=call.headers)
             elif call.method == "GET":

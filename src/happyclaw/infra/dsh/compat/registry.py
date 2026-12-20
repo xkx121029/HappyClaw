@@ -18,15 +18,16 @@ import os
 import shutil
 import threading
 import time
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 from happyclaw.infra.dsh.compat.client_asset import ClientAsset, client_asset
 from happyclaw.infra.dsh.compat.errors import DshCompatCode, DshCompatError
 from happyclaw.infra.dsh.compat.host_api import build_host_handler, plugin_data_dir
 from happyclaw.infra.dsh.compat.jobs import JobScheduler
-from happyclaw.infra.dsh.compat.probe import HOST_SLOTS, StaticFacts, classify_static, discover_samples
+from happyclaw.infra.dsh.compat.probe import HOST_SLOTS, StaticFacts, classify_static
 from happyclaw.infra.dsh.compat.switch import allowed_plugins, compat_enabled, plugin_allowed
 from happyclaw.infra.dsh.compat.transport import NodeRpcClient
 
@@ -64,6 +65,7 @@ class PluginState:
     scheduler: JobScheduler | None = None
     jobs: dict[str, Any] = field(default_factory=dict)
     attempts: list[float] = field(default_factory=list)
+    toolchain: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         published = dict(self.published)
@@ -90,6 +92,7 @@ class PluginState:
                 "unsupported": self.unsupported,
                 "entry_shape": self.facts.entry_shape,
                 "ctx": list(self.facts.host_ctx),
+                "toolchain": self.toolchain,
             },
             "client": {
                 **self.client.to_dict(),
@@ -201,7 +204,10 @@ class DshCompatRegistry:
     # -- process -----------------------------------------------------------
     def _node_binary(self) -> str | None:
         if not self._probed_node:
-            self._node = shutil.which("node") or shutil.which("node.exe")
+            from happyclaw.infra.agents.plugins.plugin_build import resolve_node  # noqa: PLC0415
+
+            resolved = resolve_node()
+            self._node = resolved.get("path") or shutil.which("node") or shutil.which("node.exe")
             self._probed_node = True
         return self._node
 
@@ -234,6 +240,28 @@ class DshCompatRegistry:
                 state.code = DshCompatCode.PROCESS_EXIT.value
                 state.error = "start limit reached (3 per hour)"
                 return state
+            # Toolchain first: a TS-only entry, a native addon or a missing
+            # dependency closure is not an entry-shape failure until the build
+            # pipeline had a chance to fix it. A plain missing entry stays an
+            # ENTRY_SHAPE failure (nothing to build).
+            from happyclaw.infra.agents.plugins.plugin_build import (  # noqa: PLC0415
+                declared_dependency_gaps,
+                ensure_plugin_ready,
+            )
+
+            if (
+                state.facts.needs_build
+                or state.facts.native_modules
+                or declared_dependency_gaps(state.package_dir)
+            ):
+                build = ensure_plugin_ready(state.package_dir)
+                state.toolchain = build.to_dict()
+                if not build.ok:
+                    state.host_state = "failed"
+                    state.code = build.code or DshCompatCode.NEEDS_BUILD.value
+                    state.error = build.message
+                    return state
+                state.facts = classify_static(state.package_dir)
             if not state.facts.main_exists:
                 state.host_state = "failed"
                 state.code = (
@@ -400,13 +428,18 @@ class DshCompatRegistry:
                 states.append(state)
         return states
 
-    def prompt_sections(self, *, limit: int = 12) -> list[str]:
+    def prompt_sections(
+        self,
+        *,
+        limit: int = 12,
+        plugin_ids: Iterable[str] | None = None,
+    ) -> list[str]:
         """Rendered prompt text from mounted plugins; never raises."""
 
         if not compat_enabled():
             return []
         texts: list[str] = []
-        for state in self.ensure_started():
+        for state in self.ensure_started(plugin_ids):
             if state.host_state != "mounted" or state.runtime is None:
                 continue
             try:

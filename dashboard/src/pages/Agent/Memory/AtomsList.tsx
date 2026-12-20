@@ -16,6 +16,7 @@ import {
   Typography,
 } from "antd";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -37,21 +38,32 @@ import CreateAtomModal from "./shared/createAtom";
 const PAGE_SIZE = 20;
 
 // Type filter: map backend enum values to user-facing labels.
-const KIND_OPTIONS: { value: AtomKind | ""; label: string }[] = [
-  { value: "", label: "全部类型" },
-  { value: "Fact", label: "事实" },
-  { value: "Decision", label: "决定" },
-  { value: "Task", label: "任务" },
-  { value: "Preference", label: "偏好" },
-  { value: "ConflictCandidate", label: "可能矛盾" },
-];
+type KindOption = { value: AtomKind | ""; label: string };
 
-const IMPORTANCE_OPTIONS: { value: Importance | ""; label: string }[] = [
-  { value: "", label: "全部" },
-  { value: "low", label: "一般" },
-  { value: "medium", label: "重要" },
-  { value: "high", label: "非常重要" },
-];
+function kindOptions(t: TFunction): KindOption[] {
+  return [
+    { value: "", label: t("memory.kind.all", "全部类型") },
+    { value: "Fact", label: t("memory.kind.fact", "事实") },
+    { value: "Decision", label: t("memory.kind.decision", "决定") },
+    { value: "Task", label: t("memory.kind.task", "任务") },
+    { value: "Preference", label: t("memory.kind.preference", "偏好") },
+    {
+      value: "ConflictCandidate",
+      label: t("memory.kind.conflict", "可能冲突"),
+    },
+  ];
+}
+
+type ImportanceOption = { value: Importance | ""; label: string };
+
+function importanceOptions(t: TFunction): ImportanceOption[] {
+  return [
+    { value: "", label: t("memory.importance.all", "全部") },
+    { value: "low", label: t("memory.importance.low", "一般") },
+    { value: "medium", label: t("memory.importance.medium", "重要") },
+    { value: "high", label: t("memory.importance.high", "非常重要") },
+  ];
+}
 
 interface Props {
   agentId: string;
@@ -132,7 +144,7 @@ export default function AtomsList({ agentId }: Props) {
           setKind(v);
           setPage(1);
         }}
-        options={KIND_OPTIONS}
+        options={kindOptions(t)}
       />
       <span style={{ color: "#595959" }}>
         {t("memory.list.importanceMin", "重要程度不低于")}:
@@ -144,7 +156,7 @@ export default function AtomsList({ agentId }: Props) {
           setImportance(v);
           setPage(1);
         }}
-        options={IMPORTANCE_OPTIONS}
+        options={importanceOptions(t)}
       />
       <Button
         size="small"
@@ -192,7 +204,9 @@ export default function AtomsList({ agentId }: Props) {
               // Keep the action buttons mounted while focus moves inside the
               // row, otherwise Tab would unmount the element being focused.
               if (
-                !event.currentTarget.contains(event.relatedTarget as Node | null)
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                )
               ) {
                 setHoveredId(null);
               }
@@ -200,9 +214,13 @@ export default function AtomsList({ agentId }: Props) {
           >
             <Space size={4}>
               <ImportanceStars importance={a.importance} />
-              {isAtomDeprecated(a) ? <Tag color="red">已忘记</Tag> : null}
+              {isAtomDeprecated(a) ? (
+                <Tag color="red">{t("memory.tree.forgotten", "已忘记")}</Tag>
+              ) : null}
             </Space>
-            <div style={{ marginTop: 4, fontSize: "var(--fn-text-xs)" }}>{a.assertion}</div>
+            <div style={{ marginTop: 4, fontSize: "var(--fn-text-xs)" }}>
+              {a.assertion}
+            </div>
             <div
               style={{
                 marginTop: 2,
@@ -210,8 +228,8 @@ export default function AtomsList({ agentId }: Props) {
                 color: "var(--fn-text-tertiary)",
               }}
             >
-              {formatRelativeTime(a.created_at)}
-              {a.kind ? ` · ${kindLabel(a.kind)}` : ""}
+              {formatRelativeTime(a.created_at, t)}
+              {a.kind ? ` · ${kindLabel(a.kind, t)}` : ""}
             </div>
             {!isAtomDeprecated(a) && hoveredId === a.id ? (
               <span
@@ -257,7 +275,10 @@ export default function AtomsList({ agentId }: Props) {
                   <span
                     role="button"
                     tabIndex={0}
-                    aria-label={t("memory.tree.deprecateTooltip", "弃用这条记忆")}
+                    aria-label={t(
+                      "memory.tree.deprecateTooltip",
+                      "弃用这条记忆",
+                    )}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleDeprecate(a);
@@ -287,30 +308,38 @@ export default function AtomsList({ agentId }: Props) {
         renderDrawer={(atom) => (
           <div>
             <Space size={8} wrap style={{ marginBottom: 12 }}>
-              {atom.kind ? <Tag>{kindLabel(atom.kind)}</Tag> : null}
+              {atom.kind ? <Tag>{kindLabel(atom.kind, t)}</Tag> : null}
               <ImportanceStars importance={atom.importance} />
               <Tag color={isAtomDeprecated(atom) ? "red" : "green"}>
-                {isAtomDeprecated(atom) ? "已忘记" : "在用"}
+                {isAtomDeprecated(atom)
+                  ? t("memory.tree.forgotten", "已忘记")
+                  : t("memory.tree.active", "在用")}
               </Tag>
             </Space>
 
             <LineageStrip agentId={agentId} atom={atom} />
 
-            <Typography.Title level={5}>记忆内容</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.tree.atomContent", "记忆内容")}
+            </Typography.Title>
             <Typography.Paragraph>{atom.assertion}</Typography.Paragraph>
 
-            <Typography.Title level={5}>原话依据</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.tree.evidence", "原话依据")}
+            </Typography.Title>
             <Typography.Paragraph type="secondary">
               {atom.verbatim_quote}
             </Typography.Paragraph>
 
-            <Typography.Title level={5}>可信度</Typography.Title>
+            <Typography.Title level={5}>
+              {t("memory.tree.confidenceLabel", "可信度")}
+            </Typography.Title>
             <ConfidenceBar confidence={atom.confidence} />
 
             {(atom.search_terms ?? []).length > 0 ? (
               <>
                 <Typography.Title level={5} style={{ marginTop: 12 }}>
-                  关联关键词
+                  {t("memory.tree.keywords", "关联关键词")}
                 </Typography.Title>
                 <Space size={4} wrap>
                   {(atom.search_terms ?? []).map((s) => (
@@ -324,9 +353,13 @@ export default function AtomsList({ agentId }: Props) {
               type="secondary"
               style={{ fontSize: 12, marginTop: 16 }}
             >
-              首次记录于 {formatRelativeTime(atom.created_at)}
+              {t("memory.tree.firstRecorded", "首次记录于 {{time}}", {
+                time: formatRelativeTime(atom.created_at, t),
+              })}
               {atom.occurred_at
-                ? ` · 发生于 ${formatRelativeTime(atom.occurred_at)}`
+                ? t("memory.tree.occurredAt", " · 发生于 {{time}}", {
+                    time: formatRelativeTime(atom.occurred_at, t),
+                  })
                 : ""}
             </Typography.Paragraph>
 
@@ -373,35 +406,42 @@ export default function AtomsList({ agentId }: Props) {
 // Visual helpers
 // ---------------------------------------------------------------------------
 
-function kindLabel(k: string): string {
+function kindLabel(k: string, t: TFunction): string {
   switch (k) {
     case "Fact":
-      return "事实";
+      return t("memory.kind.fact", "事实");
     case "Decision":
-      return "决定";
+      return t("memory.kind.decision", "决定");
     case "Task":
-      return "任务";
+      return t("memory.kind.task", "任务");
     case "Preference":
-      return "偏好";
+      return t("memory.kind.preference", "偏好");
     case "ConflictCandidate":
-      return "可能矛盾";
+      return t("memory.kind.conflict", "可能冲突");
     default:
       return k;
   }
 }
 
+function importanceLabel(importance: string, t: TFunction): string {
+  if (importance === "high") return t("memory.importance.high", "非常重要");
+  if (importance === "medium") return t("memory.importance.medium", "重要");
+  return t("memory.importance.low", "一般");
+}
+
 function ImportanceStars({ importance }: { importance: string }) {
+  const { t } = useTranslation();
   const n = importance === "high" ? 3 : importance === "medium" ? 2 : 1;
   return (
     <span
-      title={`重要程度：${
-        importance === "high"
-          ? "非常重要"
-          : importance === "medium"
-          ? "重要"
-          : "一般"
-      }`}
-      style={{ color: "#faad14", fontSize: "var(--fn-text-xs)", letterSpacing: 1 }}
+      title={t("memory.tree.importance", "重要程度：{{level}}", {
+        level: importanceLabel(importance, t),
+      })}
+      style={{
+        color: "#faad14",
+        fontSize: "var(--fn-text-xs)",
+        letterSpacing: 1,
+      }}
     >
       {"★".repeat(n)}
       <span style={{ color: "#d9d9d9" }}>{"★".repeat(3 - n)}</span>
@@ -410,13 +450,14 @@ function ImportanceStars({ importance }: { importance: string }) {
 }
 
 function ConfidenceBar({ confidence }: { confidence: string }) {
+  const { t } = useTranslation();
   const pct = confidence === "high" ? 90 : confidence === "medium" ? 60 : 30;
   const label =
     confidence === "high"
-      ? "很有把握"
+      ? t("memory.tree.confidenceHigh", "很有把握")
       : confidence === "medium"
-      ? "一般把握"
-      : "不太确定";
+      ? t("memory.tree.confidenceMedium", "一般把握")
+      : t("memory.tree.confidenceLow", "不太确定");
   return (
     <div style={{ maxWidth: 320 }}>
       <Progress
@@ -435,21 +476,23 @@ function ConfidenceBar({ confidence }: { confidence: string }) {
   );
 }
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string, t: TFunction): string {
   try {
     const then = new Date(iso).getTime();
     const now = Date.now();
     const diffSec = Math.max(0, Math.floor((now - then) / 1000));
-    if (diffSec < 60) return "刚刚";
+    if (diffSec < 60) return t("time.justNow", "刚刚");
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin} 分钟前`;
+    if (diffMin < 60)
+      return t("time.minutesAgo", "{{n}} 分钟前", { n: diffMin });
     const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr} 小时前`;
+    if (diffHr < 24) return t("time.hoursAgo", "{{n}} 小时前", { n: diffHr });
     const diffDay = Math.floor(diffHr / 24);
-    if (diffDay < 30) return `${diffDay} 天前`;
+    if (diffDay < 30) return t("time.daysAgo", "{{n}} 天前", { n: diffDay });
     const diffMonth = Math.floor(diffDay / 30);
-    if (diffMonth < 12) return `${diffMonth} 个月前`;
-    return `${Math.floor(diffMonth / 12)} 年前`;
+    if (diffMonth < 12)
+      return t("time.monthsAgo", "{{n}} 个月前", { n: diffMonth });
+    return t("time.yearsAgo", "{{n}} 年前", { n: Math.floor(diffMonth / 12) });
   } catch {
     return iso;
   }

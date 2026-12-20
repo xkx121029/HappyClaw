@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import builtins
 import json
-import sqlite3
 from dataclasses import dataclass
 
-try:
-    from psycopg import errors as pg_errors
-except ImportError:  # pragma: no cover - optional PostgreSQL driver
-    pg_errors = None  # type: ignore[assignment]
-
 from happyclaw.infra.db.pool import DatabasePool
-from happyclaw.infra.db.repos._base import DbRow, insert_returning_id, map_rows, now_ts
+from happyclaw.infra.db.repos._base import (
+    DbRow,
+    insert_returning_id,
+    is_pg_unique_violation,
+    map_rows,
+    now_ts,
+)
 from happyclaw.infra.utils.ulid import new_ulid
 
 ADMIN_USER_ROLE_ID = "admin"
@@ -66,12 +66,6 @@ def parse_policies(raw: object) -> builtins.list[tuple[str, str]]:
 def dump_policies(policies: builtins.list[tuple[str, str]]) -> str:
     payload = [{"name": name, "value": value} for name, value in policies if name and value]
     return json.dumps(payload, ensure_ascii=False)
-
-
-def _is_unique_violation(exc: BaseException) -> bool:
-    if isinstance(exc, sqlite3.IntegrityError):
-        return "unique" in str(exc).lower()
-    return pg_errors is not None and isinstance(exc, pg_errors.UniqueViolation)
 
 
 def _unique_conflict(exc: BaseException) -> str:
@@ -183,7 +177,7 @@ class UserRoleRepo:
                     ),
                 )
         except Exception as exc:
-            if _is_unique_violation(exc):
+            if is_pg_unique_violation(exc):
                 raise ValueError(_unique_conflict(exc)) from exc
             raise
         row = self.get(public_id)
@@ -232,7 +226,7 @@ class UserRoleRepo:
                     params,
                 )
         except Exception as exc:
-            if _is_unique_violation(exc):
+            if is_pg_unique_violation(exc):
                 raise ValueError("name_taken") from exc
             raise
         return self.get(user_role_id)

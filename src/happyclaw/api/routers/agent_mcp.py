@@ -5,15 +5,16 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from happyclaw.api.deps import current_user, get_server
-from happyclaw.infra.agent_mcp.protocol import handle_agent_mcp_request
-from happyclaw.infra.agent_mcp.service import AgentMcpGatewayService
 from happyclaw.infra.errors import ErrorCode, HappyClawError
+
+if TYPE_CHECKING:
+    from happyclaw.infra.agent_mcp.service import AgentMcpGatewayService
 
 router = APIRouter()
 
@@ -22,6 +23,8 @@ MCP_PROTOCOL_HEADER = "mcp-protocol-version"
 
 
 def _service(server: Any) -> AgentMcpGatewayService:
+    from happyclaw.infra.agent_mcp.service import AgentMcpGatewayService  # noqa: PLC0415
+
     if server.app_runtime is None:
         raise HappyClawError(ErrorCode.INTERNAL_ERROR, "server runtime is not ready")
     return AgentMcpGatewayService(
@@ -37,6 +40,8 @@ async def agent_mcp_post(
     server: Any = Depends(get_server),
 ) -> Response:
     """Handle MCP initialize, tools/list, tools/call, notifications, and ping."""
+    from happyclaw.infra.agent_mcp.protocol import handle_agent_mcp_request  # noqa: PLC0415
+
     try:
         body = await request.json()
     except (json.JSONDecodeError, ValueError) as exc:

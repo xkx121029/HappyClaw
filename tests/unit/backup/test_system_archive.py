@@ -14,7 +14,11 @@ import pytest
 
 from happyclaw.config import DatabaseConfig
 from happyclaw.infra.backup.manifest import MANIFEST_VERSION, BackupManifest
-from happyclaw.infra.backup.system_archive import create_system_backup, restore_system_backup
+from happyclaw.infra.backup.system_archive import (
+    create_system_backup,
+    probe_sqlite_integrity,
+    restore_system_backup,
+)
 from happyclaw.infra.db.migrate import run_migrations
 from happyclaw.infra.db.pool import SqlitePool
 from happyclaw.infra.errors import ErrorCode, HappyClawError
@@ -1334,7 +1338,9 @@ def _make_migration_backup(
                 assert f is not None
                 members[m.name] = f.read()
     manifest_obj = json.loads(members["manifest.json"])
-    manifest_obj["happyclaw_version"] = manifest_obj["happyclaw_version"] + "-migrated-from-lightclaw"
+    manifest_obj["happyclaw_version"] = (
+        manifest_obj["happyclaw_version"] + "-migrated-from-lightclaw"
+    )
     members["manifest.json"] = json.dumps(manifest_obj).encode()
     with tarfile.open(dest, mode="w:gz") as tf:
         for name, blob in members.items():
@@ -1697,4 +1703,79 @@ def test_refuse_cross_engine_restore(layout: PathLayout, tmp_path: Path) -> None
             db_config=DatabaseConfig(),
         )
     assert excinfo.value.code == ErrorCode.BACKUP_DRIVER_MISMATCH
+    pool.close()
+
+
+def test_probe_sqlite_integrity_accepts_healthy_file(tmp_path: Path) -> None:
+    db_file = tmp_path / "ok.db"
+    conn = sqlite3.connect(db_file)
+    try:
+        conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)")
+        conn.commit()
+    finally:
+        conn.close()
+
+    assert probe_sqlite_integrity(db_file) is None
+
+
+def test_probe_sqlite_integrity_reports_corrupt_file(tmp_path: Path) -> None:
+    db_file = tmp_path / "broken.db"
+    db_file.write_bytes(b"this is not a sqlite database" * 64)
+
+    problem = probe_sqlite_integrity(db_file)
+    assert problem is not None
+    assert problem
+
+
+def test_restore_refuses_corrupt_database_before_touching_live_data(
+    layout: PathLayout, tmp_path: Path
+) -> None:
+    pool = SqlitePool(layout.db)
+    run_migrations(pool)
+    archive = tmp_path / "corrupt-db.tar.gz"
+    create_system_backup(
+        paths=layout,
+        agent_rows=[],
+        pool=pool,
+        db_config=DatabaseConfig(),
+        dest=archive,
+    )
+
+    # 用非 SQLite 字节替换包内数据库：模拟断电/传输截断导致的损坏备份。
+    members: dict[str, bytes] = {}
+    with tarfile.open(archive, mode="r:gz") as tf:
+        for member in tf.getmembers():
+            if member.isfile():
+                extracted = tf.extractfile(member)
+                assert extracted is not None
+                members[member.name] = extracted.read()
+    members["db/happyclaw.db"] = b"this is not a sqlite database" * 64
+    with tarfile.open(archive, mode="w:gz") as tf:
+        for name, blob in members.items():
+            info = tarfile.TarInfo(name=name)
+            info.size = len(blob)
+            tf.addfile(info, BytesIO(blob))
+
+    with pool.connect() as conn:
+        conn.execute(
+            "INSERT INTO users(username, password_hash, role, created_at) "
+            "VALUES ('still-here', 'hash', 'admin', 1)"
+        )
+
+    with pytest.raises(HappyClawError) as excinfo:
+        restore_system_backup(
+            archive,
+            paths=layout,
+            pool=pool,
+            db_config=DatabaseConfig(),
+        )
+
+    assert excinfo.value.code == ErrorCode.SLASH_BAD_ARGS
+    assert "已损坏" in excinfo.value.message
+    assert "尚未改动任何数据" in excinfo.value.message
+    # 原有数据必须完好：损坏的备份不能覆盖在线库。
+    with pool.connect() as conn:
+        assert (
+            conn.execute("SELECT 1 FROM users WHERE username = 'still-here'").fetchone() is not None
+        )
     pool.close()

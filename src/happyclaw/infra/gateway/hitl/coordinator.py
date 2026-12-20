@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
@@ -259,9 +260,35 @@ class HitlChannelCoordinator:
         self,
         store: HitlPendingStore | None = None,
         session_policies: HitlSessionPolicyStore | None = None,
+        audit_repo: Any | None = None,
     ) -> None:
-        self._store = store or HitlPendingStore()
+        self._audit_repo = audit_repo
+        self._store = store or HitlPendingStore(on_resolved=self._record_denial)
         self.session_policies = session_policies or HitlSessionPolicyStore()
+
+    def _record_denial(self, record: HitlPendingRecord, status: str) -> None:
+        """Persist a rejected approval so self-evolution can mine it later."""
+        if status != "rejected" or self._audit_repo is None:
+            return
+        tools = [
+            str(item.get("name") or item.get("tool") or "").strip()
+            for item in record.action_requests
+            if isinstance(item, dict)
+        ]
+        payload = {
+            "tools": [name for name in tools if name],
+            "thread_id": record.thread_id,
+            "channel": record.channel_type,
+        }
+        try:
+            self._audit_repo.write(
+                actor="hitl",
+                action="hitl.denied",
+                target=record.agent_id,
+                payload=json.dumps(payload, ensure_ascii=False),
+            )
+        except Exception:  # pragma: no cover - auditing must never break resume
+            _log.exception("hitl denial audit write failed")
 
     @property
     def store(self) -> HitlPendingStore:

@@ -10,6 +10,7 @@ change.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -42,7 +43,7 @@ def attach_connector_coordinator(manager: AgentManager) -> ConnectorCoordinator:
     if isinstance(existing, ConnectorCoordinator):
         return existing
     coordinator = ConnectorCoordinator(manager)
-    manager.connectors = coordinator  # type: ignore[attr-defined]
+    manager.connectors = coordinator
     return coordinator
 
 
@@ -206,10 +207,8 @@ class ConnectorCoordinator:
 
     # -- lazy tool loading ------------------------------------------------
 
-    async def server_lock(self, user_id: int, server_name: str) -> Any:
+    async def server_lock(self, user_id: int, server_name: str) -> asyncio.Lock:
         """Per-(user, server) lock shared by every agent loading that server."""
-        import asyncio
-
         key = (user_id, server_name)
         if self._tool_cache_guard is None:
             self._tool_cache_guard = asyncio.Lock()

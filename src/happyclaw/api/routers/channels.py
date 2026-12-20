@@ -92,7 +92,7 @@ def _parse_bot_creator_body(model: type[BaseModel], raw: dict[str, Any] | None) 
     try:
         return model.model_validate(raw or {})
     except ValidationError as exc:
-        raise HTTPException(status_code=400, detail="Invalid request body.") from exc
+        raise HTTPException(status_code=400, detail="请求体格式不正确。") from exc
 
 
 def _row_to_dict(
@@ -319,17 +319,17 @@ def _sanitize_subprocess_arg(value: str, field_name: str) -> str:
     if not value or len(value) > _MAX_ARG_LEN:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid {field_name}: must be 1-{_MAX_ARG_LEN} characters.",
+            detail=f"{field_name} 无效：长度需为 1-{_MAX_ARG_LEN} 个字符。",
         )
     if value.startswith("-"):
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid {field_name}: value must not start with '-'.",
+            detail=f"{field_name} 无效：不能以 '-' 开头。",
         )
     if not _SAFE_ARG_RE.match(value):
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid {field_name}: contains disallowed characters.",
+            detail=f"{field_name} 无效：包含不允许的字符。",
         )
     return value
 
@@ -339,12 +339,12 @@ def _sanitize_token(value: str, field_name: str) -> str:
     if not value or len(value) > _MAX_ARG_LEN:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid {field_name}: must be 1-{_MAX_ARG_LEN} characters.",
+            detail=f"{field_name} 无效：长度需为 1-{_MAX_ARG_LEN} 个字符。",
         )
     if not _TOKEN_RE.match(value):
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid {field_name}: contains disallowed characters.",
+            detail=f"{field_name} 无效：包含不允许的字符。",
         )
     return value
 
@@ -353,7 +353,7 @@ def _sanitize_instance_id(value: str) -> str:
     if not _INSTANCE_ID_RE.match(value):
         raise HTTPException(
             status_code=400,
-            detail="Invalid instance_id: use letters, digits, underscore, or hyphen only.",
+            detail="instance_id 无效：仅允许字母、数字、下划线或连字符。",
         )
     return value
 
@@ -364,9 +364,7 @@ def _sanitize_ip_address(value: str) -> str:
     try:
         ipaddress.ip_address(value)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=400, detail="Invalid ip: must be a valid IP address."
-        ) from exc
+        raise HTTPException(status_code=400, detail="IP 地址无效：必须是合法的 IP 地址。") from exc
     return value
 
 
@@ -391,14 +389,14 @@ def _safe_profile_directory(platform: str) -> _FsPath:
     if platform not in _ALLOWED_PLATFORM_VALUES:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid platform: must be one of {sorted(_ALLOWED_PLATFORM_VALUES)}.",
+            detail=f"平台无效：必须是 {sorted(_ALLOWED_PLATFORM_VALUES)} 之一。",
         )
     root = _resolve_profiles_root().resolve()
     profile = (root / _FEISHU_PROFILE_NAMES[platform]).resolve()
     try:
         profile.relative_to(root)
     except ValueError as exc:
-        raise HTTPException(status_code=500, detail="Invalid browser profile path.") from exc
+        raise HTTPException(status_code=500, detail="浏览器配置目录路径无效。") from exc
     return profile
 
 
@@ -415,9 +413,9 @@ def _bot_creator_script(name: str) -> str:
         _FsPath(__file__).resolve().parent.parent.parent / "infra" / "gateway" / "bot_creators"
     ).resolve()
     if not str(script).startswith(str(expected_parent)):
-        raise HTTPException(status_code=500, detail="Invalid bot creator script path.")
+        raise HTTPException(status_code=500, detail="机器人创建脚本路径无效。")
     if not script.is_file():
-        raise HTTPException(status_code=404, detail=f"{name} not found.")
+        raise HTTPException(status_code=404, detail=f"{name} 未找到。")
     return str(script)
 
 
@@ -503,7 +501,7 @@ async def dingtalk_qrcode_generate(
         logger.exception("Failed to start DingTalk application registration")
         raise HTTPException(
             status_code=502,
-            detail="Failed to start DingTalk application registration.",
+            detail="启动钉钉应用注册失败。",
         ) from exc
 
     expires_in = max(
@@ -545,7 +543,7 @@ async def dingtalk_qrcode_poll(
     session = _dingtalk_registration_sessions.get(registration_id)
     actor_id = str(as_user if as_user is not None else user.id)
     if session is None or session.agent_id != agent_id or session.actor_id != actor_id:
-        raise HTTPException(status_code=404, detail="DingTalk registration session not found.")
+        raise HTTPException(status_code=404, detail="钉钉注册会话不存在或已过期。")
 
     async with session.lock:
         if session.channel_id is not None:
@@ -561,7 +559,7 @@ async def dingtalk_qrcode_poll(
                 logger.exception("Failed to poll DingTalk application registration")
                 raise HTTPException(
                     status_code=502,
-                    detail="Failed to poll DingTalk application registration.",
+                    detail="轮询钉钉应用注册失败。",
                 ) from exc
 
             status = str(result.get("status") or "").upper()
@@ -574,22 +572,20 @@ async def dingtalk_qrcode_poll(
                 _dingtalk_registration_sessions.pop(registration_id, None)
                 return {
                     "status": "failed",
-                    "message": str(result.get("fail_reason") or "DingTalk authorization failed."),
+                    "message": str(result.get("fail_reason") or "钉钉授权失败。"),
                 }
             if status != "SUCCESS":
                 raise HTTPException(
                     status_code=502,
-                    detail="DingTalk returned an unknown registration status.",
+                    detail="钉钉返回了未知的注册状态。",
                 )
 
             client_id = result.get("client_id")
             client_secret = result.get("client_secret")
             if not isinstance(client_id, str) or not client_id:
-                raise HTTPException(status_code=502, detail="DingTalk did not return client_id.")
+                raise HTTPException(status_code=502, detail="钉钉未返回 client_id。")
             if not isinstance(client_secret, str) or not client_secret:
-                raise HTTPException(
-                    status_code=502, detail="DingTalk did not return client_secret."
-                )
+                raise HTTPException(status_code=502, detail="钉钉未返回 client_secret。")
             session.credentials = (client_id, client_secret)
 
         client_id, client_secret = session.credentials
@@ -648,7 +644,7 @@ async def wecom_qrcode_generate(
         raise
     except Exception as exc:
         logger.exception("Failed to fetch WeCom QR code")
-        raise HTTPException(status_code=502, detail=f"Failed to fetch QR code: {exc}") from exc
+        raise HTTPException(status_code=502, detail="获取企业微信二维码失败。") from exc
 
 
 @router.post("/agents/{agent_id}/channels/wecom/qrcode/poll")
@@ -668,7 +664,7 @@ async def wecom_qrcode_poll(
         raise
     except Exception as exc:
         logger.exception("Failed to poll WeCom QR result")
-        raise HTTPException(status_code=502, detail=f"Failed to poll QR result: {exc}") from exc
+        raise HTTPException(status_code=502, detail="轮询企业微信二维码结果失败。") from exc
 
 
 # ─── Bot QR code ────────────────────────────────────────────────────────────
@@ -690,9 +686,7 @@ async def qq_qrcode_generate(
         return await qr_bind.qq_qr_generate(f"api:{agent_id}")
     except Exception as exc:
         logger.exception("Failed to fetch QQ Bot QR code")
-        raise HTTPException(
-            status_code=502, detail=f"Failed to fetch QQ Bot QR code: {exc}"
-        ) from exc
+        raise HTTPException(status_code=502, detail="获取 QQ 机器人二维码失败。") from exc
 
 
 @router.post(
@@ -713,9 +707,7 @@ async def qq_qrcode_poll(
         return await qr_bind.qq_qr_poll(f"api:{agent_id}", qrcode_token)
     except Exception as exc:
         logger.exception("Failed to poll QQ Bot QR result")
-        raise HTTPException(
-            status_code=502, detail=f"Failed to poll QQ Bot QR result: {exc}"
-        ) from exc
+        raise HTTPException(status_code=502, detail="轮询 QQ 机器人二维码结果失败。") from exc
 
 
 # ─── Personal channel QR code ───────────────────────────────────────────────
@@ -730,7 +722,7 @@ def _get_weixin_qr_login() -> Any:
     except ImportError:
         raise HTTPException(
             status_code=501,
-            detail="WeChat QR login requires happyclaw-gateway with weixin channel support.",
+            detail="微信二维码登录需要安装支持 weixin 渠道的 happyclaw-gateway。",
         ) from None
 
 
@@ -755,9 +747,7 @@ async def weixin_qrcode_generate(
         raise
     except Exception as exc:
         logger.exception("Failed to fetch WeChat QR code")
-        raise HTTPException(
-            status_code=502, detail=f"Failed to fetch WeChat QR code: {exc}"
-        ) from exc
+        raise HTTPException(status_code=502, detail="获取微信二维码失败。") from exc
 
 
 @router.post("/agents/{agent_id}/channels/weixin/qrcode/poll")
@@ -784,9 +774,7 @@ async def weixin_qrcode_poll(
         raise
     except Exception as exc:
         logger.exception("Failed to poll WeChat QR result")
-        raise HTTPException(
-            status_code=502, detail=f"Failed to poll WeChat QR result: {exc}"
-        ) from exc
+        raise HTTPException(status_code=502, detail="轮询微信二维码结果失败。") from exc
 
     if not result.connected:
         return {"status": "error", "message": result.message}
@@ -868,7 +856,7 @@ async def feishu_bot_creator_start(
         return {"status": "started", "pid": proc.pid}
     except Exception as exc:
         logger.exception("Failed to start feishu bot creator for agent %s", agent_id)
-        raise HTTPException(status_code=500, detail=f"Failed to start creator: {exc}") from exc
+        raise HTTPException(status_code=500, detail="启动飞书机器人创建器失败。") from exc
 
 
 @router.post("/agents/{agent_id}/channels/feishu/bot-creator/poll")
@@ -1017,7 +1005,7 @@ async def yuanbao_bot_creator_start(
         return {"status": "started", "pid": proc.pid}
     except Exception as exc:
         logger.exception("Failed to start yuanbao bot creator for agent %s", agent_id)
-        raise HTTPException(status_code=500, detail=f"Failed to start creator: {exc}") from exc
+        raise HTTPException(status_code=500, detail="启动元宝机器人创建器失败。") from exc
 
 
 @router.post("/agents/{agent_id}/channels/yuanbao/bot-creator/poll")

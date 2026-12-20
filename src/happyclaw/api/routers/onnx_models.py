@@ -6,6 +6,7 @@ This is not a chat Provider. Knowledge Bases consume these models for embedding.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -24,6 +25,8 @@ from happyclaw.infra.agents.providers.onnx_service import (
     save_config,
     status_payload,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/onnx-models", tags=["onnx"])
 
@@ -70,13 +73,22 @@ def _settings_set(server: Any) -> Any:
 
 
 def _http_from_value_error(exc: ValueError) -> HTTPException:
-    return HTTPException(status_code=400, detail=str(exc))
+    logger.warning("ONNX 请求参数不被接受：%s", exc)
+    return HTTPException(status_code=400, detail="模型不在本地嵌入目录中，请从目录中重新选择。")
 
 
 def _http_from_runtime(exc: RuntimeError) -> HTTPException:
     detail = str(exc)
-    code = 503 if "local-embedding" in detail or "fastembed" in detail else 409
-    return HTTPException(status_code=code, detail=detail)
+    unavailable = "local-embedding" in detail or "fastembed" in detail
+    logger.warning("ONNX 本地嵌入服务调用失败：%s", exc)
+    return HTTPException(
+        status_code=503 if unavailable else 409,
+        detail=(
+            "本地嵌入组件尚未就绪，请先安装依赖后重试。"
+            if unavailable
+            else "本地嵌入模型当前不可用，请确认模型已下载且没有进行中的下载任务。"
+        ),
+    )
 
 
 @router.get("/catalog", response_model=list[OnnxCatalogItem], summary="List ONNX catalog")
@@ -136,14 +148,17 @@ async def put_config(
                 await ensure_local_embedding_deps_async(allow_install=True) == "installed"
             )
         except RuntimeError as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+            logger.exception("ONNX embedding deps install failed")
+            raise HTTPException(
+                status_code=503, detail="本地嵌入依赖安装失败，请查看日志。"
+            ) from exc
         # Without a download to fall back on, enabling a model that has no
         # weights on disk would persist enabled=True and report ready=False
         # forever — surface it instead of storing a service that cannot run.
         if not body.download_if_missing and not is_model_downloaded(config.model):
             raise HTTPException(
                 status_code=409,
-                detail="ONNX embedding model is not downloaded yet; download it before enabling",
+                detail="ONNX 嵌入模型尚未下载，请先下载再启用。",
             )
     save_config(_settings_set(server), config)
     download_started = False

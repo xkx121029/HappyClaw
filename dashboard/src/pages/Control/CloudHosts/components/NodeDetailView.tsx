@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -306,25 +307,31 @@ export default function NodeDetailView({
   const [plotHeight, setPlotHeight] = useState(260);
   const plotRef = useRef<HTMLDivElement>(null);
 
-  const clock = (t: number, withSeconds = false) =>
-    new Date(t * 1000).toLocaleTimeString(undefined, {
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit",
-      ...(withSeconds ? { second: "2-digit" } : {}),
-      timeZone,
-    });
+  const clock = useCallback(
+    (t: number, withSeconds = false) =>
+      new Date(t * 1000).toLocaleTimeString(undefined, {
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        ...(withSeconds ? { second: "2-digit" } : {}),
+        timeZone,
+      }),
+    [timeZone],
+  );
 
-  const monthDay = (t: number) => {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date(t * 1000));
-    const month = Number(parts.find((p) => p.type === "month")?.value ?? 1);
-    const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
-    return `${month}/${day}`;
-  };
+  const monthDay = useCallback(
+    (t: number) => {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date(t * 1000));
+      const month = Number(parts.find((p) => p.type === "month")?.value ?? 1);
+      const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
+      return `${month}/${day}`;
+    },
+    [timeZone],
+  );
 
   const dateTime = (t: number) => `${monthDay(t)} ${clock(t)}`;
 
@@ -461,7 +468,7 @@ export default function NodeDetailView({
         clock,
         monthDay,
       ),
-    [range, axisFrom, axisTo, geometry.right, geometry.left, timeZone],
+    [range, axisFrom, axisTo, geometry.right, geometry.left, clock, monthDay],
   );
 
   const plotSpan = Math.max(axisTo - axisFrom, 1);

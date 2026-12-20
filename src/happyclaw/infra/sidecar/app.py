@@ -18,7 +18,7 @@ import threading
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from happyclaw.infra.sidecar import protocol
 from happyclaw.infra.sidecar.protocol import CancelFrame, ProtocolError, RequestFrame
@@ -99,7 +99,9 @@ class SidecarApp:
             name=f"sidecar-turn-{frame.id}",
         )
         self._turns[frame.id] = task
-        task.add_done_callback(lambda _t, turn_id=frame.id: self._forget(turn_id))
+        task.add_done_callback(
+            cast("Callable[[Any], None]", lambda _t, turn_id=frame.id: self._forget(turn_id))
+        )
 
     def cancel(self, frame: CancelFrame) -> None:
         meta = self._turn_threads.get(frame.id)
