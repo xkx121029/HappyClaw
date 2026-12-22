@@ -1,0 +1,27 @@
+[package]
+name = "hc-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hc"
+path = "src/main.rs"
+
+[dependencies]
+hc-api.workspace = true
+hc-core.workspace = true
+hc-cron.workspace = true
+hc-db.workspace = true
+hc-gateway.workspace = true
+hc-migrate.workspace = true
+hc-native.workspace = true
+hc-ops.workspace = true
+axum.workspace = true
+axum-server = { version = "0.7", features = ["tls-rustls"] }
+clap.workspace = true
+rusqlite.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

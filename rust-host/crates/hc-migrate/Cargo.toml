@@ -1,0 +1,14 @@
+[package]
+name = "hc-migrate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+hc-core = { workspace = true }
+rusqlite = { workspace = true }
+tracing = { workspace = true }
+
+[build-dependencies]
+sha2 = "0.10"

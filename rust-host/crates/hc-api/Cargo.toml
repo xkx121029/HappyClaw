@@ -1,0 +1,28 @@
+[package]
+name = "hc-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+hc-core.workspace = true
+hc-db.workspace = true
+hc-auth.workspace = true
+hc-cron.workspace = true
+hc-gateway.workspace = true
+hc-tools.workspace = true
+hc-knowledge.workspace = true
+hc-ops.workspace = true
+hc-native.workspace = true
+axum.workspace = true
+futures.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tower.workspace = true

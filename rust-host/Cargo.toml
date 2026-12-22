@@ -1,0 +1,62 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/hc-core",
+    "crates/hc-migrate",
+    "crates/hc-db",
+    "crates/hc-auth",
+    "crates/hc-sidecar",
+    "crates/hc-cron",
+    "crates/hc-gateway",
+    "crates/hc-tools",
+    "crates/hc-knowledge",
+    "crates/hc-ops",
+    "crates/hc-native",
+    "crates/hc-api",
+    "crates/hc-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://example.invalid/happyclaw"
+
+[workspace.dependencies]
+hc-core = { path = "crates/hc-core" }
+hc-migrate = { path = "crates/hc-migrate" }
+hc-db = { path = "crates/hc-db" }
+hc-auth = { path = "crates/hc-auth" }
+hc-sidecar = { path = "crates/hc-sidecar" }
+hc-cron = { path = "crates/hc-cron" }
+hc-gateway = { path = "crates/hc-gateway" }
+hc-tools = { path = "crates/hc-tools" }
+hc-knowledge = { path = "crates/hc-knowledge" }
+hc-ops = { path = "crates/hc-ops" }
+hc-native = { path = "crates/hc-native" }
+hc-api = { path = "crates/hc-api" }
+
+async-trait = "0.1"
+axum = { version = "0.8", features = ["ws", "http1", "tokio"] }
+clap = { version = "4", features = ["derive"] }
+futures = "0.3"
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "sync",
+    "signal",
+    "time",
+    "process",
+    "io-util",
+    "io-std",
+] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+ulid = "1"
