@@ -1,68 +1,83 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Download, Plus, Puzzle, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Boxes, Plus, Puzzle, RefreshCw, Store, Upload } from "lucide-react";
 import { pluginsApi } from "@/api/resources";
-import type { PluginInfo } from "@/api/types";
+import type { PluginBackendResolution } from "@/api/types";
 import { PageHeader } from "@/components/PageHeader";
-import { SectionCard } from "@/components/SectionCard";
 import {
   Button,
-  ConfirmDialog,
-  Empty,
+  Checkbox,
   Field,
-  IconButton,
   Input,
   Modal,
-  Skeleton,
+  Select,
   Switch,
   Tabs,
-  Tag,
   toast,
+  Tooltip,
 } from "@/ui";
+import { InstalledPluginsPanel } from "./plugins/InstalledPluginsPanel";
+import { PluginMarketPanel } from "./plugins/PluginMarketPanel";
+import { DshMarketPanel } from "./plugins/DshMarketPanel";
+import { notifyPluginsChanged } from "./plugins/pluginsEvents";
+import "./plugins/plugins.css";
 
-type TabKey = "installed" | "market";
+type TabKey = "installed" | "market" | "dsh";
+
+function parseTab(raw: string | null): TabKey {
+  if (raw === "market" || raw === "dsh") return raw;
+  return "installed";
+}
 
 export default function PluginsPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<TabKey>("installed");
-  const [plugins, setPlugins] = useState<PluginInfo[]>([]);
-  const [market, setMarket] = useState<PluginInfo[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState<TabKey>(() => parseTab(params.get("tab")));
   const [installOpen, setInstallOpen] = useState(false);
   const [url, setUrl] = useState("");
+  const [overwrite, setOverwrite] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<PluginInfo | null>(null);
+  const [dshEnabled, setDshEnabled] = useState<boolean | null>(null);
+  const [backend, setBackend] = useState<PluginBackendResolution | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  useEffect(() => {
+    setTab(parseTab(params.get("tab")));
+  }, [params]);
+
+  useEffect(() => {
+    void pluginsApi.getDshRuntime().then((result) => setDshEnabled(result.enabled)).catch(() => undefined);
+    void pluginsApi.getBackend().then(setBackend).catch(() => undefined);
+  }, []);
+
+  const selectTab = (key: string) => {
+    const next = parseTab(key);
+    setTab(next);
+    setParams(next === "installed" ? {} : { tab: next }, { replace: true });
+  };
+
+  const afterChange = useCallback(async () => {
+    notifyPluginsChanged();
     try {
-      const [installed, catalog] = await Promise.all([
-        pluginsApi.list().catch(() => []),
-        pluginsApi.market().catch(() => []),
-      ]);
-      setPlugins(installed);
-      setMarket(catalog);
-    } finally {
-      setLoading(false);
+      await pluginsApi.reload();
+    } catch {
+      /* reload is best-effort; the panels will still list the new plugin */
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   const install = async () => {
-    if (!url.trim()) return;
+    const value = url.trim();
+    if (!value) return;
     setBusy(true);
     try {
-      await pluginsApi.install({ url: url.trim() });
+      await pluginsApi.install({ url: value });
       setInstallOpen(false);
       setUrl("");
-      await load();
-      toast.success(t("common.success"));
+      await afterChange();
+      toast.success(t("plugins.installSuccess"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("errors.saveFailed"));
+      toast.error(error instanceof Error ? error.message : t("plugins.installFailed"));
     } finally {
       setBusy(false);
     }
@@ -72,85 +87,53 @@ export default function PluginsPage() {
     if (!file) return;
     setBusy(true);
     try {
-      await pluginsApi.upload(file);
-      await load();
-      toast.success(t("common.success"));
+      await pluginsApi.upload(file, overwrite);
+      await afterChange();
+      toast.success(t("plugins.installSuccess"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("errors.saveFailed"));
+      toast.error(error instanceof Error ? error.message : t("plugins.installFailed"));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
     }
   };
 
-  const remove = async () => {
-    if (!deleteTarget) return;
+  const reload = async () => {
     setBusy(true);
     try {
-      await pluginsApi.remove(deleteTarget.plugin_id);
-      setDeleteTarget(null);
-      await load();
+      await pluginsApi.reload();
+      notifyPluginsChanged();
+      toast.success(t("plugins.reloadSuccess"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("errors.saveFailed"));
+      toast.error(error instanceof Error ? error.message : t("plugins.reloadFailed"));
     } finally {
       setBusy(false);
     }
   };
 
-  const renderRow = (plugin: PluginInfo, installed: boolean) => (
-    <div className="hc-list-row" key={plugin.plugin_id}>
-      <span className="hc-empty__icon" style={{ width: 30, height: 30 }}>
-        <Puzzle size={14} />
-      </span>
-      <div className="hc-grow" style={{ minWidth: 0 }}>
-        <div className="hc-truncate">{plugin.name || plugin.plugin_id}</div>
-        <div style={{ fontSize: "var(--hc-fs-2xs)", color: "var(--hc-text-4)" }}>
-          {plugin.plugin_id}
-          {plugin.version ? ` · v${plugin.version}` : ""}
-          {plugin.description ? ` · ${plugin.description}` : ""}
-        </div>
-      </div>
-      {plugin.error ? <Tag tone="danger">{plugin.error}</Tag> : null}
-      {installed ? (
-        <>
-          <Switch
-            label={plugin.name || plugin.plugin_id}
-            checked={plugin.enabled !== false}
-            onChange={(checked) => {
-              void pluginsApi
-                .update(plugin.plugin_id, { enabled: checked })
-                .then(() => load())
-                .catch((error: unknown) =>
-                  toast.error(error instanceof Error ? error.message : t("errors.saveFailed")),
-                );
-            }}
-          />
-          <IconButton
-            label={t("common.delete")}
-            size="sm"
-            icon={<Trash2 size={13} />}
-            onClick={() => setDeleteTarget(plugin)}
-          />
-        </>
-      ) : (
-        <Button
-          size="sm"
-          variant="soft"
-          icon={<Download size={12} />}
-          onClick={() => {
-            void pluginsApi
-              .install({ url: plugin.plugin_id })
-              .then(() => load())
-              .catch((error: unknown) =>
-                toast.error(error instanceof Error ? error.message : t("errors.saveFailed")),
-              );
-          }}
-        >
-          {t("resources.install")}
-        </Button>
-      )}
-    </div>
-  );
+  const toggleDsh = async (enabled: boolean) => {
+    try {
+      setDshEnabled((await pluginsApi.setDshRuntime(enabled)).enabled);
+      notifyPluginsChanged();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("plugins.dshRuntimeFailed"));
+    }
+  };
+
+  const changeBackend = async (mode: string) => {
+    if (!mode) return;
+    try {
+      setBackend(
+        await pluginsApi.setBackend({
+          scope: "global",
+          mode: mode as PluginBackendResolution["mode"],
+        }),
+      );
+      notifyPluginsChanged();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("common.error"));
+    }
+  };
 
   return (
     <div className="hc-page">
@@ -159,33 +142,41 @@ export default function PluginsPage() {
         description={t("admin.pluginsDesc")}
         actions={
           <>
+            <Tooltip label={t("plugins.dshRuntimeHint")}>
+              <span className="hc-padmin__toolbar" style={{ margin: 0 }}>
+                <span style={{ fontSize: "var(--hc-fs-xs)" }}>{t("plugins.dshRuntimeToggle")}</span>
+                <Switch
+                  label={t("plugins.dshRuntimeToggle")}
+                  checked={dshEnabled === true}
+                  disabled={dshEnabled === null}
+                  onChange={(checked) => void toggleDsh(checked)}
+                />
+              </span>
+            </Tooltip>
+            <Select
+              size="sm"
+              value={backend?.mode ?? ""}
+              aria-label={t("plugins.backend.globalLabel")}
+              options={[
+                { value: "", label: t("plugins.backend.inherit") },
+                { value: "octop", label: t("plugins.backend.mode.octop") },
+                { value: "dsh", label: t("plugins.backend.mode.dsh") },
+                { value: "fusion", label: t("plugins.backend.mode.fusion") },
+              ]}
+              onChange={(event) => void changeBackend(event.target.value)}
+            />
             <input
               ref={fileRef}
               type="file"
               hidden
-              accept=".zip"
+              accept=".zip,application/zip"
               onChange={(event) => void upload(event.target.files?.[0])}
             />
-            <Button
-              variant="secondary"
-              icon={<Upload size={14} />}
-              onClick={() => fileRef.current?.click()}
-            >
-              {t("admin.uploadPlugin")}
+            <Button variant="secondary" icon={<Upload size={14} />} loading={busy} onClick={() => fileRef.current?.click()}>
+              {t("plugins.installFromZip")}
             </Button>
-            <Button
-              variant="secondary"
-              icon={<RefreshCw size={14} />}
-              onClick={() => {
-                void pluginsApi
-                  .reload()
-                  .then(() => load())
-                  .catch((error: unknown) =>
-                    toast.error(error instanceof Error ? error.message : t("errors.saveFailed")),
-                  );
-              }}
-            >
-              {t("admin.reloadPlugins")}
+            <Button variant="secondary" icon={<RefreshCw size={14} />} loading={busy} onClick={() => void reload()}>
+              {t("plugins.reload")}
             </Button>
             <Button variant="primary" icon={<Plus size={14} />} onClick={() => setInstallOpen(true)}>
               {t("admin.installPlugin")}
@@ -197,71 +188,45 @@ export default function PluginsPage() {
       <Tabs
         ariaLabel={t("admin.plugins")}
         value={tab}
-        onChange={(value) => setTab(value as TabKey)}
+        onChange={selectTab}
         items={[
-          { key: "installed", label: t("admin.installedPlugins"), badge: plugins.length },
-          { key: "market", label: t("admin.pluginMarket"), badge: market.length },
+          { key: "installed", label: t("plugins.tabInstalled"), icon: <Puzzle size={14} /> },
+          { key: "market", label: t("plugins.tabMarket"), icon: <Store size={14} /> },
+          { key: "dsh", label: t("plugins.tabDsh"), icon: <Boxes size={14} /> },
         ]}
       />
 
       <div style={{ marginTop: "var(--hc-sp-md)" }}>
-        <SectionCard
-          title={tab === "installed" ? t("admin.installedPlugins") : t("admin.pluginMarket")}
-          padded={false}
-        >
-          {loading ? (
-            <div style={{ padding: 16 }}>
-              <Skeleton height={80} />
-            </div>
-          ) : (tab === "installed" ? plugins : market).length === 0 ? (
-            <Empty icon={<Puzzle size={18} />} title={t("admin.pluginsEmpty")} />
-          ) : (
-            <div className="hc-list">
-              {(tab === "installed" ? plugins : market).map((plugin) =>
-                renderRow(plugin, tab === "installed"),
-              )}
-            </div>
-          )}
-        </SectionCard>
+        {tab === "installed" ? <InstalledPluginsPanel /> : null}
+        {tab === "market" ? <PluginMarketPanel /> : null}
+        {tab === "dsh" ? <DshMarketPanel /> : null}
       </div>
 
       <Modal
         open={installOpen}
         onClose={() => setInstallOpen(false)}
-        title={t("admin.installPlugin")}
+        title={t("plugins.installTitle")}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setInstallOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="primary" loading={busy} onClick={() => void install()}>
-              {t("common.install")}
-            </Button>
+            <Button variant="ghost" onClick={() => setInstallOpen(false)}>{t("common.cancel")}</Button>
+            <Button variant="primary" loading={busy} onClick={() => void install()}>{t("common.install")}</Button>
           </>
         }
       >
-        <Field label={t("admin.pluginUrl")} htmlFor="plugin-url">
+        <Field label={t("admin.pluginUrl")} htmlFor="plugin-url" hint={t("plugins.installUrlHint")}>
           <Input
             id="plugin-url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://…"
+            onKeyDown={(event) => { if (event.key === "Enter") void install(); }}
+            placeholder={t("plugins.installUrlPlaceholder")}
             autoFocus
           />
         </Field>
+        <div style={{ marginTop: "var(--hc-sp-sm)" }}>
+          <Checkbox checked={overwrite} onChange={setOverwrite} label={t("plugins.overwriteInstall")} />
+        </div>
       </Modal>
-
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title={t("common.delete")}
-        description={t("common.irreversible")}
-        danger
-        busy={busy}
-        confirmText={t("common.delete")}
-        cancelText={t("common.cancel")}
-        onConfirm={() => void remove()}
-        onCancel={() => setDeleteTarget(null)}
-      />
     </div>
   );
 }

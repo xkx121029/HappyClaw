@@ -6,6 +6,7 @@ import { slashApi, textAssistApi, type SlashCommand } from "@/api/composer";
 import type { ChatAttachment } from "@/api/types";
 import { IconButton, toast } from "@/ui";
 import { filterSlashCommands } from "./slash";
+import { PluginSurfaceSlot } from "@/plugins/surfaces";
 
 export function Composer({
   agentId,
@@ -182,6 +183,7 @@ export function Composer({
         ) : null}
 
         <div className="hc-composer__box">
+          <PluginSurfaceSlot slot="conversation.input.left" context={{ agentId }} />
           {quick ? null : (
             <>
               <input
@@ -232,6 +234,7 @@ export function Composer({
             />
           )}
         </div>
+        <PluginSurfaceSlot slot="conversation.input.overlay" context={{ agentId }} />
         <div className="hc-composer__hint">
           {quick ? t("chat.quickHint") : t("chat.placeholder")}
         </div>

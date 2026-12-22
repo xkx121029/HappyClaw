@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
 import { Empty, Tabs } from "@/ui";
 import { usePathTabs } from "@/hooks/usePathTabs";
+import { PluginSurfaceSlot } from "@/plugins/surfaces";
 import { useActiveAgent, useAgents } from "@/stores/agents";
 import { SkillsPanel } from "./SkillsPanel";
 import { ToolsPanel } from "./ToolsPanel";
@@ -112,6 +113,8 @@ export default function PersonalizationPage() {
           { key: "channels", label: t("personalization.tabs.channels"), icon: <Waypoints size={14} /> },
         ]}
       />
+
+      <PluginSurfaceSlot slot="settings.section" context={{ agentId: activeId }} />
 
       <div style={{ marginTop: "var(--hc-sp-md)" }}>
         <SectionCard title={t(`personalization.tabs.${activeTab}`)}>{renderPanel()}</SectionCard>

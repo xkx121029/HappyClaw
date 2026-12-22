@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { MessageSquare, Menu, Plus, ShieldQuestion, Sparkles } from "lucide-react";
+import { ArrowDown, MessageSquare, Menu, Plus, Search, ShieldQuestion, Sparkles } from "lucide-react";
 import { chatApi, threadsApi } from "@/api/agents";
 import type { ChatAttachment, Thread } from "@/api/types";
 import {
@@ -24,6 +24,9 @@ import { Composer } from "./chat/Composer";
 import { MessageBubble } from "./chat/MessageBubble";
 import { SessionList } from "./chat/SessionList";
 import { useChatSession } from "./chat/useChatSession";
+import { useChatMessageQueue } from "./chat/useChatMessageQueue";
+import { usePluginToolUis } from "@/plugins/toolRenderers";
+import { PluginSurfaceSlot } from "@/plugins/surfaces";
 import "./chat/chat.css";
 
 interface PendingSend {
@@ -57,8 +60,18 @@ export default function ChatPage() {
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [atBottom, setAtBottom] = useState(true);
 
   const session = useChatSession(agentId ?? null, threadId);
+  const queue = useChatMessageQueue({
+    agentId,
+    threadId,
+    streaming: session.streaming,
+    onFlush: (item) => session.send(item.text, item.attachments),
+  });
+  usePluginToolUis({ agentId: agentId ?? null, threadId });
 
   useEffect(() => {
     if (params.agentId && params.agentId !== activeId) setActiveAgent(params.agentId);
@@ -116,7 +129,9 @@ export default function ChatPage() {
   const onScroll = () => {
     const node = scrollRef.current;
     if (!node) return;
-    stickToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    const bottom = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    stickToBottom.current = bottom;
+    setAtBottom(bottom);
   };
 
   const createThread = useCallback(
@@ -169,6 +184,18 @@ export default function ChatPage() {
     })();
   }, [quickParam, threadId, agentId, location.pathname, location.search, createThread, navigate, threadPath, t]);
 
+  const filteredMessages = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return session.messages;
+    return session.messages.filter((message) =>
+      [message.content, message.reasoning, ...(message.attachments ?? []).map((a) => a.filename ?? "")]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [searchQuery, session.messages]);
+
   const handleSend = useCallback(
     async (text: string, attachments: ChatAttachment[]) => {
       if (!agentId) return;
@@ -179,11 +206,16 @@ export default function ChatPage() {
         navigate(threadPath(created, quickParam));
         return;
       }
+      if (session.streaming) {
+        if (queue.enqueue({ text, attachments }) === "ok") toast.info(t("chat.queued"));
+        else toast.warning(t("chat.queueFull"));
+        return;
+      }
       if (!session.send(text, attachments)) {
         toast.error(t("errors.network"));
       }
     },
-    [agentId, threadId, createThread, navigate, quickParam, threadPath, session, t],
+    [agentId, threadId, createThread, navigate, quickParam, threadPath, session, queue, t],
   );
 
   const handleRename = async () => {
@@ -321,7 +353,7 @@ export default function ChatPage() {
               onClick={() => setSessionsOpen(true)}
             />
           </span>
-          <Avatar name={agent?.name ?? "专家"} src={agent?.icon_url} size="sm" round />
+          <Avatar name={agent?.name ?? t("common.expert")} src={agent?.icon_url} size="sm" round />
           <div className="hc-grow" style={{ minWidth: 0 }}>
             <div className="hc-row" style={{ minWidth: 0, gap: 6 }}>
               <div className="hc-truncate" style={{ fontWeight: "var(--hc-fw-medium)" }}>
@@ -336,6 +368,12 @@ export default function ChatPage() {
                 : ""}
             </div>
           </div>
+          <IconButton
+            size="sm"
+            label={t("chat.searchMessages")}
+            icon={<Search size={14} />}
+            onClick={() => setSearchOpen((open) => !open)}
+          />
           <Button
             size="sm"
             variant="ghost"
@@ -346,7 +384,26 @@ export default function ChatPage() {
           </Button>
         </div>
 
+        {searchOpen ? (
+          <div className="hc-chat__search">
+            <Input
+              size="sm"
+              value={searchQuery}
+              icon={<Search size={13} />}
+              placeholder={t("chat.searchPlaceholder")}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+            <span style={{ fontSize: "var(--hc-fs-2xs)", color: "var(--hc-text-3)" }}>
+              {t("chat.searchMatches", { count: filteredMessages.length })}
+            </span>
+          </div>
+        ) : null}
+
         <div className="hc-chat__scroll" ref={scrollRef} onScroll={onScroll}>
+          <PluginSurfaceSlot
+            slot="chat.messages.top"
+            context={{ agentId: agentId ?? null, threadId }}
+          />
           {session.loading ? (
             <div style={{ display: "flex", justifyContent: "center", padding: 24 }}>
               <Spinner large />
@@ -367,18 +424,43 @@ export default function ChatPage() {
             </div>
           ) : (
             <div className="hc-chat__stream">
-              {session.messages.map((message) => (
+              {searchQuery.trim() && filteredMessages.length === 0 ? (
+                <div className="hc-chat__empty">
+                  <Empty icon={<Search size={18} />} title={t("chat.searchNoResults")} />
+                </div>
+              ) : null}
+              {filteredMessages.map((message) => (
                 <MessageBubble
                   key={message.id}
                   message={message}
                   agentName={agent?.name ?? t("chat.assistant")}
                   agentIcon={agent?.icon_url}
                   timeZone={timeZone}
+                  agentId={agentId}
+                  threadId={currentThread?.thread_id ?? threadId ?? null}
                 />
               ))}
             </div>
           )}
         </div>
+
+        {!atBottom ? (
+          <button
+            type="button"
+            className="hc-chat__jump"
+            aria-label={t("chat.scrollToBottom")}
+            title={t("chat.scrollToBottom")}
+            onClick={() => {
+              const node = scrollRef.current;
+              if (!node) return;
+              node.scrollTop = node.scrollHeight;
+              stickToBottom.current = true;
+              setAtBottom(true);
+            }}
+          >
+            <ArrowDown size={16} />
+          </button>
+        ) : null}
 
         {session.hitl ? (
           <div style={{ padding: "0 var(--hc-sp-md) var(--hc-sp-xs)" }}>
@@ -434,6 +516,22 @@ export default function ChatPage() {
         {session.error ? (
           <div style={{ padding: "0 var(--hc-sp-md) 6px" }}>
             <Tag tone="danger">{session.error}</Tag>
+          </div>
+        ) : null}
+
+        {queue.items.length > 0 ? (
+          <div className="hc-chat__queue" aria-label={t("chat.queued")}>
+            {queue.items.map((item) => (
+              <span className="hc-chat__queue-item" key={item.id}>
+                <span className="hc-truncate">{item.text || t("chat.attachment")}</span>
+                <IconButton
+                  size="sm"
+                  label={t("chat.queueRemove")}
+                  icon={<span aria-hidden="true">×</span>}
+                  onClick={() => queue.remove(item.id)}
+                />
+              </span>
+            ))}
           </div>
         ) : null}
 

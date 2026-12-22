@@ -1,88 +1,95 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Puzzle } from "lucide-react";
-import { getApiUrl } from "@/api/client";
+import i18n from "@/i18n";
 import { pluginsApi } from "@/api/resources";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, Skeleton } from "@/ui";
+import { SurfaceBoundary } from "@/plugins/surfaces";
+import {
+  getPluginPage,
+  getPluginPageVersion,
+  subscribePluginPages,
+} from "@/plugins/pages/registry";
 
-interface PluginPageProps {
-  pluginId: string;
-  pageId: string;
-  locale: string;
-  theme: "light" | "dark";
-}
-
-type PluginPageModule = { default?: ComponentType<PluginPageProps> };
+const MISSING_GRACE_MS = 2500;
 
 /**
- * Host for plugin-owned pages (`/plugins/:pluginId/:pageId`).
+ * Host container for plugin pages (`/plugins/:pluginId/:pageId`).
  *
- * Plugins ship a same-origin ESM bundle; we import it lazily and render its
- * default export. A missing bundle or a plugin that is disabled shows an
+ * A plugin declares pages in its manifest and its ESM registers them at boot;
+ * until that finishes (or when the plugin is missing/disabled) we show an
  * explicit empty state instead of a blank route.
  */
 export default function PluginPageHost() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { pluginId = "", pageId = "" } = useParams<{ pluginId: string; pageId: string }>();
-  const [Page, setPage] = useState<ComponentType<PluginPageProps> | null>(null);
-  const [state, setState] = useState<"loading" | "missing" | "disabled" | "ready">("loading");
+  useSyncExternalStore(subscribePluginPages, getPluginPageVersion, getPluginPageVersion);
+  const page = getPluginPage(pluginId, pageId);
+  const [graceElapsed, setGraceElapsed] = useState(false);
+  const [pluginState, setPluginState] = useState<"unknown" | "installed" | "missing" | "disabled">(
+    "unknown",
+  );
 
   useEffect(() => {
-    let alive = true;
-    setState("loading");
-    setPage(null);
-
-    const load = async () => {
-      try {
-        const plugins = await pluginsApi.list();
-        const plugin = plugins.find((row) => row.plugin_id === pluginId);
-        if (!plugin) {
-          if (alive) setState("missing");
-          return;
-        }
-        if (plugin.enabled === false) {
-          if (alive) setState("disabled");
-          return;
-        }
-        const url = getApiUrl(
-          `/plugins/${encodeURIComponent(pluginId)}/ui/${encodeURIComponent(pageId || "index")}.js`,
-        );
-        const module = (await import(/* @vite-ignore */ url)) as PluginPageModule;
-        if (!module.default) {
-          if (alive) setState("missing");
-          return;
-        }
-        if (alive) {
-          setPage(() => module.default as ComponentType<PluginPageProps>);
-          setState("ready");
-        }
-      } catch {
-        if (alive) setState("missing");
-      }
-    };
-
-    void load();
-    return () => {
-      alive = false;
-    };
+    setGraceElapsed(false);
+    const timer = window.setTimeout(() => setGraceElapsed(true), MISSING_GRACE_MS);
+    return () => window.clearTimeout(timer);
   }, [pluginId, pageId]);
 
+  useEffect(() => {
+    if (page) return;
+    let cancelled = false;
+    void pluginsApi
+      .list()
+      .then((rows) => {
+        if (cancelled) return;
+        const row = rows.find((item) => (item.plugin_id || item.id) === pluginId);
+        if (!row || row.error) setPluginState("missing");
+        else if (row.enabled === false) setPluginState("disabled");
+        else setPluginState("installed");
+      })
+      .catch(() => {
+        if (!cancelled) setPluginState("missing");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pluginId, page, graceElapsed]);
+
+  const locale = i18n.language || "zh";
   const theme: "light" | "dark" =
     document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 
+  const PageComponent = page?.component;
+
   return (
     <div className="hc-page">
-      <PageHeader title={t("pluginPage.title")} description={`${pluginId} / ${pageId}`} />
-      {state === "loading" ? (
+      <PageHeader
+        title={t("pluginPage.title")}
+        description={`${pluginId}${pageId ? ` / ${pageId}` : ""}`}
+      />
+      {page && PageComponent ? (
+        <SurfaceBoundary pluginId={pluginId} surfaceId={`page:${pageId}`}>
+          <PageComponent
+            pluginId={pluginId}
+            pageId={pageId}
+            host={page.host}
+            locale={locale}
+            theme={theme}
+          />
+        </SurfaceBoundary>
+      ) : !graceElapsed ? (
         <Skeleton height={240} />
-      ) : state === "ready" && Page ? (
-        <Page pluginId={pluginId} pageId={pageId} locale={i18n.language || "zh"} theme={theme} />
       ) : (
         <Empty
           icon={<Puzzle size={20} />}
-          title={state === "disabled" ? t("pluginPage.disabled") : t("pluginPage.notInstalled")}
+          title={
+            pluginState === "disabled"
+              ? t("pluginPage.disabled")
+              : t("pluginPage.notInstalled")
+          }
           description={`${pluginId}${pageId ? ` / ${pageId}` : ""}`}
         />
       )}

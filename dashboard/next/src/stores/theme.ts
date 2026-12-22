@@ -12,23 +12,25 @@ export type AccentName =
   | "slate";
 export type RadiusScale = "sharp" | "default" | "round";
 export type FontScale = "compact" | "default" | "large";
+export type MotionPreference = "full" | "reduced";
 
 export interface ThemeState {
   preference: ThemePreference;
   accent: AccentName;
   radius: RadiusScale;
   fontScale: FontScale;
+  motion: MotionPreference;
 }
 
-export const ACCENTS: Array<{ value: AccentName; label: string; swatch: string }> = [
-  { value: "rose", label: "玫瑰", swatch: "hsl(350 72% 62%)" },
-  { value: "indigo", label: "靛蓝", swatch: "hsl(243 66% 61%)" },
-  { value: "blue", label: "海蓝", swatch: "hsl(212 82% 56%)" },
-  { value: "teal", label: "青碧", swatch: "hsl(174 62% 40%)" },
-  { value: "emerald", label: "翡翠", swatch: "hsl(158 58% 40%)" },
-  { value: "violet", label: "紫罗兰", swatch: "hsl(268 62% 62%)" },
-  { value: "amber", label: "琥珀", swatch: "hsl(32 88% 50%)" },
-  { value: "slate", label: "石墨", swatch: "hsl(220 12% 46%)" },
+export const ACCENTS: Array<{ value: AccentName; labelKey: string; swatch: string }> = [
+  { value: "rose", labelKey: "shell.accentRose", swatch: "hsl(350 72% 62%)" },
+  { value: "indigo", labelKey: "shell.accentIndigo", swatch: "hsl(243 66% 61%)" },
+  { value: "blue", labelKey: "shell.accentBlue", swatch: "hsl(212 82% 56%)" },
+  { value: "teal", labelKey: "shell.accentTeal", swatch: "hsl(174 62% 40%)" },
+  { value: "emerald", labelKey: "shell.accentEmerald", swatch: "hsl(158 58% 40%)" },
+  { value: "violet", labelKey: "shell.accentViolet", swatch: "hsl(268 62% 62%)" },
+  { value: "amber", labelKey: "shell.accentAmber", swatch: "hsl(32 88% 50%)" },
+  { value: "slate", labelKey: "shell.accentSlate", swatch: "hsl(220 12% 46%)" },
 ];
 
 const STORAGE_KEY = "hc.theme";
@@ -38,6 +40,7 @@ const DEFAULTS: ThemeState = {
   accent: "rose",
   radius: "default",
   fontScale: "default",
+  motion: "full",
 };
 
 function systemDark(): boolean {
@@ -62,6 +65,8 @@ function apply(state: ThemeState): void {
   else root.setAttribute("data-radius", state.radius);
   if (state.fontScale === "default") root.removeAttribute("data-font-scale");
   else root.setAttribute("data-font-scale", state.fontScale);
+  if (state.motion === "reduced") root.setAttribute("data-motion", "reduced");
+  else root.removeAttribute("data-motion");
 
   const color = mode === "dark" ? "#0d0e11" : "#f5f6f8";
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
@@ -112,6 +117,9 @@ export const themeActions = {
   },
   setFontScale(fontScale: FontScale) {
     themeStore.set((prev) => ({ ...prev, fontScale }));
+  },
+  setMotion(motion: MotionPreference) {
+    themeStore.set((prev) => ({ ...prev, motion }));
   },
   reset() {
     themeStore.set(DEFAULTS);

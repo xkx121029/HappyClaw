@@ -1,6 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
 
-const i18nMock = vi.hoisted(() => ({ language: "zh" }));
+const i18nMock = vi.hoisted(() => ({
+  language: "zh",
+  t: (key: string, options?: { count?: number }) => {
+    const count = options?.count ?? 0;
+    const en: Record<string, string> = {
+      "common.justNow": "just now",
+      "common.minutesAgo": `${count} min ago`,
+      "common.hoursAgo": `${count} h ago`,
+      "common.daysAgo": `${count} d ago`,
+      "common.today": "Today",
+    };
+    const zh: Record<string, string> = {
+      "common.justNow": "刚刚",
+      "common.minutesAgo": `${count} 分钟前`,
+      "common.hoursAgo": `${count} 小时前`,
+      "common.daysAgo": `${count} 天前`,
+      "common.today": "今天",
+    };
+    return (i18nMock.language === "en" ? en : zh)[key] ?? key;
+  },
+}));
 vi.mock("@/i18n", () => ({ default: i18nMock }));
 
 import {

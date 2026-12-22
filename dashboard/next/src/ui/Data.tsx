@@ -244,7 +244,7 @@ export function Spinner({ large }: { large?: boolean }) {
     <span
       className={cx("hc-spinner", large && "hc-spinner--lg")}
       role="status"
-      aria-label="加载中"
+      aria-label={i18n.t("common.loading")}
     />
   );
 }

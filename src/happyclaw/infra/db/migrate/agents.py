@@ -95,7 +95,15 @@ def _backfill_agent_profile_from_config(db: DatabasePool) -> None:
         "mcp_servers",
     )
     present = [column for column in profile_columns if column in cols]
-    select_cols = ["agent_id", "template_name", *present, "config_json"]
+    # Older local databases predate ``config_json`` / ``template_name``; skip
+    # the backfill until the schema migrations have created those columns.
+    if "config_json" not in cols:
+        return
+    has_template_name = "template_name" in cols
+    select_cols = ["agent_id"]
+    if has_template_name:
+        select_cols.append("template_name")
+    select_cols.extend([*present, "config_json"])
 
     with db.transaction() as conn:
         rows = conn.execute(f"SELECT {', '.join(select_cols)} FROM agents").fetchall()
@@ -112,9 +120,10 @@ def _backfill_agent_profile_from_config(db: DatabasePool) -> None:
                 current = row[column]
                 if current is None or not str(current).strip():
                     updates[column] = profile[column]
-            template = row["template_name"]
-            if (template is None or not str(template).strip()) and profile.get("template_name"):
-                updates["template_name"] = profile["template_name"]
+            if has_template_name and profile.get("template_name"):
+                template = row["template_name"]
+                if template is None or not str(template).strip():
+                    updates["template_name"] = profile["template_name"]
             if needs_strip:
                 updates["config_json"] = json.dumps(
                     strip_profile_config(cfg),

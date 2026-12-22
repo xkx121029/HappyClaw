@@ -17,6 +17,7 @@ import { StatTile } from "@/components/StatTile";
 import { Avatar, Button, Empty, Skeleton, Tag } from "@/ui";
 import { formatRelative } from "@/lib/format";
 import { useActiveAgent, useAgents } from "@/stores/agents";
+import { PluginSurfaceSlot } from "@/plugins/surfaces";
 
 function greetingKey(): string {
   const hour = new Date().getHours();
@@ -196,7 +197,7 @@ export default function HomePage() {
                     navigate(`/chat/${activeId}/${thread.thread_id}`)
                   }
                 >
-                  <Avatar name={thread.title || "会话"} size="sm" />
+                  <Avatar name={thread.title || t("common.session")} size="sm" />
                   <div className="hc-grow" style={{ minWidth: 0 }}>
                     <div className="hc-truncate" style={{ fontSize: "var(--hc-fs-sm)" }}>
                       {thread.title || t("chat.newChat")}
@@ -255,6 +256,7 @@ export default function HomePage() {
           </SectionCard>
         </div>
       </div>
+      <PluginSurfaceSlot slot="home.sidebar" context={{ agentId: activeId }} />
     </div>
   );
 }

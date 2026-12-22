@@ -1,13 +1,122 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import i18n from "@/i18n";
 import { openSocket, type SocketHandle } from "@/api/client";
 import { threadsApi } from "@/api/agents";
-import type { ChatAttachment, ChatMessage, HitlPending, ThreadHistory } from "@/api/types";
+import type {
+  ChatAttachment,
+  ChatMessage,
+  HitlPending,
+  ThreadHistory,
+  ToolCallView,
+} from "@/api/types";
+import { setPluginUiToolResultPatcher } from "@/plugins/toolRenderers/host";
+import { mergePatchedToolOutput } from "@/plugins/toolRenderers/parseToolOutput";
 
 function newId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
   }
   return `m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const MEDIA_BLOCK_TYPES = new Set(["image", "file", "audio", "video"]);
+
+/** Pull the displayable output out of a ``tool_result`` frame's messages. */
+export function extractToolResultOutput(messages: unknown): string {
+  if (!Array.isArray(messages)) return "";
+  for (const raw of messages) {
+    if (!raw || typeof raw !== "object") continue;
+    const obj = raw as Record<string, unknown>;
+    const content = obj.content;
+    if (Array.isArray(content)) {
+      const hasMedia = content.some(
+        (part) =>
+          part &&
+          typeof part === "object" &&
+          MEDIA_BLOCK_TYPES.has(String((part as Record<string, unknown>).type || "")),
+      );
+      if (hasMedia) return JSON.stringify(content);
+      const textParts: string[] = [];
+      for (const part of content) {
+        if (part && typeof part === "object" && typeof (part as Record<string, unknown>).text === "string") {
+          textParts.push(String((part as Record<string, unknown>).text));
+        }
+      }
+      if (textParts.length > 0) return textParts.join("\n");
+      if (content.length > 0) return JSON.stringify(content);
+      continue;
+    }
+    if (content && typeof content === "object") return JSON.stringify(content);
+    if (typeof content === "string" && content) return content;
+    for (const key of ["output", "artifact", "result"] as const) {
+      const value = obj[key];
+      if (typeof value === "string" && value) return value;
+      if (value && typeof value === "object") return JSON.stringify(value);
+    }
+  }
+  return "";
+}
+
+export function extractToolResultMeta(messages: unknown): {
+  callId?: string;
+  artifact?: unknown;
+  isError: boolean;
+} {
+  const meta: { callId?: string; artifact?: unknown; isError: boolean } = {
+    isError: false,
+  };
+  if (!Array.isArray(messages)) return meta;
+  for (const raw of messages) {
+    if (!raw || typeof raw !== "object") continue;
+    const obj = raw as Record<string, unknown>;
+    const id = obj.tool_call_id ?? obj.toolCallId;
+    if (!meta.callId && typeof id === "string" && id.trim()) meta.callId = id.trim();
+    if (meta.artifact === undefined && obj.artifact !== undefined && obj.artifact !== null) {
+      meta.artifact = obj.artifact;
+    }
+    if (obj.status === "error") meta.isError = true;
+  }
+  return meta;
+}
+
+/** Attach a tool result to the matching running call (or the last one). */
+function closeToolCall(
+  calls: ToolCallView[],
+  chunk: Chunk,
+): ToolCallView[] {
+  const meta = extractToolResultMeta(chunk.messages);
+  const output = chunk.output ?? extractToolResultOutput(chunk.messages);
+  const targetId =
+    meta.callId ??
+    chunk.id ??
+    [...calls].reverse().find((call) => call.status === "running")?.id;
+  let matched = false;
+  const next = calls.map((call) => {
+    if (call.id !== targetId) return call;
+    matched = true;
+    return {
+      ...call,
+      result: output || call.result,
+      artifact: meta.artifact ?? call.artifact,
+      status: meta.isError ? ("error" as const) : ("done" as const),
+    };
+  });
+  if (matched) return next;
+  // No id match: close the most recent running call, if any.
+  for (let i = next.length - 1; i >= 0; i -= 1) {
+    const call = next[i]!;
+    if (call.status === "running") {
+      const copy = [...next];
+      copy[i] = {
+        ...call,
+        result: output || call.result,
+        artifact: meta.artifact ?? call.artifact,
+        status: meta.isError ? "error" : "done",
+      };
+      return copy;
+    }
+  }
+  return next;
 }
 
 /** Flatten the server's content blocks into displayable text. */
@@ -68,6 +177,7 @@ interface Chunk {
   active?: boolean;
   thread_id?: string;
   hitl_paused?: boolean;
+  output?: string;
 }
 
 export interface ChatSession {
@@ -96,6 +206,26 @@ export function useChatSession(
   const streamingRef = useRef(false);
 
   threadRef.current = threadId;
+
+  // L2 patchResult: a plugin tool UI can rewrite its own payload in place.
+  useEffect(() => {
+    setPluginUiToolResultPatcher((callId, nextData) => {
+      setMessages((prev) =>
+        prev.map((message) => {
+          if (!message.toolCalls?.some((call) => call.id === callId)) return message;
+          return {
+            ...message,
+            toolCalls: message.toolCalls.map((call) =>
+              call.id === callId
+                ? { ...call, result: mergePatchedToolOutput(call.result, nextData) }
+                : call,
+            ),
+          };
+        }),
+      );
+    });
+    return () => setPluginUiToolResultPatcher(null);
+  }, []);
 
   const patchLastAssistant = useCallback(
     (patch: (message: ChatMessage) => ChatMessage) => {
@@ -150,12 +280,14 @@ export function useChatSession(
               calls[index] = {
                 ...existing,
                 name: chunk.name || existing.name,
+                displayName: chunk.display_name || existing.displayName,
                 args: (existing.args ?? "") + (chunk.args ?? ""),
               };
             } else {
               calls.push({
                 id: key,
-                name: chunk.display_name || chunk.name || "tool",
+                name: chunk.name || "tool",
+                displayName: chunk.display_name || undefined,
                 args: chunk.args ?? "",
                 status: "running",
               });
@@ -166,9 +298,7 @@ export function useChatSession(
         case "tool_result":
           patchLastAssistant((message) => ({
             ...message,
-            toolCalls: (message.toolCalls ?? []).map((call) =>
-              call.status === "running" ? { ...call, status: "done" } : call,
-            ),
+            toolCalls: closeToolCall(message.toolCalls ?? [], chunk),
           }));
           break;
         case "attachment": {
@@ -213,7 +343,7 @@ export function useChatSession(
             {
               id: newId(),
               role: "assistant",
-              content: chunk.message || "出错了",
+              content: chunk.message || i18n.t("errors.errorOccurred"),
               status: "error",
               errorCode: chunk.error_code,
               timestamp: Date.now(),
@@ -265,7 +395,7 @@ export function useChatSession(
         streamingRef.current = Boolean(history.turn_active);
         setStreaming(Boolean(history.turn_active));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "加载历史消息失败。");
+        setError(err instanceof Error ? err.message : i18n.t("errors.loadHistoryFailed"));
         setMessages([]);
       } finally {
         setLoading(false);
@@ -297,7 +427,7 @@ export function useChatSession(
       if (!trimmed && !attachments?.length) return false;
       const socket = socketRef.current;
       if (!socket || socket.readyState !== WebSocket.OPEN) {
-        setError("连接尚未就绪，请稍后重试。");
+        setError(i18n.t("errors.socketNotReady"));
         return false;
       }
       const userMessage: ChatMessage = {

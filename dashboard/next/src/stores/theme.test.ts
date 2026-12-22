@@ -32,6 +32,14 @@ describe("theme store", () => {
     expect(root.getAttribute("data-font-scale")).toBe("large");
   });
 
+  it("persists a reduced-motion preference", () => {
+    themeActions.setMotion("reduced");
+    expect(document.documentElement.getAttribute("data-motion")).toBe("reduced");
+    expect(JSON.parse(localStorage.getItem("hc.theme") as string).motion).toBe("reduced");
+    themeActions.setMotion("full");
+    expect(document.documentElement.hasAttribute("data-motion")).toBe(false);
+  });
+
   it("persists the preference", () => {
     themeActions.setAccent("violet");
     const raw = localStorage.getItem("hc.theme");

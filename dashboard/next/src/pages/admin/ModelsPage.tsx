@@ -329,7 +329,7 @@ function ProvidersTab() {
           </Field>
           <Field
             label={t("models.models")}
-            hint="provider/model，多个用逗号分隔"
+            hint={t("models.providerModelHint")}
             htmlFor="provider-models"
           >
             <Input

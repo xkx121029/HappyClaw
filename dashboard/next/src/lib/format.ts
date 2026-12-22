@@ -112,19 +112,18 @@ export function formatRelative(
   const minute = 60_000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  const en = isEnglish();
-  if (abs < minute) return en ? "just now" : "刚刚";
+  if (abs < minute) return i18n.t("common.justNow");
   if (abs < hour) {
     const n = Math.round(abs / minute);
-    return en ? `${n} min ago` : `${n} 分钟前`;
+    return i18n.t("common.minutesAgo", { count: n });
   }
   if (abs < day) {
     const n = Math.round(abs / hour);
-    return en ? `${n} h ago` : `${n} 小时前`;
+    return i18n.t("common.hoursAgo", { count: n });
   }
   if (abs < 7 * day) {
     const n = Math.round(abs / day);
-    return en ? `${n} d ago` : `${n} 天前`;
+    return i18n.t("common.daysAgo", { count: n });
   }
   return formatDateTime(date);
 }
@@ -137,7 +136,7 @@ export function formatDayLabel(value: number | string | Date): string {
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
     date.getDate() === today.getDate();
-  if (sameDay) return isEnglish() ? "Today" : "今天";
+  if (sameDay) return i18n.t("common.today");
   return new Intl.DateTimeFormat(locale(), { month: "long", day: "numeric" }).format(date);
 }
 

@@ -96,8 +96,10 @@ export interface ChatAttachment {
 export interface ToolCallView {
   id: string;
   name: string;
+  displayName?: string;
   args?: string;
   result?: string;
+  artifact?: unknown;
   status: "running" | "done" | "error";
 }
 
@@ -319,6 +321,214 @@ export interface PluginInfo {
   capabilities?: string[];
   ui?: PluginUiDescriptor | null;
   tools?: PluginToolMeta[];
+}
+
+export interface PluginUiCapabilities {
+  api_version: number;
+  trust: {
+    model: string;
+    sandboxed: boolean;
+    warning: string;
+  };
+  slots: Array<{ id: string; title: string }>;
+  data: Array<{ domain: string; description: string; refresh_seconds: number | null }>;
+  events: Array<{ name: string; description: string }>;
+  data_domains?: string[];
+  event_names?: string[];
+  pages?: {
+    api_version: number;
+    max_pages: number;
+    route: string;
+    description: string;
+  };
+  invoke?: {
+    endpoint: string;
+    content_types: string[];
+    max_timeout_seconds: number;
+    file_fields: string;
+    data_endpoint: string;
+  };
+}
+
+export interface MarketPlugin extends PluginInfo {
+  installed?: boolean;
+  installed_version?: string | null;
+  update_available?: boolean;
+  install_kind?: "bundled" | "archive";
+}
+
+export interface UnifiedPluginRow extends PluginInfo {
+  source?: "octop" | "dsh" | string;
+  native_id?: string;
+  global_enabled?: boolean;
+  agent_enabled?: boolean;
+  state?: string | null;
+  reason_code?: string | null;
+  reason?: string;
+  versions?: string[];
+  install_dir?: string | null;
+  source_url?: string | null;
+}
+
+export type PluginBackendMode = "octop" | "dsh" | "fusion";
+export type PluginBackendScope = "global" | "project" | "agent" | "thread";
+
+export interface PluginBackendResolution {
+  mode: PluginBackendMode;
+  source: "thread" | "agent" | "project" | "global" | "default";
+  scope_id?: string | null;
+  ignored: Array<{ scope: string; value: string }>;
+  available: PluginBackendMode[];
+  default: PluginBackendMode;
+  overrides: Record<string, string>;
+  dsh_runtime: {
+    enabled: boolean;
+    override: boolean | null;
+    preference: boolean | null;
+  };
+}
+
+export interface DshRuntimeStatus {
+  status: "missing" | "visible" | "not_visible" | "not_loaded" | "broken" | string;
+  visible_to_agents: boolean;
+  executable: boolean;
+  error_code: string | null;
+  reason: string;
+  notes: string[];
+  surface_supported?: boolean;
+  surface_reason_code?: string | null;
+  surface_reason?: string;
+}
+
+export interface DshMarketError {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface DshMarketSource {
+  url: string;
+  builtin?: boolean;
+  status: "ok" | "stale" | "slow" | "error" | "unknown";
+  error?: DshMarketError | null;
+  entry_count: number;
+  diagnostics?: string;
+  fetched_at: string | null;
+  stale?: boolean;
+  budget_seconds?: number | null;
+  elapsed_ms?: number | null;
+}
+
+export interface DshMarketEntry {
+  plugin_id: string;
+  package_name?: string | null;
+  name: string;
+  description?: string | null;
+  icon?: string | null;
+  homepage?: string | null;
+  tags?: string[];
+  source_url?: string | null;
+  versions: string[];
+  recommended_version?: string | null;
+  installed: boolean;
+  installed_version?: string | null;
+  update_available: boolean;
+  runtime: DshRuntimeStatus;
+}
+
+export interface DshMarketView {
+  market_root?: string;
+  sources: DshMarketSource[];
+  entries: DshMarketEntry[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  query: string;
+  fetched_at?: string;
+  cached?: boolean;
+}
+
+export interface DshStageState {
+  name: string;
+  env: string;
+  configured: boolean;
+  effective: boolean;
+  gated_by_master: boolean;
+}
+
+export interface DshFailureRecord {
+  at: string;
+  kind: "load" | "execute" | string;
+  plugin_id: string;
+  code: string;
+  reason: string;
+  detail: string;
+}
+
+export interface DshStatusView {
+  schema_version: number;
+  generated_at: string;
+  runtime: {
+    enabled: boolean;
+    ready: boolean;
+    reason_code: string | null;
+    reason: string;
+    node: { required: boolean; available: boolean | null; version: string | null };
+  };
+  stages: DshStageState[];
+  sources?: {
+    checked_at: string | null;
+    probed: boolean;
+    items: DshMarketSource[];
+  };
+  installed?: unknown[];
+  last_failure: DshFailureRecord | null;
+  recent_failures?: DshFailureRecord[];
+}
+
+export interface DshDependencyReport {
+  status: "skipped" | "present" | "installed" | "failed" | string;
+  manager: string | null;
+  missing: string[];
+  code: string | null;
+  cause: "network" | "permission" | "resolve" | "tool" | "unknown" | string | null;
+  message: string;
+  output_tail?: string;
+  duration_ms: number;
+}
+
+export interface DshInstallResult {
+  plugin_id: string;
+  version: string;
+  previous_version?: string | null;
+  source?: string;
+  install_dir?: string;
+  status: string;
+  dependency?: DshDependencyReport | null;
+  runtime: DshRuntimeStatus;
+}
+
+export interface DshInstallProgress {
+  plugin_id: string;
+  action: "install" | "upgrade";
+  phase: "queued" | "download" | "dependencies" | "probe" | "done" | string;
+  status: "running" | "ok" | "not_ready" | "failed" | string;
+  progress: number;
+  message: string;
+  detail: string;
+  error_code: string | null;
+  started_at?: string;
+  updated_at?: string;
+  finished_at?: string | null;
+}
+
+export interface DshUninstallResult {
+  plugin_id: string;
+  version: string;
+  install_dir?: string;
+  cleaned: boolean;
+  remaining_versions: string[];
 }
 
 export interface UsageBucket {

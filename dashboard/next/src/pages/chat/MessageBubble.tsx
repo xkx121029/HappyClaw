@@ -1,9 +1,14 @@
-import { memo, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Copy, FileText, Wrench } from "lucide-react";
-import type { ChatMessage } from "@/api/types";
-import { Avatar, IconButton, Tag } from "@/ui";
+import { Check, ChevronDown, Copy, FileText } from "lucide-react";
+import type { ChatAttachment, ChatMessage } from "@/api/types";
+import { getAuthToken } from "@/api/client";
+import { Avatar, Button, IconButton, Modal } from "@/ui";
 import { Markdown } from "@/components/Markdown";
+import DocumentPreview, { type PreviewKind } from "@/components/DocumentPreview";
+import { getDocKind } from "@/lib/docKind";
+import { ToolCallCard } from "./ToolCallCard";
+import { PluginSurfaceSlot } from "@/plugins/surfaces";
 import { formatDuration, formatTime } from "@/lib/format";
 
 export const MessageBubble = memo(function MessageBubble({
@@ -11,15 +16,43 @@ export const MessageBubble = memo(function MessageBubble({
   agentName,
   agentIcon,
   timeZone,
+  agentId,
+  threadId,
 }: {
   message: ChatMessage;
   agentName: string;
   agentIcon?: string | null;
   timeZone?: string;
+  agentId?: string | null;
+  threadId?: string | null;
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [preview, setPreview] = useState<ChatAttachment | null>(null);
   const isUser = message.role === "user";
+
+  const previewKind = (attachment: ChatAttachment | null): PreviewKind => {
+    if (!attachment) return "other";
+    if (attachment.kind === "image") return "image";
+    return getDocKind(attachment.filename ?? "") ?? "other";
+  };
+
+  const fetchPreviewBlob = useCallback(
+    async (
+      _onProgress?: (loaded: number, total: number) => void,
+      signal?: AbortSignal,
+    ) => {
+      if (!preview) throw new Error("No attachment selected");
+      const token = getAuthToken();
+      const response = await fetch(preview.url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        signal,
+      });
+      if (!response.ok) throw new Error(`Attachment fetch failed: ${response.status}`);
+      return response.blob();
+    },
+    [preview],
+  );
 
   const copy = async () => {
     try {
@@ -55,16 +88,7 @@ export const MessageBubble = memo(function MessageBubble({
         {message.toolCalls?.length ? (
           <div className="hc-stack" style={{ gap: 4 }}>
             {message.toolCalls.map((call) => (
-              <div className="hc-tool" key={call.id}>
-                <Wrench size={12} />
-                <span className="hc-tool__name">{call.name}</span>
-                <span className="hc-grow hc-truncate" style={{ color: "var(--hc-text-4)" }}>
-                  {call.args}
-                </span>
-                <Tag tone={call.status === "running" ? "warning" : "success"}>
-                  {call.status === "running" ? t("common.running") : t("common.done")}
-                </Tag>
-              </div>
+              <ToolCallCard key={call.id} call={call} agentId={agentId} />
             ))}
           </div>
         ) : null}
@@ -88,6 +112,7 @@ export const MessageBubble = memo(function MessageBubble({
                   href={attachment.url}
                   target="_blank"
                   rel="noreferrer noopener"
+                  onClick={(event) => { event.preventDefault(); setPreview(attachment); }}
                 >
                   <img
                     src={attachment.url}
@@ -102,6 +127,7 @@ export const MessageBubble = memo(function MessageBubble({
                   href={attachment.url}
                   target="_blank"
                   rel="noreferrer noopener"
+                  onClick={(event) => { event.preventDefault(); setPreview(attachment); }}
                 >
                   <FileText size={12} />
                   {attachment.filename || t("chat.attachment")}
@@ -110,6 +136,20 @@ export const MessageBubble = memo(function MessageBubble({
             )}
           </div>
         ) : null}
+
+        <PluginSurfaceSlot
+          slot="conversation.view"
+          context={{
+            agentId,
+            threadId,
+            message: {
+              id: message.id,
+              role: message.role,
+              content: message.content,
+              createdAt: message.timestamp,
+            },
+          }}
+        />
 
         <div className="hc-msg__meta">
           {message.timestamp ? <span>{formatTime(message.timestamp, timeZone)}</span> : null}
@@ -124,6 +164,31 @@ export const MessageBubble = memo(function MessageBubble({
           ) : null}
         </div>
       </div>
+
+      <Modal
+        open={Boolean(preview)}
+        onClose={() => setPreview(null)}
+        title={preview?.filename || t("chat.attachment")}
+        size="lg"
+        footer={
+          preview ? (
+            <Button
+              variant="secondary"
+              onClick={() => window.open(preview.url, "_blank", "noopener,noreferrer")}
+            >
+              {t("preview.download")}
+            </Button>
+          ) : null
+        }
+      >
+        {preview ? (
+          <DocumentPreview
+            kind={previewKind(preview)}
+            filename={preview.filename || t("chat.attachment")}
+            fetchBlob={fetchPreviewBlob}
+          />
+        ) : null}
+      </Modal>
     </div>
   );
 });

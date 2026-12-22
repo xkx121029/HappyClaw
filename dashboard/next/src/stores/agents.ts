@@ -1,4 +1,5 @@
 import { setActiveAgentId } from "@/api/client";
+import i18n from "@/i18n";
 import { agentsApi } from "@/api/agents";
 import type { Agent } from "@/api/types";
 import { createStore, readStorage, writeStorage } from "./createStore";
@@ -53,7 +54,7 @@ export async function refreshAgents(options: { silent?: boolean } = {}): Promise
         ...prev,
         loading: false,
         loaded: true,
-        error: error instanceof Error ? error.message : "加载专家列表失败。",
+        error: error instanceof Error ? error.message : i18n.t("errors.loadAgentsFailed"),
       }));
     } finally {
       inflight = null;

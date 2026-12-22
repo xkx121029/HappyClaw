@@ -190,20 +190,19 @@ export default function StoragePage() {
               <div className="hc-row" style={{ flexWrap: "wrap" }}>
                 {(
                   [
-                    ["include_config", "配置"],
-                    ["include_workspaces", "工作区"],
-                    ["include_skill_packages", "技能包"],
-                    ["include_plugins", "插件"],
-                    ["include_knowledge", "知识库"],
+                    ["include_config", "admin.backupConfig"],
+                    ["include_workspaces", "admin.backupWorkspaces"],
+                    ["include_skill_packages", "admin.backupSkillPackages"],
+                    ["include_plugins", "admin.backupPlugins"],
+                    ["include_knowledge", "admin.backupKnowledge"],
                   ] as const
-                ).map(([key, label]) => (
+                ).map(([key, labelKey]) => (
                   <label key={key} className="hc-row" style={{ gap: 6, fontSize: "var(--hc-fs-xs)" }}>
                     <Switch
-                      label={label}
+                      label={t(labelKey)}
                       checked={Boolean(auto[key])}
                       onChange={(checked) => patchAuto({ [key]: checked })}
                     />
-                    {label}
                   </label>
                 ))}
               </div>

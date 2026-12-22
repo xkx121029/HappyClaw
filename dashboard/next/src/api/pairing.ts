@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { request } from "./client";
 
 const enc = encodeURIComponent;
@@ -55,7 +56,7 @@ export const pairingApi = {
       `/connector/pair/${enc(item.requestId)}/approve`,
       { method: "POST", json: { token: reviewToken(item.reviewUrl) } },
     ),
-  reject: (item: PendingPairRequest, reason = "用户在网页端拒绝") =>
+  reject: (item: PendingPairRequest, reason = i18n.t("api.pairRejected")) =>
     request<{ ok: boolean; status?: string; message?: string }>(
       `/connector/pair/${enc(item.requestId)}/reject`,
       { method: "POST", json: { token: reviewToken(item.reviewUrl), reason } },

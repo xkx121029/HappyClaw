@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import i18n from "@/i18n";
 
 interface SurfaceBoundaryProps {
   pluginId: string;
@@ -47,7 +48,10 @@ export class SurfaceBoundary extends Component<
             background: "var(--hc-danger-soft)",
           }}
         >
-          插件界面渲染失败：{this.props.pluginId} / {this.props.surfaceId}
+          {i18n.t("errors.surfaceRenderFailed", {
+            plugin: this.props.pluginId,
+            surface: this.props.surfaceId,
+          })}
         </div>
       );
     }

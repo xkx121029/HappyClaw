@@ -5,12 +5,12 @@
 old UI. This script is now the first step of packaging:
 
 1. installs npm deps when ``node_modules`` is missing/stale (``npm ci``);
-2. runs the production Vite build (``tsc -b && vite build``) — any failure
-   aborts packaging;
+2. runs the production Vite build (``npm run build`` → next console build) — any
+   failure aborts packaging;
 3. writes ``version.json`` (git commit + build time + sha256 of ``index.html``)
    into the build output so the running server can report which UI it ships.
 
-The output directory is ``src/happyclaw/dashboard`` (``vite.config.ts`` ``outDir``),
+The output directory is ``src/happyclaw/dashboard`` (``vite.next.config.ts`` ``outDir``),
 which is gitignored and collected by ``happyclaw.spec``.
 """
 

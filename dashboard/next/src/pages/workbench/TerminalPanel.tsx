@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import i18n from "@/i18n";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
@@ -30,7 +31,7 @@ export function TerminalPanel({ agentId }: { agentId: string }) {
 
     const connection = openTerminal(agentId, {
       onData: (data) => term.write(data),
-      onExit: () => term.write("\r\n[进程已退出]\r\n"),
+      onExit: () => term.write(`\r\n${i18n.t("errors.terminalExited")}\r\n`),
     });
     const disposable = term.onData((data) => connection.send(data));
 

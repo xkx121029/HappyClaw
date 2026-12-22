@@ -23,6 +23,7 @@ const StoragePage = lazy(() => import("@/pages/admin/StoragePage"));
 const PluginsPage = lazy(() => import("@/pages/admin/PluginsPage"));
 const SecurityPage = lazy(() => import("@/pages/admin/SecurityPage"));
 const AdvancedPage = lazy(() => import("@/pages/admin/AdvancedPage"));
+const EvolutionPage = lazy(() => import("@/pages/admin/EvolutionPage"));
 const AgentConfigPage = lazy(() => import("@/pages/AgentConfigPage"));
 const SoloPage = lazy(() => import("@/pages/SoloPage"));
 const BaoPage = lazy(() => import("@/pages/BaoPage"));
@@ -102,6 +103,8 @@ export function AppRoutes() {
       <Route path="/admin/security" element={<SecurityPage />} />
       <Route path="/admin/audit" element={<Navigate to="/admin/security?tab=audit" replace />} />
       <Route path="/admin/advanced" element={<AdvancedPage />} />
+      <Route path="/admin/evolution" element={<EvolutionPage />} />
+      <Route path="/evolution" element={<Navigate to="/admin/evolution" replace />} />
       <Route path="/advanced-settings" element={<Navigate to="/admin/advanced" replace />} />
       <Route path="/environments" element={<Navigate to="/admin/advanced" replace />} />
       <Route path="/updates" element={<Navigate to="/admin/advanced?tab=updates" replace />} />

@@ -138,12 +138,14 @@ export default function SecurityPage() {
               <div className="hc-stack">
                 {(
                   [
-                    ["hitl", "HITL 审批", "人工确认高风险工具调用"],
-                    ["filesystem", "文件系统访问", "限制读写敏感路径"],
-                    ["pii", "敏感信息脱敏", "输入/输出中的隐私字段"],
-                    ["tool_guard", "命令守卫", "拦截危险 shell 命令"],
+                    ["hitl", "admin.policyHitl", "admin.policyHitlHint"],
+                    ["filesystem", "admin.policyFilesystem", "admin.policyFilesystemHint"],
+                    ["pii", "admin.policyPii", "admin.policyPiiHint"],
+                    ["tool_guard", "admin.policyToolGuard", "admin.policyToolGuardHint"],
                   ] as const
-                ).map(([key, label, hint]) => {
+                ).map(([key, labelKey, hintKey]) => {
+                  const label = t(labelKey);
+                  const hint = t(hintKey);
                   const group = policy[key] as { enabled?: boolean; mode?: string } | undefined;
                   if (!group || typeof group.enabled !== "boolean") return null;
                   return (
@@ -165,7 +167,7 @@ export default function SecurityPage() {
                 })}
                 {policy.skill_scan?.mode ? (
                   <div className="hc-row-between">
-                    <span style={{ fontSize: "var(--hc-fs-sm)" }}>技能扫描</span>
+                    <span style={{ fontSize: "var(--hc-fs-sm)" }}>{t("admin.skillScan")}</span>
                     <Tag tone="info">{policy.skill_scan.mode}</Tag>
                   </div>
                 ) : null}

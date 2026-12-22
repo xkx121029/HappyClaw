@@ -497,7 +497,7 @@ export default function AdvancedPage() {
                             variant="ghost"
                             onClick={() => {
                               void evolutionApi
-                                .apply(row.proposal_id)
+                                .apply(row.proposal_id ?? "")
                                 .then(() => load("evolution"))
                                 .catch((error: unknown) =>
                                   toast.error(
@@ -513,7 +513,7 @@ export default function AdvancedPage() {
                             variant="ghost"
                             onClick={() => {
                               void evolutionApi
-                                .reject(row.proposal_id)
+                                .reject(row.proposal_id ?? "")
                                 .then(() => load("evolution"))
                                 .catch((error: unknown) =>
                                   toast.error(
@@ -529,7 +529,7 @@ export default function AdvancedPage() {
                     },
                   ]}
                   rows={proposals}
-                  rowKey={(row) => row.proposal_id}
+                  rowKey={(row) => row.proposal_id ?? row.id ?? ""}
                 />
               )}
             </SectionCard>

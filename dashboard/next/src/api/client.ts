@@ -6,6 +6,8 @@
  * Feature modules only describe paths and payloads.
  */
 
+import i18n from "@/i18n";
+
 const API_PREFIX = "/api";
 
 /** Same-origin by default; honours a sub-path deploy (`VITE_BASE_PATH`). */
@@ -123,13 +125,13 @@ interface ErrorEnvelope {
 }
 
 function fallbackMessage(status: number): string {
-  if (status === 400) return "请求参数有误，请检查后重试。";
-  if (status === 403) return "当前操作不被允许。";
-  if (status === 404) return "请求的资源不存在。";
-  if (status === 409) return "当前状态不允许该操作。";
-  if (status === 429) return "操作过于频繁，请稍后再试。";
-  if (status >= 500) return "服务暂时不可用，请稍后重试。";
-  return `请求失败（${status}）。`;
+  if (status === 400) return i18n.t("api.status400");
+  if (status === 403) return i18n.t("api.status403");
+  if (status === 404) return i18n.t("api.status404");
+  if (status === 409) return i18n.t("api.status409");
+  if (status === 429) return i18n.t("api.status429");
+  if (status >= 500) return i18n.t("api.status500");
+  return i18n.t("api.requestFailed", { status });
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
@@ -221,7 +223,7 @@ export async function requestStream(
     body: json !== undefined ? JSON.stringify(json) : body,
   });
   if (!response.ok) throw await toApiError(response);
-  if (!response.body) throw new ApiError(response.status, "响应流为空。");
+  if (!response.body) throw new ApiError(response.status, i18n.t("api.streamEmpty"));
   return {
     contentType: response.headers.get("Content-Type") || "",
     body: response.body,
@@ -271,8 +273,8 @@ export function requestUpload<T>(
       }
       reject(new ApiError(xhr.status, message, code));
     };
-    xhr.onerror = () => reject(new ApiError(0, "网络连接失败，请检查服务是否在运行。"));
-    xhr.onabort = () => reject(new ApiError(0, "上传已取消。"));
+    xhr.onerror = () => reject(new ApiError(0, i18n.t("api.network")));
+    xhr.onabort = () => reject(new ApiError(0, i18n.t("api.uploadCanceled")));
     options.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(form);
   });

@@ -109,7 +109,7 @@ cli/ ──► launch.py ──► api/ + infra/
 | `infra/` (domain) | Business logic & orchestration | `infra/utils/`, `infra/db/`, `happyclaw.config`, peer `infra/*` subpackages, `infra/errors`, `infra/metrics` | `api/`, `cli/`, `launch.py`, `dashboard/` |
 | `api/` | HTTP: routing, auth, SSE, OpenAPI | `infra/`, `happyclaw.config`, sibling `api/*` | `cli/`, `launch.py`; no business rules that belong in `infra/` |
 | `cli/` | Terminal UX | `infra/`, `happyclaw.config`, `launch.py`, sibling `cli/*` | `api/`; domain logic duplicated from `infra/` |
-| `dashboard/` | React UI | `dashboard/src/api` → backend over HTTP | Python packages; no direct DB or `infra/` access |
+| `dashboard/next/` | React UI (single console) | `dashboard/next/src/api` → backend over HTTP | Python packages; no direct DB or `infra/` access |
 
 **Hard bans**
 
@@ -185,18 +185,22 @@ Only `launch.py` may import both `infra/server` and `api/app` in the same module
 
 Single local user: no login. Every CLI and HTTP call resolves to the local owner, and the CLI trusts local filesystem access to `~/.happyclaw`. Root `--user`, `happyclaw config set-user`, and `cli_state.json` remain as compatibility no-ops. Pin the agent with `happyclaw agent use` or root `--agent`. If `happyclaw run` is already running, config CLI writes take effect after server restart (cron, channels loaded at boot).
 
-### `dashboard/src/` layout
+### `dashboard/next/src/` layout
+
+The legacy antd console (`dashboard/src`) was removed in 2026-12-21 after parity;
+`next/` is the single frontend. Never add antd / Less dependencies —
+`next/src/test/dependencyBoundary.test.ts` enforces the boundary.
 
 | Path | Owns | Must NOT |
 |------|------|----------|
-| `api/` | Typed fetch wrappers (`request.ts`, `modules/*`) | UI components, page state |
+| `api/` | Typed fetch wrappers (`client.ts`, resource modules) | UI components, page state |
 | `pages/` | Route-level screens and page-local hooks | generic reusable widgets (move to `components/`) |
 | `components/` | Shared UI building blocks | direct `fetch` (use `api/` modules) |
-| `hooks/` | Reusable React hooks | page-specific one-off logic |
-| `context/` | App-wide React context (agent, auth, …) | API calls without going through `api/` |
-| `layouts/`, `routes/` | Shell, sidebar, route table | business logic |
-| `locales/` | i18n strings | — |
-| `utils/` | Frontend pure helpers | API or server knowledge |
+| `ui/` | Design-system primitives (Button, Field, Data, Overlay, Toast) | business logic |
+| `app/` | Shell, sidebar, top bar, route table, error boundary | page-specific logic |
+| `stores/`, `i18n/` | Minimal external stores, i18n strings (`zh.ts`/`en.ts`) | — |
+| `plugins/` | Plugin UI host, surfaces (10 slots), tool renderers | trusted third-party code without error boundary |
+| `lib/` | Frontend pure helpers (errors, format, paths, DOM hooks) | API or server knowledge |
 
 Frontend talks to HappyClaw **only** via `/api` HTTP — never import or assume Python module layout.
 
@@ -295,13 +299,13 @@ i18n/
 
 **Locale resolution** (`infra/utils/locale.py`): stored user preference wins, then `Accept-Language` (dashboard sends this on API calls), then channel-type hints (IM platforms default `zh`, `telegram` → `en`). Use `resolve_user_locale()` in gateway/IM paths; `resolve_request_locale()` in HTTP handlers.
 
-**API errors:** `ErrorCode` values map to `errors.<CODE>` in JSON. `HappyClawError.to_envelope(locale=…)` and the global exception handler localize `message`. Dashboard mirrors codes under `apiErrors.*` in `dashboard/src/locales/{en,zh}.json` — tests require backend and frontend keys to match.
+**API errors:** `ErrorCode` values map to `errors.<CODE>` in JSON. `HappyClawError.to_envelope(locale=…)` and the global exception handler localize `message`. Dashboard mirrors codes under `apiErrors.*` in `dashboard/next/src/i18n/{zh,en}.ts` — tests require backend and frontend keys to match.
 
 **IM channels:** Tool names and hint lines must be localized in `stream_project.py` — pass localized `tool_name` and pre-formatted `tool_hint_text` on `MessageEvent.tool_start/end` (happyclaw-gateway reads `tool_hint_text` when present). Do not rely on English `ChannelConstraints.tool_hint_template` alone.
 
 **Frontend split**
 
-- **Dashboard chrome** (nav, forms, buttons): `dashboard/src/locales/{en,zh}.json` via i18next.
+- **Dashboard chrome** (nav, forms, buttons): `dashboard/next/src/i18n/{zh,en}.ts` via i18next (key parity enforced by `localeParity.test.ts`).
 - **Server-owned copy** (tools, apiErrors): canonical in `src/happyclaw/i18n/*.json`; dashboard keeps copies synced (see `tests/unit/i18n/`) and may hydrate tools from `GET /api/i18n/tools`.
 
 **Adding strings (checklist)**
@@ -321,7 +325,7 @@ User-facing datetime display and cron/scheduling defaults MUST use the server ti
 |-------|--------|
 | Config | `HappyClawConfig.default_timezone` in `config.py` |
 | API | `GET /api/settings/timezone` → `{ "timezone": "…" }` (`GET /api/cron/settings` remains a compat alias) |
-| Dashboard | `useServerTimezone()`; format with `formatServerDateTime` / `formatServerIsoDateTime` / `formatMessageTime(..., timeZone)` in `dashboard/src/utils/formatMessageTime.ts` |
+| Dashboard | `useServerTimezone()` (`dashboard/next/src/lib/useServerTimezone.ts`); format with `formatServerDateTime` / `formatRelative` in `dashboard/next/src/lib/format.ts` |
 
 **Do not** use bare `toLocaleString()` / `toLocaleDateString()` / `toLocaleTimeString()` for timestamps users see without passing the server `timeZone`. Number grouping via `Number#toLocaleString()` (e.g. download counts) is fine.
 
@@ -383,10 +387,10 @@ Boundary rules are in [§5](#5-module-boundaries). Additionally:
 | How does cron work? | `infra/cron/manager.py`, `infra/cron/job.py` |
 | What DB tables exist? | `infra/db/migrations/` + `infra/db/repos/` |
 | What env vars are supported? | `config.py` |
-| How does the frontend call the API? | `dashboard/src/api/request.ts` |
+| How does the frontend call the API? | `dashboard/next/src/api/client.ts` |
 | Internationalization (backend) | `src/happyclaw/i18n/`, `infra/utils/locale.py`, `api/routers/i18n.py` |
-| Internationalization (dashboard) | `dashboard/src/locales/`, `dashboard/src/i18n.ts`, `dashboard/src/utils/apiError.ts` |
-| Server timezone (config.json) | `default_timezone` in `config.py`; `GET /api/settings/timezone`; `dashboard/src/hooks/useServerTimezone.ts`; `dashboard/src/utils/formatMessageTime.ts` |
+| Internationalization (dashboard) | `dashboard/next/src/i18n/`, `dashboard/next/src/lib/apiError.ts` |
+| Server timezone (config.json) | `default_timezone` in `config.py`; `GET /api/system/timezone`; `dashboard/next/src/lib/useServerTimezone.ts`; `dashboard/next/src/lib/format.ts` |
 | Test layout & shared helpers | `tests/support/` (`fakes`, `auth`, `http`, `scenarios`, `app`), `tests/integration/conftest.py`, `tests/unit/{db,cron,gateway,agents,api,cli}/` |
 | Pre-commit hooks | `make install-hooks` → `.githooks/pre-commit` (`make all` incl. `format-all` + dashboard build) |
 | What is a Thread? | `infra/gateway/threads.py`, `infra/db/repos/threads.py` |

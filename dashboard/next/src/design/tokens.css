@@ -193,3 +193,14 @@
 [data-radius="round"] { --hc-radius-factor: 1.5; }
 [data-font-scale="compact"] { --hc-fs-scale: 0.96; }
 [data-font-scale="large"] { --hc-fs-scale: 1.07; }
+
+/* User-facing motion switch (Phase 5). System preference is still honoured by
+   the OS-level media query; this attribute adds an explicit opt-out. */
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

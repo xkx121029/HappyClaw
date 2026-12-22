@@ -5,8 +5,13 @@ backend as the legacy dashboard, but ships its own design system, shell and page
 set. **It is now the default frontend**: `make build-frontend` builds this app
 into `src/happyclaw/dashboard`, which is what the backend serves.
 
-The legacy console is still in `dashboard/src` and can be built with
-`make build-frontend-legacy` for rollback.
+The legacy antd console has been **removed** (2026-12-21) after reaching feature
+parity. `next/` is the single console; `make build-frontend` produces it via
+`npm run build`. The legacy tree is archived at
+`docs/archive/dashboard-legacy-2026-12-21.tar.gz` and in git history.
+See `docs/frontend-parity-2026-12-21.md` for the migration record (including
+explicitly deferred features) and `docs/frontend-merge-plan-2026-12-21.md`
+for the execution log.
 
 ## Run
 
@@ -90,11 +95,15 @@ access), connectors, skill packages, knowledge bases, bridge, workbench
 admin (backups, plugins, security policy/rules/audit, env vars, updates, HTTPS,
 observability, evolution, cognition), plugin pages, PWA.
 
-Known gaps versus the legacy console:
+Implemented (formerly legacy-only, now in `next`): plugin **surfaces** (10 slots)
+and tool renderers with blob-ESM loading; bundled + DSH plugin markets; rich
+document preview (PDF / DOCX / XLSX / images, lazy-loaded); Markdown code
+highlighting, KaTeX and sandboxed Mermaid; chat message queue, search and
+scroll-to-bottom; slash commands and text assist; appearance panel with motion
+preference.
 
-- Plugin **surfaces** (home sidebar, chat message slots) are not mounted; plugin
-  **pages** (`/plugins/:pluginId/:pageId`) are.
-- DSH compatibility bundles are not mounted.
-- Teams / projects / invites / SSO / user groups are absent — the backend runs
-  in single-user mode and the legacy routes redirect to `/chat`.
-- Rich chat extras (slash commands, text assist, voice input) are not wired.
+Explicitly deferred (see `docs/frontend-parity-2026-12-21.md`): teams / invites /
+SSO / user-group management (single-user mode; team agents show in ExpertsPage);
+trajectory drawer, dock panels, skill/expert/knowledge pickers, @mention and voice
+input; workspace drawer / online editing; GlassLens, sidebar customization and
+mascot. These are documented decisions, not unmigrated gaps.

@@ -18,6 +18,10 @@ REPO_ROOT     := $(shell pwd)
 DASHBOARD_DIR := $(REPO_ROOT)/dashboard
 DASHBOARD_DEST := $(REPO_ROOT)/src/happyclaw/dashboard
 DIST_DIR      := $(REPO_ROOT)/dist
+# Rust host lives in-tree (merged from the standalone happyclaw-rs repo).
+RUST_HOST_DIR := $(REPO_ROOT)/rust-host
+# Override on hosts without a default toolchain: make build-rust CARGO="/path/to/cargo"
+CARGO         ?= cargo
 # Backend bundle: build outputs stay outside src/ (both dirs are gitignored).
 # `make` on Windows may run under a POSIX shell, so the native CURDIR is used
 # for the paths handed to Python/PyInstaller.
@@ -51,6 +55,9 @@ help:
 	@echo "  build            Build frontend + Python wheel (full package)"
 	@echo "  build-frontend   Build React dashboard only → $(DASHBOARD_DEST)"
 	@echo "  build-wheel      Build Python wheel only (assumes frontend built)"
+	@echo "  build-rust       Build Rust host in-tree -> rust-host/target/release/hc(.exe)"
+	@echo "  test-rust        Run Rust host test suite (cargo test)"
+	@echo "  run-rust         Run Rust host in echo pipeline on $(HC_PORT)"
 	@echo "  precompile       Byte-compile src/happyclaw into __pycache__ (ship with the app)"
 	@echo "  package-backend  Standalone backend (PyInstaller onedir) → dist/backend/happyclaw"
 	@echo ""
@@ -102,6 +109,27 @@ help:
 .PHONY: build
 build: build-frontend build-wheel
 
+# ─── Rust host (in-tree, merged from standalone happyclaw-rs) ────────────────
+# These are opt-in: `make build` still produces the Python package only.
+# Override CARGO if rustup has no default toolchain (see launcher README).
+HC_PORT ?= 8097
+
+.PHONY: build-rust
+build-rust:
+	@echo "[build-rust] Building Rust host in $(RUST_HOST_DIR)..."
+	cd $(RUST_HOST_DIR) && $(CARGO) build --release
+	@echo "[build-rust] Done. Binary: $(RUST_HOST_DIR)/target/release/hc"
+
+.PHONY: test-rust
+test-rust:
+	@echo "[test-rust] Testing Rust host..."
+	cd $(RUST_HOST_DIR) && $(CARGO) test
+
+.PHONY: run-rust
+run-rust:
+	@echo "[run-rust] Starting Rust host (echo pipeline) on $(HC_PORT)..."
+	cd $(RUST_HOST_DIR) && $(CARGO) run --release --bin hc -- run --port $(HC_PORT) --pipeline echo
+
 .PHONY: build-frontend
 build-frontend:
 	@echo "[build-frontend] Installing npm dependencies..."
@@ -110,15 +138,6 @@ build-frontend:
 	# Render peaks above 2GB (Full GC, then OOM at 2048 on GitHub runners).
 	cd $(DASHBOARD_DIR) && NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npm run build:next:prod
 	@echo "[build-frontend] Done."
-
-# Legacy console, kept for rollback while the rewrite settles.
-.PHONY: build-frontend-legacy
-build-frontend-legacy:
-	@echo "[build-frontend-legacy] Installing npm dependencies..."
-	cd $(DASHBOARD_DIR) && npm ci
-	@echo "[build-frontend-legacy] Building legacy dashboard (output: $(DASHBOARD_DEST))..."
-	cd $(DASHBOARD_DIR) && NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npm run build
-	@echo "[build-frontend-legacy] Done."
 
 # Byte-compile the backend so a directory-copy deployment (desktop shell, installer
 # that copies src/ into place) starts without compiling ~2400 modules on first boot.
@@ -224,10 +243,6 @@ dev:
 .PHONY: dev-frontend
 dev-frontend:
 	cd $(DASHBOARD_DIR) && npm run dev:next
-
-.PHONY: dev-frontend-legacy
-dev-frontend-legacy:
-	cd $(DASHBOARD_DIR) && npm run dev
 
 .PHONY: dev-backend
 dev-backend:

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Puzzle } from "lucide-react";
 import { agentPluginsApi, type AgentPluginTool } from "@/api/resources";
 import { Empty, Skeleton, Switch, Tag, toast } from "@/ui";
+import { PluginSurfaceSlot } from "@/plugins/surfaces";
 
 export function PluginsPanel({ agentId }: { agentId: string }) {
   const { t } = useTranslation();
@@ -26,7 +27,12 @@ export function PluginsPanel({ agentId }: { agentId: string }) {
 
   if (loading) return <Skeleton height={160} />;
   if (tools.length === 0) {
-    return <Empty icon={<Puzzle size={18} />} title={t("personalization.pluginsEmpty")} />;
+    return (
+      <div className="hc-stack">
+        <Empty icon={<Puzzle size={18} />} title={t("personalization.pluginsEmpty")} />
+        <PluginSurfaceSlot slot="settings.plugins.tab" context={{ agentId }} />
+      </div>
+    );
   }
 
   const grouped = tools.reduce<Record<string, AgentPluginTool[]>>((acc, tool) => {
@@ -82,6 +88,7 @@ export function PluginsPanel({ agentId }: { agentId: string }) {
           </div>
         </div>
       ))}
+      <PluginSurfaceSlot slot="settings.plugins.tab" context={{ agentId }} />
     </div>
   );
 }

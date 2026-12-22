@@ -2,6 +2,14 @@
 
 Thank you for your interest in contributing! HappyClaw is the self-hosted AI workspace for a single local user in the [HappyClaw Harness](https://github.com/xkx121029) ecosystem.
 
+> **Frontend is next-only (2026-12-21).** `dashboard/next` is the single console.
+> The legacy antd console (`dashboard/src`) has been removed after reaching feature
+> parity; its last state is archived at
+> `docs/archive/dashboard-legacy-2026-12-21.tar.gz`. All features and fixes go into
+> `dashboard/next`; see `docs/frontend-merge-plan-2026-12-21.md` and
+> `docs/frontend-parity-2026-12-21.md`. Do not add antd / antd-style / Less /
+> `.less` dependencies — `next/src/test/dependencyBoundary.test.ts` enforces this.
+
 ## Getting started
 
 **Prerequisites:** Python 3.12+, Node.js 18+, [uv](https://docs.astral.sh/uv/)

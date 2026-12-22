@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/ui";
+import i18n from "@/i18n";
 
 interface Props {
   children: ReactNode;
@@ -38,16 +39,16 @@ export class ErrorBoundary extends Component<Props, State> {
         }}
       >
         <AlertTriangle size={28} style={{ color: "var(--hc-danger)" }} />
-        <h1 style={{ fontSize: "var(--hc-fs-lg)" }}>界面出现了一个错误</h1>
+        <h1 style={{ fontSize: "var(--hc-fs-lg)" }}>{i18n.t("errors.boundaryTitle")}</h1>
         <p style={{ color: "var(--hc-text-3)", maxWidth: 460, fontSize: "var(--hc-fs-xs)" }}>
           {error.message}
         </p>
         <div className="hc-row">
           <Button variant="secondary" onClick={() => this.setState({ error: null })}>
-            重试
+            {i18n.t("common.retry")}
           </Button>
           <Button variant="primary" onClick={() => window.location.reload()}>
-            重新加载
+            {i18n.t("common.reload")}
           </Button>
         </div>
       </div>

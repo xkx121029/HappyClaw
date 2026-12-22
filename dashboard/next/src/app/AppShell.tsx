@@ -11,6 +11,7 @@ import { MobileNavSheet } from "@/app/MobileNavSheet";
 import { CommandPalette } from "@/app/CommandPalette";
 import { UpdatePrompt } from "@/app/UpdatePrompt";
 import { refreshAgents } from "@/stores/agents";
+import { usePluginToolUis } from "@/plugins/toolRenderers";
 import { uiActions } from "@/stores/ui";
 
 function PageFallback() {
@@ -32,6 +33,7 @@ function PageFallback() {
 export function AppShell() {
   const { t } = useTranslation();
   const location = useLocation();
+  usePluginToolUis({});
   const fullscreen = isFullscreenPath(location.pathname);
 
   useEffect(() => {

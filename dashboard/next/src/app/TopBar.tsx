@@ -15,6 +15,7 @@ import {
   themeStore,
   type AccentName,
   type FontScale,
+  type MotionPreference,
   type RadiusScale,
   type ThemePreference,
 } from "@/stores/theme";
@@ -109,7 +110,7 @@ export function TopBar() {
               <button
                 key={accent.value}
                 type="button"
-                aria-label={accent.label}
+                aria-label={t(accent.labelKey)}
                 aria-pressed={theme.accent === accent.value}
                 onClick={() => themeActions.setAccent(accent.value as AccentName)}
                 style={{
@@ -156,6 +157,19 @@ export function TopBar() {
           />
 
           <div className="hc-section-title" style={{ marginTop: 4 }}>
+            {t("shell.motion")}
+          </div>
+          <Segmented
+            ariaLabel={t("shell.motion")}
+            value={theme.motion}
+            onChange={(value) => themeActions.setMotion(value as MotionPreference)}
+            options={[
+              { value: "full", label: t("shell.motionFull") },
+              { value: "reduced", label: t("shell.motionReduced") },
+            ]}
+          />
+
+          <div className="hc-section-title" style={{ marginTop: 4 }}>
             {t("common.language")}
           </div>
           <Segmented
@@ -163,7 +177,7 @@ export function TopBar() {
             value={currentLocale()}
             onChange={(value) => setLocale(value === "en" ? "en" : "zh")}
             options={[
-              { value: "zh", label: "中文" },
+              { value: "zh", label: t("common.localeZh") },
               { value: "en", label: "English" },
             ]}
           />

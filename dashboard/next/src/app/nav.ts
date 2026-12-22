@@ -142,6 +142,12 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       { key: "admin-security", path: "/admin/security", labelKey: "nav.security", icon: Shield },
       {
+        key: "admin-evolution",
+        path: "/admin/evolution",
+        labelKey: "nav.evolution",
+        icon: Sparkles,
+      },
+      {
         key: "admin-advanced",
         path: "/admin/advanced",
         labelKey: "nav.adminAdvanced",
@@ -188,6 +194,7 @@ export function isNavActive(pathname: string, path: string, search = ""): boolea
   if (target === "/admin/backend") return pathname === "/admin/backend" || pathname === "/admin";
   if (target === "/admin/plugins") return pathname === "/admin/plugins";
   if (target === "/admin/security") return pathname === "/admin/security";
+  if (target === "/admin/evolution") return pathname === "/admin/evolution";
   if (target === "/admin/advanced") return pathname === "/admin/advanced";
   return pathname === target || pathname.startsWith(`${target}/`);
 }

@@ -96,6 +96,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     root: path.resolve(__dirname, "next"),
+    // Keep the dep-optimizer cache separate from the legacy console. Both dev
+    // servers otherwise share dashboard/node_modules/.vite/deps and re-optimize
+    // (and wipe) each other's chunks on every start, leaving pages stuck on the
+    // boot splash until one of them stops reloading.
+    cacheDir: path.resolve(__dirname, "node_modules/.vite-next"),
     base: "/",
     publicDir: path.resolve(__dirname, "public"),
     resolve: {
