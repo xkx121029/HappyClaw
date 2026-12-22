@@ -5,7 +5,11 @@ use std::path::PathBuf;
 pub struct Config {
     pub help: bool,
     /// Backend executable, e.g. `happyclaw` or `path/to/happyclaw.exe`.
+    /// When `--backend` was not passed, this holds the legacy default and
+    /// `backend_explicit` is false, letting `HAPPYCLAW_HOST` decide instead.
     pub backend: String,
+    /// True only when the user explicitly passed `--backend`.
+    pub backend_explicit: bool,
     /// Extra args forwarded verbatim to the backend (e.g. `run --port 8097`).
     pub backend_args: Vec<String>,
     pub host: String,
@@ -36,6 +40,7 @@ impl Config {
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let mut help = false;
         let mut backend = "happyclaw".to_string();
+        let mut backend_explicit = false;
         let mut host = "127.0.0.1".to_string();
         let mut port: u16 = 8097;
         let mut health_timeout_secs: Option<u64> = Some(90);
@@ -74,12 +79,15 @@ impl Config {
                         .get(i + 1)
                         .ok_or_else(|| format!("missing value for {a}"))?;
                     match a.as_str() {
-                        "--backend" => backend = val.clone(),
+                        "--backend" => {
+                            backend = val.clone();
+                            backend_explicit = true;
+                        }
                         "--host" => host = val.clone(),
                         "--port" => {
-                            port = val.parse::<u16>().map_err(|_| {
-                                format!("invalid port: '{val}' (expected 1-65535)")
-                            })?;
+                            port = val
+                                .parse::<u16>()
+                                .map_err(|_| format!("invalid port: '{val}' (expected 1-65535)"))?;
                             if port == 0 {
                                 return Err("port must be > 0".to_string());
                             }
@@ -112,6 +120,7 @@ impl Config {
         Ok(Self {
             help,
             backend,
+            backend_explicit,
             backend_args,
             host,
             port,
@@ -134,7 +143,7 @@ USAGE:
     happyclaw-launcher [LAUNCHER OPTIONS] [--] [BACKEND ARGS...]
 
 LAUNCHER OPTIONS (before `--`):
-    --backend <exe>          Backend executable (default: happyclaw)
+    --backend <exe>          Backend executable (explicit; wins over HAPPYCLAW_HOST)
     --host <host>            Health-check host (default: 127.0.0.1)
     --port <port>            Health-check port (default: 8097)
     --health-timeout <secs>  Wait seconds for /api/health; 0 disables (default: 90)
@@ -145,8 +154,15 @@ LAUNCHER OPTIONS (before `--`):
 
 Everything else is forwarded to the backend verbatim.
 
+BACKEND SELECTION:
+    HAPPYCLAW_HOST=rust   (default) start the Rust host `hc`
+    HAPPYCLAW_HOST=python start the Python host `happyclaw`
+    --backend <exe>       explicit override, wins over the env var
+    If the Rust host exits 3, the launcher falls back to Python automatically.
+
 EXAMPLE:
     happyclaw-launcher --port 8097 -- run --port 8097
+    HAPPYCLAW_HOST=python happyclaw-launcher run --port 8097
     happyclaw-launcher run --port 8097 --host 127.0.0.1"
         );
     }
@@ -165,6 +181,7 @@ mod tests {
         let c = Config::parse(&[]).unwrap();
         assert!(!c.help);
         assert_eq!(c.backend, "happyclaw");
+        assert!(!c.backend_explicit);
         assert_eq!(c.health_url(), "http://127.0.0.1:8097/api/health");
         assert_eq!(c.health_timeout_secs, Some(90));
         assert!(c.chat_ready);
@@ -182,14 +199,20 @@ mod tests {
     #[test]
     fn parses_launcher_flags() {
         let c = Config::parse(&a(&[
-            "--backend", "happyclaw.exe",
-            "--host", "0.0.0.0",
-            "--port", "9000",
-            "--health-timeout", "30",
-            "--workdir", "E:/happyclaw",
+            "--backend",
+            "happyclaw.exe",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "9000",
+            "--health-timeout",
+            "30",
+            "--workdir",
+            "E:/happyclaw",
         ]))
         .unwrap();
         assert_eq!(c.backend, "happyclaw.exe");
+        assert!(c.backend_explicit);
         assert_eq!(c.host, "0.0.0.0");
         assert_eq!(c.port, 9000);
         assert_eq!(c.health_timeout_secs, Some(30));
@@ -205,8 +228,7 @@ mod tests {
 
     #[test]
     fn forwards_args_after_separator() {
-        let c = Config::parse(&a(&["--port", "8097", "--", "run", "--port", "8097"]))
-            .unwrap();
+        let c = Config::parse(&a(&["--port", "8097", "--", "run", "--port", "8097"])).unwrap();
         assert_eq!(c.backend_args, a(&["run", "--port", "8097"]));
     }
 

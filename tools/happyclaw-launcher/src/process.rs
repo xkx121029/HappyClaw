@@ -4,8 +4,11 @@ use crate::config::Config;
 use std::process::{Child, Command, ExitStatus, Stdio};
 
 /// Spawn the backend with inherited stdio so logs flow straight through.
-pub fn spawn_backend(cfg: &Config) -> Result<Child, String> {
-    let mut cmd = Command::new(&cfg.backend);
+///
+/// `exe` is passed explicitly (rather than read from cfg) so the launcher can
+/// restart with the Python fallback executable after the Rust host exits 3.
+pub fn spawn_backend(cfg: &Config, exe: &str) -> Result<Child, String> {
+    let mut cmd = Command::new(exe);
     cmd.args(&cfg.backend_args)
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
@@ -16,7 +19,7 @@ pub fn spawn_backend(cfg: &Config) -> Result<Child, String> {
     }
 
     cmd.spawn()
-        .map_err(|e| format!("failed to spawn backend '{}': {e}", cfg.backend))
+        .map_err(|e| format!("failed to spawn backend '{exe}': {e}"))
 }
 
 /// Wait for the child. On Unix, install a SIGINT/SIGTERM handler that forwards

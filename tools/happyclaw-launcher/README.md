@@ -22,8 +22,12 @@ Instead, this launcher does the small, high-value part in Rust:
      the agent stack may still be loading).
 4. Forwards signals (Unix: SIGINT/SIGTERM via FFI; Windows: console group) and
    passes through the child's exit code.
+5. Selects the backend from `HAPPYCLAW_HOST` (Rust `hc` by default) and falls
+   back to Python `happyclaw` when the Rust host exits 3 — the agreed rollback
+   contract. A child that exits during boot short-circuits the health gate
+   immediately rather than waiting out the timeout.
 
-Design: **std-only, zero external crates**. Builds offline, ~352 KB release
+Design: **std-only, zero external crates**. Builds offline, ~257 KB release
 binary.
 
 ## Build
@@ -37,12 +41,31 @@ Requires a Rust toolchain. On this machine it is installed under `E:/rust`
 # toolchain binary directly:
 export CARGO="E:/rust/rustup/toolchains/stable-x86_64-pc-windows-gnu/bin/cargo.exe"
 cd tools/happyclaw-launcher
-"$CARGO" test                 # 14 unit tests
+"$CARGO" test                 # 22 unit tests
 "$CARGO" build --release      # -> target/release/happyclaw-launcher.exe
 ```
 
 A default toolchain can also be set once with `rustup default stable` so the
 `cargo` shim works without the explicit path.
+
+### Rust host location
+
+The Rust host (`hc`) now lives in-tree at `../../rust-host/` (merged from the
+standalone `happyclaw-rs` repo). Build it with:
+
+```bash
+make build-rust        # from the Octop repo root -> rust-host/target/release/hc(.exe)
+```
+
+The launcher finds the backend by the `hc` command name on `PATH` (or an
+explicit `--backend <path>`). To run the in-tree binary without installing it:
+
+```bash
+export PATH="$PWD/rust-host/target/release:$PATH"
+happyclaw-launcher run --port 8097
+# or skip PATH entirely:
+happyclaw-launcher --backend "$PWD/rust-host/target/release/hc.exe" run --port 8097
+```
 
 ## Usage
 
@@ -50,7 +73,7 @@ A default toolchain can also be set once with `rustup default stable` so the
 happyclaw-launcher [LAUNCHER OPTIONS] [--] [BACKEND ARGS...]
 
 LAUNCHER OPTIONS (before `--`):
-  --backend <exe>          Backend executable (default: happyclaw)
+  --backend <exe>          Backend executable (explicit; wins over HAPPYCLAW_HOST)
   --host <host>            Health-check host (default: 127.0.0.1)
   --port <port>            Health-check port (default: 8097)
   --health-timeout <secs>  Wait seconds for /api/health; 0 disables (default: 90)
@@ -60,6 +83,12 @@ LAUNCHER OPTIONS (before `--`):
   -h, --help               Show this help
 
 Everything else is forwarded to the backend verbatim.
+
+BACKEND SELECTION:
+  HAPPYCLAW_HOST=rust    (default) start the Rust host `hc`
+  HAPPYCLAW_HOST=python  start the Python host `happyclaw`
+  --backend <exe>        explicit override, wins over the env var
+  If the Rust host exits 3, the launcher falls back to Python automatically.
 ```
 
 Examples:
@@ -68,12 +97,13 @@ Examples:
 happyclaw-launcher --port 8097 -- run --port 8097
 happyclaw-launcher --liveness-only --backend happyclaw.exe -- run --port 8097
 happyclaw-launcher --workdir E:/HAPPYclaw/HappyClaw/src run --port 8097
+HAPPYCLAW_HOST=python happyclaw-launcher run --port 8097
 ```
 
 The readiness line looks like:
 
 ```
-HAPPYCLAW_READY pid=12345 elapsed_ms=3910
+HAPPYCLAW_READY pid=12345 backend=rust elapsed_ms=3910
 ```
 
 Consumers should treat any `HAPPYCLAW_READY` line on stdout as "safe to leave the
@@ -97,7 +127,15 @@ untouched.
 
 ## Fallback
 
-If the launcher misbehaves or Rust is unavailable, run the backend directly:
+Automatic fallback is built in: when the Rust host refuses to run under
+`HAPPYCLAW_HOST=python` it exits with code **3**, and the launcher immediately
+restarts with `happyclaw` and re-runs the health gate. The child-exit check runs
+on every 250 ms poll, so rollback is detected in well under a second instead of
+waiting out the health timeout. The final `HAPPYCLAW_READY` line reports
+`backend=python` in that case.
+
+To bypass the launcher entirely (e.g. it misbehaves or Rust is unavailable), run
+the backend directly:
 
 ```bash
 happyclaw run --port 8097

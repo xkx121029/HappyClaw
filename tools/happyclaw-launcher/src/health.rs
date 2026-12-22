@@ -5,6 +5,7 @@
 
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
+use std::process::Child;
 use std::time::{Duration, Instant};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -21,17 +22,47 @@ pub enum ReadyMode {
     ChatReady,
 }
 
-/// Wait until the health endpoint satisfies `mode`, or `timeout_secs` elapses.
+/// Outcome of the health gate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GateOutcome {
+    /// Health endpoint satisfied `mode` within the timeout.
+    Ready(Duration),
+    /// The child process exited before health became ready. Carries its exit
+    /// status so the launcher can decide about rollback without waiting for
+    /// the (already elapsed) health timeout.
+    ChildExited(u8),
+    /// Health timed out but the child is still alive; keep proxying it.
+    TimedOut(String),
+}
+
+/// Wait until the health endpoint satisfies `mode`, `timeout_secs` elapses, or
+/// the child process exits — whichever comes first.
 ///
 /// Returns elapsed duration on success. On timeout returns the last error so
-/// callers can keep proxying a slow-but-alive child anyway.
-pub fn wait_until_ready(url: &str, timeout_secs: u64, mode: ReadyMode) -> Result<Duration, String> {
+/// callers can keep proxying a slow-but-alive child anyway. Critically, if the
+/// child dies early (e.g. the Rust host exits 3 to request rollback), this
+/// returns immediately instead of burning the full health timeout.
+pub fn wait_until_ready_or_exit(
+    url: &str,
+    timeout_secs: u64,
+    mode: ReadyMode,
+    child: &mut Child,
+) -> Result<GateOutcome, String> {
     let (host, port, path) = parse_http_url(url)?;
     let started = Instant::now();
     let deadline = started + Duration::from_secs(timeout_secs);
     let mut last_err: Option<String>;
 
     loop {
+        // Fast path: a backend that already exited (crash or rollback request)
+        // must be noticed on the very first poll, not after N seconds.
+        if let Some(status) = child
+            .try_wait()
+            .map_err(|e| format!("child poll failed: {e}"))?
+        {
+            return Ok(GateOutcome::ChildExited(crate::process::exit_code(status)));
+        }
+
         last_err = match probe(&host, port, &path) {
             Ok(body) => {
                 let satisfied = match mode {
@@ -39,7 +70,7 @@ pub fn wait_until_ready(url: &str, timeout_secs: u64, mode: ReadyMode) -> Result
                     ReadyMode::ChatReady => agents_running(&body) > 0,
                 };
                 if satisfied {
-                    return Ok(started.elapsed());
+                    return Ok(GateOutcome::Ready(started.elapsed()));
                 }
                 Some("health OK but agents not running yet".to_string())
             }
@@ -47,7 +78,9 @@ pub fn wait_until_ready(url: &str, timeout_secs: u64, mode: ReadyMode) -> Result
         };
         if Instant::now() >= deadline {
             let detail = last_err.unwrap_or_else(|| "no probe attempted".to_string());
-            return Err(format!("timeout after {timeout_secs}s: {detail}"));
+            return Ok(GateOutcome::TimedOut(format!(
+                "timeout after {timeout_secs}s: {detail}"
+            )));
         }
         std::thread::sleep(POLL_INTERVAL);
     }
@@ -70,9 +103,7 @@ fn probe(host: &str, port: u16, path: &str) -> Result<String, String> {
         .set_write_timeout(Some(READ_TIMEOUT))
         .map_err(|e| format!("set_write_timeout: {e}"))?;
 
-    let req = format!(
-        "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n"
-    );
+    let req = format!("GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n");
     stream
         .write_all(req.as_bytes())
         .map_err(|e| format!("write request: {e}"))?;
@@ -198,5 +229,38 @@ mod tests {
     #[test]
     fn agents_running_tolerates_spacing() {
         assert_eq!(agents_running(r#"{ "agents_running" : 12 }"#), 12);
+    }
+
+    #[test]
+    fn fast_exiting_child_short_circuits_the_gate() {
+        // A backend that dies during boot (e.g. Rust host returning 3 for
+        // rollback) must be detected on the first poll, not after the full
+        // health timeout. Nothing is listening on 18099, so a healthy probe
+        // cannot mask the result.
+        #[cfg(windows)]
+        let mut child = std::process::Command::new("cmd")
+            .args(["/C", "exit 3"])
+            .spawn()
+            .expect("spawn cmd");
+        #[cfg(not(windows))]
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", "exit 3"])
+            .spawn()
+            .expect("spawn sh");
+
+        let started = Instant::now();
+        let outcome = wait_until_ready_or_exit(
+            "http://127.0.0.1:18099/api/health",
+            25,
+            ReadyMode::Liveness,
+            &mut child,
+        )
+        .expect("gate should not error");
+        assert_eq!(outcome, GateOutcome::ChildExited(3));
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "gate should short-circuit on child exit, took {:?}",
+            started.elapsed()
+        );
     }
 }
