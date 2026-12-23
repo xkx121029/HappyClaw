@@ -7,14 +7,17 @@ import { NAV_GROUPS, isNavActive } from "@/app/nav";
 import { prefetchPath } from "@/app/prefetch";
 import { useResizableWidth } from "@/hooks/useResizableWidth";
 import { useAgents } from "@/stores/agents";
+import { resolveMode, themeStore } from "@/stores/theme";
 import { uiActions, uiStore } from "@/stores/ui";
 
 export function Sidebar() {
   const { t } = useTranslation();
   const { sidebarCollapsed } = uiStore.use();
+  const theme = themeStore.use();
   const { agents, activeId } = useAgents();
   const location = useLocation();
   const unread = agents.find((agent) => agent.agent_id === activeId)?.unread_count ?? 0;
+  const dark = resolveMode(theme.preference) === "dark";
   const rail = useResizableWidth({
     key: "hc.sidebar.width",
     initial: 248,
@@ -35,12 +38,18 @@ export function Sidebar() {
           aria-label={t("shell.resize")}
         />
       ) : null}
-      <div className="hc-sidebar__brand">
-        <span className="hc-sidebar__brand-mark" aria-hidden="true">
-          H
-        </span>
-        {!sidebarCollapsed ? <span>HappyClaw</span> : null}
-      </div>
+      <Link
+        to="/home"
+        className="hc-sidebar__brand"
+        aria-label="HappyClaw"
+        onMouseEnter={() => prefetchPath("/home")}
+      >
+        <img
+          src={sidebarCollapsed ? "/logo_mark.svg" : dark ? "/logo_horizontal_white.png" : "/logo_horizontal_dark.png"}
+          alt="HappyClaw"
+          className={sidebarCollapsed ? "hc-sidebar__brand-mark" : "hc-sidebar__brand-logo"}
+        />
+      </Link>
 
       <nav className="hc-sidebar__scroll" aria-label={t("shell.primaryNav")}>
         {NAV_GROUPS.map((group) => (

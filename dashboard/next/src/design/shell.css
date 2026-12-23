@@ -71,37 +71,45 @@
 .hc-sidebar__brand {
   display: flex;
   align-items: center;
-  gap: var(--hc-sp-xs);
-  height: 40px;
+  justify-content: flex-start;
+  height: 44px;
   padding: 0 var(--hc-sp-xs);
   margin-bottom: var(--hc-sp-sm);
   border-radius: var(--hc-r-md);
-  color: var(--hc-text-1);
-  font-size: var(--hc-fs-md);
-  font-weight: var(--hc-fw-semibold);
-  letter-spacing: -0.01em;
   overflow: hidden;
-  white-space: nowrap;
+  flex: none;
+  text-decoration: none;
 }
 
-.hc-sidebar__brand img {
-  height: 22px;
+.hc-sidebar__brand:hover {
+  background: var(--hc-bg-hover);
+}
+
+.hc-sidebar__brand:focus-visible {
+  outline: 2px solid var(--hc-brand);
+  outline-offset: -2px;
+}
+
+.hc-sidebar--collapsed .hc-sidebar__brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.hc-sidebar__brand-logo {
+  height: 30px;
   width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
   flex: none;
 }
 
 .hc-sidebar__brand-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 28px;
   height: 28px;
+  object-fit: contain;
+  display: block;
   flex: none;
-  border-radius: var(--hc-r-md);
-  background: var(--hc-brand);
-  color: var(--hc-brand-contrast);
-  font-size: var(--hc-fs-xs);
-  font-weight: var(--hc-fw-semibold);
 }
 
 .hc-sidebar__scroll {

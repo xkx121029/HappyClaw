@@ -46,17 +46,11 @@
 }
 
 .hc-setup__brand-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 76px;
   height: 76px;
   flex: none;
-  border-radius: var(--hc-r-xl);
-  background: var(--hc-brand);
-  color: var(--hc-brand-contrast);
-  font-size: var(--hc-fs-3xl);
-  font-weight: var(--hc-fw-semibold);
+  object-fit: contain;
 }
 
 .hc-setup__brand-name {
@@ -561,7 +555,6 @@
   .hc-setup__brand-mark {
     width: 48px;
     height: 48px;
-    font-size: var(--hc-fs-xl);
   }
 
   .hc-setup__brand-name {

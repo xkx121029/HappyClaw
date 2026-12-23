@@ -393,9 +393,7 @@ export default function SetupPage() {
       <div className="hc-setup__card">
         <header className="hc-setup__header">
           <div className="hc-setup__brand">
-            <span className="hc-setup__brand-mark" aria-hidden="true">
-              H
-            </span>
+            <img src="/logo_mark.svg" alt="" className="hc-setup__brand-mark" aria-hidden="true" />
             <span className="hc-setup__brand-name">HappyClaw</span>
           </div>
 
