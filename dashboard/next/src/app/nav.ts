@@ -1,4 +1,5 @@
 import {
+  ArrowRightLeft,
   BarChart3,
   BookOpen,
   Bot,
@@ -146,6 +147,12 @@ export const NAV_GROUPS: NavGroup[] = [
         path: "/admin/evolution",
         labelKey: "nav.evolution",
         icon: Sparkles,
+      },
+      {
+        key: "admin-migrate",
+        path: "/admin/migrate",
+        labelKey: "nav.adminMigrate",
+        icon: ArrowRightLeft,
       },
       {
         key: "admin-advanced",

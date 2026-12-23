@@ -4,6 +4,7 @@ import type {
   AgentCreateBody,
   ChatAttachment,
   HitlPending,
+  PendingHitlItem,
   Thread,
   ThreadHistory,
 } from "./types";
@@ -111,6 +112,57 @@ export const chatApi = {
       `/agents/${enc(agentId)}/chat/hitl/pending`,
     );
     return raw.items?.[0] ?? null;
+  },
+  /** Full pending HITL list for the Home inbox (questions + approvals). */
+  hitlPendingList: async (agentId: string): Promise<PendingHitlItem[]> => {
+    const raw = await request<{ ok?: boolean; items?: PendingHitlItem[] }>(
+      `/agents/${enc(agentId)}/chat/hitl/pending`,
+    );
+    return raw.items ?? [];
+  },
+  /** Answer a paused question through the same resume endpoint the chat uses. */
+  answerHitl: async (body: {
+    agentId: string;
+    threadId: string;
+    pendingId: string;
+    message: string;
+  }): Promise<void> => {
+    const { body: stream } = await requestStream(
+      `/agents/${enc(body.agentId)}/chat/hitl/resume`,
+      {
+        method: "POST",
+        json: {
+          thread_id: body.threadId,
+          pending_id: body.pendingId,
+          decisions: [{ type: "respond", message: body.message }],
+        },
+      },
+    );
+    // Drain the SSE so the server finishes the resume before the card settles.
+    const text = await new Response(stream).text();
+    for (const line of text.split("\n")) {
+      if (!line.startsWith("data:")) continue;
+      const raw = line.slice(5).trim();
+      if (!raw) continue;
+      try {
+        const frame = JSON.parse(raw) as { type?: string; message?: string };
+        if (frame.type === "error" && frame.message) throw new Error(frame.message);
+      } catch (error) {
+        if (error instanceof SyntaxError) continue;
+        throw error;
+      }
+    }
+  },
+  /** Raw tool settings for one agent (plugin membership for feed categories). */
+  toolSettings: async (
+    agentId: string,
+  ): Promise<
+    Array<{ name: string; source?: string; plugin_name?: string | null }>
+  > => {
+    const raw = await request<{
+      tools?: Array<{ name: string; source?: string; plugin_name?: string | null }>;
+    }>(`/agents/${enc(agentId)}/tool-settings`);
+    return raw.tools ?? [];
   },
   resumeHitl: (agentId: string, body: Record<string, unknown>) =>
     requestStream(`/agents/${enc(agentId)}/chat/hitl/resume`, {

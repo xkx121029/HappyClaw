@@ -37,10 +37,10 @@ describe("ACP runners", () => {
 
 describe("Bao", () => {
   it("unwraps the tasks envelope", async () => {
-    mockJson({ tasks: [{ task_id: "t1", title: "demo", status: "done" }] });
-    const tasks = await baoApi.tasks();
-    expect(tasks).toHaveLength(1);
-    expect(tasks[0].task_id).toBe("t1");
+    mockJson({ tasks: [{ id: "t1", task_text: "demo", status: "done" }] });
+    const response = await baoApi.tasks();
+    expect(response.tasks).toHaveLength(1);
+    expect(response.tasks[0].id).toBe("t1");
   });
 
   it("derives overview counters from totals and runs", async () => {
@@ -49,7 +49,8 @@ describe("Bao", () => {
       runs: [{ status: "done" }, { status: "done" }, { status: "running" }],
     });
     const overview = await baoApi.overview();
-    expect(overview).toMatchObject({ running: 2, pending: 1, done: 2, failed: 0 });
+    expect(overview.totals).toMatchObject({ running_agents: 2, awaiting_user: 1, failed_agents: 0 });
+    expect(overview.runs?.filter((run) => run.status === "done")).toHaveLength(2);
   });
 });
 

@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cx } from "@/lib/cx";
 import { Spinner } from "@/ui";
-import { AppRoutes, isFullscreenPath } from "@/app/routes";
+import { AppRoutes, isFullscreenPath, isOverlayPath } from "@/app/routes";
 import { Sidebar } from "@/app/Sidebar";
 import { TopBar } from "@/app/TopBar";
 import { MobileTabBar } from "@/app/MobileTabBar";
@@ -35,6 +35,7 @@ export function AppShell() {
   const location = useLocation();
   usePluginToolUis({});
   const fullscreen = isFullscreenPath(location.pathname);
+  const overlay = isOverlayPath(location.pathname);
 
   useEffect(() => {
     void refreshAgents();
@@ -54,6 +55,16 @@ export function AppShell() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // Full-screen overlays (e.g. first-run setup) own the entire viewport with
+  // no sidebar, top bar, or navigation chrome.
+  if (overlay) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <AppRoutes />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="hc-app">

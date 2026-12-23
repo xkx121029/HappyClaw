@@ -157,6 +157,32 @@ export interface HitlPending {
   kind?: string;
 }
 
+export interface AskOption {
+  label: string;
+  description?: string;
+}
+
+/** One structured question inside an ``ask_user_question`` HITL pause. */
+export interface AskQuestion {
+  question: string;
+  header?: string;
+  options?: AskOption[];
+  multi_select?: boolean;
+}
+
+/** One paused HITL turn, projected for the Home inbox. */
+export interface PendingHitlItem {
+  pendingId: string;
+  agentId: string;
+  threadId: string;
+  sessionTitle: string | null;
+  createdAtMs: number;
+  /** ``question`` is ``ask_user_question``; ``approval`` needs the chat page. */
+  kind: "question" | "approval";
+  questions: AskQuestion[];
+  actionRequests: Array<{ name: string; description?: string | null }>;
+}
+
 export interface CronJob {
   cron_id: string;
   agent_id: string;
@@ -561,16 +587,33 @@ export interface HealthInfo {
   [key: string]: unknown;
 }
 
+/** One row of Bao's server-side dispatch ledger (``/bao/tasks``). */
 export interface BaoTask {
-  task_id: string;
-  title: string;
-  status: "pending" | "running" | "done" | "failed" | "blocked" | string;
-  target_agent_id?: string | null;
-  target_name?: string | null;
-  created_at?: number;
-  updated_at?: number;
-  summary?: string | null;
-  unread?: boolean;
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  thread_id: string;
+  session_title: string;
+  project_key?: string;
+  project_name?: string | null;
+  task_text: string;
+  source?: string;
+  route_reason?: {
+    code: string;
+    params: Record<string, string | number>;
+  } | null;
+  status: "pending" | "running" | "awaiting" | "done" | "failed" | string;
+  result_text?: string | null;
+  error_text?: string | null;
+  created_at: number;
+  dispatched_at?: number;
+  updated_at: number;
+  completed_at?: number | null;
+  acknowledged_at?: number | null;
+  followup_count?: number;
+  last_followup_at?: number | null;
+  eval_status?: string | null;
+  run_id?: string | null;
 }
 
 export interface BridgeConnection {

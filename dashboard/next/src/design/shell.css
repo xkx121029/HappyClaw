@@ -570,3 +570,45 @@
     padding: var(--hc-sp-xs);
   }
 }
+
+/* ---- draggable column divider ----------------------------------------- */
+/* Shared ARIA separator used by every resizable panel/split in the shell. */
+.hc-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 4;
+}
+
+.hc-resize::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 4px;
+  width: 2px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background 150ms ease;
+}
+
+.hc-resize:hover::after,
+.hc-resize:focus-visible::after,
+.hc-resize[data-dragging="true"]::after {
+  background: var(--hc-brand);
+}
+
+.hc-resize:focus-visible {
+  outline: 2px solid var(--hc-brand);
+  outline-offset: -2px;
+}
+
+.hc-resize--left { left: -5px; }
+.hc-resize--right { right: -5px; }
+
+.hc-sidebar[data-resizing="true"] {
+  transition: none;
+}

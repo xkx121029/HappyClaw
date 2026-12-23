@@ -179,7 +179,19 @@ export default defineConfig(({ mode }) => {
       },
     },
     optimizeDeps: {
-      include: ["recharts"],
+      // Dynamic imports discovered only after a lazy chunk loads (xlsx/jszip/
+      // docx-preview/mermaid/react-pdf) would otherwise trigger a runtime
+      // re-optimization on first visit. Pre-bundle them at startup instead.
+      include: [
+        "recharts",
+        "xlsx",
+        "jszip",
+        "docx-preview",
+        "mermaid",
+        "react-pdf",
+        "pdfjs-dist",
+        "react-syntax-highlighter",
+      ],
     },
   };
 });

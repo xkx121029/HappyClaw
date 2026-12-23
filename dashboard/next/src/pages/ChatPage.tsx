@@ -27,6 +27,7 @@ import { useChatSession } from "./chat/useChatSession";
 import { useChatMessageQueue } from "./chat/useChatMessageQueue";
 import { usePluginToolUis } from "@/plugins/toolRenderers";
 import { PluginSurfaceSlot } from "@/plugins/surfaces";
+import { useResizableWidth } from "@/hooks/useResizableWidth";
 import "./chat/chat.css";
 
 interface PendingSend {
@@ -63,6 +64,12 @@ export default function ChatPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [atBottom, setAtBottom] = useState(true);
+  const rail = useResizableWidth({
+    key: "hc.chat.railWidth",
+    initial: 268,
+    min: 200,
+    max: 460,
+  });
 
   const session = useChatSession(agentId ?? null, threadId);
   const queue = useChatMessageQueue({
@@ -299,7 +306,16 @@ export default function ChatPage() {
   const notReady = agent && agent.state !== "running";
 
   return (
-    <div className="hc-chat">
+    <div
+      className="hc-chat"
+      style={{ ["--hc-chat-rail" as string]: `${rail.width}px` }}
+      data-resizing={rail.dragging}
+    >
+      <div
+        className="hc-resize hc-chat__resize"
+        {...rail.handleProps(1)}
+        aria-label={t("shell.resize")}
+      />
       <SessionList
         threads={threads}
         activeThreadId={threadId}

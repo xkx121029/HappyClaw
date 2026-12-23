@@ -1,7 +1,6 @@
-import { createElement } from "react";
+import { createElement, lazy, Suspense } from "react";
 
 import { request } from "@/api/client";
-import { Markdown } from "@/components/Markdown";
 import i18n from "@/i18n";
 import {
   listPluginSurfaceInfo,
@@ -64,6 +63,15 @@ function readTheme(): "light" | "dark" {
   if (document.documentElement.classList.contains("dark")) return "dark";
   return "light";
 }
+
+/**
+ * Markdown renderer for plugin UIs, loaded on first use. The shell imports the
+ * tool-renderer host eagerly; keeping react-markdown/KaTeX behind a lazy chunk
+ * removes ~126 KB gzip from the first screen.
+ */
+const LazyMarkdown = lazy(() =>
+  import("@/components/Markdown").then((mod) => ({ default: mod.Markdown })),
+);
 
 function createHost(defaultPluginId: string): HappyClawPluginUIHost {
   const host: HappyClawPluginUIHost = {
@@ -128,7 +136,11 @@ function createHost(defaultPluginId: string): HappyClawPluginUIHost {
     },
     ui: {
       markdown(content: string) {
-        return createElement(Markdown, { text: content });
+        return createElement(
+          Suspense,
+          { fallback: null },
+          createElement(LazyMarkdown, { text: content }),
+        );
       },
     },
     get context() {

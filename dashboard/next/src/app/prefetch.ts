@@ -27,6 +27,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   "/admin/plugins": () => import("@/pages/admin/PluginsPage"),
   "/admin/security": () => import("@/pages/admin/SecurityPage"),
   "/admin/advanced": () => import("@/pages/admin/AdvancedPage"),
+  "/admin/migrate": () => import("@/pages/admin/MigratePage"),
   "/agent-config": () => import("@/pages/AgentConfigPage"),
   "/solo": () => import("@/pages/SoloPage"),
   "/bao": () => import("@/pages/BaoPage"),

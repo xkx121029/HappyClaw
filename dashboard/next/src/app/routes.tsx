@@ -12,6 +12,7 @@ const UsagePage = lazy(() => import("@/pages/UsagePage"));
 const MobileSessionsPage = lazy(() => import("@/pages/mobile/MobileSessionsPage"));
 const MobileControlPage = lazy(() => import("@/pages/mobile/MobileControlPage"));
 const MobileInfoPage = lazy(() => import("@/pages/mobile/MobileInfoPage"));
+const MobileBaoPage = lazy(() => import("@/pages/mobile/MobileBaoPage"));
 const ConnectorsPage = lazy(() => import("@/pages/ConnectorsPage"));
 const SkillsPage = lazy(() => import("@/pages/SkillsPage"));
 const KnowledgePage = lazy(() => import("@/pages/KnowledgePage"));
@@ -28,6 +29,7 @@ const AgentConfigPage = lazy(() => import("@/pages/AgentConfigPage"));
 const SoloPage = lazy(() => import("@/pages/SoloPage"));
 const BaoPage = lazy(() => import("@/pages/BaoPage"));
 const SetupPage = lazy(() => import("@/pages/SetupPage"));
+const MigratePage = lazy(() => import("@/pages/admin/MigratePage"));
 const PluginPageHost = lazy(() => import("@/pages/PluginPageHost"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
@@ -64,6 +66,7 @@ export function AppRoutes() {
       <Route path="/mobile/sessions" element={<MobileSessionsPage />} />
       <Route path="/mobile/control" element={<MobileControlPage />} />
       <Route path="/mobile/info" element={<MobileInfoPage />} />
+      <Route path="/mobile/bao" element={<MobileBaoPage />} />
 
       <Route path="/connectors" element={<ConnectorsPage />} />
       <Route path="/skill-packages" element={<SkillsPage />} />
@@ -103,6 +106,8 @@ export function AppRoutes() {
       <Route path="/admin/security" element={<SecurityPage />} />
       <Route path="/admin/audit" element={<Navigate to="/admin/security?tab=audit" replace />} />
       <Route path="/admin/advanced" element={<AdvancedPage />} />
+      <Route path="/admin/migrate" element={<MigratePage />} />
+      <Route path="/migrate" element={<Navigate to="/admin/migrate" replace />} />
       <Route path="/admin/evolution" element={<EvolutionPage />} />
       <Route path="/evolution" element={<Navigate to="/admin/evolution" replace />} />
       <Route path="/advanced-settings" element={<Navigate to="/admin/advanced" replace />} />
@@ -155,4 +160,9 @@ export function isFullscreenPath(pathname: string): boolean {
     pathname.startsWith("/bao") ||
     pathname.startsWith("/remote-desktop")
   );
+}
+
+/** Routes that take over the entire viewport with no application shell chrome. */
+export function isOverlayPath(pathname: string): boolean {
+  return pathname.startsWith("/setup");
 }

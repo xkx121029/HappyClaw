@@ -162,6 +162,10 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "device-link", "description": "Paired phone App: pair, connect, command, screenshots, live events."},
     {"name": "plugins", "description": "Plugin catalog, install/uninstall, market sources, and per-agent plugin tools."},
     {"name": "memory", "description": "Agent memory: search, read, save, and portable import/export."},
+    {
+        "name": "migration",
+        "description": "Detect local or Docker Octop installations and migrate their data into HappyClaw.",
+    },
     {"name": "backup", "description": "Backup archives: create, list, restore, import/export, and schedule."},
     {"name": "proactive-care", "description": "Proactive care messages generated from recent life events."},
     {"name": "cloud", "description": "Cloud provider accounts: authorize, list regions/instances, and run actions."},

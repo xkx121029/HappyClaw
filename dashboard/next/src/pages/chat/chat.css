@@ -3,10 +3,18 @@
    ========================================================================== */
 
 .hc-chat {
+  position: relative;
   display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
+  grid-template-columns: var(--hc-chat-rail, 268px) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
+}
+
+.hc-chat__resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
 }
 
 .hc-chat__aside {
@@ -392,6 +400,10 @@
 @media (max-width: 900px) {
   .hc-chat {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hc-chat__resize {
+    display: none;
   }
 
   /* Only the inline rail is hidden; the drawer keeps the same component. */

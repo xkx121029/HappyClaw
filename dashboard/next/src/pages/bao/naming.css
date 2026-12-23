@@ -1,0 +1,29 @@
+.hc-bao-naming-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 0;
+  text-align: center;
+}
+
+.hc-bao-naming-hint {
+  margin: 0;
+  max-width: 34em;
+  color: var(--hc-text-2);
+  font-size: var(--hc-fs-xs);
+  line-height: 1.55;
+}
+
+.hc-bao-naming-limit {
+  align-self: flex-end;
+  color: var(--hc-text-3);
+  font-size: var(--hc-fs-2xs);
+  line-height: 1;
+}
+
+.hc-bao-naming-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

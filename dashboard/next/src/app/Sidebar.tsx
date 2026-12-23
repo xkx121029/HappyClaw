@@ -5,6 +5,7 @@ import { cx } from "@/lib/cx";
 import { Badge, IconButton, Tooltip } from "@/ui";
 import { NAV_GROUPS, isNavActive } from "@/app/nav";
 import { prefetchPath } from "@/app/prefetch";
+import { useResizableWidth } from "@/hooks/useResizableWidth";
 import { useAgents } from "@/stores/agents";
 import { uiActions, uiStore } from "@/stores/ui";
 
@@ -14,9 +15,26 @@ export function Sidebar() {
   const { agents, activeId } = useAgents();
   const location = useLocation();
   const unread = agents.find((agent) => agent.agent_id === activeId)?.unread_count ?? 0;
+  const rail = useResizableWidth({
+    key: "hc.sidebar.width",
+    initial: 248,
+    min: 180,
+    max: 420,
+  });
 
   return (
-    <aside className={cx("hc-sidebar", sidebarCollapsed && "hc-sidebar--collapsed")}>
+    <aside
+      className={cx("hc-sidebar", sidebarCollapsed && "hc-sidebar--collapsed")}
+      style={sidebarCollapsed ? undefined : { width: rail.width }}
+      data-resizing={rail.dragging}
+    >
+      {!sidebarCollapsed ? (
+        <div
+          className="hc-resize hc-resize--right"
+          {...rail.handleProps(1)}
+          aria-label={t("shell.resize")}
+        />
+      ) : null}
       <div className="hc-sidebar__brand">
         <span className="hc-sidebar__brand-mark" aria-hidden="true">
           H
