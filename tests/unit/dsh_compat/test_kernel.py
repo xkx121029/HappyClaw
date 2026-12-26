@@ -101,6 +101,18 @@ module.exports = {
 };
 """
 
+UNKNOWN_INJECT_PLUGIN = """
+module.exports = {
+  name: "dsh-any-inject",
+  inject: ["workspaces", "remote.pluginManager", "tools", "someFutureService"],
+  apply(ctx) {
+    ctx.get("workspaces").list();
+    ctx.get("someFutureService").ping();
+    ctx.provide("anyInjectApplied", { ok: true });
+  },
+};
+"""
+
 ESM_PLUGIN = """
 import { defineTool } from "@deepseek-ai/dsh-tools";
 import z from "@deepseek-ai/schemastery";
@@ -125,6 +137,7 @@ def kernel_market(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "market"
     _install_plugin(root, "dsh-kernel-cjs", CJS_PLUGIN)
     _install_plugin(root, "dsh-kernel-esm", ESM_PLUGIN, esm=True)
+    _install_plugin(root, "dsh-any-inject", UNKNOWN_INJECT_PLUGIN)
     monkeypatch.setenv("HAPPYCLAW_DSH_MARKET_ROOT", str(root))
     monkeypatch.setenv("HAPPYCLAW_DSH_COMPAT", "1")
     monkeypatch.setenv("HAPPYCLAW_DSH_COMPAT_PLUGINS", "dsh:*")
@@ -171,5 +184,21 @@ def test_esm_plugin_imports_vendor_dsh_tools_and_schemastery(kernel_market: Path
         assert called["ok"] is True, called
         assert called["result"] == "ABC"
         assert state.published.get("esmSchemastery") == "function"
+    finally:
+        registry.shutdown_all()
+
+
+def test_arbitrary_inject_declarations_do_not_block_apply(kernel_market: Path) -> None:
+    """Any DSH service name a bundle injects gets a refusal facade so Cordis
+    keeps the fiber active and ``apply()`` still executes; touched gaps are
+    reported with stable reason codes instead of silently disappearing."""
+    registry = DshCompatRegistry()
+    try:
+        state = registry.start("dsh:dsh-any-inject")
+        assert state.host_state == "mounted", state.error
+        assert state.code == "OK"
+        assert state.published.get("anyInjectApplied") == {"type": "object", "keys": ["ok"]}
+        assert "service:workspaces.list:HOST_SERVICE_UNAVAILABLE" in state.unsupported
+        assert "service:someFutureService.ping:HOST_SERVICE_UNAVAILABLE" in state.unsupported
     finally:
         registry.shutdown_all()

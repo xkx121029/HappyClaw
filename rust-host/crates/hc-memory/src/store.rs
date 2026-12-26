@@ -28,6 +28,66 @@ impl Memory {
         Self::from_connection(conn, namespace)
     }
 
+    /// Read-only open for diagnostics: never creates tables, never migrates,
+    /// never writes. Mirrors the Python host's `inspect_sqlite_storage`, which
+    /// opens `mode=ro` and only counts rows. Returns `None` when the file does
+    /// not exist yet (a fresh agent simply has no memory store).
+    pub fn open_read_only(path: impl AsRef<Path>, namespace: &str) -> Result<Option<Self>> {
+        validate_namespace(namespace)?;
+        let path = path.as_ref();
+        if !path.exists() {
+            return Ok(None);
+        }
+        let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
+        let conn = Connection::open_with_flags(path, flags)?;
+        register_fts_functions(&conn)?;
+        Ok(Some(Self {
+            conn: Mutex::new(conn),
+            namespace: namespace.to_string(),
+        }))
+    }
+
+    /// `(row count, status)` for a namespaced table, matching the Python
+    /// diagnostics contract: `ok` when the table exists, `missing` otherwise.
+    pub fn table_count(&self, table: &str) -> Result<Option<i64>> {
+        let c = self.conn.lock().unwrap();
+        let name = format!("{}_{}", self.namespace, table);
+        let exists: bool = c
+            .query_row(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?1",
+                [&name],
+                |_| Ok(true),
+            )
+            .unwrap_or(false);
+        if !exists {
+            return Ok(None);
+        }
+        let count: i64 = c.query_row(&format!("SELECT COUNT(*) FROM \"{name}\""), [], |r| r.get(0))?;
+        Ok(Some(count))
+    }
+
+    /// Count rows of a specific column across a namespaced table.
+    pub fn count_distinct(&self, table: &str, column: &str) -> Result<Option<i64>> {
+        let c = self.conn.lock().unwrap();
+        let name = format!("{}_{}", self.namespace, table);
+        let exists: bool = c
+            .query_row(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?1",
+                [&name],
+                |_| Ok(true),
+            )
+            .unwrap_or(false);
+        if !exists {
+            return Ok(None);
+        }
+        let count: i64 = c.query_row(
+            &format!("SELECT COUNT(DISTINCT \"{column}\") FROM \"{name}\""),
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(Some(count))
+    }
+
     /// Wrap an existing connection (e.g. shared control-plane DB).
     pub fn from_connection(conn: Connection, namespace: &str) -> Result<Self> {
         validate_namespace(namespace)?;
@@ -279,6 +339,34 @@ impl Memory {
         rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
     }
 
+    /// Listing with optional `timestamp > after` cursor, matching the
+    /// dashboard `list_raw_events` paging contract.
+    pub fn list_raw_events(
+        &self,
+        limit: usize,
+        event_type: Option<&str>,
+        after: Option<i64>,
+    ) -> Result<Vec<RawEvent>> {
+        let c = self.conn.lock().unwrap();
+        let ns = &self.namespace;
+        let mut sql = format!("SELECT * FROM {ns}_raw_events WHERE 1=1");
+        let mut args: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
+        if let Some(et) = event_type {
+            sql.push_str(" AND event_type = ?");
+            args.push(Box::new(et.to_string()));
+        }
+        if let Some(a) = after {
+            sql.push_str(" AND timestamp > ?");
+            args.push(Box::new(a));
+        }
+        sql.push_str(" ORDER BY timestamp DESC LIMIT ?");
+        args.push(Box::new(limit as i64));
+        let refs: Vec<&dyn rusqlite::ToSql> = args.iter().map(|b| b.as_ref()).collect();
+        let mut stmt = c.prepare(&sql)?;
+        let rows = stmt.query_map(refs.as_slice(), row_to_raw)?;
+        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
     // -----------------------------------------------------------------------
     // L1 Candidates
     // -----------------------------------------------------------------------
@@ -325,6 +413,61 @@ impl Memory {
         let n = candidates.len();
         tx.commit()?;
         Ok(n)
+    }
+
+    /// Raw diagnostics for the read-only storage check: `(page_size, page_count,
+    /// freelist_count, auto_vacuum)` straight from SQLite pragmas.
+    pub fn pragma_stats(&self) -> Result<(i64, i64, i64, i64)> {
+        let c = self.conn.lock().unwrap();
+        let one = |sql: &str| -> Result<i64> {
+            Ok(c.query_row(sql, [], |r| r.get::<_, i64>(0))?)
+        };
+        Ok((
+            one("PRAGMA page_size")?,
+            one("PRAGMA page_count")?,
+            one("PRAGMA freelist_count")?,
+            one("PRAGMA auto_vacuum")?,
+        ))
+    }
+
+    /// Every table name declared in `sqlite_master` (used to detect residual
+    /// namespaces in the shared-file check).
+    pub fn table_names(&self) -> Result<Vec<String>> {
+        let c = self.conn.lock().unwrap();
+        let mut stmt = c.prepare("SELECT name FROM sqlite_master WHERE type='table'")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    /// Count rows of a namespaced table filtered by an optional equality clause
+    /// on one column; returns `None` when the table is absent.
+    pub fn count_where(
+        &self,
+        table: &str,
+        column: &str,
+        value: Option<&str>,
+    ) -> Result<Option<i64>> {
+        let c = self.conn.lock().unwrap();
+        let name = format!("{}_{}", self.namespace, table);
+        let exists: bool = c
+            .query_row(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?1",
+                [&name],
+                |_| Ok(true),
+            )
+            .unwrap_or(false);
+        if !exists {
+            return Ok(None);
+        }
+        let count: i64 = match value {
+            Some(v) => c.query_row(
+                &format!("SELECT COUNT(*) FROM \"{name}\" WHERE \"{column}\" = ?1"),
+                [v],
+                |r| r.get(0),
+            )?,
+            None => c.query_row(&format!("SELECT COUNT(*) FROM \"{name}\""), [], |r| r.get(0))?,
+        };
+        Ok(Some(count))
     }
 
     pub fn list_candidates(&self, status: Option<&str>, limit: usize) -> Result<Vec<Candidate>> {
@@ -575,6 +718,16 @@ impl Memory {
     // -----------------------------------------------------------------------
     // L2.5 Episodes / Digests / Journal
     // -----------------------------------------------------------------------
+
+    pub fn list_episodes(&self, limit: usize) -> Result<Vec<Episode>> {
+        let c = self.conn.lock().unwrap();
+        let ns = &self.namespace;
+        let mut stmt = c.prepare(&format!(
+            "SELECT * FROM {ns}_episodes ORDER BY occurred_at DESC LIMIT ?1"
+        ))?;
+        let rows = stmt.query_map(params![limit as i64], row_to_episode)?;
+        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
+    }
 
     pub fn add_episodes(&self, episodes: &[Episode]) -> Result<usize> {
         let mut c = self.conn.lock().unwrap();
@@ -963,6 +1116,25 @@ fn row_to_entity_page(r: &rusqlite::Row) -> rusqlite::Result<EntityPage> {
         last_user_edit_at: r.get::<_, Option<String>>(10)?.as_deref().map(parse_ts),
         created_at: parse_ts(&r.get::<_, String>(11)?),
         updated_at: parse_ts(&r.get::<_, String>(12)?),
+    })
+}
+
+fn row_to_episode(r: &rusqlite::Row) -> rusqlite::Result<Episode> {
+    Ok(Episode {
+        id: r.get(0)?,
+        raw_event_ids: j_to_vec(&r.get::<_, String>(1)?),
+        occurred_at: parse_ts(&r.get::<_, String>(2)?),
+        summary: r.get(3)?,
+        verbatim_quote: r.get(4)?,
+        quote_event_id: r.get(5)?,
+        emotion: r.get(6)?,
+        intensity: r.get(7)?,
+        people: j_to_vec(&r.get::<_, String>(8)?),
+        topics: j_to_vec(&r.get::<_, String>(9)?),
+        extractor_version: r.get(10)?,
+        session_id: r.get(11)?,
+        digest_ids: j_to_vec(&r.get::<_, String>(12)?),
+        created_at: parse_ts(&r.get::<_, String>(13)?),
     })
 }
 

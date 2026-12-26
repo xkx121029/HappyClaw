@@ -38,25 +38,48 @@ Call `bili_loop_config` with a JSON patch string. Supported keys:
 - `dm_auto_reply`: `{enabled, default_reply, rules:[{keyword, reply}]}`
 - `dm_targets`: `[{mid, text}]` (placeholder `{date}`)
 - `pending_stages`: stage ids from `bili_upload_stage` to publish inside the loop
+- `schedule`: `{enabled, weekdays:[1..7], windows:[{start:"09:00", end:"23:00"}]}` —
+  loop does nothing (`off_hours`) outside these windows; weekdays empty = every day
+- `model`: `{enabled, base_url, model, api_key, temperature, max_tokens, persona}` —
+  OpenAI-compatible LLM. When enabled, the model reads each video's title/desc/
+  subtitles/comments/danmaku and decides watch/like/fav/coin/comment, generates
+  dynamics and DM replies. Leave `api_key` blank in a patch to keep the stored key;
+  env `HAPPYCLAW_BILI_LLM_API_KEY` also works. Verify with `bili_loop_model_test`.
 
 Prefer editing through the plugin's 自循环 page unless the user asks for CLI.
 Do not raise caps without the user's explicit agreement.
 
+## Model from HCA
+
+Call `bili_loop_models` to list chat-eligible models from the HappyClaw (HCA)
+providers configured on this host (enabled + base_url + api_key). Entries carry
+`provider_name`, `model`, `base_url`, `protocol` and `supported` (only OpenAI
+compatible providers are supported). Call
+`bili_loop_use_model(provider_name, model)` to write `base_url` / `api_key` /
+`model` into the loop's work model config (keeps persona/temperature). Verify
+with `bili_loop_model_test`.
+
 ## Run
 
+- One-click daemon: `bili_loop_start()` — requires Bilibili login; persists
+  `enabled=true` and starts the plugin's background thread (resumes after host
+  restart while enabled and logged in; auto-stops and disables on risk control
+  or expired login). `bili_loop_stop()` stops the thread and disables the switch.
 - One step: `bili_loop_step(confirm=true)` or `bili_loop_step(dry_run=true)` to rehearse.
 - Bounded run: `bili_loop_run(cycles=1, interval_seconds=0, confirm=true)`.
 - Long run: `bili_loop_run(cycles=0, interval_seconds=15, confirm=true)` — runs until
   timeout (about 9 minutes), idle, or risk stop.
-- Recurring: create a schedule that calls `bili_loop_run(cycles=1,
-  interval_seconds=0, confirm=true)` every 30 minutes.
+- Recurring: prefer `bili_loop_start()`; alternatively create a schedule that
+  calls `bili_loop_run(cycles=1, interval_seconds=0, confirm=true)` every 30 minutes.
 
 `dry_run=true` never writes to Bilibili and never mutates loop state.
 
 ## Reset
 
 `bili_loop_reset(what="counters")` clears today's counters and `stopped_reason`;
-`what="seen"` clears watched history / dedupe keys; `what="all"` clears state.
+`what="stop"` clears only `stopped_reason` / risk streak (start does this
+automatically); `what="seen"` clears watched history / dedupe keys; `what="all"`
+clears state.
 
 ## Safety
 

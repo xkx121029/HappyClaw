@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -49,13 +50,16 @@ async def test_plugin_exposes_sidebar_section_and_pages(env: Any) -> None:
     assert ui["nav"]["supported"] is True
     assert [page["id"] for page in ui["pages"]] == [
         "workbench",
-        "reports",
+        "social",
         "interactions",
+        "autoloop",
+        "reports",
         "publish",
         "account",
     ]
     assert all(page["supported"] for page in ui["pages"])
     assert "bili_search" in ui["invoke"]["tools"]
+    assert "bili_loop_start" in ui["invoke"]["tools"]
 
     script = await client.get("/api/plugins/bilibili-tool/ui/dist/index.js", headers=auth)
     assert script.status_code == 200
@@ -103,3 +107,27 @@ async def test_doctor_invocation_reaches_the_rust_cli(env: Any) -> None:
     body = response.json()
     assert body["ok"] is True, body
     assert "data_dir" in body["data"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="package ships a Windows binary")
+async def test_loop_status_exposes_runner_and_start_requires_login(env: Any) -> None:
+    client, _srv, auth = env
+    await _install(client, auth)
+    status = await client.post(
+        "/api/plugins/bilibili-tool/tools/bili_loop_status",
+        json={},
+        headers=auth,
+    )
+    assert status.status_code == 200, status.text
+    body = status.json()
+    assert body["ok"] is True, body
+    data = json.loads(body["data"])
+    assert data["runner"]["running"] is False
+    assert data["config"]["enabled"] is False
+
+    started = await client.post(
+        "/api/plugins/bilibili-tool/tools/bili_loop_start",
+        json={},
+        headers=auth,
+    )
+    assert started.status_code >= 400 or started.json().get("ok") is False

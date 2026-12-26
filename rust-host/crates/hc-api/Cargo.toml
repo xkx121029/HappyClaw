@@ -13,6 +13,7 @@ hc-cron.workspace = true
 hc-gateway.workspace = true
 hc-tools.workspace = true
 hc-knowledge.workspace = true
+hc-memory.workspace = true
 hc-ops.workspace = true
 hc-native.workspace = true
 axum.workspace = true

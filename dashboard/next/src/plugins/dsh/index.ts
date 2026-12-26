@@ -1,29 +1,28 @@
+import { createElement, type ReactNode } from "react";
+
 import { getApiUrl, getAuthToken } from "@/api/client";
 import type { PluginInfo } from "@/api/types";
 import { unregisterPluginPages } from "../pages/registry";
 import { unregisterPluginSurfaces } from "../surfaces/registry";
 import { createPluginUiHost } from "../toolRenderers/host";
-import type { HappyClawPluginUIHost } from "../toolRenderers/types";
 import {
-  createDshRequire,
-  hasDshModule,
-  importDshClientSource,
-  installDshModuleLoader,
-  instantiateDshModule,
-  loadedDshModuleIds,
-} from "./moduleLoader";
-import { DshSlotsService } from "./slots";
+  DshPageView,
+  DshSlotSurface,
+  mapDshSlot,
+  mountDshClient,
+  type DshMountResult,
+  type DshSlotEntry,
+} from "./loaderShim";
 
 /**
- * DSH client bundle support.
+ * DSH client bundle support (full browser-half compatibility shim).
  *
  * A DSH bundle's browser half is served by ``/api/dsh-compat/ui/{id}/client.js``
- * as a ``window.__ModuleLoader__.load({id, factory})`` script. This module
- * fetches it, runs it against the host React, and calls the bundle's
- * ``apply(ctx)`` with a client context whose ``slots`` service writes into
- * Octop's surface registry. The result: a DSH plugin's settings panel, sidebar
- * item or conversation view renders in the Octop Dashboard next to Octop
- * plugins' own surfaces.
+ * as a ``window.__ModuleLoader__.load({id, factory})`` script. ``mountDshClient``
+ * installs the loader, React globals, primitives shim, theme/config/hooks/input
+ * services, and returns the entries the bundle registered on ``ctx.slots``.
+ * Those entries become Octop surfaces (or generated plugin pages for ``main``
+ * slots), so DSH and Octop plugins coexist on the same Dashboard.
  */
 
 export interface DshClientPlugin extends PluginInfo {
@@ -34,26 +33,12 @@ export interface DshClientPlugin extends PluginInfo {
   client_code?: string | null;
 }
 
-interface DshClientExports {
-  name?: string;
-  inject?: unknown;
-  apply?: (ctx: unknown) => unknown;
-  default?: { apply?: (ctx: unknown) => unknown };
+interface MountedPlugin {
+  result: DshMountResult;
+  disposers: Array<() => void>;
 }
 
-interface DshClientContext {
-  slots: DshSlotsService;
-  get(name: string): unknown;
-  on(event: string, handler: (...args: unknown[]) => void): () => void;
-  emit(event: string, ...args: unknown[]): void;
-  effect(fn: () => unknown): () => void;
-  inject(deps: string[], callback: (ctx: DshClientContext) => unknown): () => void;
-  provide(): () => void;
-  logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void; error: (...args: unknown[]) => void; debug: (...args: unknown[]) => void };
-}
-
-const dshSlotsByPlugin = new Map<string, DshSlotsService>();
-const dshCleanups = new Map<string, Array<() => void>>();
+const mounted = new Map<string, MountedPlugin>();
 
 async function fetchDshSource(path: string): Promise<string> {
   const url = getApiUrl(path);
@@ -65,65 +50,35 @@ async function fetchDshSource(path: string): Promise<string> {
   return res.text();
 }
 
-function buildClientContext(
-  pluginId: string,
-  slots: DshSlotsService,
-  host: HappyClawPluginUIHost,
-): DshClientContext {
-  const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
-  const ctx: DshClientContext = {
-    slots,
-    logger: {
-      info: (...args: unknown[]) => console.info(`[dsh:${pluginId}]`, ...args),
-      warn: (...args: unknown[]) => console.warn(`[dsh:${pluginId}]`, ...args),
-      error: (...args: unknown[]) => console.error(`[dsh:${pluginId}]`, ...args),
-      debug: () => {},
-    },
-    get(name: string) {
-      if (name === "slots") return slots;
-      if (name === "host") return host;
-      if (name === "logger") return ctx.logger;
-      return undefined;
-    },
-    on(event, handler) {
-      if (!listeners.has(event)) listeners.set(event, new Set());
-      listeners.get(event)?.add(handler);
-      return () => {
-        listeners.get(event)?.delete(handler);
-      };
-    },
-    emit(event, ...args) {
-      for (const handler of listeners.get(event) ?? []) {
-        try {
-          handler(...args);
-        } catch {
-          /* a broken listener must not break the host */
-        }
-      }
-    },
-    effect(fn) {
-      const result = fn();
-      return typeof result === "function" ? (result as () => void) : () => {};
-    },
-    inject(_deps, callback) {
-      const result = callback(ctx);
-      return typeof result === "function" ? (result as () => void) : () => {};
-    },
-    provide() {
-      return () => {};
-    },
-  };
-  // ``ctx.slots`` is a plain property on the client context, matching DSH's
-  // ``ctx.get('slots')`` and ``ctx.slots`` access patterns.
-  return ctx;
+function entryGroup(entry: DshSlotEntry): string | undefined {
+  const meta = entry.meta || {};
+  const raw = meta.group ?? meta.section ?? meta.category;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
 }
 
-function resolveExports(value: unknown): DshClientExports {
-  if (!value || typeof value !== "object") return {};
-  const exports = value as DshClientExports;
-  if (typeof exports.apply === "function") return exports;
-  if (exports.default && typeof exports.default === "object") return exports.default;
-  return exports;
+function entryIcon(entry: DshSlotEntry): ReactNode {
+  const raw = (entry.meta || {}).icon;
+  if (!raw) return undefined;
+  if (typeof raw === "string") {
+    if (/^(https?:|\/|data:image\/)/.test(raw)) {
+      return createElement("img", {
+        src: raw,
+        alt: "",
+        width: 14,
+        height: 14,
+        style: { objectFit: "contain", borderRadius: "var(--fn-radius-xs)" },
+      });
+    }
+    return createElement("span", { "aria-hidden": "true" }, raw);
+  }
+  if (typeof raw === "function" || typeof raw === "object") {
+    try {
+      return createElement(raw as never, { size: 14 });
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -138,62 +93,102 @@ export async function loadDshPluginUi(plugin: DshClientPlugin): Promise<boolean>
   if (!pluginId || !clientUrl) return false;
   if (plugin.enabled === false) return false;
 
-  installDshModuleLoader();
-  const source = await fetchDshSource(clientUrl);
-  const before = new Set(loadedDshModuleIds());
-  await importDshClientSource(source);
-  const added = loadedDshModuleIds().filter((id) => !before.has(id));
-  const candidates = [
-    ...added,
-    String(plugin.native_id ?? ""),
-    String(plugin.name ?? ""),
-    pluginId,
-    pluginId.replace(/^dsh:/, ""),
-  ].filter(Boolean);
-  const moduleId = candidates.find((id) => hasDshModule(id));
-  if (!moduleId) throw new Error(`DSH_MODULE_NOT_LOADED:${pluginId}`);
-
+  // Drop any previous mount for this id before installing a fresh one.
+  resetDshPluginUi(pluginId);
   const host = createPluginUiHost(pluginId);
-  const slots = new DshSlotsService(pluginId, host);
-  const unsupportedRequires: string[] = [];
-  const exports = resolveExports(
-    instantiateDshModule(moduleId, createDshRequire(pluginId, (spec) => unsupportedRequires.push(spec))),
-  );
-  const apply = exports.apply ?? exports.default?.apply;
-  if (typeof apply !== "function") throw new Error(`DSH_CLIENT_ENTRY_SHAPE:${pluginId}`);
-  const ctx = buildClientContext(pluginId, slots, host);
-  // Fresh module id → fresh registration set; drop anything stale from a
-  // previous load of this plugin before applying.
-  unregisterPluginSurfaces(pluginId);
-  unregisterPluginPages(pluginId);
-  dshSlotsByPlugin.get(pluginId)?.dispose();
-  dshSlotsByPlugin.set(pluginId, slots);
-  const cleanup = apply(ctx);
-  if (typeof cleanup === "function") {
-    const existing = dshCleanups.get(pluginId) ?? [];
-    existing.push(cleanup as () => void);
-    dshCleanups.set(pluginId, existing);
+  const source = await fetchDshSource(clientUrl);
+  const result = await mountDshClient({
+    pluginId,
+    host,
+    source,
+    sourceUrl: getApiUrl(clientUrl),
+  });
+
+  const registered = new Set<string>();
+  const disposers: Array<() => void> = [];
+  try {
+    for (const entry of result.entries) {
+      const target = mapDshSlot(entry.dshSlot);
+      if (!target) continue;
+      const key = `${target.slot}:${entry.id}`;
+      if (registered.has(key)) continue;
+      registered.add(key);
+
+      if (target.slot === "main" || target.slot === "main.conversation") {
+        // Whole-page DSH slots become a generated plugin page instead of being
+        // squeezed into a sidebar or the message list.
+        const fullPageSlot = target.slot;
+        const pageId = fullPageSlot === "main" ? "main" : "main-conversation";
+        disposers.push(
+          host.pages.register({
+            id: pageId,
+            title: entry.title,
+            component: (pageProps) =>
+              createElement(DshPageView, {
+                result,
+                slot: fullPageSlot,
+                host: pageProps.host,
+                entryId: entry.id,
+              }),
+          }),
+        );
+        continue;
+      }
+
+      disposers.push(
+        host.surfaces.register({
+          id: `dsh:${target.slot}:${entry.id}`,
+          slot: target.slot,
+          title: entry.title || plugin.name || pluginId,
+          order: entry.order,
+          group: entryGroup(entry),
+          icon: entryIcon(entry),
+          component: (props) =>
+            createElement(DshSlotSurface, {
+              result,
+              slot: target.slot,
+              host: props.host,
+              context: props.context,
+              entryId: entry.id,
+            }),
+        }),
+      );
+    }
+  } catch (error) {
+    for (const dispose of disposers.splice(0).reverse()) {
+      try {
+        dispose();
+      } catch {
+        /* teardown is best effort */
+      }
+    }
+    result.dispose();
+    unregisterPluginSurfaces(pluginId);
+    unregisterPluginPages(pluginId);
+    throw error;
   }
-  if (unsupportedRequires.length) {
-    console.warn(`[dsh-ui] ${pluginId} unsupported requires:`, unsupportedRequires);
-  }
+
+  mounted.set(pluginId, { result, disposers });
   return true;
 }
 
 /** Dispose DSH client registrations for one plugin (reload/uninstall). */
 export function resetDshPluginUi(pluginId: string): void {
-  for (const cleanup of (dshCleanups.get(pluginId) ?? []).splice(0)) {
+  const record = mounted.get(pluginId);
+  if (record) {
+    for (const dispose of record.disposers.splice(0).reverse()) {
+      try {
+        dispose();
+      } catch {
+        /* teardown is best effort */
+      }
+    }
     try {
-      cleanup();
+      record.result.dispose();
     } catch {
       /* teardown is best effort */
     }
-  }
-  dshCleanups.delete(pluginId);
-  const slots = dshSlotsByPlugin.get(pluginId);
-  if (slots) {
-    slots.dispose();
-    dshSlotsByPlugin.delete(pluginId);
+    mounted.delete(pluginId);
   }
   unregisterPluginSurfaces(pluginId);
   unregisterPluginPages(pluginId);
@@ -201,5 +196,5 @@ export function resetDshPluginUi(pluginId: string): void {
 
 /** Dispose every DSH client registration. */
 export function resetAllDshPluginUi(): void {
-  for (const pluginId of [...dshSlotsByPlugin.keys()]) resetDshPluginUi(pluginId);
+  for (const pluginId of [...mounted.keys()]) resetDshPluginUi(pluginId);
 }

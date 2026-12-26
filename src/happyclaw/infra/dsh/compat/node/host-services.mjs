@@ -86,6 +86,84 @@ function service(name, methods, unsupported) {
 export const hostServiceNames = new Set();
 
 /**
+ * Authoritative DSH host service catalog (DeepSeek Harness 0.3.0-rc.2,
+ * extracted from the `inject` / `ctx.get` / `ctx.provide` declarations of all
+ * 391 `@deepseek-ai` packages). Registering a refusal facade for every name
+ * keeps a plugin's Cordis fiber active even when it declares services the
+ * adapter does not implement, so ``apply()`` actually runs instead of being
+ * silently skipped as INACTIVE by Cordis's inject gate.
+ */
+export const DSH_SERVICE_CATALOG = [
+  "actionCards", "agentDefaultModel", "agentPresets", "agentTeams", "agents",
+  "appExit", "appReady", "approval", "attachments", "authorization",
+  "clientModules", "cmdlineArgs", "commands", "compaction", "computerUse",
+  "configEditor", "connection", "connectorAccounts", "cordisInspect",
+  "credentials", "cuaAnimationPreference", "cuaCompanionLauncher",
+  "cuaInputPreference", "cuaPreviewPreference", "cuaPrograms",
+  "deepseekAccount", "deepseekAuth", "deepseekLlmApiExtensions",
+  "desktopFiles", "desktopFrameReceiver", "deviceHub", "directoryPicker",
+  "dshHomePath", "dshPath", "execHosts", "fileUploads", "forge",
+  "forgeSession", "frameForwarding", "fs", "goals", "headlessStartup",
+  "inspector", "jobs", "launchEnvironment", "llm", "loader", "mcpManager",
+  "officeKit", "otel", "permissionPresets", "piAiProviders", "pluginManager",
+  "pluginPackages", "productTelemetry", "profileContext", "ptcRuntime",
+  "remoteAccess", "sandbox", "sandboxPolicy", "sdkSessionActivation",
+  "sessionController", "sessionData", "sessionPersistence",
+  "sessionProjectionCache", "sessionProjections", "sessionQuery",
+  "sessionTitle", "sessions", "settings", "sharedTexture", "shell",
+  "shellEnv", "skills", "speechToText", "spillStore", "storage",
+  "storageDomain", "subagentModelSelection", "subagents", "subprocess",
+  "systemPrompt", "terminalController", "terminals", "textToSpeech",
+  "tokenMeter", "toolExecHosts", "toolResultPruner", "tools", "translator",
+  "typert", "typertGateway", "userQuestions", "web", "webApp", "webServer",
+  "workflowEngine", "workingDirectory", "workspaceChanges", "workspaceFiles",
+  "workspaceRegistry", "worktrees",
+];
+
+/** Refusal facade for a declared service the adapter does not implement. */
+export function refusalService(name, unsupported) {
+  return new Proxy(
+    {},
+    {
+      get(_target, property) {
+        if (typeof property === "symbol") return undefined;
+        const member = String(property);
+        const code = "HOST_SERVICE_UNAVAILABLE";
+        unsupported.add(`service:${name}.${member}:${code}`);
+        return () => refusal(name, code, `宿主尚未实现 DSH 服务 ${name}.${member}`);
+      },
+      has() {
+        return true;
+      },
+    },
+  );
+}
+
+/**
+ * Provide refusal facades for all known DSH services plus any extra name a
+ * bundle declares in ``inject``. Returns the set of fallback names so callers
+ * can exclude them from plugin-published service summaries.
+ */
+export function ensureDeclaredServices(ctx, declared, unsupported) {
+  const fallback = new Set();
+  const names = new Set(DSH_SERVICE_CATALOG);
+  // Cordis treats dotted names (``remote.pluginManager``) as exact service
+  // keys, so register the full declared name, not just its first segment.
+  for (const raw of declared) names.add(String(raw).trim());
+  for (const name of names) {
+    if (!name || hostServiceNames.has(name)) continue;
+    if (name in ctx.reflect.props) continue;
+    try {
+      ctx.provide(name, refusalService(name, unsupported));
+      fallback.add(name);
+    } catch {
+      /* already provided by another mount or a Cordis builtin */
+    }
+  }
+  return fallback;
+}
+
+/**
  * @param {{pluginId: string, rpc: (method: string, params?: object) => Promise<any>, mode?: string}} options
  */
 export function createHostServices({ pluginId, rpc, mode = "runner" }) {

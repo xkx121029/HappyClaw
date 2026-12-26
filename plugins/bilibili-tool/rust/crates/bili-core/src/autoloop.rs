@@ -29,7 +29,8 @@ const CONTENT_ACTIONS: [&str; 5] = ["watch", "like", "fav", "coin", "comment"];
 const LIMIT_ACTIONS: [&str; 9] = [
     "watch", "like", "fav", "coin", "comment", "dynamic", "dm", "dm_reply", "upload",
 ];
-const CONFIG_KEYS: [&str; 14] = [
+const CONFIG_KEYS: [&str; 15] = [
+    "enabled",
     "actions",
     "feed_source",
     "keywords",
@@ -292,6 +293,9 @@ impl WorkSchedule {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoopConfig {
+    /// True while the plugin daemon runner should keep stepping the loop.
+    #[serde(default)]
+    pub enabled: bool,
     #[serde(default = "default_actions")]
     pub actions: Vec<String>,
     #[serde(default = "default_feed_source")]
@@ -325,6 +329,7 @@ pub struct LoopConfig {
 impl Default for LoopConfig {
     fn default() -> Self {
         Self {
+            enabled: false,
             actions: default_actions(),
             feed_source: default_feed_source(),
             keywords: Vec::new(),
@@ -879,9 +884,13 @@ pub fn reset(api: &Api, what: &str) -> BiliResult<Value> {
             state.sent_keys.clear();
             state.uploaded_stages.clear();
         }
+        "stop" => {
+            state.stopped_reason.clear();
+            state.risk_streak = 0;
+        }
         other => {
             return Err(BiliError::usage(format!(
-                "未知重置范围: {other}（counters / seen / all）"
+                "未知重置范围: {other}（counters / seen / stop / all）"
             )))
         }
     }
@@ -1898,6 +1907,16 @@ mod tests {
         assert_eq!(config.coin_count, 1);
         assert_eq!(config.effective_limits()["like"], 20);
         assert_eq!(config.effective_limits()["upload"], 1);
+        assert!(!config.enabled);
+    }
+
+    #[test]
+    fn enabled_flag_is_configurable() {
+        assert!(CONFIG_KEYS.contains(&"enabled"));
+        let config = config_with(json!({"enabled": true}));
+        assert!(config.enabled);
+        let config = config_with(json!({"enabled": false}));
+        assert!(!config.enabled);
     }
 
     #[test]

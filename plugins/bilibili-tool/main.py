@@ -14,6 +14,8 @@ import json
 import os
 import shutil
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 from happyclaw_harness.plugins import PluginContext
@@ -21,6 +23,25 @@ from happyclaw_harness.plugins import PluginContext
 _PLUGIN_DIR = Path(__file__).resolve().parent
 _DEFAULT_TIMEOUT = 120
 _UPLOAD_TIMEOUT = 580
+_STEP_TIMEOUT = 240
+
+
+def _data_dir() -> Path:
+    """Mirror the Rust CLI's data directory resolution."""
+    custom = os.environ.get("HAPPYCLAW_BILI_DATA_DIR", "").strip()
+    if custom:
+        return Path(custom)
+    home = os.environ.get("HAPPYCLAW_HOME", "").strip()
+    if home:
+        return Path(home) / "plugin-data" / "bilibili-tool"
+    try:
+        from happyclaw.infra.utils.paths import PathLayout
+
+        return PathLayout.from_env().root / "plugin-data" / "bilibili-tool"
+    except Exception:
+        pass
+    base = os.environ.get("USERPROFILE") or os.environ.get("HOME") or "."
+    return Path(base) / ".octop" / "plugin-data" / "bilibili-tool"
 
 
 def _binary() -> str:
@@ -45,6 +66,8 @@ def _binary() -> str:
 
 def _run(args: list[str], timeout: int = _DEFAULT_TIMEOUT) -> dict:
     """Run the CLI and return its JSON document; raise on non-zero exit."""
+    env = os.environ.copy()
+    env["HAPPYCLAW_BILI_DATA_DIR"] = str(_data_dir())
     try:
         proc = subprocess.run(
             [_binary(), *args],
@@ -53,6 +76,7 @@ def _run(args: list[str], timeout: int = _DEFAULT_TIMEOUT) -> dict:
             encoding="utf-8",
             errors="replace",
             timeout=timeout,
+            env=env,
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
@@ -184,9 +208,11 @@ async def bili_interact(
     value: str = "",
     uid: int | None = None,
     folder_id: int | None = None,
+    root: int | None = None,
+    parent: int | None = None,
     confirm: bool = False,
 ) -> str:
-    """点赞/投币/收藏/关注/评论；写操作必须显式 confirm=true。"""
+    """点赞/投币/收藏/关注/取关/分享/评论/回复评论；写操作必须显式 confirm=true。"""
     if not confirm:
         raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
     args = ["interact", action, bvid, "--confirm"]
@@ -196,6 +222,10 @@ async def bili_interact(
         args += ["--uid", str(int(uid))]
     if folder_id:
         args += ["--folder-id", str(int(folder_id))]
+    if root:
+        args += ["--root", str(int(root))]
+    if parent:
+        args += ["--parent", str(int(parent))]
     return _json(await asyncio.to_thread(_run, args))
 
 
@@ -296,6 +326,449 @@ async def bili_doctor() -> str:
     return _json(await asyncio.to_thread(_run, ["doctor"]))
 
 
+# ---------------------------------------------------------------------------
+# 社区：推荐流、观看、动态、私信
+# ---------------------------------------------------------------------------
+
+
+async def bili_feed(source: str = "rcmd", limit: int = 12) -> str:
+    """获取推荐视频流（rcmd 首页推荐 / popular 热门）。"""
+    return _json(
+        await asyncio.to_thread(
+            _run,
+            ["feed", "--source", source or "rcmd", "--limit", str(max(1, min(30, int(limit))))],
+        )
+    )
+
+
+async def bili_watch(
+    bvid: str,
+    cid: int | None = None,
+    seconds: int = 30,
+    confirm: bool = False,
+) -> str:
+    """上报观看心跳（写入观看历史）；写操作必须 confirm=true。"""
+    if not confirm:
+        raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
+    args = ["watch", bvid, "--seconds", str(max(1, int(seconds))), "--confirm"]
+    if cid:
+        args += ["--cid", str(int(cid))]
+    return _json(await asyncio.to_thread(_run, args))
+
+
+async def bili_dynamic_post(
+    content: str,
+    images: str = "",
+    confirm: bool = False,
+) -> str:
+    """发布动态（纯文本，或最多 9 张图片的 URL/本机路径）；必须 confirm=true。"""
+    if not confirm:
+        raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
+    args = ["dynamic", "post", "--content", content, "--confirm"]
+    if images:
+        args += ["--images", images]
+    return _json(await asyncio.to_thread(_run, args))
+
+
+async def bili_dynamic_list(uid: int | None = None, limit: int = 20) -> str:
+    """列出自己（或指定 UID）最近的动态。"""
+    args = ["dynamic", "list", "--limit", str(max(1, min(50, int(limit))))]
+    if uid:
+        args += ["--uid", str(int(uid))]
+    return _json(await asyncio.to_thread(_run, args))
+
+
+async def bili_dm_sessions() -> str:
+    """列出私信会话（含未读数与最后一条消息）。"""
+    return _json(await asyncio.to_thread(_run, ["dm", "sessions"]))
+
+
+async def bili_dm_messages(talker_id: int, size: int = 20) -> str:
+    """读取与某个 UID 的私信消息（按时间升序）。"""
+    return _json(
+        await asyncio.to_thread(
+            _run,
+            ["dm", "messages", str(int(talker_id)), "--size", str(max(1, min(100, int(size))))],
+        )
+    )
+
+
+async def bili_dm_send(to_uid: int, content: str, confirm: bool = False) -> str:
+    """发送私信给指定 UID；必须 confirm=true。"""
+    if not confirm:
+        raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
+    return _json(
+        await asyncio.to_thread(
+            _run,
+            ["dm", "send", "--to", str(int(to_uid)), "--content", content, "--confirm"],
+        )
+    )
+
+
+async def bili_dm_reply(talker_id: int, content: str, confirm: bool = False) -> str:
+    """回复某个会话（talker_id）的私信；必须 confirm=true。"""
+    if not confirm:
+        raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
+    return _json(
+        await asyncio.to_thread(
+            _run,
+            [
+                "dm",
+                "reply",
+                "--talker-id",
+                str(int(talker_id)),
+                "--content",
+                content,
+                "--confirm",
+            ],
+        )
+    )
+
+
+# ---------------------------------------------------------------------------
+# 自循环
+# ---------------------------------------------------------------------------
+
+_KIND_TO_PROTOCOL = {
+    "openai": "openai",
+    "anthropic": "anthropic",
+    "ollama": "openai",
+    "azure": "openai",
+    "gemini": "openai",
+}
+
+_RUNNER_LOCK = threading.Lock()
+_RUNNER_THREAD: threading.Thread | None = None
+_RUNNER_STOP = threading.Event()
+_RUNNER_STATE: dict = {
+    "started_at": 0,
+    "last_tick": 0,
+    "last_result": None,
+    "last_error": "",
+}
+
+
+def _read_loop_config() -> dict:
+    path = _data_dir() / "loop" / "config.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _has_cookie() -> bool:
+    raw = os.environ.get("BILI_COOKIE", "").strip()
+    if raw:
+        return "SESSDATA=" in raw
+    path = _data_dir() / "credentials.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    return bool(isinstance(data, dict) and str(data.get("sessdata") or "").strip())
+
+
+def _runner_snapshot() -> dict:
+    thread = _RUNNER_THREAD
+    alive = bool(thread is not None and thread.is_alive())
+    last_tick = int(_RUNNER_STATE.get("last_tick") or 0)
+    return {
+        "running": alive,
+        "started_at": int(_RUNNER_STATE.get("started_at") or 0),
+        "last_tick": last_tick,
+        "last_tick_text": (
+            time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(last_tick)) if last_tick else ""
+        ),
+        "last_result": _RUNNER_STATE.get("last_result"),
+        "last_error": str(_RUNNER_STATE.get("last_error") or ""),
+    }
+
+
+def _with_runner(status: dict) -> dict:
+    if isinstance(status, dict):
+        merged = dict(status)
+        merged["runner"] = _runner_snapshot()
+        return merged
+    return {"runner": _runner_snapshot()}
+
+
+def _runner_loop(stop: threading.Event) -> None:
+    """Daemon loop: one `loop step` per tick, sleeping according to the outcome."""
+    while not stop.is_set():
+        if not _read_loop_config().get("enabled"):
+            break
+        try:
+            outcome = _run(["loop", "step", "--confirm"], timeout=_STEP_TIMEOUT)
+        except Exception as exc:  # noqa: BLE001 - keep the daemon alive on transient errors
+            _RUNNER_STATE["last_tick"] = int(time.time())
+            _RUNNER_STATE["last_error"] = str(exc)
+            stop.wait(15)
+            continue
+        _RUNNER_STATE["last_tick"] = int(time.time())
+        _RUNNER_STATE["last_result"] = outcome
+        _RUNNER_STATE["last_error"] = ""
+        if outcome.get("stopped"):
+            # Risk control / login expired: stop and persist enabled=false so a
+            # host restart does not resume a blocked account.
+            _RUNNER_STATE["last_error"] = str(outcome.get("stopped_reason") or "stopped")
+            try:
+                _run(["loop", "config", "--payload", json.dumps({"enabled": False})])
+            except Exception:  # noqa: BLE001
+                pass
+            break
+        reason = str(outcome.get("reason") or "")
+        if reason == "off_hours":
+            wait = 30
+        elif reason == "cooldown":
+            wait = max(1, int(outcome.get("retry_after") or 5))
+        elif outcome.get("executed"):
+            base = int(_read_loop_config().get("min_interval_seconds") or 0)
+            wait = max(2, base) + int(time.time()) % 3
+        else:
+            wait = 60
+        stop.wait(wait)
+
+
+def _runner_start() -> bool:
+    global _RUNNER_THREAD, _RUNNER_STOP
+    with _RUNNER_LOCK:
+        if _RUNNER_THREAD is not None and _RUNNER_THREAD.is_alive():
+            return False
+        stop = threading.Event()
+        _RUNNER_STOP = stop
+        _RUNNER_STATE.update(
+            {
+                "started_at": int(time.time()),
+                "last_tick": 0,
+                "last_result": None,
+                "last_error": "",
+            }
+        )
+        thread = threading.Thread(
+            target=_runner_loop,
+            args=(stop,),
+            name="bili-autoloop",
+            daemon=True,
+        )
+        _RUNNER_THREAD = thread
+        thread.start()
+        return True
+
+
+def _runner_stop(timeout: float = 8.0) -> bool:
+    with _RUNNER_LOCK:
+        stop = _RUNNER_STOP
+        thread = _RUNNER_THREAD
+    stop.set()
+    if thread is not None and thread.is_alive():
+        thread.join(timeout=timeout)
+        return not thread.is_alive()
+    return True
+
+
+def _protocol_for(kind: str) -> str:
+    mapping = _KIND_TO_PROTOCOL
+    try:
+        from happyclaw.infra.agents.providers.store import KIND_TO_PROTOCOL
+
+        mapping = KIND_TO_PROTOCOL
+    except Exception:  # noqa: BLE001 - standalone usage outside the host
+        pass
+    return mapping.get(str(kind or "").strip().lower(), "openai")
+
+
+def _hca_provider_rows() -> list:
+    """Read provider rows from the HappyClaw (HCA) host database."""
+    from happyclaw.config import load_config
+    from happyclaw.infra.db.factory import open_database
+    from happyclaw.infra.db.repos.providers import ProviderRepo
+    from happyclaw.infra.utils.paths import PathLayout
+
+    paths = PathLayout.from_env()
+    config = load_config(paths.root / "config.json")
+    db = open_database(config, paths)
+    try:
+        return list(ProviderRepo(db).list_all())
+    finally:
+        db.close()
+
+
+def _hca_models_sync() -> list[dict]:
+    from happyclaw.infra.agents.providers.model_flags import is_chat_eligible_model
+
+    items: list[dict] = []
+    for row in _hca_provider_rows():
+        if not int(getattr(row, "enabled", 0) or 0):
+            continue
+        base_url = str(getattr(row, "base_url", "") or "").strip()
+        api_key = str(getattr(row, "api_key", "") or "").strip()
+        if not base_url or not api_key:
+            continue
+        protocol = _protocol_for(row.kind)
+        supported = protocol == "openai"
+        for model in row.get_models():
+            if not is_chat_eligible_model(
+                model, provider_name=row.name, provider_api_key=row.api_key
+            ):
+                continue
+            model_id = str(model.get("id") or "").strip()
+            if not model_id:
+                continue
+            items.append(
+                {
+                    "provider_name": row.name,
+                    "provider_kind": row.kind,
+                    "protocol": protocol,
+                    "supported": supported,
+                    "base_url": base_url,
+                    "model": model_id,
+                    "name": str(model.get("name") or model_id),
+                    "label": f"{row.name} / {model_id}",
+                }
+            )
+    return items
+
+
+async def bili_loop_status() -> str:
+    """读取自循环配置、今日计数、剩余额度、当前视频与最近动作（含常驻线程状态）。"""
+    data = await asyncio.to_thread(_run, ["loop", "status"])
+    return _json(_with_runner(data))
+
+
+async def bili_loop_start() -> str:
+    """一键启动自循环：校验登录、写入 enabled=true 并启动插件内常驻后台线程。"""
+    status = await asyncio.to_thread(_run, ["loop", "status"])
+    if not status.get("cookie_present"):
+        raise RuntimeError("请先在「账号」页扫码登录 B 站后再启动自循环")
+    if status.get("stopped_reason"):
+        await asyncio.to_thread(_run, ["loop", "reset", "--what", "stop"])
+    await asyncio.to_thread(
+        _run, ["loop", "config", "--payload", json.dumps({"enabled": True})]
+    )
+    await asyncio.to_thread(_runner_start)
+    fresh = await asyncio.to_thread(_run, ["loop", "status"])
+    return _json(_with_runner(fresh))
+
+
+async def bili_loop_stop() -> str:
+    """停止自循环后台线程并写入 enabled=false。"""
+    await asyncio.to_thread(_runner_stop)
+    await asyncio.to_thread(
+        _run, ["loop", "config", "--payload", json.dumps({"enabled": False})]
+    )
+    fresh = await asyncio.to_thread(_run, ["loop", "status"])
+    return _json(_with_runner(fresh))
+
+
+async def bili_loop_models() -> str:
+    """从 HCA（HappyClaw 宿主）已配置的模型 provider 拉取可用模型列表。"""
+    try:
+        items = await asyncio.to_thread(_hca_models_sync)
+    except Exception as exc:  # noqa: BLE001 - surface an actionable message
+        raise RuntimeError(f"读取 HCA 模型列表失败: {exc}") from exc
+    return _json({"items": items, "count": len(items)})
+
+
+async def bili_loop_use_model(provider_name: str, model: str) -> str:
+    """选用 HCA 模型：把 base_url / api_key / model 一键写入自循环工作模型配置。"""
+    provider_name = (provider_name or "").strip()
+    model = (model or "").strip()
+    if not provider_name or not model:
+        raise RuntimeError("请先选择要使用的 HCA 模型")
+
+    def _resolve() -> tuple[str, str]:
+        for row in _hca_provider_rows():
+            if row.name != provider_name:
+                continue
+            if not int(getattr(row, "enabled", 0) or 0):
+                raise RuntimeError(f"HCA provider {provider_name} 未启用")
+            base_url = str(getattr(row, "base_url", "") or "").strip()
+            api_key = str(getattr(row, "api_key", "") or "").strip()
+            if not base_url or not api_key:
+                raise RuntimeError(f"HCA provider {provider_name} 缺少 base_url 或 api_key")
+            if _protocol_for(row.kind) != "openai":
+                raise RuntimeError(
+                    f"HCA provider {provider_name}（{row.kind}）不是 OpenAI 兼容协议，"
+                    "当前工作模型只支持 /chat/completions 接口，请改选 OpenAI 兼容的 provider"
+                )
+            ids = {str(item.get("id") or "").strip() for item in row.get_models()}
+            if model not in ids:
+                raise RuntimeError(f"HCA provider {provider_name} 中不存在模型 {model}")
+            return base_url, api_key
+        raise RuntimeError(f"HCA 中未找到 provider：{provider_name}")
+
+    base_url, api_key = await asyncio.to_thread(_resolve)
+    payload = json.dumps(
+        {
+            "model": {
+                "enabled": True,
+                "base_url": base_url,
+                "model": model,
+                "api_key": api_key,
+            }
+        }
+    )
+    data = await asyncio.to_thread(_run, ["loop", "config", "--payload", payload])
+    result = dict(data) if isinstance(data, dict) else {}
+    result["used"] = {"provider_name": provider_name, "model": model, "base_url": base_url}
+    return _json(result)
+
+
+async def bili_loop_config(config_json: str = "") -> str:
+    """查看自循环配置；传入 JSON 字符串（或配置文件路径）时合并保存。"""
+    args = ["loop", "config"]
+    if config_json:
+        args += ["--payload", config_json]
+    return _json(await asyncio.to_thread(_run, args))
+
+
+async def bili_loop_step(confirm: bool = False, dry_run: bool = False) -> str:
+    """按当前策略执行一步自循环动作；写操作必须 confirm=true。"""
+    if not confirm and not dry_run:
+        raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
+    args = ["loop", "step"]
+    if confirm:
+        args.append("--confirm")
+    if dry_run:
+        args.append("--dry-run")
+    return _json(await asyncio.to_thread(_run, args))
+
+
+async def bili_loop_run(
+    cycles: int = 3,
+    interval_seconds: int = 15,
+    confirm: bool = False,
+    dry_run: bool = False,
+) -> str:
+    """连续执行自循环（cycles=0 持续到超时或空闲）；写操作必须 confirm=true。"""
+    if not confirm and not dry_run:
+        raise RuntimeError("写操作需要 confirm=true（请先在页面上确认）")
+    args = [
+        "loop",
+        "run",
+        "--cycles",
+        str(max(0, int(cycles))),
+        "--interval-seconds",
+        str(max(0, min(120, int(interval_seconds)))),
+    ]
+    if confirm:
+        args.append("--confirm")
+    if dry_run:
+        args.append("--dry-run")
+    return _json(await asyncio.to_thread(_run, args, _UPLOAD_TIMEOUT))
+
+
+async def bili_loop_reset(what: str = "counters") -> str:
+    """重置自循环状态：counters / seen / stop / all。"""
+    return _json(await asyncio.to_thread(_run, ["loop", "reset", "--what", what or "counters"]))
+
+
+async def bili_loop_model_test() -> str:
+    """用一句短提示测试工作模型连通性（不执行任何 B 站写操作）。"""
+    return _json(await asyncio.to_thread(_run, ["loop", "model-test"], 90))
+
+
 def setup(ctx: PluginContext) -> None:
     ctx.tool("bili_auth_status", bili_auth_status, description="查看 B 站登录状态")
     ctx.tool("bili_auth_qr", bili_auth_qr, description="生成 B 站扫码登录二维码（SVG）")
@@ -318,7 +791,7 @@ def setup(ctx: PluginContext) -> None:
     ctx.tool(
         "bili_interact",
         bili_interact,
-        description="B 站写操作：like/coin/fav/follow/comment，必须 confirm=true",
+        description="B 站写操作：like/coin/fav/follow/unfollow/share/comment/reply，必须 confirm=true",
     )
     ctx.tool(
         "bili_upload_stage",
@@ -338,3 +811,38 @@ def setup(ctx: PluginContext) -> None:
     )
     ctx.tool("bili_reports_list", bili_reports_list, description="列出已生成的 B 站日报")
     ctx.tool("bili_doctor", bili_doctor, description="诊断 B 站工具运行环境")
+    ctx.tool("bili_feed", bili_feed, description="获取 B 站推荐视频流（rcmd/popular）")
+    ctx.tool("bili_watch", bili_watch, description="上报观看心跳（写入历史），必须 confirm=true")
+    ctx.tool("bili_dynamic_post", bili_dynamic_post, description="发布动态，必须 confirm=true")
+    ctx.tool("bili_dynamic_list", bili_dynamic_list, description="列出最近动态")
+    ctx.tool("bili_dm_sessions", bili_dm_sessions, description="列出私信会话")
+    ctx.tool("bili_dm_messages", bili_dm_messages, description="读取与某人的私信消息")
+    ctx.tool("bili_dm_send", bili_dm_send, description="发送私信，必须 confirm=true")
+    ctx.tool("bili_dm_reply", bili_dm_reply, description="回复私信会话，必须 confirm=true")
+    ctx.tool("bili_loop_status", bili_loop_status, description="查看自循环配置、计数、日志与常驻线程状态")
+    ctx.tool("bili_loop_config", bili_loop_config, description="查看或更新自循环配置")
+    ctx.tool("bili_loop_step", bili_loop_step, description="执行一步自循环，写操作必须 confirm=true")
+    ctx.tool("bili_loop_run", bili_loop_run, description="连续执行自循环，写操作必须 confirm=true")
+    ctx.tool("bili_loop_reset", bili_loop_reset, description="重置自循环状态（counters/seen/stop/all）")
+    ctx.tool("bili_loop_model_test", bili_loop_model_test, description="测试工作模型（LLM）连通性")
+    ctx.tool(
+        "bili_loop_start",
+        bili_loop_start,
+        description="一键启动自循环：校验登录后启动插件内常驻后台线程（需先扫码登录）",
+    )
+    ctx.tool("bili_loop_stop", bili_loop_stop, description="停止自循环后台线程并关闭自循环开关")
+    ctx.tool(
+        "bili_loop_models",
+        bili_loop_models,
+        description="从 HCA（HappyClaw 宿主）拉取已配置的模型 provider 与可用模型列表",
+    )
+    ctx.tool(
+        "bili_loop_use_model",
+        bili_loop_use_model,
+        description="选用 HCA 中的模型并写入自循环工作模型配置（base_url/api_key/model）",
+    )
+    try:
+        if _read_loop_config().get("enabled") and _has_cookie():
+            _runner_start()
+    except Exception:  # noqa: BLE001 - never block plugin loading
+        pass

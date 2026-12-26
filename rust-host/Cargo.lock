@@ -680,6 +680,7 @@ dependencies = [
  "hc-db",
  "hc-gateway",
  "hc-knowledge",
+ "hc-memory",
  "hc-native",
  "hc-ops",
  "hc-tools",

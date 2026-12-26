@@ -17,6 +17,7 @@ import { register as registerModuleHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 import {
   createHostServices,
+  ensureDeclaredServices,
   hostServiceNames,
   renderPromptEntries,
   SERVICE_GAPS,
@@ -158,6 +159,10 @@ async function mount(params) {
     const gap = SERVICE_GAPS[base];
     if (gap) state.unsupported.add(`service:${base}:${gap.code}`);
   }
+  // Cordis keeps a fiber INACTIVE (skipping apply()) when any declared inject
+  // has no implementation. Provide refusal facades for every known DSH service
+  // and any extra name the bundle declares so arbitrary DSH plugins still mount.
+  const fallbackServices = ensureDeclaredServices(ctx, declared, state.unsupported);
   const config = plugin.Config ? {} : undefined;
   const settleMs = Math.max(0, Number(params.settleMs) || 250);
   try {
@@ -183,11 +188,11 @@ async function mount(params) {
   }
   return {
     ok: true,
-    code: missing.length ? "MISSING_API" : "OK",
+    code: "OK",
     name: plugin.name || moduleRef.name || null,
     missing,
     kernel,
-    published: describePublished(),
+    published: describePublished(fallbackServices),
     routes: state.routes.map(({ kind, path }) => ({ kind, path })),
     tools: state.tools.map(({ name, description }) => ({ name, description })).filter((item) => item.name),
     prompts: state.prompts.map(({ name, kind, order }) => ({ name, kind, order })),
@@ -195,10 +200,10 @@ async function mount(params) {
   };
 }
 
-function describePublished() {
+function describePublished(fallbackServices = new Set()) {
   const out = {};
   for (const key of Object.keys(ctx.reflect?.props || {})) {
-    if (hostServiceNames.has(key) || CORDIS_BUILTINS.has(key)) continue;
+    if (hostServiceNames.has(key) || CORDIS_BUILTINS.has(key) || fallbackServices.has(key)) continue;
     let value;
     try {
       value = ctx.get(key, false);

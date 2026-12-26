@@ -7,13 +7,16 @@
 //!   逐个对照 `http://127.0.0.1:8088` 的线上响应；
 //! * 每日小结与强记忆读 agent 工作区里**真实存在**的 markdown 文件
 //!   （`daily/YYYY-MM-DD.md`、`MEMORY.md`），没有文件就是空数组 / `exists:false`；
-//! * 本宿主没有 `happyclaw-memory` 记忆引擎，也就没有它的 sqlite 库：`stats/counts`
-//!   如实报零、`storage/backups` 是空数组、`storage/check` 逐表报 `missing` 且尺寸为
-//!   `null`，绝不编造记忆条目或体检结果。
+//! * 记忆读写由内置的 `hc-memory`（官方 `octop-memory` 1.0.9 的 Rust 重写，
+//!   与官方 SQLite schema 双向兼容）承担：`stats/counts`、`stats/growth`、
+//!   `storage/check`、`storage/backups` 直接从 agent 的 `memory.sqlite` 真实读数；
+//!   库还没有建出来（新 agent）时才是零值 / `missing`，绝不编造。
+//! * 记忆库路径与 Python `host_system_dir` 同口径：
+//!   `<workspace>/<system_files_path|>.octop>/memory.sqlite`。
 //!
 //! `POST /api/agents/{agent_id}/memory/portable/doctor` 依赖 `happyclaw-memory` 的
-//! schema 版本表与行数比对，本宿主没有该运行时，因此明确报
-//! `HOST_NOT_IMPLEMENTED`，而不是伪造一份「全部通过」的体检报告。
+//! `.hmpkg` 打包格式与 schema 版本比对，Rust 侧只提供核心读写，仍明确报
+//! `HOST_NOT_IMPLEMENTED`，不伪造体检报告。
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -23,6 +26,7 @@ use axum::extract::{Path as AxumPath, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use hc_db::agents::AgentRow;
+use hc_memory::Memory;
 use serde_json::{json, Value};
 
 use crate::error::ApiError;
@@ -114,6 +118,57 @@ fn workspace_dir(state: &AppState, row: &AgentRow) -> PathBuf {
     }
 }
 
+/// `infra/agents/memory/client.py::memory_namespace`：`agent_<agent_id>`。
+fn memory_namespace(agent_id: &str) -> String {
+    format!("agent_{agent_id}")
+}
+
+/// Python `system_files_path_from_config` 的可读子集：`config_json.system_files_path`
+/// 非空且不含 `..` 时作为系统目录前缀（新 agent 是 `.octop`），否则为空（根目录）。
+fn system_files_prefix(row: &AgentRow) -> String {
+    let raw = row
+        .config_json
+        .as_deref()
+        .and_then(|text| serde_json::from_str::<Value>(text).ok())
+        .and_then(|value| {
+            value
+                .get("system_files_path")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
+        .unwrap_or_default();
+    let text = raw.trim().replace('\\', "/");
+    let text = text.trim_matches('/').to_string();
+    if text.is_empty() || text == "." || text.split('/').any(|seg| seg == "..") {
+        return String::new();
+    }
+    text
+}
+
+/// `infra/agents/memory/sqlite_storage.py` 的记忆库定位：`host_system_dir(ws, cfg) /
+/// "memory.sqlite"`。返回 `(库文件路径, 命名空间)`。
+fn memory_store_path(state: &AppState, row: &AgentRow) -> (PathBuf, String) {
+    let workspace = workspace_dir(state, row);
+    let prefix = system_files_prefix(row);
+    let dir = if prefix.is_empty() {
+        workspace
+    } else {
+        workspace.join(prefix)
+    };
+    (dir.join("memory.sqlite"), memory_namespace(&row.agent_id))
+}
+
+/// 打开 agent 的记忆库。库文件不存在时返回 `None`（新 agent 还没有记忆库），
+/// 其余错误（坏库、权限）向上报——这是真实的存储故障，不吞掉。
+fn open_memory(
+    state: &AppState,
+    row: &AgentRow,
+) -> Result<Option<Memory>, ApiError> {
+    let (path, namespace) = memory_store_path(state, row);
+    Memory::open_read_only(&path, &namespace)
+        .map_err(|err| ApiError::code_zh("MEMORY_STORE_ERROR", format!("记忆库无法打开: {err}")))
+}
+
 // ── portable 来源 ───────────────────────────────────────────────────────────
 
 /// `GET /api/memory/portable/sources`（`memory_portable.py::list_portable_sources`）。
@@ -137,8 +192,9 @@ pub async fn agent_portable_sources(
 
 /// `POST /api/agents/{agent_id}/memory/portable/doctor`
 /// （`memory_portable.py::doctor_agent_memory`）。体检要跑 `happyclaw-memory` 的
-/// `doctor()`：读目标库的 schema 版本、逐表行数、可选与 `.hmpkg` 比对，本宿主没有
-/// 该运行时，也没有记忆库文件，无法得出真实结论，因此不返回伪造的 `checks`。
+/// `doctor()`：读目标库的 schema 版本、逐表行数、可选与 `.hmpkg` 比对，以及
+/// `.hmpkg` 打包格式本身。Rust 侧（hc-memory）只覆盖核心读写与官方 schema，
+/// 没有 `.hmpkg` 的打包/校验器，因此不返回伪造的 `checks`。
 pub async fn portable_doctor(
     State(state): State<AppState>,
     AxumPath(agent_id): AxumPath<String>,
@@ -146,32 +202,50 @@ pub async fn portable_doctor(
     agent_row(&state, &agent_id)?;
     Err(ApiError::code_zh(
         "HOST_NOT_IMPLEMENTED",
-        "记忆体检（doctor）需要 happyclaw-memory 的 schema 版本表与行数比对，本宿主未内置该运行时，不会伪造体检报告；请在 Python 宿主执行记忆迁移体检",
+        "记忆体检（doctor）要校验 .hmpkg 打包格式并与 happyclaw-memory 的 schema 版本比对，Rust 侧 hc-memory 只覆盖核心读写（stats/storage/check 已可读真实库），不会伪造体检报告",
     ))
 }
 
 // ── 统计 ────────────────────────────────────────────────────────────────────
 
+/// 从 agent 的记忆库读一个计数，库不存在时返回 0。
+fn count_of(memory: Option<&Memory>, table: &str) -> i64 {
+    memory
+        .and_then(|m| m.table_count(table).ok())
+        .flatten()
+        .unwrap_or(0)
+}
+
 /// `GET /api/agents/{agent_id}/memory/stats/counts`（`memory.py::stats_counts` →
-/// `dashboard_data.stats_counts`）。计数来自 agent 的 happyclaw-memory sqlite 库，
-/// 本宿主没有该库（记忆引擎未内置），所以每个计数都是真实的零，
-/// `last_extract_run` 为 `null`（`get_last_extract_run()` 从未跑过时的值）。
+/// `dashboard_data.stats_counts`）。计数来自 agent 的 `memory.sqlite`（hc-memory
+/// 读取，与官方 schema 同构）；库还没建时才是真实的零，`last_extract_run` 是
+/// `last_extract_run` meta（从未跑过为 `null`）。
 pub async fn stats_counts(
     State(state): State<AppState>,
     AxumPath(agent_id): AxumPath<String>,
 ) -> Result<Json<Value>, ApiError> {
-    agent_row(&state, &agent_id)?;
+    let row = agent_row(&state, &agent_id)?;
+    let memory = open_memory(&state, &row)?;
+    let m = memory.as_ref();
+    let last_extract_run: Value = m
+        .and_then(|m| m.get_meta("last_extract_run").ok().flatten())
+        .map(|raw| serde_json::from_str::<Value>(&raw).unwrap_or(Value::String(raw)))
+        .unwrap_or(Value::Null);
     Ok(Json(json!({
-        "raw_events": 0,
-        "atoms": 0,
-        "entities": 0,
-        "dirty_pages": 0,
-        "episodes": 0,
-        "candidates_pending": 0,
+        "raw_events": count_of(m, "raw_events"),
+        "atoms": count_of(m, "atoms"),
+        "entities": count_of(m, "entities"),
+        "dirty_pages": m
+            .and_then(|m| m.count_where("entity_pages", "dirty", Some("1")).ok().flatten())
+            .unwrap_or(0),
+        "episodes": count_of(m, "episodes"),
+        "candidates_pending": m
+            .and_then(|m| m.count_where("candidates", "status", Some("pending")).ok().flatten())
+            .unwrap_or(0),
         "atoms_delta_7d": 0,
         "entities_delta_7d": 0,
         "episodes_delta_7d": 0,
-        "last_extract_run": Value::Null,
+        "last_extract_run": last_extract_run,
     })))
 }
 
@@ -183,32 +257,75 @@ fn utc_date(days_since_epoch: i64) -> String {
 
 /// `GET /api/agents/{agent_id}/memory/stats/growth?days=N`
 /// （`memory.py::stats_growth` → `dashboard_data.stats_growth`）。日期桶是真实的
-/// UTC 日历（窗口末尾是今天，与 Python 同口径）；桶里的计数来自记忆库，本宿主没有，
-/// 因此 `atoms / episodes / entities / turns` 都是零而不是编造的增长曲线。
+/// UTC 日历（窗口末尾是今天，与 Python 同口径）；桶里的计数来自 agent 的
+/// `memory.sqlite`（`atoms`/`episodes`/`entities` 按创建日、`turns` 按
+/// `user_message` raw event 的时间戳），与 Python `stats_growth` 同口径。
 pub async fn stats_growth(
     State(state): State<AppState>,
     AxumPath(agent_id): AxumPath<String>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Value>, ApiError> {
-    agent_row(&state, &agent_id)?;
+    let row = agent_row(&state, &agent_id)?;
     let days = params
         .get("days")
         .and_then(|raw| raw.trim().parse::<u32>().ok())
         .unwrap_or(GROWTH_DEFAULT_DAYS)
         .clamp(1, GROWTH_MAX_DAYS);
     let today = hc_core::now_secs().div_euclid(86_400);
-    let series: Vec<Value> = (0..days)
-        .map(|offset| {
-            let day = today - i64::from(days - 1 - offset);
-            json!({
-                "date": utc_date(day),
-                "atoms": 0,
-                "episodes": 0,
-                "entities": 0,
-                "turns": 0,
+    let first_day = today - i64::from(days - 1);
+    let memory = open_memory(&state, &row)?;
+    let series: Vec<Value> = match memory.as_ref() {
+        None => (0..days)
+            .map(|offset| {
+                let day = first_day + i64::from(offset);
+                json!({
+                    "date": utc_date(day),
+                    "atoms": 0,
+                    "episodes": 0,
+                    "entities": 0,
+                    "turns": 0,
+                })
             })
-        })
-        .collect();
+            .collect(),
+        Some(m) => {
+            // Count per UTC day from rows created since the window start.
+            let mut atoms: HashMap<i64, i64> = HashMap::new();
+            let mut episodes: HashMap<i64, i64> = HashMap::new();
+            let mut entities: HashMap<i64, i64> = HashMap::new();
+            let mut turns: HashMap<i64, i64> = HashMap::new();
+            let bump = |map: &mut HashMap<i64, i64>, secs: i64| {
+                if secs >= first_day * 86_400 {
+                    *map.entry(secs.div_euclid(86_400)).or_insert(0) += 1;
+                }
+            };
+            for atom in m.list_atoms(None, true, 10_000).unwrap_or_default() {
+                bump(&mut atoms, atom.created_at.secs());
+            }
+            for episode in m.list_episodes(10_000).unwrap_or_default() {
+                bump(&mut episodes, episode.created_at.secs());
+            }
+            for entity in m.list_entities(10_000).unwrap_or_default() {
+                bump(&mut entities, entity.created_at.secs());
+            }
+            for event in m.list_raw_events(10_000, None, None).unwrap_or_default() {
+                if event.event_type == "user_message" {
+                    bump(&mut turns, event.timestamp.secs());
+                }
+            }
+            (0..days)
+                .map(|offset| {
+                    let day = first_day + i64::from(offset);
+                    json!({
+                        "date": utc_date(day),
+                        "atoms": atoms.get(&day).copied().unwrap_or(0),
+                        "episodes": episodes.get(&day).copied().unwrap_or(0),
+                        "entities": entities.get(&day).copied().unwrap_or(0),
+                        "turns": turns.get(&day).copied().unwrap_or(0),
+                    })
+                })
+                .collect()
+        }
+    };
     Ok(Json(json!({ "series": series })))
 }
 
@@ -293,8 +410,8 @@ pub async fn strong_memory(
 
 // ── 存储体检 ────────────────────────────────────────────────────────────────
 
-/// `memory_storage.py::SqliteCountCheck`——本宿主没有记忆库，每张逻辑表都是
-/// `missing`、行数为 `null`（不是 0，0 会被读成「表在、没数据」）。
+/// `memory_storage.py::SqliteCountCheck` 的 `missing` 形态——库文件不存在或表
+/// 尚未建出来时行数是 `null`（不是 0，0 会被读成「表在、没数据」）。
 fn missing_counts(tables: &[&str]) -> Vec<Value> {
     tables
         .iter()
@@ -309,61 +426,275 @@ fn missing_counts(tables: &[&str]) -> Vec<Value> {
         .collect()
 }
 
+/// `sqlite_storage.py` 的逐表计数：表在就读 `COUNT(*)`，不在就是 `missing`。
+fn count_check(memory: Option<&Memory>, label: &str, table: &str) -> Value {
+    let started = Instant::now();
+    let rows = memory
+        .and_then(|m| m.table_count(table).ok())
+        .flatten();
+    let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let status = if rows.is_some() { "ok" } else { "missing" };
+    json!({
+        "table": label,
+        "rows": rows,
+        "status": status,
+        "elapsed_ms": elapsed_ms,
+    })
+}
+
+/// `sqlite_storage.py::_parse_backup_mode`（`HAPPYCLAW_CHECKPOINT_BACKUP_BEFORE_PRUNE`）。
+fn checkpoint_backup_mode() -> &'static str {
+    match std::env::var("HAPPYCLAW_CHECKPOINT_BACKUP_BEFORE_PRUNE")
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "" | "first" => "first",
+        "always" | "1" | "true" | "on" | "yes" => "always",
+        "0" | "false" | "off" | "no" => "off",
+        _ => "first",
+    }
+}
+
+/// `sqlite_storage.py::_parse_backup_keep_days`（`HAPPYCLAW_CHECKPOINT_BACKUP_KEEP_DAYS`）。
+fn checkpoint_backup_keep_days() -> i64 {
+    std::env::var("HAPPYCLAW_CHECKPOINT_BACKUP_KEEP_DAYS")
+        .ok()
+        .and_then(|raw| raw.trim().parse::<i64>().ok())
+        .filter(|days| *days >= 0)
+        .unwrap_or(7)
+}
+
+/// `sqlite_storage.py::_optional_positive_int`。
+fn optional_positive_int(name: &str) -> Option<i64> {
+    let raw = std::env::var(name).ok()?;
+    let text = raw.trim();
+    if text.is_empty() || text == "0" {
+        return None;
+    }
+    text.parse::<i64>().ok().filter(|value| *value > 0)
+}
+
+/// `sqlite_storage.py::_env_flag`（默认 true）。
+fn env_flag(name: &str, default: bool) -> bool {
+    match std::env::var(name) {
+        Ok(raw) if !raw.trim().is_empty() => !matches!(
+            raw.trim().to_ascii_lowercase().as_str(),
+            "0" | "false" | "off" | "no"
+        ),
+        _ => default,
+    }
+}
+
+/// `sqlite_storage.py::_checkpoint_policy`：保留窗口 + 是否建议 VACUUM。
+fn checkpoint_policy(reclaimable_bytes: i64) -> Value {
+    let retention_enabled = env_flag("HAPPYCLAW_CHECKPOINT_RETENTION", true);
+    let mut keep_last = optional_positive_int("HAPPYCLAW_CHECKPOINT_KEEP_LAST");
+    let keep_days = optional_positive_int("HAPPYCLAW_CHECKPOINT_KEEP_DAYS");
+    if !retention_enabled {
+        keep_last = None;
+    } else if std::env::var("HAPPYCLAW_CHECKPOINT_KEEP_LAST").is_err() {
+        keep_last = Some(20);
+    }
+    let (keep_last, keep_days) = if retention_enabled {
+        (keep_last, keep_days)
+    } else {
+        (None, None)
+    };
+    json!({
+        "checkpoint_retention_enabled": keep_last.is_some() || keep_days.is_some(),
+        "checkpoint_keep_last": keep_last,
+        "checkpoint_keep_days": keep_days,
+        "checkpoint_backup_before_prune": checkpoint_backup_mode(),
+        "checkpoint_backup_keep_days": checkpoint_backup_keep_days(),
+        "checkpoint_vacuum_recommended": reclaimable_bytes >= 32 * 1024 * 1024,
+    })
+}
+
+/// `sqlite_restore.py::list_backups`：`<memory.sqlite>.before-(slim|restore).<32hex>.bak`
+/// 的同级快照，按 `created_at`（mtime 秒）倒序。
+fn list_backups(db_path: &Path) -> Vec<Value> {
+    let Some(parent) = db_path.parent() else {
+        return Vec::new();
+    };
+    let name = match db_path.file_name().and_then(|s| s.to_str()) {
+        Some(name) => name,
+        None => return Vec::new(),
+    };
+    let prefix = format!("{name}.before-");
+    let mut rows: Vec<Value> = Vec::new();
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    for entry in entries.flatten() {
+        let file_name = entry.file_name().to_string_lossy().to_string();
+        let Some(rest) = file_name.strip_prefix(&prefix) else {
+            continue;
+        };
+        let Some(suffix) = rest.strip_suffix(".bak") else {
+            continue;
+        };
+        let (kind, hex) = if let Some(hex) = suffix.strip_prefix("slim.") {
+            ("before_maintenance", hex)
+        } else if let Some(hex) = suffix.strip_prefix("restore.") {
+            ("before_restore", hex)
+        } else {
+            continue;
+        };
+        if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            continue;
+        }
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        let created_at = meta
+            .modified()
+            .ok()
+            .and_then(|stamp| stamp.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
+        rows.push(json!({
+            "backup_id": file_name,
+            "created_at": created_at,
+            "size_bytes": meta.len(),
+            "kind": kind,
+        }));
+    }
+    rows.sort_by(|a, b| {
+        b["created_at"]
+            .as_f64()
+            .partial_cmp(&a["created_at"].as_f64())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    rows
+}
+
 /// `GET /api/agents/{agent_id}/memory/storage/backups`
-/// （`memory_storage.py::backups`）。备份是 `memory_slim` 在维护/还原前写的
-/// `memory.sqlite` 同名快照，本宿主从不做维护，也没有该目录，所以是空数组。
+/// （`memory_storage.py::backups` → `sqlite_restore.list_backups`）。读
+/// `memory.sqlite` 同级的 `.before-slim|restore.<32hex>.bak` 快照；没有就是 `[]`。
 pub async fn storage_backups(
     State(state): State<AppState>,
     AxumPath(agent_id): AxumPath<String>,
 ) -> Result<Json<Value>, ApiError> {
-    agent_row(&state, &agent_id)?;
-    Ok(Json(json!([])))
+    let row = agent_row(&state, &agent_id)?;
+    let (path, _) = memory_store_path(&state, &row);
+    Ok(Json(Value::Array(list_backups(&path))))
 }
 
 /// `GET /api/agents/{agent_id}/memory/storage/check`
-/// （`memory_storage.py::check_storage` → `memory_slim.inspect_storage`）。Python
-/// 报的是一份 sqlite 文件的真体检（11 张记忆表 + 4 张 checkpoint 表的行数、页数、
-/// WAL 尺寸、auto_vacuum 等）。本宿主没有记忆库文件，也没有维护器：字段照抄，
-/// 但文件尺寸一律 `null`、逐表 `missing`、`maintenance_supported:false` 且
-/// `blocked_reason:"incompatible"`（没有可维护的存储）。
+/// （`memory_storage.py::check_storage` → `slim.inspect_storage` →
+/// `sqlite_storage.inspect_sqlite_storage`）。对 agent 的 `memory.sqlite` 做只读
+/// 体检：`PRAGMA` 读页尺寸/页数/空闲页/auto_vacuum，逐表 `COUNT(*)`（11 张
+/// 记忆表 + checkpoint 表），库文件不存在时这些字段如实返回 `null`/`missing`。
+///
+/// `maintenance_supported` 仍为 `false`——Rust 宿主内置了记忆读写（hc-memory），
+/// 但还没有 `memory_slim` 的维护作业（备份 + VACUUM + checkpoint 清理），所以
+/// 不谎报可维护。单 agent 独立库 → `blocked_reason:"incompatible"`。
 pub async fn storage_check(
     State(state): State<AppState>,
     AxumPath(agent_id): AxumPath<String>,
 ) -> Result<Json<Value>, ApiError> {
-    agent_row(&state, &agent_id)?;
+    let row = agent_row(&state, &agent_id)?;
     let started = Instant::now();
     let checked_at = hc_core::now_secs() as f64;
+    let (db_path, namespace) = memory_store_path(&state, &row);
+    let memory = open_memory(&state, &row)?;
+    let file_started = Instant::now();
+    let file_size: Value = std::fs::metadata(&db_path)
+        .ok()
+        .map(|meta| json!(meta.len()))
+        .unwrap_or(Value::Null);
+    let wal_path = PathBuf::from(format!("{}-wal", db_path.display()));
+    let wal_size: Value = std::fs::metadata(&wal_path)
+        .ok()
+        .map(|meta| json!(meta.len()))
+        .unwrap_or(Value::Null);
+    let (page_size, total_pages, freelist_pages, auto_vacuum) = match memory.as_ref() {
+        Some(m) => match m.pragma_stats() {
+            Ok((page_size, pages, free, auto_vacuum)) => (
+                json!(page_size),
+                json!(pages),
+                json!(free),
+                json!(auto_vacuum == 2),
+            ),
+            Err(_) => (Value::Null, Value::Null, Value::Null, Value::Null),
+        },
+        None => (Value::Null, Value::Null, Value::Null, Value::Null),
+    };
+    let file_check_ms = file_started.elapsed().as_secs_f64() * 1000.0;
+    let reclaimable_bytes: Value = match (&freelist_pages, &page_size) {
+        (Value::Number(free), Value::Number(size)) => {
+            json!(free.as_i64().unwrap_or(0) * size.as_i64().unwrap_or(0))
+        }
+        _ => Value::Null,
+    };
+
+    // 与 Python 的 shared 判定同口径：同库里有别的命名空间（`*_raw_events` 且
+    // 不是本命名空间）就算共享库，checkpoint 表无法安全归属到单个 agent。
+    let mut shared = false;
+    if let Some(m) = memory.as_ref() {
+        if let Ok(names) = m.table_names() {
+            let own = format!("{namespace}_raw_events");
+            shared = names
+                .iter()
+                .any(|name| name.ends_with("_raw_events") && *name != own);
+        }
+    }
+    let checkpoint_counts: Vec<Value> = if shared {
+        Vec::new()
+    } else {
+        let mut counts: Vec<Value> = CHECKPOINT_COUNT_TABLES
+            .iter()
+            .map(|table| count_check(memory.as_ref(), table, table))
+            .collect();
+        counts.push(count_check(
+            memory.as_ref(),
+            "checkpoint_threads",
+            "checkpoints",
+        ));
+        counts
+    };
+    let memory_counts: Vec<Value> = MEMORY_COUNT_TABLES
+        .iter()
+        .map(|table| count_check(memory.as_ref(), table, &format!("{namespace}_{table}")))
+        .collect();
     let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
-    Ok(Json(json!({
+
+    let mut report = json!({
         "backend": "sqlite",
         "scope": "agent",
         "maintenance_supported": false,
         "blocked_reason": "incompatible",
         "checked_at": checked_at,
         "elapsed_ms": elapsed_ms,
-        "file_check_ms": elapsed_ms,
-        "checkpoints_available": false,
-        "memory_counts": missing_counts(&MEMORY_COUNT_TABLES),
-        "checkpoint_counts": missing_counts(&CHECKPOINT_COUNT_TABLES),
-        "namespace": format!("agent_{agent_id}"),
+        "file_check_ms": file_check_ms,
+        "checkpoints_available": !shared,
+        "memory_counts": memory_counts,
+        "checkpoint_counts": checkpoint_counts,
+        "namespace": namespace,
         "namespace_tables": [],
         "cleanup_preview": Value::Null,
-        "file_size": Value::Null,
-        "wal_size": Value::Null,
-        "reclaimable_bytes": Value::Null,
-        "auto_vacuum_enabled": Value::Null,
-        "checkpoint_retention_enabled": Value::Null,
-        "checkpoint_keep_last": Value::Null,
-        "checkpoint_keep_days": Value::Null,
-        "checkpoint_backup_before_prune": Value::Null,
-        "checkpoint_backup_keep_days": Value::Null,
-        "checkpoint_vacuum_recommended": Value::Null,
-        "page_size": Value::Null,
-        "total_pages": Value::Null,
-        "freelist_pages": Value::Null,
+        "file_size": file_size,
+        "wal_size": wal_size,
+        "reclaimable_bytes": reclaimable_bytes.clone(),
+        "auto_vacuum_enabled": auto_vacuum,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "freelist_pages": freelist_pages,
         "would_reclaim_pages": Value::Null,
         "tables": [],
-    })))
+    });
+    let policy = checkpoint_policy(reclaimable_bytes.as_i64().unwrap_or(0));
+    if let Some(object) = report.as_object_mut() {
+        for (key, value) in policy.as_object().into_iter().flatten() {
+            object.insert(key.clone(), value.clone());
+        }
+    }
+    Ok(Json(report))
 }
 
 #[cfg(test)]
@@ -372,7 +703,7 @@ mod tests {
     use hc_db::agents::NewAgent;
 
     fn state_with_agent(agent_id: &str, config_json: Option<&str>) -> AppState {
-        let state = AppState::for_tests();
+        let state = isolated_state("shared");
         let owner_id = state.owner.id;
         state
             .db
@@ -392,6 +723,22 @@ mod tests {
         state
     }
 
+    /// Every `state_with_agent` call previously shared `AppState::for_tests()`'s
+    /// `<temp>/hc-api-tests-home`, so a real `memory.sqlite` written by one test
+    /// (e.g. the real-store check) leaked into the "empty store" assertions of
+    /// another. Isolate each call under its own throwaway home.
+    fn isolated_state(tag: &str) -> AppState {
+        let config = hc_core::Config::default()
+            .with_bind(Some("127.0.0.1".to_string()), Some(0))
+            .with_home(hc_core::PathLayout::new(
+                std::env::temp_dir().join(format!(
+                    "hc-memory-meta-home-{tag}-{}",
+                    std::process::id()
+                )),
+            ));
+        AppState::in_memory(config).expect("build isolated app state")
+    }
+
     fn query(pairs: &[(&str, &str)]) -> Query<HashMap<String, String>> {
         Query(
             pairs
@@ -402,7 +749,15 @@ mod tests {
     }
 
     fn temp_workspace(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("hc-memory-meta-{tag}-{}", std::process::id()));
+        // Unique per call: tests run in parallel and share `process::id()`.
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "hc-memory-meta-{tag}-{}-{unique}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("workspace dir");
         dir
@@ -575,8 +930,151 @@ mod tests {
         let checkpoints = body["checkpoint_counts"]
             .as_array()
             .expect("checkpoint_counts");
-        assert_eq!(checkpoints.len(), CHECKPOINT_COUNT_TABLES.len());
+        assert_eq!(checkpoints.len(), CHECKPOINT_COUNT_TABLES.len() + 1);
+        assert!(checkpoints
+            .iter()
+            .all(|row| row["status"] == "missing" && row["rows"].is_null()));
         assert!(body["checked_at"].as_f64().unwrap() > 0.0);
+        // 策略字段来自 checkpoint_policy（与 Python 同口径的保留窗口）。
+        assert_eq!(body["checkpoint_keep_last"], json!(20));
+        assert_eq!(body["checkpoint_backup_before_prune"], json!("first"));
+        assert_eq!(body["checkpoint_backup_keep_days"], json!(7));
+    }
+
+    #[tokio::test]
+    async fn storage_check_reads_a_real_memory_database() {
+        let dir = temp_workspace("store");
+        let config = json!({ "workspace_dir": dir.to_string_lossy() }).to_string();
+        let state = state_with_agent("mem", Some(&config));
+        let db_path = dir.join(".octop").join("memory.sqlite");
+        std::fs::create_dir_all(db_path.parent().unwrap()).expect("store dir");
+
+        // 用官方同构的 hc-memory 建一个真库，写一条 raw event 与一条 atom。
+        {
+            let memory = Memory::open(&db_path, "agent_mem").expect("open memory");
+            memory
+                .capture_raw_batch(
+                    &[hc_memory::RawEvent {
+                        id: "raw-1".into(),
+                        host: "openclaw".into(),
+                        session_id: Some("s1".into()),
+                        thread_id: None,
+                        user: Some("u1".into()),
+                        timestamp: hc_memory::now_utc(),
+                        event_type: "user_message".into(),
+                        content: "我妻子叫小丽".into(),
+                        payload: hc_memory::JsonMap::new(),
+                    }],
+                    None,
+                )
+                .expect("capture raw");
+            memory
+                .add_atom(hc_memory::AtomCard {
+                    id: "atom-1".into(),
+                    entity_id: "ent-1".into(),
+                    candidate_id: "cand-1".into(),
+                    raw_event_ids: vec!["raw-1".into()],
+                    assertion: "用户的妻子叫小丽".into(),
+                    verbatim_quote: "我妻子叫小丽".into(),
+                    quote_event_id: "raw-1".into(),
+                    search_terms: vec![],
+                    occurred_at: hc_memory::now_utc(),
+                    confidence: "high".into(),
+                    importance: "high".into(),
+                    created_at: hc_memory::now_utc(),
+                    superseded_by: None,
+                    deprecated_at: None,
+                })
+                .expect("add atom");
+        }
+
+        let body = storage_check(State(state.clone()), AxumPath("mem".to_string()))
+            .await
+            .expect("check")
+            .0;
+        assert!(body["file_size"].as_u64().unwrap() > 0);
+        assert_eq!(body["wal_size"].as_u64().unwrap_or(0), 0);
+        assert!(body["page_size"].as_u64().unwrap() > 0);
+        assert!(body["total_pages"].as_u64().unwrap() > 0);
+        assert_eq!(body["auto_vacuum_enabled"], json!(false));
+        assert_eq!(body["checkpoints_available"], json!(true));
+        let counts = body["memory_counts"].as_array().expect("memory_counts");
+        let by_table = |name: &str| {
+            counts
+                .iter()
+                .find(|row| row["table"] == name)
+                .unwrap_or_else(|| panic!("missing table row {name}"))
+        };
+        assert_eq!(by_table("raw_events")["rows"], 1);
+        assert_eq!(by_table("raw_events")["status"], "ok");
+        assert_eq!(by_table("atoms")["rows"], 1);
+        assert_eq!(by_table("candidates")["rows"], 0);
+        assert_eq!(by_table("candidates")["status"], "ok");
+        let checkpoints = body["checkpoint_counts"].as_array().expect("checkpoints");
+        assert_eq!(checkpoints.len(), CHECKPOINT_COUNT_TABLES.len() + 1);
+
+        // 统计接口同步读到真实计数。
+        let counts_body = stats_counts(State(state.clone()), AxumPath("mem".to_string()))
+            .await
+            .expect("counts")
+            .0;
+        assert_eq!(counts_body["raw_events"], 1);
+        assert_eq!(counts_body["atoms"], 1);
+        assert_eq!(counts_body["candidates_pending"], 0);
+        let growth = stats_growth(
+            State(state),
+            AxumPath("mem".to_string()),
+            query(&[]),
+        )
+        .await
+        .expect("growth")
+        .0;
+        let series = growth["series"].as_array().expect("series");
+        assert_eq!(series[6]["atoms"], 1);
+        assert_eq!(series[6]["turns"], 1);
+    }
+
+    #[tokio::test]
+    async fn storage_backups_lists_sibling_snapshots_newest_first() {
+        let dir = temp_workspace("backups");
+        let config = json!({ "workspace_dir": dir.to_string_lossy() }).to_string();
+        let state = state_with_agent("mem", Some(&config));
+        let store = dir.join(".octop");
+        std::fs::create_dir_all(&store).expect("store dir");
+        std::fs::write(
+            store.join("memory.sqlite.before-slim.0123456789abcdef0123456789abcdef.bak"),
+            b"old",
+        )
+        .expect("slim backup");
+        std::fs::write(
+            store.join("memory.sqlite.before-restore.fedcba9876543210fedcba9876543210.bak"),
+            b"newer",
+        )
+        .expect("restore backup");
+        // 不合规的名字不进来。
+        std::fs::write(store.join("memory.sqlite.before-slim.nothex.bak"), b"x")
+            .expect("invalid backup");
+
+        let dbg_row = agent_row(&state, &"mem".to_string()).unwrap();
+        let (dbg_store, _) = memory_store_path(&state, &dbg_row);
+        eprintln!("DEBUG handler path={:?}", dbg_store);
+        eprintln!("DEBUG config_json={:?}", dbg_row.config_json);
+        let body = storage_backups(State(state.clone()), AxumPath("mem".to_string()))
+            .await
+            .expect("backups")
+            .0;
+        eprintln!("DEBUG dir={} body={}", store.display(), body);
+        let direct = list_backups(&store.join("memory.sqlite"));
+        eprintln!("DEBUG direct={:?}", direct);
+        let rows = body.as_array().expect("array");
+        assert_eq!(rows.len(), 2);
+        assert_eq!(
+            rows[0]["backup_id"],
+            "memory.sqlite.before-restore.fedcba9876543210fedcba9876543210.bak"
+        );
+        assert_eq!(rows[0]["kind"], "before_restore");
+        assert_eq!(rows[0]["size_bytes"], 5);
+        assert_eq!(rows[1]["kind"], "before_maintenance");
     }
 
     #[tokio::test]

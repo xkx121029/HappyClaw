@@ -1,202 +1,622 @@
-# AGENTS.md
+/* ==========================================================================
+   Application shell — sidebar, top bar, content frame, mobile navigation.
+   ========================================================================== */
 
-Navigation guide for AI coding agents working in this repository.
+.hc-app {
+  display: flex;
+  height: 100%;
+  min-height: 100%;
+  background: var(--hc-bg-app);
+}
 
-## 1. Collaboration principles
+/* Keyboard users land here first; it stays out of the visual layout until
+   focused, then appears above the sidebar. */
+.hc-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: calc(var(--hc-z-toast) + 1);
+  padding: 8px 14px;
+  border-radius: var(--hc-r-sm);
+  background: var(--hc-brand);
+  color: var(--hc-brand-contrast);
+  font-size: var(--hc-fs-sm);
+  font-weight: var(--hc-fw-medium);
+  transform: translateY(-200%);
+  transition: transform var(--hc-dur-fast) var(--hc-ease-out);
+}
 
-> Favor caution over speed; trivial tasks may relax these rules. These principles complement [§10 Change workflow](#10-change-workflow) and [§11 Communication](#11-communication).
+.hc-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--hc-brand-contrast);
+  outline-offset: 2px;
+}
 
-### Think before writing
+/* Service-worker update banner: bottom-centre, above the mobile tab bar. */
+.hc-update-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--hc-tabbar-h, 56px) + 16px);
+  z-index: var(--hc-z-toast);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--hc-r-lg);
+  border: 1px solid var(--hc-border-1);
+  background: var(--hc-bg-surface);
+  box-shadow: var(--hc-shadow-lg);
+  font-size: var(--hc-fs-sm);
+  transform: translateX(-50%);
+}
 
-- State assumptions up front; ask when unsure — do not guess.
-- When multiple interpretations exist, list them and let the user choose — do not pick silently.
-- Suggest simpler approaches when they exist; push back when appropriate.
-- Stop when blocked; name exactly what is unclear.
-- Name the owning repository before editing (see [Runtime libraries](#runtime-libraries)).
+/* ---- sidebar ----------------------------------------------------------- */
+.hc-sidebar {
+  position: relative;
+  z-index: var(--hc-z-sticky);
+  display: flex;
+  flex-direction: column;
+  width: var(--hc-sidebar-w);
+  flex: none;
+  padding: var(--hc-sp-sm) var(--hc-sp-xs) var(--hc-sp-xs);
+  background: var(--hc-bg-surface);
+  border-right: 1px solid var(--hc-border-1);
+  transition: width var(--hc-dur-3) var(--hc-ease);
+}
 
-### Simplicity first
+.hc-sidebar--collapsed {
+  width: var(--hc-sidebar-w-collapsed);
+}
 
-- Write the minimum code that solves the problem; no unrequested features, abstractions, or config knobs.
-- Do not add defensive error handling for scenarios that cannot realistically happen.
-- Trim the diff when it grows unnecessarily large.
+.hc-sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 44px;
+  padding: 0 var(--hc-sp-xs);
+  margin-bottom: var(--hc-sp-sm);
+  border-radius: var(--hc-r-md);
+  overflow: hidden;
+  flex: none;
+  text-decoration: none;
+}
 
-### Surgical edits
+.hc-sidebar__brand:hover {
+  background: var(--hc-bg-hover);
+}
 
-- Touch only lines directly related to the task; do not opportunistically "clean up" nearby code, comments, or formatting.
-- Do not refactor working code or unify style just because it differs from yours.
-- Unrelated dead code: mention it, do not delete it proactively.
-- Remove orphan imports, variables, and functions **you** introduced.
+.hc-sidebar__brand:focus-visible {
+  outline: 2px solid var(--hc-brand);
+  outline-offset: -2px;
+}
 
-### Verifiable outcomes
+.hc-sidebar--collapsed .hc-sidebar__brand {
+  justify-content: center;
+  padding: 0;
+}
 
-- Turn tasks into verifiable goals (what to test, which command proves success).
-- For multi-step work, sketch a short plan: `step → verify: …`
-- Before saying "done", provide verification evidence; the default ship bar is **`make all` green** (see [§6 Run commands](#6-run-commands), [§10 Change workflow](#10-change-workflow)).
+.hc-sidebar__brand-logo {
+  height: 30px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  flex: none;
+}
 
-## 2. What this is
+.hc-sidebar__brand-mark {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+  flex: none;
+}
 
-**HappyClaw** — self-hosted, single-user AI assistant workspace (one local owner, multiple agents).
-One Python wheel: FastAPI backend + React dashboard + Click CLI.
-No external queue. No required services beyond an LLM provider.
+.hc-sidebar__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: var(--hc-sp-xs);
+}
 
-### Runtime libraries
+.hc-sidebar__group {
+  margin-top: var(--hc-sp-sm);
+}
 
-HappyClaw hosts four libraries. Put the change in the library that owns the behavior. This repo only wires the local owner, the database, HTTP, CLI, dashboard, and cron.
+.hc-sidebar__group-label {
+  padding: 0 var(--hc-sp-xs) var(--hc-sp-2xs);
+  font-size: 11px;
+  font-weight: var(--hc-fw-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hc-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+}
 
-| Change | Repository |
-|--------|------------|
-| Agent loop, tools, skills, backends, middleware; turn wiring for memory and `browser_use` | [happyclaw-harness](https://github.com/xkx121029/happyclaw-harness) |
-| IM platform protocol, media upload, group activation | [happyclaw-gateway](https://github.com/xkx121029/happyclaw-gateway) |
-| Memory capture, recall, ranking, schema, storage | [happyclaw-memory](https://github.com/xkx121029/happyclaw-memory) |
-| Chrome CDP, profiles, DOM, `browser_tool` | [happyclaw-browser](https://github.com/xkx121029/happyclaw-browser) |
-| Local owner, auth compatibility, threads, cron, experts, dashboard | this repo |
+.hc-sidebar--collapsed .hc-sidebar__group-label {
+  opacity: 0;
+  height: 8px;
+  padding: 0;
+}
 
-Do not copy that behavior into `src/happyclaw/`. Follow the library's `AGENTS.md`. When the library releases, bump its pin in `pyproject.toml`.
+.hc-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--hc-sp-xs);
+  width: 100%;
+  height: 34px;
+  padding: 0 var(--hc-sp-xs);
+  margin-bottom: 2px;
+  border-radius: var(--hc-r-md);
+  color: var(--hc-text-2);
+  font-size: var(--hc-fs-sm);
+  font-weight: var(--hc-fw-medium);
+  white-space: nowrap;
+  transition:
+    background-color var(--hc-dur-1) var(--hc-ease),
+    color var(--hc-dur-1) var(--hc-ease);
+}
 
-## 3. Tech stack
+.hc-nav-item:hover {
+  background: var(--hc-bg-hover);
+  color: var(--hc-text-1);
+}
 
-| Layer | Technology |
-|-------|-----------|
-| Language | Python 3.12+ |
-| Web framework | FastAPI + uvicorn |
-| Async runtime | asyncio (no threads except `run_in_executor`) |
-| Database | SQLite via sync `sqlite3` (WAL) **or** PostgreSQL via `psycopg` / `psycopg_pool` |
-| Agent runtime | `happyclaw-harness` |
-| IM channels | `happyclaw-gateway` |
-| Memory | `happyclaw-memory` |
-| Browser | `happyclaw-browser` |
-| Frontend | React 18 + TypeScript + Vite |
-| Package manager | uv — always `uv run pytest`, never bare `pytest` |
-| API docs UI | Scalar (`scalar-fastapi`) at `/api/docs` |
+.hc-nav-item[aria-current="page"] {
+  background: var(--hc-bg-selected);
+  color: var(--hc-brand-ink);
+}
 
-## 4. Package layout
+.hc-nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--hc-brand);
+}
 
-High-level tree — see [§5 Module boundaries](#5-module-boundaries) for what each folder owns and what it may import.
+.hc-nav-item__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
 
-```
-HappyClaw (`happyclaw/` workspace directory)     Python package root (`src/happyclaw/`)
-  config.py
-  launch.py                   composition root: HappyClawServer + FastAPI + uvicorn
-  i18n/                       locale JSON bundles + tr() + domain helpers
-  infra/                      domain core (agents, DB, gateway, …)
-  api/                        HTTP adapters (FastAPI)
-  cli/                        Click commands
-  dashboard/                  built SPA artifact — do NOT edit
+.hc-nav-item__label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-dashboard/                    frontend source (Vite) — edit here
-docs/                         human-written reference (e.g. `api.md`)
-tests/                        pytest (`unit/`, `integration/`)
-```
+.hc-sidebar--collapsed .hc-nav-item {
+  justify-content: center;
+  padding: 0;
+}
 
-## 5. Module boundaries
+.hc-sidebar--collapsed .hc-nav-item__label,
+.hc-sidebar--collapsed .hc-nav-item__badge {
+  display: none;
+}
 
-**Rule of thumb:** dependencies flow **inward** — transport layers call domain; domain never calls HTTP/CLI. Within `infra/`, leaf modules (`utils/`, `db/repos/`, `errors.py`) stay free of higher-level orchestration. Library behavior stays in that library (see [Runtime libraries](#runtime-libraries)).
+.hc-sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--hc-sp-xs);
+  border-top: 1px solid var(--hc-border-1);
+}
 
-### Layer overview
+/* ---- main -------------------------------------------------------------- */
+.hc-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
 
-```
-dashboard/ ──HTTP──► api/ ──► infra/ ──► infra/utils/, happyclaw.config
-cli/ ──► launch.py ──► api/ + infra/
-```
+.hc-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-sp-xs);
+  height: var(--hc-topbar-h);
+  flex: none;
+  padding: 0 var(--hc-sp-lg);
+  border-bottom: 1px solid var(--hc-border-1);
+  background: color-mix(in srgb, var(--hc-bg-app) 82%, transparent);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: var(--hc-z-sticky);
+}
 
-| Layer | Role | May import | Must NOT import |
-|-------|------|------------|-----------------|
-| `happyclaw.config` | Env-based `HappyClawConfig` | stdlib, pydantic | `infra/`, `api/`, `cli/`, `launch.py` |
-| `happyclaw.i18n` | Locale JSON + `tr()` + per-namespace helpers | `infra/utils/locale`, stdlib | `api/`, `cli/`, `dashboard/` |
-| `happyclaw.launch` | Wire `HappyClawServer`, `build_app`, uvicorn for `happyclaw run` | `infra/`, `api/` | business logic; must not be imported by `infra/` |
-| `infra/utils/` | Pure helpers (paths, ulid, env files, Ollama) | stdlib, third-party | any other `infra/*` domain code |
-| `infra/db/repos/` | One repo per table — SQL only | `infra/db/_base`, `infra/utils/` | `agents/`, `gateway/`, `api/`, orchestration |
-| `infra/` (domain) | Business logic & orchestration | `infra/utils/`, `infra/db/`, `happyclaw.config`, peer `infra/*` subpackages, `infra/errors`, `infra/metrics` | `api/`, `cli/`, `launch.py`, `dashboard/` |
-| `api/` | HTTP: routing, auth, SSE, OpenAPI | `infra/`, `happyclaw.config`, sibling `api/*` | `cli/`, `launch.py`; no business rules that belong in `infra/` |
-| `cli/` | Terminal UX | `infra/`, `happyclaw.config`, `launch.py`, sibling `cli/*` | `api/`; domain logic duplicated from `infra/` |
-| `dashboard/next/` | React UI (single console) | `dashboard/next/src/api` → backend over HTTP | Python packages; no direct DB or `infra/` access |
+.hc-topbar__title {
+  font-size: var(--hc-fs-md);
+  font-weight: var(--hc-fw-semibold);
+  letter-spacing: -0.01em;
+}
 
-**Hard bans**
+.hc-topbar__search {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-sp-xs);
+  height: 32px;
+  min-width: 220px;
+  padding: 0 var(--hc-sp-xs);
+  border-radius: var(--hc-r-md);
+  border: 1px solid var(--hc-border-1);
+  background: var(--hc-bg-surface);
+  color: var(--hc-text-3);
+  font-size: var(--hc-fs-xs);
+  transition:
+    border-color var(--hc-dur-1) var(--hc-ease),
+    box-shadow var(--hc-dur-1) var(--hc-ease);
+}
 
-- `infra/` → `api/`, `cli/`, or `launch.py`.
-- `api/` → `cli/` or `launch.py`.
-- `cli/` → `api/` (use `launch.py` for `happyclaw run` instead).
-- `infra/db/repos/` → any non-DB `infra` package.
-- `infra/utils/` → any non-utils `infra` package.
-- Routers/helpers in `api/routers/` must stay thin: validate HTTP, call `infra/`, map errors — not new domain rules.
+.hc-topbar__search:hover {
+  border-color: var(--hc-border-2);
+  color: var(--hc-text-2);
+}
 
-### `infra/` subpackages
+.hc-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scroll-behavior: smooth;
+}
 
-| Path | Owns | Typical importers |
-|------|------|-------------------|
-| `infra/agents/` | Agent registry (`manager.py`), harness runtime, providers, settings (`settings/`), workspace paths (`workspace/`), threads helpers (`threads/`), security, persona/MBTI, experts, plugins, teams, memory | `server.py`, `gateway/`, `api/routers/agents.py` |
-| `infra/backend/` | Workspace storage adapter, resolver, remote probe (COS/S3/…) | `agents/`, `api/routers/workspace*.py` |
-| `infra/connectors/` | Connector catalog, OAuth, MCP gateway, credential crypto | `api/routers/connectors.py`, `internal_mcp.py`, `agents/manager.py` (MCP assembly) |
-| `infra/control/` | Host control surfaces: `browser/`, `desktop/`, `mobile/` | `api/routers/browser/`, `desktop/`, `mobile/` |
-| `infra/cron/` | Cron jobs, triggers, agent tool hooks | `server.py`, `api/routers/cron.py` |
-| `infra/db/` | `SqlitePool`, migrations, `RepoBundle` / `SharedServices` in `services.py` | all domain code needing persistence |
-| `infra/gateway/` | IM ingress (`processor.py`), threads, slash commands (`slash/`), bot setup (`bot_creators/`) | `server.py`, `api/routers/chat.py`, `channels.py` |
-| `infra/history/` | Versioned message archive, trajectory, turn projection (`projection.py`) | `gateway/`, `api/routers/chat`, `cron/`, `agents/teams` |
-| `infra/setup/` | First-run wizard, system service install, TLS / Let's Encrypt | `server.py`, `launch.py`, `api/routers/setup.py`, `api/routers/tls.py` |
-| `infra/skills/` | Skill packages, SkillHub HTTP client (`skillhub_market`, `skillhub_common`) | `api/routers/skills.py`, `agents/experts` |
-| `infra/users/` | Legacy user tables, password hashing, `UserManager` — single local owner, kept for compatibility | `server.py`, `api/routers/auth.py`, `users.py` |
-| `infra/errors.py` | `HappyClawError`, `ErrorCode` — shared exception types | everywhere in `infra/` and `api/` |
-| `infra/metrics.py` | In-process counters (`METRICS`) | lazy-import inside hot paths |
-| `infra/server.py` | `HappyClawServer.start()` — wires infra singletons | `launch.py`, `api/app.py` |
+.hc-content--flush {
+  overflow: hidden;
+}
 
-### `launch.py`
+/* ---- page -------------------------------------------------------------- */
+.hc-page {
+  width: 100%;
+  max-width: var(--hc-content-max);
+  margin: 0 auto;
+  padding: var(--hc-sp-xl) var(--hc-sp-lg) var(--hc-sp-3xl);
+}
 
-| Path | Owns | Must NOT |
-|------|------|----------|
-| `launch.py` | `run_foreground` / `run_foreground_blocking` — boot `HappyClawServer`, serve via uvicorn + `build_app`, clean shutdown | HTTP routes, SQL, CLI argument parsing |
+.hc-page--wide {
+  max-width: none;
+}
 
-Only `launch.py` may import both `infra/server` and `api/app` in the same module.
+.hc-page__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hc-sp-md);
+  margin-bottom: var(--hc-sp-lg);
+  flex-wrap: wrap;
+}
 
-### `api/` layout
+.hc-page__title {
+  font-size: var(--hc-fs-xl);
+  font-weight: var(--hc-fw-semibold);
+  letter-spacing: -0.02em;
+}
 
-| Path | Owns | Must NOT own |
-|------|------|--------------|
-| `api/app.py` | FastAPI factory, router registration, static dashboard mount | domain rules, SQL |
-| `api/deps.py` | JWT extraction, `current_user`, `get_server` | agent lifecycle, cron logic |
-| `api/middleware/` | JWT gate, setup lockdown | business validation beyond auth/setup |
-| `api/openapi_meta.py` | Scalar tags, API intro text | route handlers |
-| `api/errors.py` | Map `HappyClawError` → HTTP status + JSON | new error semantics (add to `infra/errors.py`) |
-| `api/routers/` | One resource per module; Pydantic request/response models | persistence, harness calls — delegate to `infra/` |
-| `api/routers/browser/` | Browser session/stream HTTP surface | CDP, profiles, and DOM stay in `happyclaw-browser`; this router is glue |
+.hc-page__desc {
+  margin-top: 2px;
+  font-size: var(--hc-fs-xs);
+  color: var(--hc-text-3);
+}
 
-### `cli/` layout
+.hc-page__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-sp-xs);
+  flex-wrap: wrap;
+}
 
-| Path | Owns |
-|------|------|
-| `cli/main.py` | Click entry, command registration |
-| `cli/*_cmd.py` | User-facing subcommands |
-| `cli/support/db.py` | Offline DB (`open_cli_services`) |
-| `cli/support/offline_ops.py` | Local CRUD via repos (thin wrappers) |
-| `cli/support/embedded_ops.py` | Short-lived `HappyClawServer` for runtime ops |
-| `cli/support/acting.py` | Resolve `--user` / pinned defaults / agent owner |
-| `cli/support/ctx.py` | Root `--user` / `--agent` / `--json` resolution |
-| `cli/support/state.py` | Pinned `default_user` / `default_agent` in `cli_state.json` |
-| `cli/run_cmd.py` | `happyclaw run` — delegates to `launch.run_foreground_blocking` |
-| `cli/init_cmd.py`, `cli/backup_cmd.py` | Local DB bootstrap / backup via `infra/db` |
+.hc-grid {
+  display: grid;
+  gap: var(--hc-sp-sm);
+}
 
-**CLI transport layers** (pick one per command; domain rules live in `infra/`, not duplicated in `cli/`):
+.hc-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
-| Layer | When | Examples |
-|-------|------|----------|
-| **Offline** | Read/write local `~/.happyclaw` SQLite only | `user *`, `provider *`, `cron` list/create/delete, `agent list/delete`, `chats` CRUD, `models` presets/list/active, `channel` CRUD, `admin`, `skills` enable/disable, `bridge` list/get |
-| **Embedded** | Needs harness/gateway runtime; boots in-process `HappyClawServer` | `chats send/repl`, `chats get` (history), `cron run-now`, `agent` create/start/stop/reload, `provider test`, `channel test`, `skills list`, `acp` |
-| **Embedded (bridge)** | In-process `BridgeManager` (no full server); CLI cannot keep Bridge WS after exit | `bridge` probe/create/patch/delete/connect/disconnect/agents |
-| **External** | Talks to OS/daemon directly, no HappyClaw HTTP | `models ollama-*`, channel QR bind (WeCom/WeChat), Feishu bot-creator subprocess |
+.hc-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 
-Single local user: no login. Every CLI and HTTP call resolves to the local owner, and the CLI trusts local filesystem access to `~/.happyclaw`. Root `--user`, `happyclaw config set-user`, and `cli_state.json` remain as compatibility no-ops. Pin the agent with `happyclaw agent use` or root `--agent`. If `happyclaw run` is already running, config CLI writes take effect after server restart (cron, channels loaded at boot).
+.hc-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 
-### `dashboard/next/src/` layout
+.hc-grid--auto {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
 
-The legacy antd console (`dashboard/src`) was removed in 2026-12-21 after parity;
-`next/` is the single frontend. Never add antd / Less dependencies —
-`next/src/test/dependencyBoundary.test.ts` enforces the boundary.
+/* ---- mobile tab bar ---------------------------------------------------- */
+.hc-tabbar {
+  display: none;
+  align-items: stretch;
+  height: calc(var(--hc-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  flex: none;
+  border-top: 1px solid var(--hc-border-1);
+  background: var(--hc-bg-surface);
+}
 
-| Path | Owns | Must NOT |
-|------|------|----------|
-| `api/` | Typed fetch wrappers (`client.ts`, resource modules) | UI components, page state |
-| `pages/` | Route-level screens and page-local hooks | generic reusable widgets (move to `components/`) |
-| `components/` | Shared UI building blocks | direct `fetch` (use `api/` modules) |
-| `ui/` | Design-system primitives (Button, Field, Data, Overlay, Toast) | business logic |
-| `app/` | Shell, sidebar, top bar, route table, error boundary | page-specific logic |
-| `stores/`, `i18n/` | Minimal external stores, i18n strings (`zh.ts`/`en.ts`) | — |
-| `plugins/` | Plugin UI host, surfaces (10
+.hc-tabbar__item {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--hc-text-3);
+  font-size: 11px;
+  font-weight: var(--hc-fw-medium);
+  transition: color var(--hc-dur-1) var(--hc-ease);
+}
+
+.hc-tabbar__item[aria-current="page"] {
+  color: var(--hc-brand-ink);
+}
+
+.hc-tabbar__item:active {
+  background: var(--hc-bg-hover);
+}
+
+/* ---- command palette --------------------------------------------------- */
+.hc-command-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--hc-z-command);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh var(--hc-sp-md) var(--hc-sp-md);
+  background: var(--hc-bg-overlay);
+  backdrop-filter: blur(4px);
+  animation: hc-fade-in var(--hc-dur-2) var(--hc-ease);
+}
+
+.hc-command {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: 62vh;
+  overflow: hidden;
+  border-radius: var(--hc-r-xl);
+  border: 1px solid var(--hc-border-1);
+  background: var(--hc-bg-raised);
+  box-shadow: var(--hc-shadow-4);
+  animation: hc-pop-in var(--hc-dur-3) var(--hc-ease-out);
+}
+
+.hc-command__input {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-sp-xs);
+  padding: var(--hc-sp-sm) var(--hc-sp-md);
+  border-bottom: 1px solid var(--hc-border-1);
+}
+
+.hc-command__input input {
+  flex: 1 1 auto;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--hc-text-1);
+  font-size: var(--hc-fs-md);
+  outline: none;
+}
+
+.hc-command__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--hc-sp-xs);
+}
+
+.hc-command__item {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-sp-xs);
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--hc-sp-xs);
+  border-radius: var(--hc-r-md);
+  color: var(--hc-text-2);
+  font-size: var(--hc-fs-sm);
+  text-align: left;
+}
+
+.hc-command__item[data-active="true"] {
+  background: var(--hc-bg-selected);
+  color: var(--hc-text-1);
+}
+
+.hc-command__item small {
+  margin-left: auto;
+  color: var(--hc-text-4);
+  font-size: var(--hc-fs-2xs);
+}
+
+.hc-command__empty {
+  padding: var(--hc-sp-lg);
+  text-align: center;
+  color: var(--hc-text-3);
+  font-size: var(--hc-fs-xs);
+}
+
+/* ---- mobile sheet ------------------------------------------------------ */
+.hc-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--hc-z-drawer);
+  background: var(--hc-bg-overlay);
+  animation: hc-fade-in var(--hc-dur-2) var(--hc-ease);
+}
+
+.hc-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--hc-z-drawer);
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: var(--hc-sp-md) var(--hc-sp-md) calc(var(--hc-sp-xl) + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--hc-r-2xl) var(--hc-r-2xl) 0 0;
+  background: var(--hc-bg-raised);
+  box-shadow: var(--hc-shadow-4);
+  animation: hc-sheet-in var(--hc-dur-3) var(--hc-ease-out);
+}
+
+.hc-sheet__handle {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto var(--hc-sp-sm);
+  border-radius: var(--hc-r-full);
+  background: var(--hc-border-2);
+}
+
+@keyframes hc-sheet-in {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ---- responsive -------------------------------------------------------- */
+.hc-mobile-only {
+  display: none;
+}
+
+/* Tablets: four-up stat rows get too narrow before the sidebar collapses. */
+@media (max-width: 1200px) {
+  .hc-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .hc-mobile-only {
+    display: inline-flex;
+  }
+
+  .hc-sidebar {
+    display: none;
+  }
+
+  .hc-tabbar {
+    display: flex;
+  }
+
+  .hc-topbar {
+    padding: 0 var(--hc-sp-md);
+  }
+
+  .hc-topbar__title {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hc-topbar__search {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .hc-page {
+    padding: var(--hc-sp-md) var(--hc-sp-md) var(--hc-sp-2xl);
+  }
+
+  .hc-grid--3,
+  .hc-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .hc-grid--2,
+  .hc-grid--3,
+  .hc-grid--4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hc-page__title {
+    font-size: var(--hc-fs-lg);
+  }
+
+  .hc-topbar__search {
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0;
+    width: 36px;
+    flex: 0 0 36px;
+    border: 0;
+    background: transparent;
+  }
+
+  /* Icon-only search: the label and shortcut hint cost too much width. */
+  .hc-topbar__search > span {
+    display: none;
+  }
+
+  .hc-topbar select {
+    max-width: 116px;
+  }
+
+  /* Dense tables become cards: let cells wrap instead of forcing a scrollbar. */
+  .hc-table th,
+  .hc-table td {
+    padding: var(--hc-sp-xs);
+  }
+}
+
+/* ---- draggable column divider ----------------------------------------- */
+/* Shared ARIA separator used by every resizable panel/split in the shell. */
+.hc-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 4;
+}
+
+.hc-resize::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 4px;
+  width: 2px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background 150ms ease;
+}
+
+.hc-resize:hover::after,
+.hc-resize:focus-visible::after,
+.hc-resize[data-dragging="true"]::after {
+  background: var(--hc-brand);
+}
+
+.hc-resize:focus-visible {
+  outline: 2px solid var(--hc-brand);
+  outline-offset: -2px;
+}
+
+.hc-resize--left { left: -5px; }
+.hc-resize--right { right: -5px; }
+
+.hc-sidebar[data-resizing="true"] {
+  transition: none;
+}
