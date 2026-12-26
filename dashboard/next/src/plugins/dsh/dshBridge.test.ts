@@ -109,7 +109,8 @@ describe("__ModuleLoader__ bridge", () => {
     expect(loadedDshModuleIds()).toContain("dsh-demo");
 
     const requireFn = createDshRequire("dsh-demo");
-    expect(typeof requireFn("react").createElement).toBe("function");
+    const reactNs = requireFn("react") as { createElement?: unknown };
+    expect(typeof reactNs.createElement).toBe("function");
 
     const mod = instantiateDshModule("dsh-demo", requireFn) as {
       name?: string;
