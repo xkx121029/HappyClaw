@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "description": "Low-coupling, gate-verifiable task board for parallel agents (Orca worktrees) and autonomous runs (OpenHands). Each task is isolated to a scope and has a deterministic acceptance check via agent_gate.py.",
+  "gate": "python tools/agentic/agent_gate.py",
+  "tasks": [
+    {
+      "id": "T-GATE-01",
+      "title": "消除 backend ruff 历史遗留 lint 错误",
+      "scope": "backend",
+      "isolation": "worktree",
+      "acceptance": "python tools/agentic/agent_gate.py backend --only ruff-check,ruff-format",
+      "source": "docs/frontend-parity-2026-12-21.md",
+      "notes": "基线 222 项（116 I001 等），优先 ruff check --fix + format，禁止 --unsafe-fixes 盲目修正语义。"
+    },
+    {
+      "id": "T-GATE-02",
+      "title": "修复 dashboard/next/src/api/normalize.test.ts 既有 TS 报错",
+      "scope": "frontend",
+      "isolation": "worktree",
+      "acceptance": "cd dashboard && npx tsc -p next/tsconfig.json --noEmit",
+      "source": "AGENTS.md §12 / 历史日志",
+      "notes": "BaoTask 无 task_id 字段；按实际 API 类型修正断言或类型定义。"
+    },
+    {
+      "id": "T-GATE-03",
+      "title": "按 API 契约差异清单补齐缺失端点（分批）",
+      "scope": "frontend",
+      "isolation": "worktree",
+      "acceptance": "python tools/agentic/agent_gate.py quick",
+      "source": "docs/frontend-api-gap-2026-12-21.md",
+      "notes": "按分组拆成多个并行 worktree（/admin、/agents、/auth、/knowledge-bases 等），每组独立验收。"
+    },
+    {
+      "id": "T-GATE-04",
+      "title": "为 octop_migration 补边界与异常路径单测",
+      "scope": "backend",
+      "isolation": "worktree",
+      "acceptance": "python tools/agentic/agent_gate.py backend --only pytest-fast",
+      "source": "tests/unit/migration/test_octop_transfer.py",
+      "notes": "覆盖 staging DB 升级失败、路径重写冲突、目标备份回滚、附件缺失。"
+    },
+    {
+      "id": "T-GATE-05",
+      "title": "zh/en 文案 parity 与缺失 key 巡检",
+      "scope": "i18n",
+      "isolation": "worktree",
+      "acceptance": "python tools/agentic/agent_gate.py i18n",
+      "source": "dashboard/next/src/i18n/localeParity.test.ts",
+      "notes": "同时运行 check-i18n-keys.mjs 检查代码引用与字典对齐。"
+    },
+    {
+      "id": "T-GATE-06",
+      "title": "用 OpenHands CLI 自治验收一条任务板条目",
+      "scope": "backend",
+      "isolation": "single",
+      "acceptance": "python tools/agentic/agent_gate.py backend --only ruff-check,ruff-format",
+      "source": "tools/agentic/upstream/manifest.json",
+      "notes": "先 bootstrap.py install-openhands，再 run.py openhands；验收用 agent_gate.py，配置文件 ~/.openhands/agent_settings.json 的密钥不入库。"
+    }
+  ]
+}

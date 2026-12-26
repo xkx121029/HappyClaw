@@ -221,6 +221,27 @@ cd dashboard && npx tsc -b             # frontend typecheck (after UI changes)
 make build-frontend                     # dashboard/ → src/happyclaw/dashboard/
 ```
 
+**Autonomous-agent workflow (OpenHands / Orca):** the repo ships a shared
+verification + orchestration layer so autonomous agents converge on one contract:
+
+```bash
+python tools/agentic/agent_gate.py quick   # fast full-stack verification (agent-facing gate)
+python tools/agentic/agent_gate.py all     # ship-bar verification; --json for structured output
+python tools/agentic/orchestrate.py list   # list parallel-agent git worktrees
+make agent-gate SCOPE=frontend             # Makefile entrypoint
+```
+
+- `.agents/skills/` holds Agent Skills (Agent Skills standard) auto-loaded by
+  OpenHands and compatible CLI agents — `happyclaw-verify`, `happyclaw-architecture`,
+  `happyclaw-migration`, `happyclaw-frontend-parity`.
+- `tools/agentic/tasks.json` is the low-coupling, gate-verifiable task board.
+- `tools/agentic/upstream/manifest.json` pins the upstream runtimes; `bootstrap.py`
+  installs the OpenHands CLI into gitignored `.tools/openhands-venv` (Python 3.12),
+  `run.py` prints the launch command with the gate injected.
+- `docs/agentic-workflow.md` explains how Orca (parallel worktrees) and OpenHands
+  (autonomous single-task loops) fit together. Keep all three in sync when the
+  verification commands change.
+
 **Git hooks (required for local commits):** after cloning, run **`make install-hooks`** once. That sets `core.hooksPath=.githooks` so every `git commit` runs **`make all`** (which first runs **`format-all`**: backend Ruff + dashboard Prettier write, then lint / typecheck / test) and dashboard **`npm run build`**. Formatted files that were already staged are re-added so the commit includes the formatted content. Bypass only in emergencies: `SKIP_PRECOMMIT=1 git commit …` or `git commit --no-verify`. Do **not** skip hooks to land red tests — fix the suite first (CI runs on Linux **and** Windows).
 
 ## 7. Key patterns
@@ -409,23 +430,7 @@ Boundary rules are in [§5](#5-module-boundaries). Additionally:
 4. **Verify** — backend/ship bar: `make all` (`format-all` + `lint` + `typecheck` + `test`). After `dashboard/` changes, also run `cd dashboard && npx tsc -b` (and `npm run lint` when appropriate). After API route changes, glance at `/api/docs` for readable summaries and schemas. After i18n JSON changes, run `uv run pytest tests/unit/i18n -q`. Treat Windows CI as part of the bar: follow [§7 Cross-platform tests](#7-key-patterns).
 5. **Wrap up** — remove orphan symbols introduced in this change; do not commit or push unless asked.
 
-### Branching & release
-
-```
-feature/* ──PR──► develop ──► release/x.y.z ──PR──► main ──tag v*──► publish
-hotfix/* ──PR──► main (+ tag) and ──PR──► develop
-```
-
-| Branch | Role |
-|--------|------|
-| `main` | Production source of truth; **default branch**; only release / hotfix merges; **only `v*` tags on `main` are production** |
-| `develop` | Daily integration; **base for feature PRs** |
-| `release/x.y.z` | Temporary freeze (version bump / CHANGELOG / bugfixes); **delete after ship** |
-
-**Rules**
-
-- Never push `develop` directly onto `main` — ship via `release/*` → `main` (or hotfix → `main`) only. Do **not** bulk-merge `develop` → `main`; it forks history and breaks post-release sync.
-- Merge `release/*` → `main` with a **merge commit** (not squash) so `main` stays reconcilable with `develop`.
+### Branchmit** (not squash) so `main` stays reconcilable with `develop`.
 - Release sequence: cut `release/*` from latest `develop` → PR into `main` → **tag `v*` on main tip only after merge** → delete `release/*` → Actions syncs `main` → `develop` (`sync-main-to-develop.yml`; opens `chore/sync-develop-after-*` on conflict / branch protection).
 - Keep **`main` an ancestor of `develop`** after every release. Do not use legacy `head=main` → `develop` sync PRs.
 - Do **not** push a production tag from a release/feature branch before it is on `main`.
@@ -439,3 +444,4 @@ hotfix/* ──PR──► main (+ tag) and ──PR──► develop
 - Lead with the conclusion, then details; write complete sentences, not telegraphic fragments.
 - When marking work done, include verification commands and results (or explain why they were not run).
 - Do not pile on unrelated follow-ups; mention out-of-scope issues briefly, do not expand scope unilaterally.
+                                                                                                                                                                                                                                                                                                 \core\src\slice\mod.rs C:\Users\linch\.rustup\toolchains\1.85.0-x86_64-pc-windows-msvc\lib\rustlib\src\rust\library\core\src\slice\index.rs C:\Users\linch\.rustup\toolchains\1.85.0-x86_64-pc-windows-msvc\lib\rustlib\src\rust\library\core\src\slice\cmp.rs C:\Users\linch\.rustup\toolchains\1.85.0-x86_64-pc-windows-msvc\lib\rustlib\src\rust\library\core\src\slice\sort\shared\smallsort.rs C:\Users\linch\.rustup\toolchains\1.85.0-x86_64-pc-windows-msvc\lib\rustlib\src\rust\library\core\src\ptr\mo

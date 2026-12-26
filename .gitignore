@@ -153,3 +153,6 @@ screenshots/
 happyclaw-shots/
 qa-shots/
 .screenshots/
+
+# Windows reserved-name artifact
+dashboard/NUL

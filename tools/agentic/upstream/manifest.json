@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "note": "Upstream tool pins for OpenHands and Orca. Runtimes are installed isolated under .tools/ (gitignored); this manifest is the reproducible contract. Do NOT vendor multi-GB upstream source into the main git repo.",
+  "openhands": {
+    "role": "autonomous single-task agent loop",
+    "license": "MIT",
+    "upstream": "https://github.com/OpenHands/OpenHands",
+    "distribution": "PyPI openhands CLI (TUI)",
+    "pin": "openhands==1.16.0",
+    "python": "3.12",
+    "venv": ".tools/openhands-venv",
+    "entry": "openhands",
+    "acceptance": "python tools/agentic/agent_gate.py quick",
+    "docs": "https://docs.openhands.dev"
+  },
+  "orca": {
+    "role": "parallel worktree agent IDE",
+    "license": "MIT",
+    "upstream": "https://github.com/stablyai/orca",
+    "distribution": "desktop app (macOS / Windows / Linux)",
+    "pin": "latest stable desktop release",
+    "release_api": "https://api.github.com/repos/stablyai/orca/releases/latest",
+    "worktree_helper": "python tools/agentic/orchestrate.py",
+    "worktree_root": ".worktrees",
+    "docs": "https://www.onorca.dev"
+  }
+}

@@ -95,6 +95,15 @@ help:
 	@echo "  typecheck-all    typecheck + typecheck-frontend"
 	@echo "  check-all        lint-all + typecheck-all + test"
 	@echo ""
+	@echo "Agentic workflow targets (OpenHands / Orca shared contract):"
+	@echo "  agent-gate       Full-stack verification gate (SCOPE=all|backend|frontend|i18n|quick)"
+	@echo "  agent-gate-json  Same gate, machine-readable JSON output"
+	@echo "  agent-wt-list    List parallel-agent git worktrees"
+	@echo "  agent-wt-create  Create isolated worktree: make agent-wt-create NAME=foo [BASE=HEAD]"
+	@echo "  agent-wt-remove  Remove worktree: make agent-wt-remove NAME=foo [FORCE=1]"
+	@echo "  agent-bootstrap  Install isolated upstream runtimes (OpenHands CLI)"
+	@echo "  agent-launch     Show launch command for integrated tools (TOOL=openhands|orca)"
+	@echo ""
 	@echo "Utility targets:"
 	@echo "  install-hooks    Point git to .githooks (pre-commit: make all + dashboard build)"
 	@echo "  install          Install Python dev dependencies (alias: install-dev)"
@@ -365,6 +374,45 @@ typecheck-all: typecheck typecheck-frontend
 
 .PHONY: check-all
 check-all: lint-all typecheck-all test
+
+# ─── Agentic workflow (OpenHands + Orca shared contract) ─────────────────────
+# Single verification + worktree-orchestration layer consumed by autonomous
+# agents (OpenHands, Orca-orchestrated CLI agents) and humans alike.
+# See docs/agentic-workflow.md and .agents/skills/ for details.
+
+# These scripts use only the Python stdlib; call python directly via PATH to
+# avoid uv-run-inside-uv-run overhead and MSYS-path issues with native make.
+AGENT_PY   ?= python
+AGENT_GATE := $(AGENT_PY) tools/agentic/agent_gate.py
+AGENT_ORCH := $(AGENT_PY) tools/agentic/orchestrate.py
+SCOPE      ?= all
+
+.PHONY: agent-gate agent-gate-json
+agent-gate:
+	@echo "[agent-gate] scope=$(SCOPE)"
+	$(AGENT_GATE) $(SCOPE)
+
+agent-gate-json:
+	$(AGENT_GATE) $(SCOPE) --json
+
+.PHONY: agent-wt-list agent-wt-create agent-wt-remove
+agent-wt-list:
+	$(AGENT_ORCH) list
+
+agent-wt-create:
+	@test -n "$(NAME)" || (echo "NAME is required"; exit 1)
+	$(AGENT_ORCH) create $(NAME) $(if $(BASE),--base $(BASE),)
+
+agent-wt-remove:
+	@test -n "$(NAME)" || (echo "NAME is required"; exit 1)
+	$(AGENT_ORCH) remove $(NAME) $(if $(FORCE),--force,)
+
+.PHONY: agent-bootstrap agent-launch
+agent-bootstrap:
+	$(AGENT_PY) tools/agentic/bootstrap.py all
+
+agent-launch:
+	$(AGENT_PY) tools/agentic/run.py $(if $(TOOL),$(TOOL),openhands)
 
 # ─── Utilities ───────────────────────────────────────────────────────────────
 
