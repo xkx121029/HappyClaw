@@ -452,6 +452,9 @@ class ThreadRegistry:
     ) -> None:
         self._threads.append_artifacts(thread_id, paths, agent_id=agent_id)
 
+    def save_turn(self, thread_id: str, turn_id: str, data: str, expected: str | None) -> bool:
+        return self._threads.save_turn(thread_id, turn_id, data, expected)
+
     def get_thread(self, thread_id: str) -> ThreadRow | None:
         return self._threads.get(thread_id)
 
@@ -469,6 +472,10 @@ class ThreadRegistry:
 
     def list_threads_for_session(self, *, session_key: str, limit: int = 50) -> list[ThreadRow]:
         return self._threads.list_by_session(session_key=session_key, limit=limit)
+
+    def latest_active_thread(self, *, session_key: str) -> ThreadRow | None:
+        """Most recent conversation on this channel, ignoring empty threads."""
+        return self._threads.latest_active_for_session(session_key=session_key)
 
     def create_thread(
         self,

@@ -201,7 +201,9 @@ class TrajectoryMixin(_ProcessorBase):
 
     async def _trajectory_workspace_files(self, agent_id: str) -> list[str]:
         """Existing memory paths, for harness builds that do not capture the prompt."""
-        from happyclaw.infra.history.trajectory.turn_context import memory_file_order  # noqa: PLC0415
+        from happyclaw.infra.history.trajectory.turn_context import (
+            memory_file_order,  # noqa: PLC0415
+        )
 
         workspace = harness_workspace_for_agent(self._agent_manager, agent_id)
         if workspace is None:

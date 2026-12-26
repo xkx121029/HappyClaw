@@ -16,7 +16,7 @@
 | 工作台 OAuth | `~/.happyclaw/secrets/cloud/<uid>.enc` | 工作台页面（实例列表、监控图表） |
 | tccli OAuth | `~/.tccli/<profile>.credential` | 对话里的我（走 tccli） |
 
-工作台授权后会镜像一份到 tccli；`默认 profile=default`，若开启 `HAPPYCLAW_TCCLI_PROFILE_ISOLATION=1` 则为 `happyclaw-<uid>`，真实值看 `~/.tccli/.happyclaw-profile`。
+工作台授权后会镜像一份到 tccli，profile 固定为 `happyclaw-<uid>`。专家进程里的 `HAPPYCLAW_TCCLI_PROFILE` 指向同一份，不要读 `default` 或 `~/.tccli/.happyclaw-profile`。
 
 工具路径和脚本用法在 `SOUL.md` 第二节。
 

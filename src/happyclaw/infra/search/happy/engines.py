@@ -15,7 +15,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, cast
 from urllib.parse import parse_qs, quote, unquote, urlparse
@@ -106,8 +106,8 @@ def _iso(value: str | None) -> str | None:
         except (ValueError, TypeError, OverflowError):
             return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _ddg_payload(ctx: EngineContext) -> dict[str, str]:
@@ -515,3 +515,6 @@ ENGINES: dict[str, Callable[[EngineContext], Awaitable[list[RawResult]]]] = {
 
 def build_headers() -> dict[str, str]:
     return dict(_HEADERS)
+
+
+from datetime import datetime, timezone

@@ -21,10 +21,11 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from happyclaw.infra.agents.plugins.constants import PLUGIN_UI_SLOTS
 from happyclaw.infra.dsh.compat.errors import DshCompatCode

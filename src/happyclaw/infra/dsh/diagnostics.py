@@ -15,7 +15,7 @@ Records are plain dicts because they are served by the HTTP layer verbatim.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Lock
 from typing import Any
 
@@ -46,7 +46,7 @@ def record_failure(
     """Remember one ``load`` or ``execute`` failure and return the record."""
 
     record = {
-        "at": datetime.now(timezone.utc).isoformat(),
+        "at": datetime.now(UTC).isoformat(),
         "kind": "execute" if kind == "execute" else "load",
         "plugin_id": str(plugin_id or ""),
         "code": str(code or ""),
@@ -91,3 +91,6 @@ __all__ = [
     "record_failure",
     "recent_failures",
 ]
+
+
+from datetime import datetime, timezone

@@ -177,7 +177,7 @@ def _build(
     sandbox_absence: str | None,
     runtime: Mapping[str, RuntimeTools] | None,
 ) -> DshToolBuild:
-    grants = {plugin_id: "host exec grant" for plugin_id in (runtime or {})}
+    grants = dict.fromkeys(runtime or {}, "host exec grant")
     candidates, skipped = discover_dsh_plugins(
         market_root=market_root,
         local_roots=local_roots,
@@ -387,7 +387,7 @@ def _mount_plugin(
         capability=probe,
         hitl=hitl,
         approval=approval,
-        risky_tools={} if is_runtime else ({name: declared for name in exposed_names} if declared else {}),
+        risky_tools={} if is_runtime else (dict.fromkeys(exposed_names, declared) if declared else {}),
         exec_tools=(
             {name: exec_reason(candidate.plugin_id) for name in exposed_names}
             if is_runtime

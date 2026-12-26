@@ -78,7 +78,7 @@ class AutoBackupSettings:
     include_chats: bool = True
 
     @classmethod
-    def from_payload(cls, data: dict[str, Any]) -> "AutoBackupSettings":
+    def from_payload(cls, data: dict[str, Any]) -> AutoBackupSettings:
         return cls(**{k: data[k] for k in cls.__dataclass_fields__ if k in data})
 
     def to_config(self) -> BackupConfig:

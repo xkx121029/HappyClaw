@@ -133,7 +133,11 @@ def apply_cmd(
 )
 def verify_cmd(report_dir: Path | None) -> None:
     """Re-check that every thread and project points at existing data."""
-    from happyclaw.infra.migration.happyclaw_upgrade import scan_install, verify_upgrade, write_plan_reports
+    from happyclaw.infra.migration.happyclaw_upgrade import (
+        scan_install,
+        verify_upgrade,
+        write_plan_reports,
+    )
 
     locale = resolve_cli_locale()
     with open_cli_services() as services:

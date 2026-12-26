@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from happyclaw.i18n import tr
-from happyclaw.infra.connectors.gateway.cli_dirs import resolve_cli_config_key
+from happyclaw.infra.connectors.gateway.cli_dirs import resolve_cli_config_key, scrubbed_environ
 from happyclaw.infra.connectors.gateway.cli_runner import resolve_binary, run_cli
 from happyclaw.infra.utils.paths import PathLayout
 
@@ -176,7 +176,7 @@ def list_tools() -> list[dict[str, Any]]:
 def prepare_env(creds: dict[str, Any]) -> dict[str, str]:
     key = resolve_cli_config_key(creds)
     config_dir = PathLayout.from_env().connector_cli_instance_dir(_KIND, key).resolve()
-    env = {key: value for key, value in os.environ.items() if not key.startswith("AGENTLY_")}
+    env = scrubbed_environ("AGENTLY_")
     # CLI 1.0.18 forces workspace=default when CONFIG_DIR is set, while keychain
     # ignores that directory. Native workspaces isolate both config and keychain.
     env["AGENTLY_WORKSPACE"] = "happyclaw-" + hashlib.sha256(str(config_dir).encode()).hexdigest()[:24]

@@ -34,7 +34,7 @@ class BaoProactiveRow:
     created_at: int
 
     @classmethod
-    def from_row(cls, row: DbRow) -> "BaoProactiveRow":
+    def from_row(cls, row: DbRow) -> BaoProactiveRow:
         return cls(
             id=str(row["id"]),
             user_id=int(row["user_id"]),

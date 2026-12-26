@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from langchain_core.messages import HumanMessage
 from happyclaw_harness.teams.inbox import InboxMessage
 from happyclaw_harness.teams.processor import ReplyEvent
 from happyclaw_harness.teams.util import (
     PeerCall,
 )
+from langchain_core.messages import HumanMessage
 
 from happyclaw.i18n import tr
 from happyclaw.infra.agents.teams.service import is_team_agent
@@ -32,11 +32,11 @@ from happyclaw.infra.agents.teams.room.projection import (
     _apply_edited_files_stamp,
     _assistant_text,
     _edited_files_from_messages,
+    _happyclaw_user_id,
     _history_projection_messages,
     _is_team_system_prompt,
     _message_role,
     _message_tool_calls,
-    _happyclaw_user_id,
     _peer_turn_messages,
     _peer_user_message_id,
     _projected_row_text,

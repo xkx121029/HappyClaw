@@ -1,67 +1,28 @@
-"""End-to-end checks for the bilibili-tool plugin package."""
+"""Path helpers for installed DSH compatibility bundles."""
 
 from __future__ import annotations
 
-import io
-import sys
-import zipfile
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
-import pytest
-
-PLUGIN_DIR = Path(__file__).resolve().parents[2] / "plugins" / "bilibili-tool"
-SKIP = {"rust", "target", "__pycache__"}
+from happyclaw.infra.plugins.profile.market_source import MarketInstallSource
+from happyclaw.infra.utils.paths import PathLayout
 
 
-def _zip() -> bytes:
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for path in sorted(PLUGIN_DIR.rglob("*")):
-            if not path.is_file():
-                continue
-            rel = path.relative_to(PLUGIN_DIR)
-            if any(part in SKIP for part in rel.parts) or path.suffix == ".pyc":
-                continue
-            zf.write(path, arcname=f"bilibili-tool/{rel.as_posix()}")
-    return buf.getvalue()
+def market_root() -> Path:
+    """Unified market install root holding ``dsh/<native>/`` slots."""
+    return PathLayout.from_env().market_dir
 
 
-async def _install(client: Any, auth: dict[str, str]) -> None:
-    response = await client.post(
-        "/api/plugins/upload",
-        files={"file": ("bilibili-tool.zip", _zip(), "application/zip")},
-        headers=auth,
-    )
-    assert response.status_code == 200, response.text
-
-
-async def test_plugin_exposes_sidebar_section_and_pages(env: Any) -> None:
-    client, _srv, auth = env
-    await _install(client, auth)
-
-    listing = await client.get("/api/plugins", headers=auth)
-    assert listing.status_code == 200, listing.text
-    rows = listing.json()
-    row = next(item for item in rows if item["id"] == "bilibili-tool")
-    ui = row["ui"]
-    assert ui["nav"]["id"] == "bilibili"
-    assert ui["nav"]["supported"] is True
-    assert [page["id"] for page in ui["pages"]] == [
-        "workbench",
-        "social",
-        "interactions",
-        "autoloop",
-        "reports",
-        "publish",
-        "account",
-    ]
-    assert all(page["supported"] for page in ui["pages"])
-    assert "bili_search" in ui["invoke"]["tools"]
-    assert "bili_loop_run" in ui["invoke"]["tools"]
-
-    script = await client.get("/api/plugins/bilibili-tool/ui/dist/index.js", headers=auth)
-    assert script.status_code == 200
-    assert "export function setup" in script.text
-
-
+def installed_dirs(root: str | Path | None = None) -> Iterator[Path]:
+    """Yield the ``current`` slot directory of each installed DSH bundle."""
+    base = Path(root) if root is not None else market_root()
+    if not base.is_dir():
+        return
+    try:
+        slots = MarketInstallSource(base).installed_slots()
+    except Exception:
+        return
+    for slot in slots.values():
+        if slot.kind.value == "dsh":
+            yield slot.slot

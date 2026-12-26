@@ -8,9 +8,10 @@ import logging
 import random
 import time
 import uuid
+from collections.abc import Awaitable
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Awaitable
+from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from apscheduler.events import EVENT_JOB_MISSED, JobEvent
@@ -771,7 +772,7 @@ class CronManager:
         """
         if not previous:
             return
-        now = dt.datetime.now(dt.timezone.utc)
+        now = dt.datetime.now(dt.UTC)
         for row in self._repos.cron_repo.list_all(include_disabled=False):
             reference = previous.get(row.cron_id) or row.last_run_at
             if reference is None:

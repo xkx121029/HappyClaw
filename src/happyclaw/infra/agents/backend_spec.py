@@ -120,9 +120,15 @@ class AgentBackendSpecMixin(AgentManagerBase):
         """Resolve :class:`BackendWorkspace` for *row* without a running harness agent."""
         from happyclaw_harness.backends.workspace import BackendWorkspace  # noqa: PLC0415
 
-        from happyclaw.infra.agents.workspace.dir import system_files_path_from_config  # noqa: PLC0415
-        from happyclaw.infra.backend.opensandbox_deps import ensure_opensandbox_deps  # noqa: PLC0415
-        from happyclaw.infra.backend.resolve_backend import resolve_happyclaw_backend  # noqa: PLC0415
+        from happyclaw.infra.agents.workspace.dir import (
+            system_files_path_from_config,  # noqa: PLC0415
+        )
+        from happyclaw.infra.backend.opensandbox_deps import (
+            ensure_opensandbox_deps,  # noqa: PLC0415
+        )
+        from happyclaw.infra.backend.resolve_backend import (
+            resolve_happyclaw_backend,  # noqa: PLC0415
+        )
 
         if cfg is None:
             cfg = self._agent_config_dict(row)

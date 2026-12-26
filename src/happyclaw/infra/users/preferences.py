@@ -317,3 +317,19 @@ def merge_sidebar_nav_json(current_raw: str | None, layout: Any | None) -> str:
         groups, items = validate_sidebar_nav(layout)
         data[PREFERENCES_KEY_SIDEBAR_NAV] = sidebar_nav_to_dict(groups, items)
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+# Ported from Octop v1.0.3
+def get_onboarding_completed_from_json(raw: str | None) -> bool:
+    """True once the user has finished or skipped the dashboard welcome guide."""
+    return parse_preferences_json(raw).get(PREFERENCES_KEY_ONBOARDING_COMPLETED) is True
+
+def merge_onboarding_completed_json(current_raw: str | None, completed: bool) -> str:
+    data = parse_preferences_json(current_raw)
+    if completed:
+        data[PREFERENCES_KEY_ONBOARDING_COMPLETED] = True
+    else:
+        data.pop(PREFERENCES_KEY_ONBOARDING_COMPLETED, None)
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+# Ported from Octop v1.0.3
+PREFERENCES_KEY_ONBOARDING_COMPLETED = "onboarding_completed"

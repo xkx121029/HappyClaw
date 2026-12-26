@@ -6,8 +6,8 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
-from langchain_core.messages import AIMessage
 from happyclaw_harness.teams.processor import ReplyEvent
+from langchain_core.messages import AIMessage
 
 from happyclaw.i18n.domains.stream import format_stream_error
 from happyclaw.infra.agents.teams.service import is_team_agent
@@ -28,9 +28,9 @@ from happyclaw.infra.agents.teams.room.projection import (
     _chat_request_payload,
     _decision_from_messages,
     _ensure_reasoning,
+    _happyclaw_user_id,
     _is_decision_custom,
     _message_is_assistant,
-    _happyclaw_user_id,
     _room_peer_messages,
     _with_speaker,
 )

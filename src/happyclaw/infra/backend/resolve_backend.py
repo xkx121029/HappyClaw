@@ -11,12 +11,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from happyclaw.infra.backend.docker_spec import omit_docker_volumes
 from happyclaw.infra.backend.opensandbox_mkdir import install_opensandbox_fs
 from happyclaw.infra.backend.tos_backend import tos_backend_from_spec
 
 
 def materialize_happyclaw_specs(spec: Any) -> Any:
-    """Replace ``type=tos`` nodes with live backends. Other specs pass through."""
+    """Replace HappyClaw-owned spec nodes with live backends. Other specs pass through."""
     if not isinstance(spec, dict):
         return spec
     kind = str(spec.get("type") or "").lower()
@@ -46,7 +47,7 @@ def resolve_happyclaw_backend(
     from happyclaw_harness.backends import resolve_backend
 
     return resolve_backend(
-        materialize_happyclaw_specs(spec),
+        materialize_happyclaw_specs(omit_docker_volumes(spec)),
         workspace_dir=workspace_dir,
         system_files_path=system_files_path,
     )

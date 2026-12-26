@@ -33,7 +33,11 @@ from happyclaw.infra.agents.threads.fork import fork_dashboard_thread
 from happyclaw.infra.agents.workspace.dir import agent_facing_workspace_dir_from_config
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.gateway.hitl.coordinator import pending_hitl_payload
-from happyclaw.infra.gateway.threads import ThreadRegistry, thread_row_has_messages, thread_visible_to
+from happyclaw.infra.gateway.threads import (
+    ThreadRegistry,
+    thread_row_has_messages,
+    thread_visible_to,
+)
 from happyclaw.infra.history.trajectory.service import TrajectoryService
 from happyclaw.infra.projects.session import QUICK_KIND
 from happyclaw.infra.utils.locale import resolve_request_locale

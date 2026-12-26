@@ -359,7 +359,9 @@ def _profiles_root() -> Path:
 
         return Path(_settings.profiles_dir)
     except Exception:  # noqa: BLE001
-        from happyclaw.infra.utils.browser_media import happyclaw_browser_profiles_dir  # noqa: PLC0415
+        from happyclaw.infra.utils.browser_media import (
+            happyclaw_browser_profiles_dir,  # noqa: PLC0415
+        )
 
         return happyclaw_browser_profiles_dir()
 
