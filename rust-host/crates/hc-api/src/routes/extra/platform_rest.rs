@@ -53,13 +53,6 @@ use crate::routes::compat;
 use crate::routes::extra::admin_writes;
 use crate::state::AppState;
 
-/// `agents/settings/acp.py::_SETTINGS_PREFIX`。
-const ACP_RUNNERS_PREFIX: &str = "acp_runners:user:";
-/// `acp.py::_ALLOWED_PARSE_MODES`。
-const ACP_PARSE_MODES: [&str; 3] = ["call_title", "update_detail", "call_detail"];
-/// `acp.py::_DEFAULT_STDIO_BUFFER`。
-const ACP_DEFAULT_STDIO_BUFFER: i64 = 50 * 1024 * 1024;
-
 /// `providers/codex_apply.py::CODEX_PROVIDER_NAME`。
 const CODEX_PROVIDER_NAME: &str = "openai-codex";
 /// `providers/codex_oauth.py::oauth_token_file`（`paths.root / "codex_oauth.json"`）。
@@ -211,29 +204,12 @@ fn optional_text(object: &Map<String, Value>, key: &str) -> Option<String> {
 
 // ── ACP 全局 runner ─────────────────────────────────────────────────────────
 
-fn acp_settings_key(state: &AppState) -> String {
-    format!("{ACP_RUNNERS_PREFIX}{}", state.owner.id)
-}
-
 fn acp_runners(state: &AppState) -> Result<Map<String, Value>, ApiError> {
-    let stored = state
-        .db
-        .with(|conn| hc_db::settings::get(conn, &acp_settings_key(state)))?
-        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
-    Ok(stored
-        .as_ref()
-        .and_then(|value| value.get("runners"))
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default())
+    super::acp_presets::load_runners(state)
 }
 
 fn save_acp_runners(state: &AppState, runners: &Map<String, Value>) -> Result<(), ApiError> {
-    let payload = json!({ "runners": Value::Object(runners.clone()) }).to_string();
-    state
-        .db
-        .with(|conn| hc_db::settings::put(conn, &acp_settings_key(state), &payload))?;
-    Ok(())
+    super::acp_presets::save_runners(state, runners)
 }
 
 /// `ACPRunnerBody`：缺省字段按 Python 的模型默认值补齐，`tool_parse_mode` 校验。
@@ -242,9 +218,10 @@ fn normalize_acp_runner(object: &Map<String, Value>) -> Result<Value, ApiError> 
         .get("tool_parse_mode")
         .and_then(Value::as_str)
         .unwrap_or("update_detail");
-    if !ACP_PARSE_MODES.contains(&mode) {
+    let modes = super::acp_presets::ACP_PARSE_MODES;
+    if !modes.contains(&mode) {
         return Err(bad_args(format!(
-            "tool_parse_mode must be one of {ACP_PARSE_MODES:?}"
+            "tool_parse_mode must be one of {modes:?}"
         )));
     }
     Ok(json!({
@@ -265,7 +242,7 @@ fn normalize_acp_runner(object: &Map<String, Value>) -> Result<Value, ApiError> 
         "stdio_buffer_limit_bytes": object
             .get("stdio_buffer_limit_bytes")
             .and_then(Value::as_i64)
-            .unwrap_or(ACP_DEFAULT_STDIO_BUFFER),
+            .unwrap_or(super::acp_presets::ACP_DEFAULT_STDIO_BUFFER),
     }))
 }
 
@@ -292,7 +269,7 @@ pub async fn put_acp_runners(
         runners.insert(key, normalize_acp_runner(entry)?);
     }
     save_acp_runners(&state, &runners)?;
-    Ok(Json(json!({ "runners": runners })))
+    Ok(Json(json!({ "runners": acp_runners(&state)? })))
 }
 
 /// `GET /api/acp/{runner_name}`——单个 runner 定义，未定义回 404。
@@ -1231,7 +1208,7 @@ mod tests {
         );
         assert_eq!(
             saved["runners"]["my-runner"]["stdio_buffer_limit_bytes"],
-            ACP_DEFAULT_STDIO_BUFFER
+            crate::routes::extra::acp_presets::ACP_DEFAULT_STDIO_BUFFER
         );
         assert_eq!(saved["runners"]["other"]["args"], json!(["--x"]));
 
@@ -1269,7 +1246,9 @@ mod tests {
             .await
             .expect("clear")
             .0;
-        assert_eq!(cleared["runners"], json!({}));
+        assert!(cleared["runners"].get("my-runner").is_none());
+        assert_eq!(cleared["runners"]["opencode"]["command"], "opencode");
+        assert_eq!(cleared["runners"]["dsh"]["args"], json!(["--profile", "acp"]));
     }
 
     #[tokio::test]

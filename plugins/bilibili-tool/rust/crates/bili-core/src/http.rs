@@ -128,12 +128,41 @@ impl Client {
         form: &[(&str, String)],
         phase: &'static str,
     ) -> BiliResult<Value> {
+        self.post_form_with(url, form, None, phase)
+    }
+
+    /// Like [`post_form`], but overrides `Referer`/`Origin` for legacy `vc` hosts
+    /// that reject requests originating from `www.bilibili.com`.
+    pub fn post_form_with_referer(
+        &self,
+        url: &str,
+        form: &[(&str, String)],
+        referer: &str,
+        phase: &'static str,
+    ) -> BiliResult<Value> {
+        self.post_form_with(url, form, Some(referer), phase)
+    }
+
+    fn post_form_with(
+        &self,
+        url: &str,
+        form: &[(&str, String)],
+        referer: Option<&str>,
+        phase: &'static str,
+    ) -> BiliResult<Value> {
         let body = form
             .iter()
             .map(|(key, value)| format!("{}={}", key, crate::util::url_encode(value)))
             .collect::<Vec<_>>()
             .join("&");
-        let extra = [("Content-Type", "application/x-www-form-urlencoded")];
+        let origin = referer.map(origin_of);
+        let mut extra: Vec<(&str, &str)> = vec![("Content-Type", "application/x-www-form-urlencoded")];
+        if let Some(value) = referer {
+            extra.push(("Referer", value));
+        }
+        if let Some(value) = origin.as_deref() {
+            extra.push(("Origin", value));
+        }
         let result = self.decorate(self.agent.post(url), &extra, |req| req.send_string(&body));
         let text = match result {
             Ok(resp) => resp.into_string().unwrap_or_default(),
@@ -240,6 +269,17 @@ impl Client {
             return Ok(Value::Null);
         }
         Ok(serde_json::from_str(&text).unwrap_or(Value::String(text)))
+    }
+}
+
+/// `https://t.bilibili.com/` → `https://t.bilibili.com`.
+fn origin_of(referer: &str) -> String {
+    match referer.split_once("://") {
+        Some((scheme, rest)) => {
+            let host = rest.split('/').next().unwrap_or(rest);
+            format!("{scheme}://{host}")
+        }
+        None => referer.trim_end_matches('/').to_string(),
     }
 }
 

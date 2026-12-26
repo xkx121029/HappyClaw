@@ -147,6 +147,10 @@ impl Paths {
     pub fn reports_dir(&self) -> PathBuf {
         self.root.join("reports")
     }
+
+    pub fn loop_dir(&self) -> PathBuf {
+        self.root.join("loop")
+    }
 }
 
 fn home_dir() -> PathBuf {

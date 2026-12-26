@@ -82,6 +82,9 @@ function service(name, methods, unsupported) {
   return proxy;
 }
 
+/** Service names the host owns; filled from the real service map below. */
+export const hostServiceNames = new Set();
+
 /**
  * @param {{pluginId: string, rpc: (method: string, params?: object) => Promise<any>, mode?: string}} options
  */
@@ -129,24 +132,23 @@ export function createHostServices({ pluginId, rpc, mode = "runner" }) {
       register: (definition) => {
         if (!definition) return noop;
         const name = String(definition.name || definition.id || "");
+        const handler = definition.handler || definition.execute || definition.run || definition.call;
+        const parameters =
+          definition.parameters || definition.schema || definition.inputSchema || {
+            type: "object",
+            properties: {},
+          };
         tools.push({
           name,
           description: String(definition.description || ""),
-          parameters:
-            definition.parameters || definition.schema || definition.inputSchema || {
-              type: "object",
-              properties: {},
-            },
-          handler: definition.handler || definition.execute || definition.run || definition.call,
+          parameters,
+          handler,
+          definition,
         });
         void rpc("tools.register", {
           name,
           description: String(definition.description || ""),
-          parameters:
-            definition.parameters || definition.schema || definition.inputSchema || {
-              type: "object",
-              properties: {},
-            },
+          parameters,
         });
         return () => {
           const index = tools.findIndex((item) => item.name === name);
@@ -175,7 +177,14 @@ export function createHostServices({ pluginId, rpc, mode = "runner" }) {
 
   const systemPrompt = service(
     "systemPrompt",
-    { section: promptDefs("section"), context: promptDefs("context") },
+    {
+      section: promptDefs("section"),
+      context: promptDefs("context"),
+      // Real DSH packages (``@deepseek-ai/dsh-tools``) consult these; the host
+      // does not assemble tool guidance itself, so they stay inert.
+      tools: () => noop,
+      getSectionOrder: () => 100,
+    },
     unsupported,
   );
 
@@ -465,6 +474,8 @@ export function createHostServices({ pluginId, rpc, mode = "runner" }) {
     attachments,
     agentDefaultModel,
   };
+
+  for (const name of Object.keys(services)) hostServiceNames.add(name);
 
   const state = {
     pluginId,

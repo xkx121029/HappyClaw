@@ -347,6 +347,11 @@ export interface PluginInfo {
   capabilities?: string[];
   ui?: PluginUiDescriptor | null;
   tools?: PluginToolMeta[];
+  /** DSH client bundle endpoint served by `/api/dsh-compat/ui/{native_id}/client.js`. */
+  client_url?: string | null;
+  client_code?: string | null;
+  client_slots?: string[];
+  client_unsupported_slots?: string[];
 }
 
 export interface PluginUiCapabilities {

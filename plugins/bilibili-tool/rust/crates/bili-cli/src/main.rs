@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use bili_core::api::Api;
 use bili_core::error::{BiliError, BiliResult};
 use bili_core::upload::{self, StageArgs};
-use bili_core::{frames, report};
+use bili_core::{autoloop, frames, report, social};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser, Debug)]
@@ -75,19 +75,57 @@ enum Commands {
     },
     /// Write interactions (requires --confirm).
     Interact {
-        /// like | coin | fav | follow | comment
+        /// like | coin | fav | follow | unfollow | share | comment | reply
         action: String,
         bvid: String,
-        /// coin count, comment text, or target uid for follow.
+        /// coin count, comment text, or target uid for follow/unfollow.
         #[arg(long, default_value = "")]
         value: String,
-        /// Target UID for follow.
+        /// Target UID for follow/unfollow.
         #[arg(long)]
         uid: Option<i64>,
         #[arg(long = "folder-id")]
         folder_id: Option<i64>,
+        /// Top-level comment rpid when replying.
+        #[arg(long)]
+        root: Option<i64>,
+        /// Comment rpid being replied to (defaults to --root).
+        #[arg(long)]
+        parent: Option<i64>,
         #[arg(long)]
         confirm: bool,
+    },
+    /// Recommendation feed (rcmd / popular).
+    Feed {
+        #[arg(long, default_value = "rcmd")]
+        source: String,
+        #[arg(long, default_value_t = 12)]
+        limit: usize,
+    },
+    /// Report a watch heartbeat for a video (requires --confirm).
+    Watch {
+        bvid: String,
+        #[arg(long)]
+        cid: Option<i64>,
+        #[arg(long, default_value_t = 30)]
+        seconds: i64,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// Publish or list dynamics.
+    Dynamic {
+        #[command(subcommand)]
+        action: DynamicCommand,
+    },
+    /// Private messages: sessions / messages / send / reply.
+    Dm {
+        #[command(subcommand)]
+        action: DmCommand,
+    },
+    /// Autonomous self-loop: status / config / step / run / reset.
+    Loop {
+        #[command(subcommand)]
+        action: LoopCommand,
     },
     /// Two-phase publishing.
     Upload {
@@ -176,6 +214,90 @@ enum ReportCommand {
     List,
 }
 
+#[derive(Subcommand, Debug)]
+enum DynamicCommand {
+    /// Publish a dynamic (text or up to 9 images, local path or URL).
+    Post {
+        #[arg(long)]
+        content: String,
+        #[arg(long, default_value = "")]
+        images: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// List recent dynamics of a space (defaults to yourself).
+    List {
+        #[arg(long)]
+        uid: Option<i64>,
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum DmCommand {
+    Sessions,
+    Messages {
+        talker_id: i64,
+        #[arg(long, default_value_t = 20)]
+        size: u32,
+    },
+    Send {
+        #[arg(long)]
+        to: i64,
+        #[arg(long)]
+        content: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+    Reply {
+        #[arg(long = "talker-id")]
+        talker_id: i64,
+        #[arg(long)]
+        content: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum LoopCommand {
+    Status,
+    /// Show config, or merge a JSON patch (inline JSON or file path).
+    Config {
+        #[arg(long)]
+        payload: Option<String>,
+        #[arg(long)]
+        file: Option<String>,
+    },
+    /// Run one planned step.
+    Step {
+        #[arg(long)]
+        confirm: bool,
+        #[arg(long = "dry-run")]
+        dry_run: bool,
+    },
+    /// Run several ticks; cycles=0 runs until max-seconds or idle.
+    Run {
+        #[arg(long, default_value_t = 3)]
+        cycles: u32,
+        #[arg(long = "interval-seconds", default_value_t = 15)]
+        interval_seconds: i64,
+        #[arg(long)]
+        confirm: bool,
+        #[arg(long = "dry-run")]
+        dry_run: bool,
+        #[arg(long = "max-seconds", default_value_t = 540)]
+        max_seconds: i64,
+    },
+    Reset {
+        #[arg(long, default_value = "counters")]
+        what: String,
+    },
+    /// Send a tiny prompt to the configured work model.
+    ModelTest,
+}
+
 fn main() {
     let cli = Cli::parse();
     let _ = cli.json;
@@ -222,6 +344,8 @@ fn run(command: Commands) -> BiliResult<serde_json::Value> {
             value,
             uid,
             folder_id,
+            root,
+            parent,
             confirm,
         } => {
             if !confirm {
@@ -230,8 +354,89 @@ fn run(command: Commands) -> BiliResult<serde_json::Value> {
                 ));
             }
             let payload = uid.map(|id| id.to_string()).unwrap_or(value);
-            api.interact(&action, &bvid, &payload, folder_id)
+            api.interact(&action, &bvid, &payload, folder_id, root, parent)
         }
+        Commands::Feed { source, limit } => social::feed(&api, &source, limit),
+        Commands::Watch {
+            bvid,
+            cid,
+            seconds,
+            confirm,
+        } => {
+            if !confirm {
+                return Err(BiliError::usage(
+                    "写操作需要 --confirm；请在页面上二次确认后再调用",
+                ));
+            }
+            social::watch(&api, &bvid, cid, seconds)
+        }
+        Commands::Dynamic { action } => match action {
+            DynamicCommand::Post {
+                content,
+                images,
+                confirm,
+            } => {
+                if !confirm {
+                    return Err(BiliError::usage(
+                        "写操作需要 --confirm；请在页面上二次确认后再调用",
+                    ));
+                }
+                let list: Vec<String> = images
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|item| !item.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                social::dynamic_post(&api, &content, &list)
+            }
+            DynamicCommand::List { uid, limit } => social::dynamic_list(&api, uid, limit),
+        },
+        Commands::Dm { action } => match action {
+            DmCommand::Sessions => social::dm_sessions(&api),
+            DmCommand::Messages { talker_id, size } => social::dm_messages(&api, talker_id, size),
+            DmCommand::Send {
+                to,
+                content,
+                confirm,
+            } => {
+                if !confirm {
+                    return Err(BiliError::usage(
+                        "写操作需要 --confirm；请在页面上二次确认后再调用",
+                    ));
+                }
+                social::dm_send(&api, to, &content)
+            }
+            DmCommand::Reply {
+                talker_id,
+                content,
+                confirm,
+            } => {
+                if !confirm {
+                    return Err(BiliError::usage(
+                        "写操作需要 --confirm；请在页面上二次确认后再调用",
+                    ));
+                }
+                social::dm_send(&api, talker_id, &content)
+            }
+        },
+        Commands::Loop { action } => match action {
+            LoopCommand::Status => autoloop::status(&api),
+            LoopCommand::Config { payload, file } => match (payload, file) {
+                (Some(payload), _) => autoloop::set_config(&api, &payload),
+                (None, Some(path)) => autoloop::set_config(&api, &path),
+                (None, None) => autoloop::config_view(&api),
+            },
+            LoopCommand::Step { confirm, dry_run } => autoloop::step(&api, confirm, dry_run),
+            LoopCommand::Run {
+                cycles,
+                interval_seconds,
+                confirm,
+                dry_run,
+                max_seconds,
+            } => autoloop::run(&api, cycles, interval_seconds, confirm, dry_run, max_seconds),
+            LoopCommand::Reset { what } => autoloop::reset(&api, &what),
+            LoopCommand::ModelTest => autoloop::model_test(&api),
+        },
         Commands::Upload { action } => match action {
             UploadCommand::Stage {
                 file,

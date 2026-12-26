@@ -10,6 +10,7 @@ members = [
     "crates/hc-gateway",
     "crates/hc-tools",
     "crates/hc-knowledge",
+    "crates/hc-memory",
     "crates/hc-ops",
     "crates/hc-native",
     "crates/hc-api",
@@ -33,6 +34,7 @@ hc-cron = { path = "crates/hc-cron" }
 hc-gateway = { path = "crates/hc-gateway" }
 hc-tools = { path = "crates/hc-tools" }
 hc-knowledge = { path = "crates/hc-knowledge" }
+hc-memory = { path = "crates/hc-memory" }
 hc-ops = { path = "crates/hc-ops" }
 hc-native = { path = "crates/hc-native" }
 hc-api = { path = "crates/hc-api" }

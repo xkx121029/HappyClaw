@@ -67,20 +67,6 @@ const PHONE_ACCESS_KEY: &str = "phone_access";
 const LAN_BIND_HOST: &str = "0.0.0.0";
 const LOOPBACK_BIND_HOST: &str = "127.0.0.1";
 
-/// `agents/settings/acp.py::_SETTINGS_PREFIX` / `_HIDDEN_RUNNERS` / 内置 runner。
-const ACP_RUNNERS_PREFIX: &str = "acp_runners:user:";
-const ACP_PARSE_MODES: [&str; 3] = ["call_title", "update_detail", "call_detail"];
-const ACP_DEFAULT_STDIO_BUFFER: i64 = 50 * 1024 * 1024;
-const ACP_BUILTIN_RUNNERS: [&str; 7] = [
-    "opencode",
-    "codebuddy",
-    "claude_code",
-    "codex",
-    "kimi_code",
-    "cursor_cli",
-    "pi",
-];
-
 /// `voice/manager.py::_KEY_STT` / `_KEY_TTS`。
 const ACTIVE_STT_KEY: &str = "active_stt_provider";
 const ACTIVE_TTS_KEY: &str = "active_tts_provider";
@@ -1121,27 +1107,12 @@ pub async fn rotate_phone_token(State(state): State<AppState>) -> Result<Json<Va
 
 // ── ACP runner ──────────────────────────────────────────────────────────────
 
-fn acp_settings_key(state: &AppState) -> String {
-    format!("{ACP_RUNNERS_PREFIX}{}", state.owner.id)
-}
-
 fn acp_runners(state: &AppState) -> Result<Map<String, Value>, ApiError> {
-    let stored = json_setting(state, &acp_settings_key(state))?;
-    let runners = stored
-        .as_ref()
-        .and_then(|value| value.get("runners"))
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    Ok(runners)
+    super::acp_presets::load_runners(state)
 }
 
 fn save_acp_runners(state: &AppState, runners: &Map<String, Value>) -> Result<(), ApiError> {
-    write_setting(
-        state,
-        &acp_settings_key(state),
-        &json!({ "runners": Value::Object(runners.clone()) }),
-    )
+    super::acp_presets::save_runners(state, runners)
 }
 
 /// `ACPRunnerBody`：缺省字段按 Python 的模型默认值补齐，`tool_parse_mode` 校验。
@@ -1150,9 +1121,10 @@ fn normalize_acp_runner(object: &Map<String, Value>) -> Result<Value, ApiError> 
         .get("tool_parse_mode")
         .and_then(Value::as_str)
         .unwrap_or("update_detail");
-    if !ACP_PARSE_MODES.contains(&mode) {
+    let modes = super::acp_presets::ACP_PARSE_MODES;
+    if !modes.contains(&mode) {
         return Err(bad_args(format!(
-            "tool_parse_mode must be one of {ACP_PARSE_MODES:?}"
+            "tool_parse_mode must be one of {modes:?}"
         )));
     }
     Ok(json!({
@@ -1173,7 +1145,7 @@ fn normalize_acp_runner(object: &Map<String, Value>) -> Result<Value, ApiError> 
         "stdio_buffer_limit_bytes": object
             .get("stdio_buffer_limit_bytes")
             .and_then(Value::as_i64)
-            .unwrap_or(ACP_DEFAULT_STDIO_BUFFER),
+            .unwrap_or(super::acp_presets::ACP_DEFAULT_STDIO_BUFFER),
     }))
 }
 
@@ -1201,7 +1173,7 @@ pub async fn delete_acp_runner(
     Path(runner_name): Path<String>,
 ) -> Result<StatusCode, ApiError> {
     let name = runner_name.trim().to_string();
-    if ACP_BUILTIN_RUNNERS.contains(&name.as_str()) {
+    if super::acp_presets::is_builtin_runner(&name) {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "FORBIDDEN",
@@ -2078,9 +2050,12 @@ mod tests {
         assert_eq!(saved["command"], "my-acp");
         assert_eq!(saved["args"], json!(["serve"]));
         assert_eq!(saved["tool_parse_mode"], "update_detail");
-        assert_eq!(saved["stdio_buffer_limit_bytes"], ACP_DEFAULT_STDIO_BUFFER);
+        assert_eq!(
+            saved["stdio_buffer_limit_bytes"],
+            crate::routes::extra::acp_presets::ACP_DEFAULT_STDIO_BUFFER
+        );
 
-        let key = format!("{ACP_RUNNERS_PREFIX}{}", state.owner.id);
+        let key = format!("acp_runners:user:{}", state.owner.id);
         let stored = json_setting(&state, &key).unwrap().unwrap();
         assert_eq!(stored["runners"]["my-runner"]["command"], "my-acp");
 

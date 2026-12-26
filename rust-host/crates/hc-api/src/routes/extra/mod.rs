@@ -11,6 +11,7 @@
 //!   answers the documented empty/default state instead of faking rows.
 //! * Every handler gets at least one `#[cfg(test)]` assertion.
 
+pub mod acp_presets;
 pub mod admin_misc;
 pub mod admin_writes;
 pub mod agent_config_writes;

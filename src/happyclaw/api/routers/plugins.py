@@ -336,15 +336,27 @@ async def list_unified_plugins(
         )
 
     dsh_enabled = compat_enabled()
+    from happyclaw.infra.dsh.compat.registry import get_registry  # noqa: PLC0415
+
+    registry = get_registry() if dsh_enabled else None
     for row in _dsh_rows(server):
         plugin_id = str(row.get("plugin_id") or "")
+        native_id = plugin_id[4:] if plugin_id.startswith("dsh:") else plugin_id
         runtime_raw = row.get("runtime")
         runtime: dict[str, Any] = runtime_raw if isinstance(runtime_raw, dict) else {}
         agent_enabled = agent_plugin_enabled(plugins_cfg, plugin_id)
+        # The browser half of a DSH bundle is a ``__ModuleLoader__`` script the
+        # Dashboard mounts through the DSH client bridge. Report it (and the
+        # slots it asks for) so the frontend can load it with the host half.
+        state = registry.state(plugin_id) if registry is not None else None
+        client = state.client if state is not None else None
+        client_servable = bool(
+            client is not None and client.exists and client.shape == "module-loader"
+        )
         rows.append(
             {
                 "id": plugin_id,
-                "native_id": plugin_id[4:] if plugin_id.startswith("dsh:") else plugin_id,
+                "native_id": native_id,
                 "source": "dsh",
                 "name": row.get("name"),
                 "version": row.get("version"),
@@ -360,6 +372,14 @@ async def list_unified_plugins(
                 "reason": runtime.get("reason") or "",
                 "install_dir": row.get("install_dir"),
                 "source_url": row.get("source_url"),
+                "client_url": (
+                    f"/api/dsh-compat/ui/{native_id}/client.js" if client_servable else None
+                ),
+                "client_code": client.code if client is not None else None,
+                "client_slots": list(client.mapped_slots) if client is not None else [],
+                "client_unsupported_slots": (
+                    list(client.unsupported_slots) if client is not None else []
+                ),
             }
         )
 

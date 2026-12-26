@@ -1,25 +1,44 @@
 /**
- * Persistent host for one DSH bundle.
+ * Persistent host for one DSH bundle, running the real DSH kernel in-process.
  *
  * Protocol: newline-delimited JSON on stdin/stdout.
  *   Python -> runner: {id, method, params}
  *   runner -> Python: {id, ok, result} | {id, ok:false, error}
  *   runner -> Python: {event:"ready"|"log"|"unsupported", ...}
  *
- * The bundle runs in this process only. A crash is observed by Python as a
- * process exit and marked on that plugin alone.
+ * The bundle is mounted into a real ``@deepseek-ai/cordis`` context created by
+ * :mod:`kernel.mjs`; no ``dsh`` process is spawned. The bundle runs in this
+ * process only. A crash is observed by Python as a process exit and marked on
+ * that plugin alone.
  */
 
 import { createInterface } from "node:readline";
 import { register as registerModuleHooks } from "node:module";
 import { pathToFileURL } from "node:url";
-import { Context, hostServiceNames } from "./cordis-lite.mjs";
-import { createHostServices, renderPromptEntries, SERVICE_GAPS } from "./host-services.mjs";
+import {
+  createHostServices,
+  hostServiceNames,
+  renderPromptEntries,
+  SERVICE_GAPS,
+} from "./host-services.mjs";
+import { createKernel } from "./kernel.mjs";
+import { installCjsHooks } from "./loader-hooks.mjs";
 
-// Host packages such as ``@deepseek-ai/dsh-tools`` only exist inside DSH.
-// Install the resolver hook before any bundle import so those specifiers fall
-// back to the local compatibility modules instead of failing the mount.
+// Host packages such as ``@deepseek-ai/dsh-tools`` resolve to the vendored
+// kernel closure. Install the resolver hooks before any bundle import.
 registerModuleHooks("./loader-hooks.mjs", import.meta.url);
+installCjsHooks();
+
+// stdout is the JSON-RPC channel; plugin logging must never corrupt it.
+for (const method of ["log", "info", "debug", "trace"]) {
+  console[method] = (...args) => {
+    try {
+      process.stderr.write(`[plugin] ${args.map(String).join(" ")}\n`);
+    } catch {
+      /* the parent is gone */
+    }
+  };
+}
 
 const pending = new Map();
 let nextId = 1;
@@ -66,11 +85,44 @@ function rpc(method, params) {
 
 const services = createHostServices({ pluginId: process.argv[2] || "dsh:unknown", rpc });
 const { state } = services;
-const ctx = new Context({ services: services.services });
+const { ctx, info: kernel } = createKernel({ services: services.services });
 
 let moduleRef = null;
+let pluginRef = null;
 let mountError = null;
 let mounted = false;
+
+/** Cordis built-ins mixed onto ``ctx``; never reported as plugin publications. */
+const CORDIS_BUILTINS = new Set([
+  "reflect",
+  "registry",
+  "events",
+  "logger",
+  "fiber",
+  "get",
+  "set",
+  "provide",
+  "accessor",
+  "mixin",
+  "inject",
+  "plugin",
+  "on",
+  "once",
+  "parallel",
+  "emit",
+  "serial",
+  "bail",
+  "waterfall",
+  "runtime",
+  "effect",
+]);
+
+function declaredInject(plugin, mod) {
+  const raw = plugin?.inject ?? mod?.inject;
+  if (Array.isArray(raw)) return raw.map(String);
+  if (raw && typeof raw === "object") return Object.keys(raw);
+  return [];
+}
 
 async function mount(params) {
   if (mounted) return { already: true };
@@ -85,33 +137,56 @@ async function mount(params) {
       error: String(error && error.stack ? error.stack : error).slice(-2400),
     };
   }
-  const declared = Array.isArray(moduleRef.inject) ? moduleRef.inject : [];
-  // ``services`` is a Proxy that fabricates a stub for any unknown name, so
-  // membership is meaningless. Only services the host really implements count.
-  const missing = declared.filter((name) => !hostServiceNames.has(String(name).split(".")[0]));
+  // CJS bundles surface their exports on ``default``; ESM bundles export
+  // ``apply`` directly. A function export is itself a Cordis plugin.
+  let plugin = moduleRef;
+  if (!(typeof moduleRef === "function" || typeof moduleRef.apply === "function")) {
+    plugin = moduleRef.default ?? moduleRef;
+  }
+  if (!(typeof plugin === "function" || (plugin && typeof plugin.apply === "function"))) {
+    return { ok: false, code: "ENTRY_SHAPE", exports: Object.keys(moduleRef).slice(0, 40) };
+  }
+  pluginRef = plugin;
+  const declared = declaredInject(plugin, moduleRef);
+  // ``services`` is a plain map of host services; only names the host really
+  // implements count as satisfied.
+  const missing = declared.filter((name) => !hostServiceNames.has(name.split(".")[0]));
   // Services that exist only to refuse get a reason code up front, so a plugin
   // that mounts fine but cannot schedule/upload is reported honestly.
   for (const name of declared) {
-    const base = String(name).split(".")[0];
+    const base = name.split(".")[0];
     const gap = SERVICE_GAPS[base];
     if (gap) state.unsupported.add(`service:${base}:${gap.code}`);
   }
-  if (typeof moduleRef.apply !== "function" && typeof moduleRef.default !== "function") {
-    return { ok: false, code: "ENTRY_SHAPE", exports: Object.keys(moduleRef).slice(0, 40) };
-  }
+  const config = plugin.Config ? {} : undefined;
+  const settleMs = Math.max(0, Number(params.settleMs) || 250);
   try {
-    ctx.plugin(moduleRef, moduleRef.Config ? {} : undefined);
+    const fiber = ctx.plugin(plugin, config);
+    const outcome = await Promise.race([
+      Promise.resolve(fiber).then(
+        () => "ready",
+        (error) => {
+          mountError = String(error && error.stack ? error.stack : error).slice(-2400);
+          return "failed";
+        },
+      ),
+      new Promise((resolve) => setTimeout(() => resolve("settled"), settleMs)),
+    ]);
+    if (outcome === "failed") {
+      const code = /is not a function/.test(mountError || "") ? "SIGNATURE_MISMATCH" : "RUNTIME_THROW";
+      return { ok: false, code, error: mountError, missing, unsupported: [...state.unsupported] };
+    }
   } catch (error) {
     mountError = String(error && error.stack ? error.stack : error).slice(-2400);
     const code = /is not a function/.test(mountError) ? "SIGNATURE_MISMATCH" : "RUNTIME_THROW";
     return { ok: false, code, error: mountError, missing, unsupported: [...state.unsupported] };
   }
-  await new Promise((resolve) => setTimeout(resolve, Number(params.settleMs) || 250));
   return {
     ok: true,
     code: missing.length ? "MISSING_API" : "OK",
-    name: moduleRef.name || null,
+    name: plugin.name || moduleRef.name || null,
     missing,
+    kernel,
     published: describePublished(),
     routes: state.routes.map(({ kind, path }) => ({ kind, path })),
     tools: state.tools.map(({ name, description }) => ({ name, description })).filter((item) => item.name),
@@ -122,10 +197,14 @@ async function mount(params) {
 
 function describePublished() {
   const out = {};
-  for (const [key, value] of ctx.registry.entries()) {
-    // ``services`` here is the ``{services, state}`` wrapper, so membership
-    // must be checked against the real host service names.
-    if (hostServiceNames.has(key)) continue;
+  for (const key of Object.keys(ctx.reflect?.props || {})) {
+    if (hostServiceNames.has(key) || CORDIS_BUILTINS.has(key)) continue;
+    let value;
+    try {
+      value = ctx.get(key, false);
+    } catch {
+      value = undefined;
+    }
     if (value === null || typeof value !== "object") {
       out[key] = safe(value);
     } else {
@@ -231,7 +310,19 @@ async function handleToolCall(params) {
     return { ok: false, code: "DSH_TOOL_NOT_CALLABLE", name: params.name };
   }
   try {
-    const value = await handler(params.args || {}, { pluginId: state.pluginId, cwd: process.cwd() });
+    // Real ``defineTool`` tools validate their own arguments and expect an
+    // execution context with an AbortSignal; plain handlers ignore extras.
+    const controller = new AbortController();
+    const exec = {
+      pluginId: state.pluginId,
+      cwd: process.cwd(),
+      toolCallId: params.toolCallId || `happyclaw-${Date.now()}`,
+      signal: controller.signal,
+      abortSignal: controller.signal,
+      agent: { id: "happyclaw", cwd: process.cwd() },
+      session: {},
+    };
+    const value = await handler(params.args || {}, exec);
     return { ok: true, result: safe(value) };
   } catch (error) {
     return { ok: false, code: "DSH_TOOL_THROW", message: String(error && error.stack ? error.stack : error).slice(-2000) };
@@ -257,7 +348,14 @@ async function dispatch(message) {
         unsupported: [...state.unsupported],
       };
     } else if (method === "event.emit") {
-      result = { handled: ctx.emit(String((params && params.name) || ""), ...((params && params.args) || [])) };
+      const name = String((params && params.name) || "");
+      const args = (params && params.args) || [];
+      try {
+        ctx.emit(name, ...args);
+      } catch (error) {
+        state.unsupported.add(`event:${name}:${String(error && error.message ? error.message : error).slice(0, 120)}`);
+      }
+      result = { handled: true };
     } else if (method === "jobs.run") {
       result = await state.runJob(String((params && params.name) || ""));
     } else if (method === "jobs.list") {
@@ -268,6 +366,7 @@ async function dispatch(message) {
     } else if (method === "state") {
       result = {
         mounted: true,
+        kernel,
         published: describePublished(),
         tools: state.tools.map(({ name }) => name),
         prompts: state.prompts.map(({ name, kind }) => ({ name, kind })),
@@ -322,4 +421,4 @@ process.on("unhandledRejection", (error) => {
   send({ event: "fatal", code: "RUNTIME_THROW", error: String(error && error.stack ? error.stack : error) });
 });
 
-send({ event: "boot", pid: process.pid });
+send({ event: "boot", pid: process.pid, kernel: kernel.name, kernelVersion: kernel.version });

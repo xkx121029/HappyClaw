@@ -142,6 +142,8 @@ include = [
     "src/happyclaw/infra/agents/subagents/library/**/*",
     "src/happyclaw/infra/agents/subagents/divisions.json",
     "src/happyclaw/infra/control/desktop/scripts/**/*",
+    # In-process DSH kernel runner + vendored @deepseek-ai packages.
+    "src/happyclaw/infra/dsh/compat/node/**/*",
 ]
 artifacts = [
     "src/happyclaw/dashboard/**/*",

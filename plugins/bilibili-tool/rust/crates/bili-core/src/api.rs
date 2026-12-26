@@ -57,7 +57,11 @@ impl Api {
         Ok(keys)
     }
 
-    fn wbi_url(&self, endpoint: &str, mut pairs: Vec<(&str, String)>) -> BiliResult<String> {
+    pub(crate) fn wbi_url(
+        &self,
+        endpoint: &str,
+        mut pairs: Vec<(&str, String)>,
+    ) -> BiliResult<String> {
         let keys = self.keys()?;
         pairs.retain(|(_, value)| !value.is_empty());
         let query = keys.sign(&pairs);
@@ -463,13 +467,15 @@ impl Api {
         }))
     }
 
-    /// Write interaction. `action` ∈ like / coin / fav / follow / comment.
+    /// Write interaction. `action` ∈ like / coin / fav / follow / share / unfollow / comment / reply.
     pub fn interact(
         &self,
         action: &str,
         bvid: &str,
         value: &str,
         folder_id: Option<i64>,
+        root: Option<i64>,
+        parent: Option<i64>,
     ) -> BiliResult<Value> {
         self.client.require_csrf("interact")?;
         match action {
@@ -525,28 +531,43 @@ impl Api {
                     json!({"action": "fav", "bvid": bvid, "aid": aid, "folder_id": folder, "upstream": data.get("data").cloned()}),
                 )
             }
-            "follow" => {
+            "share" => {
+                let (aid, bvid) = self.resolve_aid(bvid)?;
+                let data = self.client.post_form(
+                    &format!("{API_BASE}/x/web-interface/share/add"),
+                    &[
+                        ("aid", aid.to_string()),
+                        ("bvid", bvid.clone()),
+                        ("jsonp", "jsonp".to_string()),
+                        ("csrf", self.client.csrf.clone()),
+                    ],
+                    "interact",
+                )?;
+                Ok(json!({"action": "share", "bvid": bvid, "aid": aid, "upstream": data.get("data").cloned()}))
+            }
+            "follow" | "unfollow" => {
                 let mid = if !value.is_empty() {
                     value.parse::<i64>().unwrap_or(0)
                 } else {
                     as_i64(&self.video(bvid)?["owner"]["mid"])
                 };
                 if mid <= 0 {
-                    return Err(BiliError::usage("关注需要 --uid"));
+                    return Err(BiliError::usage("关注/取关需要 --uid"));
                 }
+                let act = if action == "follow" { "1" } else { "2" };
                 let data = self.client.post_form(
                     &format!("{API_BASE}/x/relation/modify"),
                     &[
                         ("fid", mid.to_string()),
-                        ("act", "1".to_string()),
+                        ("act", act.to_string()),
                         ("re_src", "11".to_string()),
                         ("csrf", self.client.csrf.clone()),
                     ],
                     "interact",
                 )?;
-                Ok(json!({"action": "follow", "mid": mid, "upstream": data.get("data").cloned()}))
+                Ok(json!({"action": action, "mid": mid, "upstream": data.get("data").cloned()}))
             }
-            "comment" => {
+            "comment" | "reply" => {
                 let message = value.trim();
                 if message.is_empty() {
                     return Err(BiliError::usage("评论内容不能为空"));
@@ -555,19 +576,34 @@ impl Api {
                     return Err(BiliError::usage("评论超过 1000 字上限"));
                 }
                 let (aid, bvid) = self.resolve_aid(bvid)?;
+                let mut form: Vec<(&str, String)> = vec![
+                    ("oid", aid.to_string()),
+                    ("type", "1".to_string()),
+                    ("message", message.to_string()),
+                    ("csrf", self.client.csrf.clone()),
+                ];
+                if action == "reply" {
+                    let root_id = root.or(parent).unwrap_or(0);
+                    if root_id <= 0 {
+                        return Err(BiliError::usage("回复评论需要 --root 或 --parent"));
+                    }
+                    form.push(("root", root_id.to_string()));
+                    form.push(("parent", parent.unwrap_or(root_id).to_string()));
+                }
                 let data = self.client.post_form(
                     &format!("{API_BASE}/x/v2/reply/add"),
-                    &[
-                        ("oid", aid.to_string()),
-                        ("type", "1".to_string()),
-                        ("message", message.to_string()),
-                        ("csrf", self.client.csrf.clone()),
-                    ],
+                    &form,
                     "interact",
                 )?;
-                Ok(
-                    json!({"action": "comment", "bvid": bvid, "aid": aid, "rpid": data.pointer("/data/rpid").cloned(), "upstream": data.get("data").cloned()}),
-                )
+                Ok(json!({
+                    "action": action,
+                    "bvid": bvid,
+                    "aid": aid,
+                    "root": root,
+                    "parent": parent,
+                    "rpid": data.pointer("/data/rpid").cloned(),
+                    "upstream": data.get("data").cloned()
+                }))
             }
             other => Err(BiliError::usage(format!("未知互动动作: {other}"))),
         }

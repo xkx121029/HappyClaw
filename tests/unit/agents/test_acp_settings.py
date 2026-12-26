@@ -43,6 +43,32 @@ def test_load_defaults_include_codebuddy(
     assert runners["pi"]["command"] == "npx"
     assert runners["pi"]["args"] == ["-y", "pi-acp"]
     assert "qwen_code" not in runners
+    assert runners["gemini_cli"]["command"] == "gemini"
+    assert runners["gemini_cli"]["args"] == ["--acp"]
+    assert runners["copilot_cli"]["args"] == ["--acp", "--stdio"]
+    assert runners["qoder_cli"]["args"] == ["--acp"]
+    assert runners["kiro_cli"]["command"] == "kiro-cli"
+    assert runners["kiro_cli"]["args"] == ["acp"]
+    assert runners["junie_cli"]["args"] == ["--acp", "true"]
+    assert runners["auggie"]["args"] == ["--acp"]
+    assert runners["goose"]["args"] == ["acp"]
+    assert runners["openhands"]["args"] == ["acp"]
+    assert runners["mistral_vibe"]["command"] == "vibe-acp"
+    assert runners["dsh"]["args"] == ["--profile", "acp"]
+    for name in (
+        "gemini_cli",
+        "copilot_cli",
+        "qoder_cli",
+        "kiro_cli",
+        "junie_cli",
+        "auggie",
+        "goose",
+        "openhands",
+        "mistral_vibe",
+        "dsh",
+    ):
+        assert runners[name]["enabled"] is False
+        assert runners[name]["trusted"] is True
 
 
 def test_save_and_load_round_trip(acp_store: tuple[ACPSettingsStore, AgentRepo, int]) -> None:

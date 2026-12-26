@@ -156,3 +156,7 @@ qa-shots/
 
 # Windows reserved-name artifact
 dashboard/NUL
+
+# Vendored real DSH kernel packages (tracked despite global node_modules/ ignore)
+!src/happyclaw/infra/dsh/compat/node/vendor/
+!src/happyclaw/infra/dsh/compat/node/vendor/**

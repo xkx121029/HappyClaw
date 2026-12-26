@@ -35,6 +35,16 @@ Legacy per-agent `config_json.acp.runners` is migrated to the user-global store 
 | `kimi_code` | `kimi` | `acp` |
 | `cursor_cli` | `agent` | `acp` |
 | `pi` | `npx` | `-y`, `pi-acp` |
+| `gemini_cli` | `gemini` | `--acp` |
+| `copilot_cli` | `copilot` | `--acp`, `--stdio` |
+| `qoder_cli` | `qoder` | `--acp` |
+| `kiro_cli` | `kiro-cli` | `acp` |
+| `junie_cli` | `junie` | `--acp`, `true` |
+| `auggie` | `auggie` | `--acp` |
+| `goose` | `goose` | `acp` |
+| `openhands` | `openhands` | `acp` |
+| `mistral_vibe` | `vibe-acp` | — |
+| `dsh` | `dsh` | `--profile`, `acp` |
 
 Install the CLI on the host where `happyclaw run` executes, ensure it is on `PATH` (or set an absolute `command` in the runner drawer). Built-in runners cannot be deleted; custom runners can be added from **Add runner**.
 

@@ -35,6 +35,66 @@ _HAPPYCLAW_BUILTIN_RUNNERS: dict[str, dict[str, Any]] = {
         "trusted": True,
         "tool_parse_mode": "update_detail",
     },
+    "gemini_cli": {
+        "command": "gemini",
+        "args": ["--acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "copilot_cli": {
+        "command": "copilot",
+        "args": ["--acp", "--stdio"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "qoder_cli": {
+        "command": "qoder",
+        "args": ["--acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "kiro_cli": {
+        "command": "kiro-cli",
+        "args": ["acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "junie_cli": {
+        "command": "junie",
+        "args": ["--acp", "true"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "auggie": {
+        "command": "auggie",
+        "args": ["--acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "goose": {
+        "command": "goose",
+        "args": ["acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "openhands": {
+        "command": "openhands",
+        "args": ["acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "mistral_vibe": {
+        "command": "vibe-acp",
+        "args": [],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
+    "dsh": {
+        "command": "dsh",
+        "args": ["--profile", "acp"],
+        "trusted": True,
+        "tool_parse_mode": "update_detail",
+    },
 }
 
 

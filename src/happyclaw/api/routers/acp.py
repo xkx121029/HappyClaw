@@ -22,7 +22,25 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _BUILTIN_RUNNERS = frozenset(
-    {"opencode", "codebuddy", "claude_code", "codex", "kimi_code", "cursor_cli", "pi"}
+    {
+        "opencode",
+        "codebuddy",
+        "claude_code",
+        "codex",
+        "kimi_code",
+        "cursor_cli",
+        "pi",
+        "gemini_cli",
+        "copilot_cli",
+        "qoder_cli",
+        "kiro_cli",
+        "junie_cli",
+        "auggie",
+        "goose",
+        "openhands",
+        "mistral_vibe",
+        "dsh",
+    }
 )
 _ALLOWED_PARSE_MODES = frozenset({"call_title", "update_detail", "call_detail"})
 _DEFAULT_STDIO_BUFFER = 50 * 1024 * 1024
@@ -208,7 +226,9 @@ async def delete_global_acp_runner(
     server: Any = Depends(get_server),
 ) -> None:
     if runner_name in _BUILTIN_RUNNERS:
-        raise HappyClawError(ErrorCode.FORBIDDEN, f"built-in runner {runner_name!r} cannot be deleted")
+        raise HappyClawError(
+            ErrorCode.FORBIDDEN, f"built-in runner {runner_name!r} cannot be deleted"
+        )
     registry = _registry(server)
     runners = registry.acp_settings.load_runners(user.id)
     if runner_name not in runners:

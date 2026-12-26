@@ -12,7 +12,6 @@ on app exit.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import shutil
@@ -66,6 +65,7 @@ class PluginState:
     jobs: dict[str, Any] = field(default_factory=dict)
     attempts: list[float] = field(default_factory=list)
     toolchain: dict[str, Any] = field(default_factory=dict)
+    kernel: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         published = dict(self.published)
@@ -93,6 +93,7 @@ class PluginState:
                 "entry_shape": self.facts.entry_shape,
                 "ctx": list(self.facts.host_ctx),
                 "toolchain": self.toolchain,
+                "kernel": self.kernel,
             },
             "client": {
                 **self.client.to_dict(),
@@ -102,50 +103,9 @@ class PluginState:
         }
 
 
-def _market_root() -> Path:
-    raw = os.environ.get("HAPPYCLAW_DSH_MARKET_ROOT", "").strip()
-    if raw:
-        return Path(raw).expanduser()
-    try:
-        from happyclaw.infra.plugins.market import default_market_root
-
-        return default_market_root()
-    except Exception:  # pragma: no cover - fallback for isolated tests
-        return Path.home() / ".octop" / "market"
-
-
-def _installed_dirs(root: Path) -> list[Path]:
-    base = root / "dsh" if (root / "dsh").is_dir() else root
-    found: list[Path] = []
-    if not base.is_dir():
-        return found
-    try:
-        natives = sorted(base.iterdir(), key=lambda item: item.name)
-    except OSError:
-        return found
-    for native in natives:
-        if not native.is_dir() or native.name.startswith("."):
-            continue
-        current = None
-        ledger = native / "index.json"
-        try:
-            data = json.loads(ledger.read_text(encoding="utf-8"))
-            version = (data.get("current") or {}).get("version")
-            if isinstance(version, str):
-                current = native / version
-        except (OSError, json.JSONDecodeError):
-            current = None
-        if current is not None and (current / "package.json").is_file():
-            found.append(current)
-            continue
-        candidates = sorted(
-            (item for item in native.iterdir() if item.is_dir() and (item / "package.json").is_file()),
-            key=lambda item: item.stat().st_mtime,
-            reverse=True,
-        )
-        if candidates:
-            found.append(candidates[0])
-    return found
+# Kept as module-level aliases: callers (and tests) patch these names here.
+from happyclaw.infra.dsh.compat.paths import installed_dirs as _installed_dirs  # noqa: E402
+from happyclaw.infra.dsh.compat.paths import market_root as _market_root  # noqa: E402
 
 
 def _native_of(plugin_id: str) -> str:
@@ -338,6 +298,7 @@ class DshCompatRegistry:
             state.prompts = list(result.get("prompts") or [])
             state.routes = list(result.get("routes") or [])
             state.unsupported = list(result.get("unsupported") or ())
+            state.kernel = dict(result.get("kernel") or {})
             scheduler.start()
             logger.info(
                 "DSH compat mounted %s: tools=%d prompts=%d routes=%d",
@@ -530,11 +491,13 @@ class DshCompatRegistry:
         for state in states:
             if state.scheduler is not None:
                 state.jobs = state.scheduler.snapshot()
+        mounted_kernel = next((state.kernel for state in states if state.kernel), {})
         return {
             "enabled": enabled,
             "allow": sorted(allowed_plugins()),
             "node": self._node_binary(),
             "host_slots": list(HOST_SLOTS),
+            "kernel": mounted_kernel or {"name": "@deepseek-ai/cordis", "mode": "in-process"},
             "plugins": [state.to_dict() for state in states],
         }
 

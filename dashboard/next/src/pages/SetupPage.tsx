@@ -13,10 +13,10 @@ import {
   HardDrive,
   KeyRound,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { agentsApi } from "@/api/agents";
-import { useResizableWidth } from "@/hooks/useResizableWidth";
 import {
   modelsApi,
   type FetchedModel,
@@ -51,6 +51,10 @@ const STEPS = [
   "done",
 ] as const;
 type Step = (typeof STEPS)[number];
+
+const cap = (value: string) => `${value[0].toUpperCase()}${value.slice(1)}`;
+const stepTitleKey = (step: Step) => `setup.step${cap(step)}`;
+const stepHintKey = (step: Step) => `setup.hint${cap(step)}`;
 
 const STEP_COPY: Record<Step, { titleKey: string; descKey: string }> = {
   welcome: { titleKey: "setup.title", descKey: "setup.welcomeDesc" },
@@ -89,12 +93,6 @@ function normalizeModels(raw: FetchedModel[] | string[]): FetchedModel[] {
 export default function SetupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const split = useResizableWidth({
-    key: "hc.setup.leftWidth",
-    initial: 460,
-    min: 260,
-    max: 780,
-  });
 
   const [step, setStep] = useState<Step>("welcome");
   const [direction, setDirection] = useState<"next" | "prev">("next");
@@ -126,7 +124,6 @@ export default function SetupPage() {
   const [migrationStarting, setMigrationStarting] = useState(false);
 
   const index = STEPS.indexOf(step);
-  const stepActionKey = `setup.step${step[0].toUpperCase()}${step.slice(1)}`;
 
   const goTo = useCallback(
     (target: Step) => {
@@ -383,6 +380,40 @@ export default function SetupPage() {
     onNext();
   };
 
+  const stepsMeta = STEPS.map((item, itemIndex) => ({
+    item,
+    state:
+      itemIndex < index
+        ? ("done" as const)
+        : itemIndex === index
+          ? ("active" as const)
+          : ("upcoming" as const),
+  }));
+
+  const features = [
+    {
+      icon: <HardDrive size={17} strokeWidth={1.75} />,
+      titleKey: "setup.featureLocalTitle",
+      descKey: "setup.featureLocalDesc",
+    },
+    {
+      icon: <Cpu size={17} strokeWidth={1.75} />,
+      titleKey: "setup.featureScanTitle",
+      descKey: "setup.featureScanDesc",
+    },
+    {
+      icon: <Sparkles size={17} strokeWidth={1.75} />,
+      titleKey: "setup.featureExpertTitle",
+      descKey: "setup.featureExpertDesc",
+    },
+  ];
+
+  const doneRows = [
+    { labelKey: "setup.doneProvider", value: providerName.trim() },
+    { labelKey: "setup.doneModel", value: selectedModel.trim() },
+    { labelKey: "setup.doneExpert", value: expertName.trim() },
+  ].filter((row) => row.value);
+
   return (
     <div
       className="hc-setup"
@@ -390,69 +421,111 @@ export default function SetupPage() {
       aria-modal="true"
       aria-label={t("setup.title")}
     >
-      <div className="hc-setup__card">
-        <header className="hc-setup__header">
+      <div className="hc-setup__window">
+        <aside className="hc-setup__side">
           <div className="hc-setup__brand">
-            <img src="/logo_mark.svg" alt="" className="hc-setup__brand-mark" aria-hidden="true" />
-            <span className="hc-setup__brand-name">HappyClaw</span>
+            <img
+              src="/logo_mark.svg"
+              alt=""
+              className="hc-setup__brand-mark"
+              aria-hidden="true"
+            />
+            <span className="hc-setup__brand-text">
+              <span className="hc-setup__brand-name">HappyClaw</span>
+              <span className="hc-setup__brand-tag">{t("setup.subtitle")}</span>
+            </span>
           </div>
 
-          <div className="hc-setup__header-side">
-            <div className="hc-setup__action">
-              <span className="hc-setup__action-text">
-                <span className="hc-setup__action-label">
-                  {t("setup.subtitle")}
+          <ol className="hc-setup__steps">
+            {stepsMeta.map(({ item, state }, itemIndex) => (
+              <li key={item} className="hc-setup__step" data-state={state}>
+                <span className="hc-setup__step-marker" aria-hidden="true">
+                  {state === "done" ? (
+                    <Check size={13} strokeWidth={2.6} />
+                  ) : (
+                    itemIndex + 1
+                  )}
                 </span>
-                <span className="hc-setup__action-title">
-                  {t(stepActionKey)}
+                <span className="hc-setup__step-text">
+                  <span className="hc-setup__step-title">
+                    {t(stepTitleKey(item))}
+                  </span>
+                  <span className="hc-setup__step-hint">
+                    {t(stepHintKey(item))}
+                  </span>
                 </span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="hc-setup__side-note">
+            <ShieldCheck size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>{t("setup.featureLocalTitle")}</span>
+          </div>
+        </aside>
+
+        <section className="hc-setup__main">
+          <header className="hc-setup__head">
+            <div className="hc-setup__meta">
+              <span className="hc-setup__count">
+                {t("setup.stepCount", {
+                  current: index + 1,
+                  total: STEPS.length,
+                })}
               </span>
-              <div className="hc-setup__dots" aria-hidden="true">
-                {STEPS.map((item, itemIndex) => (
+              <div className="hc-setup__progress" aria-hidden="true">
+                {stepsMeta.map(({ item, state }) => (
                   <span
                     key={item}
-                    className="hc-setup__dot"
-                    data-state={
-                      itemIndex < index
-                        ? "done"
-                        : itemIndex === index
-                        ? "active"
-                        : "upcoming"
-                    }
+                    className="hc-setup__progress-seg"
+                    data-state={state}
                   />
                 ))}
               </div>
             </div>
-            <div className="hc-setup__rule" aria-hidden="true" />
-          </div>
-        </header>
-
-        <div
-          className="hc-setup__body"
-          key={step}
-          data-direction={direction}
-          style={{ ["--hc-setup-left" as string]: `${split.width}px` }}
-        >
-          <div
-            className="hc-resize hc-setup__resize"
-            style={{ left: `calc(${split.width}px + var(--hc-sp-3xl) / 2)` }}
-            {...split.handleProps(1)}
-            aria-label={t("shell.resize")}
-          />
-          <div className="hc-setup__desc">
-            <h1 className="hc-setup__desc-title">
+            <h1 className="hc-setup__title">
               {t(STEP_COPY[step].titleKey)}
             </h1>
-            <p className="hc-setup__desc-text">{t(STEP_COPY[step].descKey)}</p>
-          </div>
+            <p className="hc-setup__desc">{t(STEP_COPY[step].descKey)}</p>
+          </header>
 
-          <div className="hc-setup__config">
+          <div
+            className="hc-setup__stage"
+            key={step}
+            data-direction={direction}
+          >
             {step === "welcome" ? (
-              <div className="hc-setup__hero">
-                <Sparkles size={44} strokeWidth={1.5} />
+              <div className="hc-setup__welcome">
+                <div className="hc-setup__hero">
+                  <span className="hc-setup__hero-icon" aria-hidden="true">
+                    <Sparkles size={20} strokeWidth={1.8} />
+                  </span>
+                  <span className="hc-setup__hero-text">
+                    <strong>{t("setup.welcomeCardTitle")}</strong>
+                    <span>{t("setup.welcomeCardDesc")}</span>
+                  </span>
+                </div>
+                <div className="hc-setup__features">
+                  {features.map((feature) => (
+                    <div className="hc-setup__feature" key={feature.titleKey}>
+                      <span
+                        className="hc-setup__feature-icon"
+                        aria-hidden="true"
+                      >
+                        {feature.icon}
+                      </span>
+                      <span className="hc-setup__feature-title">
+                        {t(feature.titleKey)}
+                      </span>
+                      <span className="hc-setup__feature-desc">
+                        {t(feature.descKey)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : step === "migrate" ? (
-              <div className="hc-setup__migrate">
+              <div className="hc-setup__panel hc-setup__migrate">
                 {migrationInFlight ||
                 migrationJob?.status === "failed" ||
                 migrationSucceeded ? (
@@ -469,9 +542,7 @@ export default function SetupPage() {
                         }
                       >
                         {t(
-                          `migration.job${(migrationJob?.status ?? "queued")
-                            .charAt(0)
-                            .toUpperCase()}${(migrationJob?.status ?? "queued").slice(1)}`,
+                          `migration.job${cap(migrationJob?.status ?? "queued")}`,
                         )}
                       </Tag>
                     </div>
@@ -523,18 +594,28 @@ export default function SetupPage() {
                   </div>
                 ) : migrationSources.length === 0 ? (
                   <div className="hc-setup__migrate-empty">
-                    <Database size={26} />
+                    <Database size={26} strokeWidth={1.5} />
                     <strong>{t("setup.migrateEmpty")}</strong>
                     <span>{t("setup.migrateEmptyHint")}</span>
                   </div>
                 ) : (
                   <>
-                    <div className="hc-setup__migrate-head">
-                      {t("setup.migrateFound", {
-                        count: migrationSources.length,
-                      })}
+                    <div className="hc-setup__panel-head">
+                      <span className="hc-setup__panel-title">
+                        {t("setup.migrateFound", {
+                          count: migrationSources.length,
+                        })}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={migrationScanning}
+                        onClick={() => void scanOctop()}
+                      >
+                        <RefreshCw size={13} /> {t("migration.rescan")}
+                      </Button>
                     </div>
-                    <div className="hc-setup__migrate-list">
+                    <div className="hc-setup__source-list">
                       {migrationSources.map((source) => {
                         const picked = source.id === selectedSourceId;
                         const blocked =
@@ -544,51 +625,60 @@ export default function SetupPage() {
                           <button
                             type="button"
                             key={source.id}
-                            className="hc-setup__migrate-source-card"
+                            className="hc-setup__source"
                             data-selected={picked}
                             disabled={blocked}
                             onClick={() => setSelectedSourceId(source.id)}
                           >
-                            <span className="hc-setup__migrate-source-row">
+                            <span className="hc-setup__source-icon">
                               {source.kind === "docker" ? (
-                                <Container size={15} />
+                                <Container size={16} />
                               ) : (
-                                <HardDrive size={15} />
+                                <HardDrive size={16} />
                               )}
-                              <strong>{source.label}</strong>
-                              <Tag tone="brand" outline>
-                                {source.kind === "docker"
-                                  ? t("migration.kindDocker")
-                                  : t("migration.kindLocal")}
-                              </Tag>
-                              {picked ? <CheckCircle2 size={15} /> : null}
                             </span>
-                            <span className="hc-setup__migrate-source-path">
-                              {source.kind === "docker" && source.container
-                                ? `${source.container.name} · ${source.data_dir}`
-                                : source.home || source.data_dir}
-                            </span>
-                            <span className="hc-setup__migrate-source-stats">
-                              <Tag tone="neutral">
-                                {t("migration.statAgents", {
-                                  count: source.stats.agents,
-                                })}
-                              </Tag>
-                              <Tag tone="neutral">
-                                {t("migration.statThreads", {
-                                  count: source.stats.threads,
-                                })}
-                              </Tag>
-                              <Tag tone="neutral">
-                                {t("migration.statMessages", {
-                                  count: source.stats.thread_messages,
-                                })}
-                              </Tag>
-                              <Tag tone="neutral">
-                                {t("migration.statProviders", {
-                                  count: source.stats.providers,
-                                })}
-                              </Tag>
+                            <span className="hc-setup__source-body">
+                              <span className="hc-setup__source-head">
+                                <strong>{source.label}</strong>
+                                <Tag tone="brand" outline>
+                                  {source.kind === "docker"
+                                    ? t("migration.kindDocker")
+                                    : t("migration.kindLocal")}
+                                </Tag>
+                                {picked ? (
+                                  <CheckCircle2
+                                    size={15}
+                                    className="hc-setup__source-check"
+                                  />
+                                ) : null}
+                              </span>
+                              <span className="hc-setup__source-path">
+                                {source.kind === "docker" && source.container
+                                  ? `${source.container.name} · ${source.data_dir}`
+                                  : source.home || source.data_dir}
+                              </span>
+                              <span className="hc-setup__source-stats">
+                                <Tag tone="neutral">
+                                  {t("migration.statAgents", {
+                                    count: source.stats.agents,
+                                  })}
+                                </Tag>
+                                <Tag tone="neutral">
+                                  {t("migration.statThreads", {
+                                    count: source.stats.threads,
+                                  })}
+                                </Tag>
+                                <Tag tone="neutral">
+                                  {t("migration.statMessages", {
+                                    count: source.stats.thread_messages,
+                                  })}
+                                </Tag>
+                                <Tag tone="neutral">
+                                  {t("migration.statProviders", {
+                                    count: source.stats.providers,
+                                  })}
+                                </Tag>
+                              </span>
                             </span>
                           </button>
                         );
@@ -596,44 +686,34 @@ export default function SetupPage() {
                     </div>
                   </>
                 )}
-                {!migrationInFlight && !migrationSucceeded ? (
-                  <div className="hc-setup__migrate-actions">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={migrationScanning}
-                      onClick={() => void scanOctop()}
-                    >
-                      <RefreshCw size={13} /> {t("migration.rescan")}
-                    </Button>
-                  </div>
-                ) : null}
               </div>
             ) : step === "provider" ? (
-              <div className="hc-stack">
-                <Field label={t("setup.preset")} htmlFor="setup-preset">
-                  <Select
-                    id="setup-preset"
-                    value={presetId}
-                    placeholder={t("setup.custom")}
-                    onChange={(event) => applyPreset(event.target.value)}
-                    options={presets.map((preset) => ({
-                      value: preset.id,
-                      label: preset.name,
-                    }))}
-                  />
-                </Field>
-                <Field label={t("setup.protocol")} htmlFor="setup-kind">
-                  <Select
-                    id="setup-kind"
-                    value={kind}
-                    onChange={(event) => setKind(event.target.value)}
-                    options={[
-                      { value: "openai", label: "OpenAI" },
-                      { value: "anthropic", label: "Anthropic" },
-                    ]}
-                  />
-                </Field>
+              <div className="hc-setup__panel hc-setup__form">
+                <div className="hc-setup__grid2">
+                  <Field label={t("setup.preset")} htmlFor="setup-preset">
+                    <Select
+                      id="setup-preset"
+                      value={presetId}
+                      placeholder={t("setup.custom")}
+                      onChange={(event) => applyPreset(event.target.value)}
+                      options={presets.map((preset) => ({
+                        value: preset.id,
+                        label: preset.name,
+                      }))}
+                    />
+                  </Field>
+                  <Field label={t("setup.protocol")} htmlFor="setup-kind">
+                    <Select
+                      id="setup-kind"
+                      value={kind}
+                      onChange={(event) => setKind(event.target.value)}
+                      options={[
+                        { value: "openai", label: "OpenAI" },
+                        { value: "anthropic", label: "Anthropic" },
+                      ]}
+                    />
+                  </Field>
+                </div>
                 <Field label={t("setup.providerName")} htmlFor="setup-name">
                   <Input
                     id="setup-name"
@@ -644,7 +724,7 @@ export default function SetupPage() {
                 </Field>
               </div>
             ) : step === "endpoint" ? (
-              <div className="hc-stack">
+              <div className="hc-setup__panel hc-setup__form">
                 <Field label={t("models.baseUrl")} htmlFor="setup-base">
                   <Input
                     id="setup-base"
@@ -694,187 +774,193 @@ export default function SetupPage() {
                 </div>
               </div>
             ) : step === "model" ? (
-              <div className="hc-stack">
+              <div className="hc-setup__form">
                 {scanned.length > 0 ? (
                   <div className="hc-setup__models">
-                    <div className="hc-setup__models-label">
-                      <Cpu size={14} /> {t("setup.modelsFound")} (
-                      {scanned.length})
+                    <div className="hc-setup__label-row">
+                      <span className="hc-setup__label">
+                        <Cpu size={14} /> {t("setup.modelsFound")}
+                      </span>
+                      <span className="hc-setup__count-chip">
+                        {scanned.length}
+                      </span>
                     </div>
-                    <div className="hc-setup__model-list">
-                      {scanned.map((item) => (
-                        <button
-                          type="button"
-                          key={item.id}
-                          className="hc-setup__model"
-                          data-selected={selectedModel === item.id}
-                          onClick={() => {
-                            setSelectedModel(item.id);
-                            setReasoningEffort(
-                              item.reasoning_config?.default_effort ?? "",
-                            );
-                          }}
-                        >
-                          <span className="hc-setup__model-id">{item.id}</span>
-                          <span className="hc-setup__model-meta">
-                            {item.context_window
-                              ? `${t("setup.contextWindow")} ${Math.round(
-                                  item.context_window / 1024,
-                                )}K`
-                              : null}
-                            {item.max_output_tokens
-                              ? `${t("setup.maxOutput")} ${Math.round(
-                                  item.max_output_tokens / 1024,
-                                )}K`
-                              : null}
-                            {item.reasoning ? t("setup.reasoning") : null}
-                          </span>
-                        </button>
-                      ))}
+                    <div className="hc-setup__model-grid">
+                      {scanned.map((item) => {
+                        const selected = selectedModel === item.id;
+                        return (
+                          <button
+                            type="button"
+                            key={item.id}
+                            className="hc-setup__model"
+                            data-selected={selected}
+                            onClick={() => {
+                              setSelectedModel(item.id);
+                              setReasoningEffort(
+                                item.reasoning_config?.default_effort ?? "",
+                              );
+                            }}
+                          >
+                            <span className="hc-setup__model-top">
+                              <span className="hc-setup__model-id">
+                                {item.id}
+                              </span>
+                              {selected ? (
+                                <CheckCircle2
+                                  size={15}
+                                  className="hc-setup__model-check"
+                                />
+                              ) : null}
+                            </span>
+                            <span className="hc-setup__model-meta">
+                              {item.context_window
+                                ? `${t("setup.contextWindow")} ${Math.round(
+                                    item.context_window / 1024,
+                                  )}K`
+                                : null}
+                              {item.max_output_tokens
+                                ? `${t("setup.maxOutput")} ${Math.round(
+                                    item.max_output_tokens / 1024,
+                                  )}K`
+                                : null}
+                              {item.reasoning ? t("setup.reasoning") : null}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : (
-                  <p className="hc-setup__scan-empty">
+                  <p className="hc-setup__empty-note">
                     {scanState === "error"
                       ? t("setup.scanError", { message: scanError })
                       : t("setup.scanEmpty")}
                   </p>
                 )}
-                <Field label={t("setup.manualModel")} htmlFor="setup-model">
-                  <Input
-                    id="setup-model"
-                    value={selectedModel}
-                    onChange={(event) => setSelectedModel(event.target.value)}
-                    placeholder="gpt-4o-mini"
-                  />
-                </Field>
-                {effortOptions.length > 0 ? (
-                  <Field
-                    label={t("setup.reasoningEffort")}
-                    htmlFor="setup-effort"
-                  >
-                    <Select
-                      id="setup-effort"
-                      value={reasoningEffort}
-                      placeholder={t("setup.reasoningEffort")}
-                      onChange={(event) =>
-                        setReasoningEffort(event.target.value)
-                      }
-                      options={effortOptions.map((effort) => ({
-                        value: effort,
-                        label: effort,
-                      }))}
+                <div className="hc-setup__panel hc-setup__form">
+                  <Field label={t("setup.manualModel")} htmlFor="setup-model">
+                    <Input
+                      id="setup-model"
+                      value={selectedModel}
+                      onChange={(event) => setSelectedModel(event.target.value)}
+                      placeholder="gpt-4o-mini"
                     />
                   </Field>
-                ) : null}
+                  {effortOptions.length > 0 ? (
+                    <Field
+                      label={t("setup.reasoningEffort")}
+                      htmlFor="setup-effort"
+                    >
+                      <Select
+                        id="setup-effort"
+                        value={reasoningEffort}
+                        placeholder={t("setup.reasoningEffort")}
+                        onChange={(event) =>
+                          setReasoningEffort(event.target.value)
+                        }
+                        options={effortOptions.map((effort) => ({
+                          value: effort,
+                          label: effort,
+                        }))}
+                      />
+                    </Field>
+                  ) : null}
+                </div>
               </div>
             ) : step === "expert" ? (
-              <div className="hc-stack">
-                <Field label={t("experts.name")} htmlFor="setup-expert">
-                  <Input
-                    id="setup-expert"
-                    value={expertName}
-                    onChange={(event) => setExpertName(event.target.value)}
-                    placeholder={t("experts.namePlaceholder")}
-                  />
-                </Field>
-                <Field label={t("experts.model")} htmlFor="setup-expert-model">
-                  <Select
-                    id="setup-expert-model"
-                    value={selectedModel}
-                    placeholder={t("models.activeModel")}
-                    onChange={(event) => setSelectedModel(event.target.value)}
-                    options={
-                      selectedModel &&
-                      !scanned.some((m) => m.id === selectedModel)
-                        ? [
-                            { value: selectedModel, label: selectedModel },
-                            ...scanned.map((item) => ({
+              <div className="hc-setup__panel hc-setup__form">
+                <div className="hc-setup__grid2">
+                  <Field label={t("experts.name")} htmlFor="setup-expert">
+                    <Input
+                      id="setup-expert"
+                      value={expertName}
+                      onChange={(event) => setExpertName(event.target.value)}
+                      placeholder={t("experts.namePlaceholder")}
+                    />
+                  </Field>
+                  <Field
+                    label={t("experts.model")}
+                    htmlFor="setup-expert-model"
+                  >
+                    <Select
+                      id="setup-expert-model"
+                      value={selectedModel}
+                      placeholder={t("models.activeModel")}
+                      onChange={(event) =>
+                        setSelectedModel(event.target.value)
+                      }
+                      options={
+                        selectedModel &&
+                        !scanned.some((m) => m.id === selectedModel)
+                          ? [
+                              { value: selectedModel, label: selectedModel },
+                              ...scanned.map((item) => ({
+                                value: item.id,
+                                label: item.name || item.id,
+                              })),
+                            ]
+                          : scanned.map((item) => ({
                               value: item.id,
                               label: item.name || item.id,
-                            })),
-                          ]
-                        : scanned.map((item) => ({
-                            value: item.id,
-                            label: item.name || item.id,
-                          }))
-                    }
-                  />
-                </Field>
+                            }))
+                      }
+                    />
+                  </Field>
+                </div>
               </div>
             ) : (
               <div className="hc-setup__done">
-                <div className="hc-setup__hero hc-setup__hero--done">
-                  <Check size={40} strokeWidth={2} />
+                <div className="hc-setup__done-mark" aria-hidden="true">
+                  <Check size={34} strokeWidth={2.2} />
                 </div>
-                {providerName.trim() ||
-                selectedModel.trim() ||
-                expertName.trim() ? (
+                {doneRows.length > 0 ? (
                   <div className="hc-setup__done-list">
-                    {providerName.trim() ? (
-                      <div className="hc-setup__done-row">
+                    {doneRows.map((row) => (
+                      <div className="hc-setup__done-row" key={row.labelKey}>
                         <span className="hc-setup__done-label">
-                          {t("setup.doneProvider")}
+                          {t(row.labelKey)}
                         </span>
                         <span className="hc-setup__done-value">
-                          {providerName.trim()}
+                          {row.value}
                         </span>
                       </div>
-                    ) : null}
-                    {selectedModel.trim() ? (
-                      <div className="hc-setup__done-row">
-                        <span className="hc-setup__done-label">
-                          {t("setup.doneModel")}
-                        </span>
-                        <span className="hc-setup__done-value">
-                          {selectedModel.trim()}
-                        </span>
-                      </div>
-                    ) : null}
-                    {expertName.trim() ? (
-                      <div className="hc-setup__done-row">
-                        <span className="hc-setup__done-label">
-                          {t("setup.doneExpert")}
-                        </span>
-                        <span className="hc-setup__done-value">
-                          {expertName.trim()}
-                        </span>
-                      </div>
-                    ) : null}
+                    ))}
                   </div>
                 ) : null}
               </div>
             )}
           </div>
-        </div>
 
-        <footer className="hc-setup__footer">
-          <div className="hc-setup__footer-start">
-            {step === "migrate" || step === "provider" ? (
-              <Button variant="ghost" onClick={onBack}>
-                <ArrowLeft size={15} /> {t("setup.back")}
-              </Button>
-            ) : null}
-            {step === "migrate" && !migrationSucceeded && !migrationInFlight ? (
-              <Button variant="ghost" onClick={() => goTo("provider")}>
-                {t("setup.skip")}
-              </Button>
-            ) : null}
-          </div>
-          <Button
-            variant="primary"
-            loading={primaryLoading}
-            disabled={
-              primaryDisabled || (migratingStep && migrationInFlight)
-            }
-            onClick={onPrimary}
-          >
-            {primaryLabel}
-            {step !== "done" && !(migratingStep && migrationSucceeded) ? (
-              <ArrowRight size={15} />
-            ) : null}
-          </Button>
-        </footer>
+          <footer className="hc-setup__nav">
+            <div className="hc-setup__nav-start">
+              {step === "migrate" || step === "provider" ? (
+                <Button variant="ghost" onClick={onBack}>
+                  <ArrowLeft size={15} /> {t("setup.back")}
+                </Button>
+              ) : null}
+              {step === "migrate" &&
+              !migrationSucceeded &&
+              !migrationInFlight ? (
+                <Button variant="ghost" onClick={() => goTo("provider")}>
+                  {t("setup.skip")}
+                </Button>
+              ) : null}
+            </div>
+            <Button
+              variant="primary"
+              loading={primaryLoading}
+              disabled={
+                primaryDisabled || (migratingStep && migrationInFlight)
+              }
+              onClick={onPrimary}
+            >
+              {primaryLabel}
+              {step !== "done" && !(migratingStep && migrationSucceeded) ? (
+                <ArrowRight size={15} />
+              ) : null}
+            </Button>
+          </footer>
+        </section>
       </div>
     </div>
   );

@@ -310,18 +310,12 @@ pub async fn desktop_status() -> Json<Value> {
     }))
 }
 
-/// `GET /api/acp`（`acp.py`）。runner 表属于 Python 侧 harness 目录；本宿主没有
-/// ACP 运行时，也没有随包分发的 runner 定义，所以是空表。
+/// `GET /api/acp`（`acp.py`）。返回内置预设目录与用户覆盖的合并结果；
+/// 本宿主仍没有 ACP 运行时，预设只是可配置的 Runner 定义。
 pub async fn acp_runners(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
-    // 与 `admin_writes::put_acp_runner` 同一把钥匙，写入后立即能读回。
-    let key = format!("acp_runners:user:{}", state.owner.id);
-    let stored = state
-        .db
-        .with(|conn| hc_db::settings::get(conn, &key))?
-        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
-        .and_then(|value| value.get("runners").cloned())
-        .unwrap_or_else(|| json!({}));
-    Ok(Json(json!({ "runners": stored })))
+    // 内置预设目录 + 用户覆盖，与 Python `ACPSettingsStore.load_runners` 一致。
+    let runners = super::acp_presets::load_runners(&state)?;
+    Ok(Json(json!({ "runners": Value::Object(runners) })))
 }
 
 // ── 设备链路 ────────────────────────────────────────────────────────────────
@@ -663,13 +657,13 @@ mod tests {
         assert_eq!(desktop["session_limit"], DESKTOP_SESSION_LIMIT);
         assert_eq!(desktop["permissions_needed"], json!([]));
 
-        assert_eq!(
-            acp_runners(State(AppState::for_tests()))
-                .await
-                .expect("acp")
-                .0,
-            json!({ "runners": {} })
-        );
+        let runners = acp_runners(State(AppState::for_tests()))
+            .await
+            .expect("acp")
+            .0;
+        assert_eq!(runners["runners"]["opencode"]["command"], "opencode");
+        assert_eq!(runners["runners"]["gemini_cli"]["args"], json!(["--acp"]));
+        assert_eq!(runners["runners"]["dsh"]["args"], json!(["--profile", "acp"]));
     }
 
     #[tokio::test]

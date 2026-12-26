@@ -37,22 +37,6 @@ use crate::error::ApiError;
 use crate::routes::agent_extras::agent_row;
 use crate::state::AppState;
 
-/// `infra/agents/settings/acp.py::_SETTINGS_PREFIX`：runner 定义按用户全局存一份。
-const ACP_SETTINGS_PREFIX: &str = "acp_runners:user:";
-/// `acp.py::_BUILTIN_RUNNERS`：内置 runner 不允许删除。
-const ACP_BUILTIN_RUNNERS: [&str; 7] = [
-    "opencode",
-    "codebuddy",
-    "claude_code",
-    "codex",
-    "kimi_code",
-    "cursor_cli",
-    "pi",
-];
-/// `acp.py::_ALLOWED_PARSE_MODES`。
-const ACP_PARSE_MODES: [&str; 3] = ["call_title", "update_detail", "call_detail"];
-/// `acp.py::_DEFAULT_STDIO_BUFFER`。
-const ACP_DEFAULT_STDIO_BUFFER: i64 = 50 * 1024 * 1024;
 
 /// `agent_files.py::_HEARTBEAT_DEFAULT`。
 const HEARTBEAT_DEFAULTS: [(&str, &str); 6] = [
@@ -406,7 +390,7 @@ fn default_parse_mode() -> String {
 }
 
 fn default_stdio_buffer() -> i64 {
-    ACP_DEFAULT_STDIO_BUFFER
+    super::acp_presets::ACP_DEFAULT_STDIO_BUFFER
 }
 
 #[derive(Debug, Deserialize)]
@@ -423,46 +407,22 @@ pub struct AcpToolBody {
     pub tool_enabled: bool,
 }
 
-fn acp_settings_key(state: &AppState) -> String {
-    format!("{ACP_SETTINGS_PREFIX}{}", state.owner.id)
-}
-
-/// `ACPSettingsStore.load_runners`：只回已保存的定义（`settings` 表的真实内容），
-/// 不替用户补出内置 runner 的命令行——那些随 harness 分发，本宿主没有。
 fn load_acp_runners(state: &AppState) -> Result<Map<String, Value>, ApiError> {
-    let raw = state
-        .db
-        .with(|conn| hc_db::settings::get(conn, &acp_settings_key(state)))?;
-    let Some(raw) = raw else {
-        return Ok(Map::new());
-    };
-    let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
-    let object = match &parsed {
-        Value::Object(map) => map
-            .get("runners")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_else(|| map.clone()),
-        _ => Map::new(),
-    };
-    Ok(object)
+    super::acp_presets::load_runners(state)
 }
 
 fn save_acp_runners(state: &AppState, runners: Map<String, Value>) -> Result<(), ApiError> {
-    let payload = json!({ "runners": Value::Object(runners) }).to_string();
-    state
-        .db
-        .with(|conn| hc_db::settings::put(conn, &acp_settings_key(state), &payload))?;
-    Ok(())
+    super::acp_presets::save_runners(state, &runners)
 }
 
 /// 校验并补全一个 runner 定义（`acp.py::_validate_runner` + `ACPRunnerBody` 默认值）。
 fn normalize_runner(name: &str, raw: &Value) -> Result<Value, ApiError> {
     let body: AcpRunnerBody = serde_json::from_value(raw.clone())
         .map_err(|err| bad_request(format!("runner {name:?}: {err}")))?;
-    if !ACP_PARSE_MODES.contains(&body.tool_parse_mode.as_str()) {
+    let modes = super::acp_presets::ACP_PARSE_MODES;
+    if !modes.contains(&body.tool_parse_mode.as_str()) {
         return Err(bad_request(format!(
-            "runner {name:?}: tool_parse_mode must be one of {ACP_PARSE_MODES:?}"
+            "runner {name:?}: tool_parse_mode must be one of {modes:?}"
         )));
     }
     Ok(json!({
@@ -603,7 +563,7 @@ pub async fn delete_acp_runner(
     Path((agent_id, runner_name)): Path<(String, String)>,
 ) -> Result<StatusCode, ApiError> {
     agent_row(&state, &agent_id)?;
-    if ACP_BUILTIN_RUNNERS.contains(&runner_name.as_str()) {
+    if super::acp_presets::is_builtin_runner(&runner_name) {
         return Err(forbidden(format!(
             "built-in runner {runner_name:?} cannot be deleted"
         )));
@@ -2045,7 +2005,8 @@ mod tests {
             .expect("get")
             .0;
         assert_eq!(initial["tool_enabled"], false);
-        assert_eq!(initial["runners"], json!({}));
+        assert_eq!(initial["runners"]["opencode"]["command"], "opencode");
+        assert_eq!(initial["runners"]["dsh"]["args"], json!(["--profile", "acp"]));
 
         let runner = json!({
             "enabled": true,
@@ -2063,7 +2024,10 @@ mod tests {
         .0;
         assert_eq!(saved["command"], "kimi");
         assert_eq!(saved["tool_parse_mode"], "call_title");
-        assert_eq!(saved["stdio_buffer_limit_bytes"], ACP_DEFAULT_STDIO_BUFFER);
+        assert_eq!(
+            saved["stdio_buffer_limit_bytes"],
+            crate::routes::extra::acp_presets::ACP_DEFAULT_STDIO_BUFFER
+        );
 
         let fetched = get_acp_runner(
             State(state.clone()),

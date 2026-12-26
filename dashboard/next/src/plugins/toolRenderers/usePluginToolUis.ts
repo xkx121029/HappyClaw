@@ -33,10 +33,18 @@ export function usePluginToolUis(opts: {
     loading.current = true;
     (async () => {
       try {
-        const plugins = await pluginsApi.list();
+        // ``list()`` covers Octop plugins; ``unified()`` adds DSH bundles,
+        // whose browser half is served as a ``__ModuleLoader__`` client bundle.
+        const [plugins, unified] = await Promise.all([
+          pluginsApi.list(),
+          pluginsApi.unified(agentId ?? undefined).catch(() => null),
+        ]);
         if (cancelled) return;
+        const dshRows = (unified?.plugins ?? []).filter(
+          (row) => row.source === "dsh" && row.client_url,
+        );
         updateToolPluginIndex(plugins);
-        await loadInstalledPluginUis(plugins);
+        await loadInstalledPluginUis([...plugins, ...dshRows]);
       } catch (err) {
         console.warn("[plugin-ui] list/load failed:", err);
       } finally {

@@ -1,5 +1,7 @@
 import { getApiUrl, getAuthToken } from "@/api/client";
 import type { PluginInfo } from "@/api/types";
+import { loadDshPluginUi, resetDshPluginUi, type DshClientPlugin } from "../dsh";
+import { resetDshModuleLoader } from "../dsh/moduleLoader";
 import { unregisterPluginPages } from "../pages/registry";
 import { unregisterPluginSurfaces } from "../surfaces/registry";
 import { createPluginUiHost } from "./host";
@@ -59,16 +61,36 @@ function runSetup(mod: PluginUiModule, pluginId: string): void {
   }
 }
 
-/** Load UI modules for installed plugins that declare ``ui.entry``. */
+/**
+ * Load UI modules for installed plugins.
+ *
+ * Octop plugins declare ``ui.entry`` and ship an ESM module with ``setup(host)``.
+ * DSH bundles declare no ``ui``: their browser half is a
+ * ``window.__ModuleLoader__`` script exposed as ``client_url`` on the unified
+ * plugin row, mounted through the DSH client bridge into the same surfaces.
+ */
 export async function loadInstalledPluginUis(
   plugins: PluginInfo[],
 ): Promise<void> {
   for (const plugin of plugins) {
     const pluginId = pluginIdOf(plugin);
-    if (!pluginId || plugin.error || !plugin.ui?.entry) continue;
+    if (!pluginId || plugin.error) continue;
     // Disabled plugins must not own nav sections, pages or surfaces.
     if (plugin.enabled === false) continue;
     if (loadedPlugins.has(pluginId)) continue;
+    const dshClient = plugin as DshClientPlugin;
+    if (plugin.source === "dsh" || dshClient.client_url) {
+      if (!dshClient.client_url) continue;
+      try {
+        const mounted = await loadDshPluginUi(dshClient);
+        if (mounted) loadedPlugins.add(pluginId);
+      } catch (err) {
+        resetDshPluginUi(pluginId);
+        console.warn(`[dsh-ui] failed to load ${pluginId}:`, err);
+      }
+      continue;
+    }
+    if (!plugin.ui?.entry) continue;
     try {
       const mod = await importPluginEsm(pluginId, plugin.ui.entry);
       unregisterPluginRenderers(pluginId);
@@ -106,10 +128,12 @@ export function resetPluginUiLoader(): void {
     }
   }
   for (const id of loadedPlugins) {
+    resetDshPluginUi(id);
     unregisterPluginRenderers(id);
     unregisterPluginSurfaces(id);
     unregisterPluginPages(id);
   }
+  resetDshModuleLoader();
   cleanups.clear();
   loadedPlugins.clear();
   while (blobUrls.length) {
