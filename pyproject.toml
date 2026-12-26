@@ -87,6 +87,10 @@ knowledge-ocr = [
     "pymupdf>=1.24",
     "shapely>=2.2.0",
 ]
+# OpenHands autonomous coding-agent engine. Installed in an isolated venv via
+# `tools/agentic/bootstrap.py` by default; this extra declares the SDK pin for
+# environments that want it in the main interpreter (Python >=3.12).
+openhands = ["openhands-sdk==1.21.0"]
 
 [dependency-groups]
 # PEP 735 dev group — installed by default on `uv sync`. Mirrors the

@@ -463,6 +463,7 @@ def deferred_router_specs() -> list[_RouterMount]:
         octop_migration,
         ollama_models,
         onnx_models,
+        openhands,
         phone_access,
         plugins,
         proactive_care,
@@ -573,6 +574,7 @@ def deferred_router_specs() -> list[_RouterMount]:
         _RouterMount(connector_router, "/api", ["connector"]),
         _RouterMount(ollama_models.router, "/api", ["ollama"]),
         _RouterMount(onnx_models.router, "/api", ["onnx"]),
+        _RouterMount(openhands.router, "/api/openhands", ["openhands"]),
         _RouterMount(plugins.router, "/api", ["plugins"]),
         _RouterMount(dsh_compat.router, "/api/dsh-compat", ["dsh-compat"]),
     ]
