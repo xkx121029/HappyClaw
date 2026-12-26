@@ -23,18 +23,20 @@ def test_vendored_cordis_kernel_is_real_and_singleton() -> None:
     """kernel.mjs boots the vendored Cordis 4.2.0 Context, and plugins importing
     ``@deepseek-ai/cordis`` through loader-hooks share the exact same Context class."""
     pkg = json.loads(
-        (NODE_DIR / "vendor/node_modules/@deepseek-ai/cordis/package.json").read_text(encoding="utf-8")
+        (NODE_DIR / "vendor/node_modules/@deepseek-ai/cordis/package.json").read_text(
+            encoding="utf-8"
+        )
     )
     assert pkg["name"] == "@deepseek-ai/cordis"
     assert pkg["version"] == "4.2.0"
 
     script = f"""
 import {{ register }} from "node:module";
-register({json.dumps(NODE_DIR.as_uri() + '/loader-hooks.mjs')}, import.meta.url);
-const {{ createKernel }} = await import({json.dumps((NODE_DIR / 'kernel.mjs').as_uri())});
+register({json.dumps(NODE_DIR.as_uri() + "/loader-hooks.mjs")}, import.meta.url);
+const {{ createKernel }} = await import({json.dumps((NODE_DIR / "kernel.mjs").as_uri())});
 const {{ ctx, info }} = createKernel({{ services: {{ demoService: {{ value: 42 }} }} }});
 const cordis = await import("@deepseek-ai/cordis");
-const real = await import({json.dumps((NODE_DIR / 'vendor/node_modules/@deepseek-ai/cordis/lib/index.js').as_uri())});
+const real = await import({json.dumps((NODE_DIR / "vendor/node_modules/@deepseek-ai/cordis/lib/index.js").as_uri())});
 process.stdout.write(JSON.stringify({{
   name: info.name,
   version: info.version,
