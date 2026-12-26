@@ -1542,7 +1542,7 @@ dependencies = [
     { name = "wecom-aibot-sdk" },
 ]
 wheels = [
-    { filename = "happyclaw_gateway-1.0.8-py3-none-any.whl", hash = "sha256:6a7be3d25b1f90245fa8116bfef43aa23331e2b27d4e014674ebf5ca716e5fc0" },
+    { filename = "happyclaw_gateway-1.0.8-py3-none-any.whl", hash = "sha256:a2daaa9cdcfb6a35e01c916c413ec31e4330d6deb7eafdfbc04c009e9a08a43e" },
 ]
 
 [package.metadata]
@@ -1602,7 +1602,7 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 wheels = [
-    { filename = "happyclaw_harness-1.0.17-py3-none-any.whl", hash = "sha256:6572d40ecb5d0e723d5afddb15d63bbd8ef9577bd349b8a0e449189a79e4a854" },
+    { filename = "happyclaw_harness-1.0.17-py3-none-any.whl", hash = "sha256:3c1015f262bf5a3cfacfc7ec479b2141c26e738745e42bc9b5660bd127bb1c77" },
 ]
 
 [package.optional-dependencies]
