@@ -8,7 +8,10 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from happyclaw.infra.bridge.peer_turn import PeerBrowserRunner, PeerTurnRunner
     from happyclaw.infra.bridge.transport import BridgeSession
-    from happyclaw.infra.db.repos.bridge_connections import BridgeConnectionRepo, BridgeConnectionRow
+    from happyclaw.infra.db.repos.bridge_connections import (
+        BridgeConnectionRepo,
+        BridgeConnectionRow,
+    )
     from happyclaw.infra.db.repos.secrets import SecretRepo
     from happyclaw.infra.db.repos.users import UserRepo
     from happyclaw.infra.errors import HappyClawError

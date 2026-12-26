@@ -204,5 +204,5 @@ async def search(
             ),
             timeout=budget,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return SearchOutcome(query=query, timed_out=True, error=f"检索超过 {budget:g}s 未完成")

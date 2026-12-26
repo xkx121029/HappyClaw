@@ -440,11 +440,13 @@ def deferred_router_specs() -> list[_RouterMount]:
         agent_mcp,
         agent_tools,
         backup,
+        branding,
         bridge,
         browser,
         channels,
         cloud,
         cognition,
+        computer_use,
         connectors,
         cron,
         desktop,
@@ -453,11 +455,13 @@ def deferred_router_specs() -> list[_RouterMount]:
         envs,
         evolution,
         experts,
+        file_checkpoints,
         internal_mcp,
         knowledge_bases,
         mbti,
         media_generation,
         memory,
+        memory_defaults,
         memory_portable,
         memory_storage,
         octop_migration,
@@ -483,10 +487,19 @@ def deferred_router_specs() -> list[_RouterMount]:
         user_avatars,
         voice,
         workspace,
+        workspace_git,
+    )
+    from happyclaw.api.routers.chat import share as chat_share  # noqa: PLC0415
+    from happyclaw.api.routers.codex_memory_review import (  # noqa: PLC0415
+        router as codex_memory_review_router,
     )
     from happyclaw.api.routers.connector import router as connector_router  # noqa: PLC0415
     from happyclaw.api.routers.decision import router as decision_router  # noqa: PLC0415
     from happyclaw.api.routers.filesystem import router as filesystem_router  # noqa: PLC0415
+    from happyclaw.api.routers.memory_mcp import router as memory_mcp_router  # noqa: PLC0415
+    from happyclaw.api.routers.memory_sharing import (  # noqa: PLC0415
+        router as memory_sharing_router,
+    )
     from happyclaw.api.routers.observability import router as observability_router  # noqa: PLC0415
     from happyclaw.api.routers.providers import (
         admin_router as admin_providers_router,  # noqa: PLC0415
@@ -577,6 +590,16 @@ def deferred_router_specs() -> list[_RouterMount]:
         _RouterMount(openhands.router, "/api/openhands", ["openhands"]),
         _RouterMount(plugins.router, "/api", ["plugins"]),
         _RouterMount(dsh_compat.router, "/api/dsh-compat", ["dsh-compat"]),
+        # Official v1.0.3 single-user capabilities
+        _RouterMount(branding.router, "/api", ["branding"]),
+        _RouterMount(chat_share.router, "/api", ["chat"]),
+        _RouterMount(computer_use.router, "/api", ["computer-use"]),
+        _RouterMount(file_checkpoints.router, "/api", ["file-checkpoints"]),
+        _RouterMount(memory_defaults.router, "/api", ["memory"]),
+        _RouterMount(memory_mcp_router, "/api", ["memory"]),
+        _RouterMount(memory_sharing_router, "/api", ["memory"]),
+        _RouterMount(workspace_git.router, "/api", ["workspace"]),
+        _RouterMount(codex_memory_review_router, "/api", ["memory"]),
     ]
     return specs
 

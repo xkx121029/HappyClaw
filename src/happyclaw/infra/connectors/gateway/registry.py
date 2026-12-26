@@ -7,10 +7,14 @@ from typing import Any, Protocol
 from happyclaw.infra.connectors.gateway.adapters import (
     agently_cli,
     baidu_map,
+    caldav,
+    cnb,
     ctrip_wendao,
     dingtalk_cli,
+    eastmoney_mxds,
     feishu_cli,
     fliggy,
+    gitea,
     meituan_travel,
     obsidian_cli,
     qq_mail,
@@ -21,6 +25,7 @@ from happyclaw.infra.connectors.gateway.adapters import (
     wechat_reading,
     wecom_cli,
     weknora,
+    wps_knowledgebase,
     yuandian,
 )
 
@@ -51,6 +56,11 @@ _ADAPTERS: dict[str, GatewayAdapter] = {
     "obsidian-cli": obsidian_cli,
     "weknora": weknora,
     "ragflow": ragflow,
+    "gitea": gitea,
+    "cnb": cnb,
+    "caldav": caldav,
+    "eastmoney-mxds": eastmoney_mxds,
+    "wps-knowledgebase": wps_knowledgebase,
 }
 
 

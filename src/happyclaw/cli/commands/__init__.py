@@ -1,1 +1,1 @@
-"""Click command modules (one file per top-level `happyclaw` subcommand)."""
+"""Click command modules (one module per top-level `happyclaw` subcommand)."""

@@ -14,11 +14,23 @@ from happyclaw.cli.support.db import (
 )
 from happyclaw.infra.agents.experts.catalog import ExpertCatalog, default_library_root
 from happyclaw.infra.agents.providers.model_flags import is_local_runtime_provider
-from happyclaw.infra.cron.task_type import normalize_cron_task_type, require_cron_prompt
+from happyclaw.infra.agents.providers.references import (
+    clear_preferred_models_for_provider,
+    collect_provider_references,
+    provider_in_use_error,
+)
+from happyclaw.infra.agents.providers.store import (
+    merge_provider_display_name_extra,
+    provider_display_name_from_row,
+)
+from happyclaw.infra.cron.script_policy import assert_cron_script_allowed
+from happyclaw.infra.cron.session_target import thread_target_key
+from happyclaw.infra.cron.task_type import normalize_cron_task
 from happyclaw.infra.cron.trigger import build_trigger
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.gateway.threads import ThreadRegistry
 from happyclaw.infra.users.password import hash_password
+from happyclaw.infra.utils.locale import DEFAULT_LOCALE
 from happyclaw.infra.utils.ulid import new_cron_id, new_ulid
 
 logger = logging.getLogger(__name__)
@@ -39,6 +51,7 @@ def _provider_row_to_dict(row: Any) -> dict[str, Any]:
     return {
         "id": row.id,
         "name": row.name,
+        "display_name": provider_display_name_from_row(row),
         "kind": row.kind,
         "base_url": row.base_url,
         "api_key": row.api_key,
@@ -186,7 +199,12 @@ def delete_user_offline(username: str, *, home: Path | None = None) -> None:
 
 
 async def _ensure_dashboard_session(
-    services: Any, *, agent_id: str, user_id: int, session_key: str
+    services: Any,
+    *,
+    agent_id: str,
+    user_id: int,
+    session_key: str,
+    channel_type: str = ThreadRegistry.CHANNEL_DASHBOARD,
 ) -> None:
     registry = ThreadRegistry(
         session_repo=services.session_repo,
@@ -196,7 +214,7 @@ async def _ensure_dashboard_session(
         session_key=session_key,
         agent_id=agent_id,
         user_id=user_id,
-        channel_type=ThreadRegistry.CHANNEL_DASHBOARD,
+        channel_type=channel_type,
     )
 
 
@@ -214,19 +232,56 @@ def create_cron_offline(
     prompt: str,
     fresh_thread: bool = False,
     task_type: str = "agent",
+    thread_id: str | None = None,
+    allow_all: bool = False,
+    script_lang: str | None = None,
+    script_source: str | None = None,
+    script_path: str | None = None,
     home: Path | None = None,
 ) -> dict[str, Any]:
     build_trigger(trigger)
-    cleaned_prompt = require_cron_prompt(prompt)
+    task = normalize_cron_task(
+        task_type=task_type,
+        prompt=prompt,
+        allow_all=allow_all,
+        script_lang=script_lang,
+        script_source=script_source,
+        script_path=script_path,
+    )
+    cleaned_prompt = task.prompt
+    pinned = (thread_id or "").strip()
     session_key = ThreadRegistry.dashboard_key(agent_id=agent_id, user_id=user_id)
+    channel_type = ThreadRegistry.CHANNEL_DASHBOARD
     with open_cli_services(home) as svc:
         if svc.agent_repo.get(agent_id) is None:
             raise HappyClawError(ErrorCode.AGENT_NOT_FOUND, f"agent {agent_id!r} not found")
-        asyncio.run(
-            _ensure_dashboard_session(
-                svc, agent_id=agent_id, user_id=user_id, session_key=session_key
+        if task.task_type == "script":
+            assert_cron_script_allowed(
+                svc.repos,
+                agent_id=agent_id,
+                user_id=user_id,
             )
-        )
+        if pinned:
+            thread = svc.thread_repo.get(pinned)
+            if thread is None or thread.agent_id != agent_id:
+                raise HappyClawError(ErrorCode.NOT_FOUND, f"thread {pinned!r} not found")
+            if thread.user_id != user_id:
+                raise HappyClawError(ErrorCode.FORBIDDEN, "thread not owned by user")
+            session_key = thread_target_key(pinned)
+            channel_type = thread.channel_type
+            ensure_key = thread.session_key
+        else:
+            ensure_key = session_key
+        if svc.session_repo.get(ensure_key) is None:
+            asyncio.run(
+                _ensure_dashboard_session(
+                    svc,
+                    agent_id=agent_id,
+                    user_id=user_id,
+                    session_key=ensure_key,
+                    channel_type=channel_type,
+                )
+            )
         cron_id = new_cron_id()
         svc.cron_repo.create(
             cron_id=cron_id,
@@ -237,7 +292,11 @@ def create_cron_offline(
             session_key=session_key,
             fresh_thread=fresh_thread,
             model=None,
-            task_type=normalize_cron_task_type(task_type),
+            task_type=task.task_type,
+            allow_all=task.allow_all,
+            script_lang=task.script_lang,
+            script_source=task.script_source,
+            script_path=task.script_path,
         )
         row = svc.cron_repo.get(cron_id)
         assert row is not None
@@ -277,6 +336,7 @@ def delete_agent_offline(agent_id: str, *, home: Path | None = None) -> None:
     from happyclaw.infra.agents.memory.thread_cleanup import (
         agent_config_from_row,
         delete_agent_memory_and_checkpoints,
+        runtime_memory_namespace_for,
     )
     from happyclaw.infra.agents.workspace.dir import workspace_dir_from_config_json
 
@@ -295,6 +355,10 @@ def delete_agent_offline(agent_id: str, *, home: Path | None = None) -> None:
             happyclaw_config=svc.config,
             workspace_dir=workspace_dir,
             paths=svc.paths,
+            namespace=runtime_memory_namespace_for(
+                agent_id,
+                svc.agent_repo.list_all(include_disabled=True),
+            ),
         )
         try:
             from happyclaw.infra.agents.workspace.dir import remove_agent_host_dirs
@@ -381,10 +445,14 @@ def create_provider_offline(
     kind: str,
     base_url: str | None = None,
     api_key: str | None = None,
+    display_name: str | None = None,
     models: list[dict[str, Any]] | None = None,
     home: Path | None = None,
 ) -> dict[str, Any]:
     models_json = json.dumps(models) if models is not None else None
+    extra_json = (
+        merge_provider_display_name_extra(None, display_name) if display_name is not None else None
+    )
     with open_cli_services(home) as svc:
         if svc.provider_repo.get_by_name(name) is not None:
             raise HappyClawError(ErrorCode.PROVIDER_NAME_TAKEN, f"provider {name!r} already exists")
@@ -393,6 +461,7 @@ def create_provider_offline(
             kind=kind,
             base_url=base_url,
             api_key=api_key,
+            extra_json=extra_json,
             models_json=models_json,
         )
         row = svc.provider_repo.get(pid)
@@ -414,12 +483,17 @@ def delete_provider_offline(provider_id: int, *, home: Path | None = None) -> No
                 ErrorCode.PROVIDER_LOCAL_PROTECTED,
                 "local runtime providers cannot be deleted",
             )
-        refs = svc.provider_repo.find_referencing_agent_ids(svc.agent_repo, row.name)
+        refs = collect_provider_references(
+            agent_repo=svc.agent_repo,
+            settings_repo=svc.settings_repo,
+            thread_repo=svc.thread_repo,
+            care_repo=svc.proactive_care_config_repo,
+            provider_id=row.id,
+            provider_name=row.name,
+        )
         if refs:
-            raise HappyClawError(
-                ErrorCode.PROVIDER_REFERENCED,
-                f"provider {row.name!r} is referenced by {len(refs)} agent(s)",
-            )
+            raise provider_in_use_error(refs, locale=DEFAULT_LOCALE)
+        clear_preferred_models_for_provider(svc.user_repo, row.name)
         svc.provider_repo.delete(provider_id)
 
 
@@ -475,12 +549,15 @@ def create_channel_offline(
     kind: str,
     name: str,
     config: dict[str, Any],
+    enabled: bool = True,
     home: Path | None = None,
 ) -> dict[str, Any]:
     channel_id = new_ulid()
     with open_cli_services(home) as svc:
         if svc.agent_repo.get(agent_id) is None:
             raise HappyClawError(ErrorCode.AGENT_NOT_FOUND, f"agent {agent_id!r} not found")
+        if svc.channel_repo.get_by_agent_and_name(agent_id, name):
+            raise HappyClawError(ErrorCode.CHANNEL_NAME_TAKEN, f"channel name {name!r} already in use")
         svc.channel_repo.create(
             channel_id=channel_id,
             agent_id=agent_id,
@@ -488,9 +565,15 @@ def create_channel_offline(
             kind=kind,
             name=name,
             config_json=json.dumps(config),
+            enabled=enabled,
         )
         row = svc.channel_repo.get(channel_id)
         assert row is not None
+        svc.session_repo.assign_dm_channel(
+            agent_id=row.agent_id,
+            channel_type=row.kind,
+            channel_id=row.channel_id,
+        )
         return _channel_row_to_dict(row)
 
 
@@ -507,6 +590,8 @@ def patch_channel_offline(
         row = svc.channel_repo.get(channel_id)
         if row is None or row.agent_id != agent_id:
             raise HappyClawError(ErrorCode.NOT_FOUND, f"channel {channel_id!r} not found")
+        if name and name != row.name and svc.channel_repo.get_by_agent_and_name(agent_id, name):
+            raise HappyClawError(ErrorCode.CHANNEL_NAME_TAKEN, f"channel name {name!r} already in use")
         svc.channel_repo.update(
             channel_id,
             name=name,
@@ -515,6 +600,11 @@ def patch_channel_offline(
         )
         updated = svc.channel_repo.get(channel_id)
         assert updated is not None
+        svc.session_repo.assign_dm_channel(
+            agent_id=updated.agent_id,
+            channel_type=updated.kind,
+            channel_id=updated.channel_id,
+        )
         return _channel_row_to_dict(updated)
 
 
@@ -524,6 +614,11 @@ def delete_channel_offline(agent_id: str, channel_id: str, *, home: Path | None 
         if row is None or row.agent_id != agent_id:
             raise HappyClawError(ErrorCode.NOT_FOUND, f"channel {channel_id!r} not found")
         svc.channel_repo.delete(channel_id)
+        svc.session_repo.clear_dm_channel(
+            agent_id=row.agent_id,
+            channel_type=row.kind,
+            channel_id=row.channel_id,
+        )
 
 
 # ── Threads ──────────────────────────────────────────────────────────────────
@@ -617,3 +712,8 @@ def delete_thread_offline(agent_id: str, thread_id: str, *, home: Path | None = 
             thread_repo=svc.thread_repo,
         )
         registry.delete_thread(thread_id)
+
+
+from happyclaw.infra.cron.task_type import normalize_cron_task_type, require_cron_prompt
+
+from happyclaw.infra.cron.task_type import normalize_cron_task_type, require_cron_prompt

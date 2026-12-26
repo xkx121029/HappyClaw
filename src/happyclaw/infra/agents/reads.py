@@ -55,7 +55,9 @@ class AgentReadsMixin(AgentManagerBase):
 
     def find_agents_using_storage_backend(self, backend_name: str) -> list[dict[str, str]]:
         """Return agents whose ``config.backend`` references a storage backend by name."""
-        from happyclaw.infra.backend.resolver import find_agents_using_storage_backend  # noqa: PLC0415
+        from happyclaw.infra.backend.resolver import (
+            find_agents_using_storage_backend,  # noqa: PLC0415
+        )
 
         return find_agents_using_storage_backend(
             agent_repo=self._repos.agent_repo,

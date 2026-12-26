@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 import json
 from dataclasses import dataclass, field
+from typing import Any
 
 from happyclaw.infra.db.pool import DatabasePool
 from happyclaw.infra.db.repos._base import DbRow, bool_int, insert_returning_id, map_rows, now_ts
@@ -68,6 +69,7 @@ class UserRow:
     permissions: builtins.list[str] = field(default_factory=list)
     role_name: str | None = None
     avatar_icon: str | None = None
+    last_login_at: int | None = None
 
     @classmethod
     def from_row(cls, r: DbRow) -> UserRow:
@@ -98,6 +100,9 @@ class UserRow:
             permissions=_parse_permissions(r["permissions"] if "permissions" in keys else None),
             role_name=role_name or None,
             avatar_icon=avatar_icon or None,
+            last_login_at=(
+                int(r["last_login_at"]) if "last_login_at" in keys and r["last_login_at"] else None
+            ),
         )
 
 
@@ -298,13 +303,21 @@ class UserRepo:
         with self._db.transaction() as conn:
             conn.execute(f"UPDATE users SET {', '.join(fields)} WHERE id = ?", params)
 
-    def list(self, *, include_disabled: bool = False) -> builtins.list[UserRow]:
+    def list(
+        self,
+        *,
+        include_disabled: bool = False,
+        conn: Any | None = None,
+    ) -> builtins.list[UserRow]:
         sql = "SELECT * FROM users"
         if not include_disabled:
             sql += " WHERE disabled = 0"
         sql += " ORDER BY username"
-        with self._db.connect() as conn:
+        if conn is not None:
             rows = conn.execute(sql).fetchall()
+            return map_rows(rows, UserRow)
+        with self._db.connect() as local_conn:
+            rows = local_conn.execute(sql).fetchall()
         return map_rows(rows, UserRow)
 
     def set_disabled(self, user_id: int, disabled: bool) -> None:
@@ -349,9 +362,21 @@ class UserRepo:
                 (preferences_json, user_id),
             )
 
-    def set_role_name(self, user_id: int, role_name: str | None) -> None:
-        with self._db.transaction() as conn:
+    def set_role_name(
+        self,
+        user_id: int,
+        role_name: str | None,
+        *,
+        conn: Any | None = None,
+    ) -> None:
+        if conn is not None:
             conn.execute(
+                "UPDATE users SET role_name = ? WHERE id = ?",
+                (role_name, user_id),
+            )
+            return
+        with self._db.transaction() as local_conn:
+            local_conn.execute(
                 "UPDATE users SET role_name = ? WHERE id = ?",
                 (role_name, user_id),
             )
@@ -363,10 +388,22 @@ class UserRepo:
                 (avatar_icon, user_id),
             )
 
-    def set_permissions(self, user_id: int, permissions: builtins.list[str]) -> None:
+    def set_permissions(
+        self,
+        user_id: int,
+        permissions: builtins.list[str],
+        *,
+        conn: Any | None = None,
+    ) -> None:
         payload = json.dumps(permissions, ensure_ascii=False)
-        with self._db.transaction() as conn:
+        if conn is not None:
             conn.execute(
+                "UPDATE users SET permissions = ? WHERE id = ?",
+                (payload, user_id),
+            )
+            return
+        with self._db.transaction() as local_conn:
+            local_conn.execute(
                 "UPDATE users SET permissions = ? WHERE id = ?",
                 (payload, user_id),
             )
@@ -390,6 +427,15 @@ class UserRepo:
             conn.execute(
                 "UPDATE users SET login_failed_count = 0, login_locked_until = 0 WHERE id = ?",
                 (user_id,),
+            )
+
+    def touch_last_login(self, user_id: int, *, now: int | None = None) -> None:
+        """Record a successful sign-in. ``now`` is unix seconds."""
+        ts = now if now is not None else now_ts()
+        with self._db.transaction() as conn:
+            conn.execute(
+                "UPDATE users SET last_login_at = ? WHERE id = ?",
+                (ts, user_id),
             )
 
     def bump_mfa_version(self, user_id: int) -> int:
@@ -429,8 +475,9 @@ class UserRepo:
         """
         ts = now if now is not None else now_ts()
         with self._db.transaction() as conn:
+            lock = " FOR UPDATE" if self._db.dialect == "postgresql" else ""
             row = conn.execute(
-                "SELECT mfa_failed_count, mfa_locked_until FROM users WHERE id = ?",
+                "SELECT mfa_failed_count, mfa_locked_until FROM users WHERE id = ?" + lock,
                 (user_id,),
             ).fetchone()
             if row is None:
@@ -474,8 +521,9 @@ class UserRepo:
         """Increment failure count; lock when threshold reached. Returns retry_after seconds if locked."""
         ts = now if now is not None else now_ts()
         with self._db.transaction() as conn:
+            lock = " FOR UPDATE" if self._db.dialect == "postgresql" else ""
             row = conn.execute(
-                "SELECT login_failed_count, login_locked_until FROM users WHERE id = ?",
+                "SELECT login_failed_count, login_locked_until FROM users WHERE id = ?" + lock,
                 (user_id,),
             ).fetchone()
             if row is None:

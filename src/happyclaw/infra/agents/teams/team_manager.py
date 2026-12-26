@@ -32,8 +32,8 @@ from happyclaw.infra.agents.teams.room.hitl import MemberHitlMixin
 from happyclaw.infra.agents.teams.room.live_wall import LiveWallMixin
 from happyclaw.infra.agents.teams.room.member_dispatch import MemberDispatchMixin
 from happyclaw.infra.agents.teams.room.projection import (
-    _make_peer_session,
     _happyclaw_user_id,
+    _make_peer_session,
     stamp_stream_speaker,
     stamp_team_host_chunk,
 )

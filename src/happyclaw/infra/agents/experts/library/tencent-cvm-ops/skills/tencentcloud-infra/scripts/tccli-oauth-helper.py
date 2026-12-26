@@ -82,27 +82,17 @@ def cred_path_of_profile(profile):
     return os.path.join(os.path.expanduser("~"), ".tccli", profile + ".credential")
 
 
-_PROFILE_POINTER = os.path.expanduser("~/.tccli/.happyclaw-profile")
-
-
 def resolve_profile(explicit=None):
-    """选 profile：--profile > HAPPYCLAW_TCCLI_PROFILE > 工作台写入的指针 > default。
+    """选 profile：--profile > HAPPYCLAW_TCCLI_PROFILE > default。
 
-    多用户部署时工作台会把凭据写到 ``happyclaw-<uid>`` 并更新指针文件，
-    这样技能不用改调用方式也能读到正确的那份。
+    工作台和专家启动会把 ``HAPPYCLAW_TCCLI_PROFILE`` 设成当前用户的
+    ``happyclaw-<uid>``。不再读机器上共享的指针文件。
     """
     if explicit:
         return explicit
     env = os.environ.get("HAPPYCLAW_TCCLI_PROFILE", "").strip()
     if env:
         return env
-    try:
-        with open(_PROFILE_POINTER) as pointer:
-            name = pointer.read().strip()
-        if name:
-            return name
-    except OSError:
-        pass
     return "default"
 
 
@@ -546,3 +536,6 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+_PROFILE_POINTER = os.path.expanduser("~/.tccli/.happyclaw-profile")

@@ -175,8 +175,8 @@ async def get_tool_settings(
     locale = resolve_request_locale(request)
     agent_cfg = server.app_runtime.agent_registry.get_config(agent_id)
     disabled = set(normalize_tools_disabled(agent_cfg.get("tools_disabled")))
-    from happyclaw.infra.control.device_link.manager import get_device_link_manager  # noqa: PLC0415
     from happyclaw.infra.control.adb.runner import adb_available  # noqa: PLC0415
+    from happyclaw.infra.control.device_link.manager import get_device_link_manager  # noqa: PLC0415
     from happyclaw.infra.search.source import load_source  # noqa: PLC0415
 
     search_source = load_source(server.services.settings_repo).effective

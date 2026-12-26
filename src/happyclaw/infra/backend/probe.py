@@ -70,6 +70,25 @@ def row_for_probe(
     )
 
 
+async def probe_webdav_backend(row: BackendRow) -> dict[str, Any]:
+    """Async connectivity probe for WebDAV (backup remote; not agent-resolvable).
+
+    Does not require the row to be enabled — admins may test before re-enabling.
+    """
+    from happyclaw.infra.backup.remote.registry import get_provider
+    from happyclaw.infra.backup.remote.resolve import provider_kwargs_from_backend
+    from happyclaw.infra.errors import HappyClawError
+
+    try:
+        provider = get_provider("webdav", **provider_kwargs_from_backend(row))
+        await provider.test()
+    except HappyClawError as exc:
+        return {"ok": False, "message": str(exc.message)}
+    except Exception as exc:  # noqa: BLE001 — probe must never raise
+        return {"ok": False, "message": f"WebDAV probe failed: {exc}"}
+    return {"ok": True}
+
+
 def probe_storage_backend(row: BackendRow) -> dict[str, Any]:
     """Return ``{ok: bool, message?: str, message_key?: str}`` after a probe."""
     kind = (row.kind or "").lower()
@@ -80,11 +99,23 @@ def probe_storage_backend(row: BackendRow) -> dict[str, Any]:
     if kind == "opensandbox":
         return _probe_opensandbox(row)
 
+    if kind == "cubesandbox":
+        return _probe_cubesandbox(row)
+
+    if kind == "e2b_compat":
+        return _probe_e2b_compat(row)
+
     if kind == "tos":
         spec = row_to_backend_spec(row)
         if spec is None:
             return {"ok": False, "message": "configuration incomplete"}
         return _probe_tos(spec)
+
+    if kind == "webdav":
+        return {
+            "ok": False,
+            "message": "WebDAV probe requires the async probe_webdav_backend helper",
+        }
 
     spec = row_to_backend_spec(row)
     if spec is None:
@@ -234,6 +265,28 @@ def _probe_opensandbox(row: BackendRow) -> dict[str, Any]:
     result = probe_backend(spec)
     if result.get("ok"):
         result["message_key"] = "opensandbox_probe_ok"
+    return result
+
+
+def _probe_cubesandbox(row: BackendRow) -> dict[str, Any]:
+    """Check the command and file APIs in a disposable sandbox."""
+    spec = row_to_backend_spec(row)
+    if spec is None:
+        return {"ok": False, "message": "CubeSandbox template ID is required"}
+    result = probe_backend(spec)
+    if result.get("ok"):
+        result["message_key"] = "cubesandbox_probe_ok"
+    return result
+
+
+def _probe_e2b_compat(row: BackendRow) -> dict[str, Any]:
+    """Verify command and file APIs in a disposable E2B-compatible sandbox."""
+    spec = row_to_backend_spec(row)
+    if spec is None:
+        return {"ok": False, "message": "configuration incomplete"}
+    result = probe_backend(spec)
+    if result.get("ok"):
+        result["message_key"] = "e2b_compat_probe_ok"
     return result
 
 

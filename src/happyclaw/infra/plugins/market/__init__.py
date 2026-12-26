@@ -47,6 +47,7 @@ from happyclaw.infra.plugins.runtime.contract import (
     PluginRequirement,
 )
 
+
 def default_market_root() -> Path:
     """Catalog install root shared by the API and the DSH tool discovery.
 

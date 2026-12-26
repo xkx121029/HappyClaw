@@ -35,8 +35,8 @@ from happyclaw.infra.dsh.diagnostics import record_failure
 from happyclaw.infra.plugins.bridge.contract import ToolDefinition, ToolOutputSpec
 from happyclaw.infra.plugins.bridge.errors import DshToolError, DshToolErrorCode
 from happyclaw.infra.plugins.runtime.contract import (
-    PluginEnvelope,
     PermissionKind,
+    PluginEnvelope,
     version_satisfies,
 )
 from happyclaw.infra.plugins.sandbox import SandboxDeniedError
@@ -181,7 +181,7 @@ def exec_declarations(
     declared = tuple(
         kind.value for kind in (PermissionKind.EXEC,) if kind.value in permissions
     )
-    return {name: declared for name in tool_names}
+    return dict.fromkeys(tool_names, declared)
 
 
 def exec_reason(plugin_id: str) -> str:

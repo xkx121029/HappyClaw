@@ -98,7 +98,7 @@ async def run_searchfree(
         results, error = _parse_response(text)
         if error:
             status = "error"
-    except asyncio.TimeoutError:
+    except TimeoutError:
         status = "error"
         error = f"searchfree 超过 {budget:g}s 未返回"
         if task is not None:

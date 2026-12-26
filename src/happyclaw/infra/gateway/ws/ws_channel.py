@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import base64
 import logging
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from happyclaw_gateway.channel import BaseChannel, MessageProcessor
 from happyclaw_gateway.constraints import ChannelConstraints

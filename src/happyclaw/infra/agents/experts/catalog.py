@@ -1020,3 +1020,11 @@ def build_create_spec_from_expert(
         published_expert_id=published_expert_id,
         welcome_message=welcome_message,
     )
+
+# Ported from Octop v1.0.3
+def workspace_manifest_rel(workspace: Any) -> str:
+    """Manifest path under the agent's system directory, or the ``.happyclaw`` default."""
+    prefix = str(getattr(workspace, "system_files_path", "") or "").strip().strip("/")
+    if prefix:
+        return f"{prefix}/{MANIFEST_FILENAME}"
+    return WORKSPACE_MANIFEST_PATH

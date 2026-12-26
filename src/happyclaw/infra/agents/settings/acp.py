@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import shutil
+import sys
+from pathlib import Path
 from typing import Any
 
 from happyclaw_harness.acp.models import ACPConfig, default_acp_runners
 
 from happyclaw.infra.db.repos.agents import AgentRepo, AgentRow
 from happyclaw.infra.db.repos.settings import SettingsRepo
+
+# Ported from Octop v1.0.3
+from happyclaw.infra.utils.host_dirs import assert_safe_host_file
 
 logger = logging.getLogger(__name__)
 
@@ -202,3 +209,25 @@ def _parse_config_json(raw: str | None) -> dict[str, Any]:
     except json.JSONDecodeError:
         return {}
     return data if isinstance(data, dict) else {}
+
+# Ported from Octop v1.0.3
+def host_runner_argv(command: str, args: list[str], env: dict[str, str]) -> tuple[str, list[str]]:
+    """Launch Windows npm's npx entry point directly with Node and no command shell."""
+    if sys.platform != "win32" or Path(command).name.lower() not in {"npx", "npx.cmd"}:
+        return command, args
+    shim = shutil.which(command, path=env.get("PATH"))
+    if shim and Path(shim).suffix.lower() == ".cmd":
+        root = Path(shim).parent
+        candidate = root / "node_modules" / "npm" / "bin" / "npx-cli.js"
+        node = shutil.which("node", path=env.get("PATH"))
+        if node:
+            try:
+                script = assert_safe_host_file(
+                    os.fspath(candidate),
+                    restrict_to_root=os.fspath(root),
+                )
+            except ValueError:
+                script = None
+            if script:
+                return node, [script, *args]
+    return command, args

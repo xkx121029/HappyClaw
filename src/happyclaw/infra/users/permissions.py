@@ -11,8 +11,20 @@ Admin keys may also carry a ``page`` so the picker can group by page / tab.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Protocol
+
+from happyclaw.infra.errors import ErrorCode, HappyClawError
+
+PLUGIN_APP_PERMISSION_RE = re.compile(
+    r"^plugin_app:[a-z0-9][a-z0-9_-]{0,63}:[a-z0-9][a-z0-9_-]{0,47}$"
+)
+
+
+def is_plugin_app_permission(key: str) -> bool:
+    """True for dynamic plugin app permission keys (``plugin_app:<plugin_id>:<app_id>``)."""
+    return isinstance(key, str) and PLUGIN_APP_PERMISSION_RE.fullmatch(key) is not None
 
 
 class PermissionUser(Protocol):
@@ -145,6 +157,7 @@ PERMISSIONS: dict[str, PermissionDef] = {
     # --- control (nav.control) — page/tab labels ---
     "terminal": _p("terminal", "control", "工作台/终端", "Workbench / Terminal"),
     "browser": _p("browser", "control", "工作台/浏览器", "Workbench / Browser"),
+    "cloud": _p("cloud", "control", "工作台/云服务器", "Workbench / Cloud"),
     "desktop": _p("desktop", "control", "远程桌面", "Remote Desktop"),
     "mobile": _p("mobile", "control", "设备直连", "Device link"),
     # --- admin: grouped by page, chip = tab title ---
@@ -231,6 +244,15 @@ PERMISSIONS: dict[str, PermissionDef] = {
         page_zh="用户",
         page_en="Users",
     ),
+    "app_config": _p(
+        "app_config",
+        "admin",
+        "应用配置",
+        "App config",
+        page="advanced",
+        page_zh="应用设置",
+        page_en="App settings",
+    ),
     "providers": _p(
         "providers",
         "admin",
@@ -259,14 +281,24 @@ PERMISSIONS: dict[str, PermissionDef] = {
         page_en="Models",
     ),
     "storage_backends": _p("storage_backends", "admin", "存储", "Storage"),
+    "memory_defaults": _p("memory_defaults", "admin", "记忆", "Memory"),
     "plugins": _p(
         "plugins",
         "admin",
         "已安装插件",
         "Installed plugins",
         page="plugins",
-        page_zh="插件",
-        page_en="Plugins",
+        page_zh="插件与主题",
+        page_en="Plugins & Themes",
+    ),
+    "themes": _p(
+        "themes",
+        "admin",
+        "已安装主题",
+        "Installed themes",
+        page="plugins",
+        page_zh="插件与主题",
+        page_en="Plugins & Themes",
     ),
     "plugin_market": _p(
         "plugin_market",
@@ -274,8 +306,8 @@ PERMISSIONS: dict[str, PermissionDef] = {
         "插件市场",
         "Plugin market",
         page="plugins",
-        page_zh="插件",
-        page_en="Plugins",
+        page_zh="插件与主题",
+        page_en="Plugins & Themes",
     ),
     # Retired: one chip used to cover every policy tab.
     "security": _p(
@@ -485,12 +517,17 @@ BASELINE_PERMISSIONS: set[str] = {
 def expand_permission_grants(keys: list[str]) -> list[str]:
     """Replace retired umbrella keys with the tab keys they cover.
 
-    Assignable keys pass through. Unknown keys are dropped; callers that must
-    reject them use ``validate_permission_keys`` first.
+    Assignable keys and dynamic plugin app keys pass through. Unknown keys are
+    dropped; callers that must reject them use ``validate_permission_keys`` first.
     """
     seen: set[str] = set()
     out: list[str] = []
     for key in keys:
+        if is_plugin_app_permission(key):
+            if key not in seen:
+                seen.add(key)
+                out.append(key)
+            continue
         additions = LEGACY_GRANTS.get(key, (key,))
         for item in additions:
             perm = PERMISSIONS.get(item)
@@ -501,12 +538,31 @@ def expand_permission_grants(keys: list[str]) -> list[str]:
     return out
 
 
+def assert_can_assign_permissions(actor: PermissionUser, permissions: list[str]) -> None:
+    """Non-admin actors may only grant permissions they themselves hold."""
+    if actor.is_admin:
+        return
+    held = set(expand_permission_grants(list(actor.permissions or [])))
+    missing = sorted(set(expand_permission_grants(permissions)) - held)
+    if missing:
+        raise HappyClawError(
+            ErrorCode.FORBIDDEN,
+            "cannot grant permissions you do not hold",
+            details={"missing": missing},
+        )
+
+
 def user_has_permission(user: PermissionUser, key: str) -> bool:
     """Return True if ``user`` may access the module ``key``.
 
     Unknown keys are denied. ``admin`` bypasses everything. A retired umbrella
-    still grants its tabs, and any tab satisfies the umbrella.
+    still grants its tabs, and any tab satisfies the umbrella. Dynamic plugin
+    app keys (``plugin_app:<plugin_id>:<app_id>``) match directly.
     """
+    if is_plugin_app_permission(key):
+        if user.is_admin:
+            return True
+        return key in set(user.permissions or [])
     if key not in PERMISSIONS:
         return False
     if user.is_admin:
@@ -525,9 +581,10 @@ def user_has_permission(user: PermissionUser, key: str) -> bool:
 def validate_permission_keys(keys: list[str]) -> list[str]:
     """Return a deduped assignable list or raise ``ValueError`` on unknown keys.
 
-    Retired umbrellas are accepted and expanded into their tab keys.
+    Retired umbrellas are accepted and expanded into their tab keys. Dynamic
+    ``plugin_app:<plugin_id>:<app_id>`` keys are accepted as-is.
     """
-    unknown = sorted({k for k in keys if k not in PERMISSIONS})
+    unknown = sorted({k for k in keys if k not in PERMISSIONS and not is_plugin_app_permission(k)})
     if unknown:
         raise ValueError(f"unknown permission keys: {unknown}")
     return expand_permission_grants(keys)

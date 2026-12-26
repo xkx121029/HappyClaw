@@ -1426,8 +1426,8 @@ requires-dist = [
     { name = "fastembed", marker = "extra == 'local-embedding'", specifier = ">=0.4" },
     { name = "firecrawl-anydoc", specifier = ">=0.2.4" },
     { name = "happyclaw-browser", path = "vendor/happyclaw-libs/happyclaw_browser-1.0.2-py3-none-any.whl" },
-    { name = "happyclaw-gateway", path = "vendor/happyclaw-libs/happyclaw_gateway-1.0.6-py3-none-any.whl" },
-    { name = "happyclaw-harness", extras = ["all"], path = "vendor/happyclaw-libs/happyclaw_harness-1.0.14-py3-none-any.whl" },
+    { name = "happyclaw-gateway", path = "vendor/happyclaw-libs/happyclaw_gateway-1.0.8-py3-none-any.whl" },
+    { name = "happyclaw-harness", extras = ["all"], path = "vendor/happyclaw-libs/happyclaw_harness-1.0.17-py3-none-any.whl" },
     { name = "happyclaw-memory", path = "vendor/happyclaw-libs/happyclaw_memory-1.0.9-py3-none-any.whl" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
     { name = "huggingface-hub", marker = "extra == 'local-embedding'", specifier = ">=0.20" },
@@ -1523,8 +1523,8 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "happyclaw-gateway"
-version = "1.0.6"
-source = { path = "vendor/happyclaw-libs/happyclaw_gateway-1.0.6-py3-none-any.whl" }
+version = "1.0.8"
+source = { path = "vendor/happyclaw-libs/happyclaw_gateway-1.0.8-py3-none-any.whl" }
 dependencies = [
     { name = "aiohttp" },
     { name = "cryptography" },
@@ -1542,7 +1542,7 @@ dependencies = [
     { name = "wecom-aibot-sdk" },
 ]
 wheels = [
-    { filename = "happyclaw_gateway-1.0.6-py3-none-any.whl", hash = "sha256:2effadd3f7d5d6a229e1ab12fd64cf31ff8df67076491863f0e1a989b0c43763" },
+    { filename = "happyclaw_gateway-1.0.8-py3-none-any.whl", hash = "sha256:6a7be3d25b1f90245fa8116bfef43aa23331e2b27d4e014674ebf5ca716e5fc0" },
 ]
 
 [package.metadata]
@@ -1582,8 +1582,8 @@ provides-extras = ["dev", "examples"]
 
 [[package]]
 name = "happyclaw-harness"
-version = "1.0.14"
-source = { path = "vendor/happyclaw-libs/happyclaw_harness-1.0.14-py3-none-any.whl" }
+version = "1.0.17"
+source = { path = "vendor/happyclaw-libs/happyclaw_harness-1.0.17-py3-none-any.whl" }
 dependencies = [
     { name = "deepagents" },
     { name = "happyclaw-browser" },
@@ -1602,7 +1602,7 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 wheels = [
-    { filename = "happyclaw_harness-1.0.14-py3-none-any.whl", hash = "sha256:20386efe5167c4dae91021dbcd6b69861af7f6b2eb5ff2cafcc960d9cd0ac35c" },
+    { filename = "happyclaw_harness-1.0.17-py3-none-any.whl", hash = "sha256:6572d40ecb5d0e723d5afddb15d63bbd8ef9577bd349b8a0e449189a79e4a854" },
 ]
 
 [package.optional-dependencies]

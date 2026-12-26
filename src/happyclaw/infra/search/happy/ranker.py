@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -37,7 +37,7 @@ def _parse_dt(value: str | None) -> datetime | None:
         return None
     try:
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
     except (ValueError, TypeError):
         return None
 
@@ -66,7 +66,7 @@ def _freshness(published_at: str | None) -> float:
     dt = _parse_dt(published_at)
     if not dt:
         return 0.5
-    days = max(0.0, (datetime.now(timezone.utc) - dt).total_seconds() / 86400)
+    days = max(0.0, (datetime.now(UTC) - dt).total_seconds() / 86400)
     return _round(math.exp(-days / 180.0))
 
 
@@ -157,3 +157,6 @@ def rank(
         row["rank"] = idx
         final.append(row)
     return final
+
+
+from datetime import datetime, timezone

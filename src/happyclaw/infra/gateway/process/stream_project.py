@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from happyclaw_gateway.media import MediaBackend
 from happyclaw_gateway.models import MessageEvent
+from happyclaw_harness.backends.workspace import BackendWorkspace
 
 from happyclaw.i18n import channel_tool_hint_end, channel_tool_hint_start, tool_display_name
-from happyclaw.infra.gateway.hitl.format import format_hitl_card, normalize_hitl_request
+from happyclaw.infra.gateway.hitl.format import normalize_hitl_request
 from happyclaw.infra.gateway.hitl.stream_compat import install_harness_hitl_compat
 from happyclaw.infra.gateway.media.tool_media import (
     media_events_from_tool_result,
@@ -21,6 +23,7 @@ from happyclaw.infra.gateway.process.agent_resolve import harness_workspace_for_
 from happyclaw.infra.gateway.process.usage_record import UsageTracker
 from happyclaw.infra.history.projection import TurnHistoryTracker
 from happyclaw.infra.utils.locale import DEFAULT_LOCALE, Locale, normalize_locale
+from happyclaw.infra.utils.stream_close import close_event_stream
 from happyclaw.infra.utils.turn_failure import log_failed_tool_results
 
 if TYPE_CHECKING:
@@ -28,6 +31,8 @@ if TYPE_CHECKING:
     from happyclaw.infra.gateway.hitl.coordinator import HitlChannelCoordinator, HitlStreamContext
 
 install_harness_hitl_compat()
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -91,10 +96,14 @@ async def _project_chunks(
     projection_state: StreamProjectionState | None,
     hitl_coordinator: HitlChannelCoordinator | None,
     hitl_ctx: HitlStreamContext | None,
+    chunk_observer: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
 ) -> AsyncIterator[MessageEvent]:
     loc = normalize_locale(str(locale))
     tool_state = _ToolProjectionState()
-    harness_workspace = harness_workspace_for_agent(agent_manager, agent_id)
+    # stream() / resume_hitl() load a cold expert before the first chunk, so
+    # the workspace is resolved on the first tool result rather than up front.
+    harness_workspace: BackendWorkspace | None = None
+    workspace_resolved = False
 
     def _tool_label(raw: str) -> str:
         return tool_display_name(raw, loc)
@@ -120,6 +129,8 @@ async def _project_chunks(
             usage_tracker.observe(chunk)
         if history_tracker is not None:
             history_tracker.observe(chunk)
+        if chunk_observer is not None:
+            await chunk_observer(chunk)
         ctype: str = chunk.get("type", "")
         node: str | None = chunk.get("node")
 
@@ -178,6 +189,9 @@ async def _project_chunks(
                 tool_state.tool_name_buf.pop(idx, None)
                 tool_state.tool_started.discard(idx)
                 tool_state.active_tool_idx = None
+            if not workspace_resolved:
+                harness_workspace = harness_workspace_for_agent(agent_manager, agent_id)
+                workspace_resolved = True
             if harness_workspace is not None:
                 chunk_for_media = select_turn_tool_results(
                     chunk,
@@ -200,15 +214,12 @@ async def _project_chunks(
             if hitl_coordinator is not None and hitl_ctx is not None:
                 record = hitl_coordinator.register_from_request(request, ctx=hitl_ctx)
                 request["pending_id"] = record.pending_id
-                card = format_hitl_card(
-                    record.action_requests,
-                    pending_id=record.pending_id,
-                    locale=loc,
-                )
                 if projection_state is not None:
                     projection_state.hitl_paused = True
                     projection_state.hitl_pending_id = record.pending_id
-                yield MessageEvent.text(card)
+                fallback_event = await hitl_coordinator.present_pending(record, locale=loc)
+                if fallback_event is not None:
+                    yield fallback_event
             return
 
         elif ctype == "state_update":
@@ -250,17 +261,20 @@ async def project_stream(
     projection_state: StreamProjectionState | None = None,
     hitl_coordinator: HitlChannelCoordinator | None = None,
     hitl_ctx: HitlStreamContext | None = None,
+    chunk_observer: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
 ) -> AsyncIterator[MessageEvent]:
     del media_backend  # IM tool media uses agent.backend directly
     thread_id = hitl_ctx.thread_id if hitl_ctx is not None else ""
-    async for ev in _project_chunks(
-        _with_session_auto_approve(
-            agent_manager.stream(agent_id, request),
-            agent_manager=agent_manager,
-            agent_id=agent_id,
-            thread_id=thread_id,
-            hitl_coordinator=hitl_coordinator,
-        ),
+    source = agent_manager.stream(agent_id, request)
+    chunks = _with_session_auto_approve(
+        source,
+        agent_manager=agent_manager,
+        agent_id=agent_id,
+        thread_id=thread_id,
+        hitl_coordinator=hitl_coordinator,
+    )
+    chunk_stream = _project_chunks(
+        chunks,
         agent_manager=agent_manager,
         agent_id=agent_id,
         locale=locale,
@@ -269,8 +283,16 @@ async def project_stream(
         projection_state=projection_state,
         hitl_coordinator=hitl_coordinator,
         hitl_ctx=hitl_ctx,
-    ):
-        yield ev
+        chunk_observer=chunk_observer,
+    )
+    try:
+        async for ev in chunk_stream:
+            yield ev
+    finally:
+        await close_event_stream(chunk_stream)
+        if chunks is not source:
+            await close_event_stream(chunks)
+        await close_event_stream(source)
 
 
 async def project_resume_stream(
@@ -285,15 +307,18 @@ async def project_resume_stream(
     projection_state: StreamProjectionState | None = None,
     hitl_coordinator: HitlChannelCoordinator | None = None,
     hitl_ctx: HitlStreamContext | None = None,
+    chunk_observer: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
 ) -> AsyncIterator[MessageEvent]:
-    async for ev in _project_chunks(
-        _with_session_auto_approve(
-            agent_manager.resume_hitl(agent_id, thread_id, decisions),
-            agent_manager=agent_manager,
-            agent_id=agent_id,
-            thread_id=thread_id,
-            hitl_coordinator=hitl_coordinator,
-        ),
+    source = agent_manager.resume_hitl(agent_id, thread_id, decisions)
+    chunks = _with_session_auto_approve(
+        source,
+        agent_manager=agent_manager,
+        agent_id=agent_id,
+        thread_id=thread_id,
+        hitl_coordinator=hitl_coordinator,
+    )
+    chunk_stream = _project_chunks(
+        chunks,
         agent_manager=agent_manager,
         agent_id=agent_id,
         locale=locale,
@@ -302,5 +327,16 @@ async def project_resume_stream(
         projection_state=projection_state,
         hitl_coordinator=hitl_coordinator,
         hitl_ctx=hitl_ctx,
-    ):
-        yield ev
+        chunk_observer=chunk_observer,
+    )
+    try:
+        async for ev in chunk_stream:
+            yield ev
+    finally:
+        await close_event_stream(chunk_stream)
+        if chunks is not source:
+            await close_event_stream(chunks)
+        await close_event_stream(source)
+
+
+from happyclaw.infra.gateway.hitl.format import format_hitl_card, normalize_hitl_request

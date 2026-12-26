@@ -7,6 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def is_single_path_segment(name: str) -> bool:
+    """True when *name* cannot escape a parent directory on any platform."""
+    if not name or name in {".", ".."}:
+        return False
+    return "/" not in name and "\\" not in name and "\x00" not in name
+
+
 def _migrated_default_home() -> Path:
     """Prefer ``~/.happyclaw``; auto-convert an existing ``~/.octop`` install."""
     new_home = Path.home() / ".happyclaw"

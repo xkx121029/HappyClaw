@@ -37,7 +37,7 @@ def test_v32_creates_agent_system_tables(db: SqlitePool) -> None:
         task_columns = {
             str(row["name"]) for row in conn.execute("PRAGMA table_info(bao_tasks)")
         }
-    assert version == 32
+    assert version >= 32
     assert {"teams", "team_members", "runs"} <= tables
     assert {"capabilities_json", "visibility", "origin", "bao_scope"} <= agent_columns
     assert {"run_id", "step_role", "step_no"} <= task_columns

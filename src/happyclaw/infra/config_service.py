@@ -39,10 +39,10 @@ class LocalConfigService:
         return self._cached
 
     @property
-    def backup(self) -> "BackupConfig":
+    def backup(self) -> BackupConfig:
         return self.load().backup
 
-    def update_backup(self, backup: "BackupConfig") -> HappyClawConfig:
+    def update_backup(self, backup: BackupConfig) -> HappyClawConfig:
         """Replace the backup section in ``config.json`` and reload.
 
         The file is rewritten via ``HappyClawConfig``'s own serialization so the

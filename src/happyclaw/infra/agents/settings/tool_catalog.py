@@ -267,5 +267,25 @@ __all__ = [
     "normalize_tools_disabled",
     "plugin_tool_explicitly_disabled",
     "plugin_tools_disabled_names",
-    "tools_disabled_set",
+    "tools_disabled_set", "MANAGED_AGENT_TOOLS", "MANAGED_CRON_TOOLS", "MANAGED_FILE_TOOLS", "MANAGED_KNOWLEDGE_TOOLS", "MANAGED_MEMORY_TOOLS",
 ]
+
+# Ported from Octop v1.0.3
+# HappyClaw tools a managed expert can actually turn on. The runner keeps its own
+# file, shell, and web tools; these are the loopback tools HappyClaw attaches.
+MANAGED_FILE_TOOLS: tuple[str, ...] = ("send_file_to_user",)
+
+MANAGED_MEMORY_TOOLS: tuple[str, ...] = ("memory_search", "memory_get", "memory_save")
+
+MANAGED_CRON_TOOLS: tuple[str, ...] = (
+    "cronjob_list",
+    "cronjob_get",
+    "cronjob_create",
+    "cronjob_update",
+    "cronjob_delete",
+    "cronjob_run_now",
+)
+
+MANAGED_KNOWLEDGE_TOOLS: tuple[str, ...] = ("search_knowledge",)
+
+MANAGED_AGENT_TOOLS: tuple[str, ...] = ("agent_list", "ask_agent")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 import json
 from dataclasses import dataclass
+from typing import Any
 
 from happyclaw.infra.db.pool import DatabasePool
 from happyclaw.infra.db.repos._base import (
@@ -129,9 +130,15 @@ class UserRoleRepo:
             ).fetchall()
         return map_rows(rows, UserRoleRow)
 
-    def get(self, user_role_id: str) -> UserRoleRow | None:
-        with self._db.connect() as conn:
+    def get(self, user_role_id: str, *, conn: Any | None = None) -> UserRoleRow | None:
+        if conn is not None:
             row = conn.execute(
+                "SELECT * FROM user_role WHERE user_role_id = ?",
+                (user_role_id,),
+            ).fetchone()
+            return UserRoleRow.from_row(row) if row else None
+        with self._db.connect() as local_conn:
+            row = local_conn.execute(
                 "SELECT * FROM user_role WHERE user_role_id = ?",
                 (user_role_id,),
             ).fetchone()
@@ -193,8 +200,9 @@ class UserRoleRepo:
         permissions: builtins.list[str] | None = None,
         policies: builtins.list[tuple[str, str]] | None = None,
         avatar_icon: str | None | object = ...,
+        conn: Any | None = None,
     ) -> UserRoleRow | None:
-        current = self.get(user_role_id)
+        current = self.get(user_role_id, conn=conn)
         if current is None:
             return None
         fields: list[str] = []
@@ -219,17 +227,18 @@ class UserRoleRepo:
         fields.append("updated_at = ?")
         params.append(now_ts())
         params.append(user_role_id)
+        sql = f"UPDATE user_role SET {', '.join(fields)} WHERE user_role_id = ?"
         try:
-            with self._db.transaction() as conn:
-                conn.execute(
-                    f"UPDATE user_role SET {', '.join(fields)} WHERE user_role_id = ?",
-                    params,
-                )
+            if conn is not None:
+                conn.execute(sql, params)
+            else:
+                with self._db.transaction() as local_conn:
+                    local_conn.execute(sql, params)
         except Exception as exc:
             if is_pg_unique_violation(exc):
                 raise ValueError("name_taken") from exc
             raise
-        return self.get(user_role_id)
+        return self.get(user_role_id, conn=conn)
 
     def delete(self, user_role_id: str) -> bool:
         with self._db.transaction() as conn:

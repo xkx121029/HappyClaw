@@ -18,9 +18,10 @@ import random
 import ssl
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from . import protocol as P
 from . import wire
@@ -372,7 +373,7 @@ class DeviceLinkClient:
                 raise
             except DeviceLinkError as exc:
                 self._state.closed_by, self._state.reason = self._classify_close(exc.message)
-            except (OSError, ssl.SSLError, asyncio.TimeoutError) as exc:
+            except (TimeoutError, OSError, ssl.SSLError) as exc:
                 self._state.closed_by, self._state.reason = self._classify_close(
                     f"{type(exc).__name__}: {exc}"
                 )
@@ -584,7 +585,7 @@ class DeviceLinkClient:
                 )
                 try:
                     await asyncio.wait_for(self._pong_event.wait(), timeout=self._pong_timeout)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     # 心跳超时：本端主动断连，交给 supervisor 退避重连（不重放命令）
                     writer: asyncio.StreamWriter | None = self._writer
                     self._local_close = (CLOSED_BY_HEARTBEAT, REASON_HEARTBEAT_TIMEOUT)
@@ -648,7 +649,7 @@ class DeviceLinkClient:
 
         try:
             body = await asyncio.wait_for(future, timeout=(timeout / 1000) + 3.0)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             self._pending.pop(cid, None)
             raise DeviceLinkError(
                 P.LOCAL_UNKNOWN_OUTCOME,

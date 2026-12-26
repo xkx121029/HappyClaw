@@ -319,7 +319,7 @@ def _message_key(item: ThreadMessageInput) -> str:
     if item.message_id:
         return f"id:{item.message_id}"
     digest = hashlib.sha256(
-        f"{item.role}\x00{item.created_at}\x00{item.message_json}".encode("utf-8")
+        f"{item.role}\x00{item.created_at}\x00{item.message_json}".encode()
     ).hexdigest()[:24]
     return f"anon:{digest}"
 

@@ -5,13 +5,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from happyclaw.api.deps import current_user, get_server
+from happyclaw.api.deps import current_user, get_server, require_permission
 from happyclaw.infra.cloud.tencent import (
     CRED_REFRESH_SAFE_S,
     CloudCredential,
@@ -31,9 +30,11 @@ from happyclaw.infra.cloud.tencent import (
     query_metrics,
     refresh_credential,
     require_credential,
+    tccli_credential_path_for_user,
 )
 
-router = APIRouter()
+# Same gate as the workbench cloud tab. Admin bypasses inside ``user_has_permission``.
+router = APIRouter(dependencies=[Depends(require_permission("cloud"))])
 
 logger = logging.getLogger(__name__)
 
@@ -363,8 +364,9 @@ async def import_from_tccli(
     user: Any = Depends(current_user),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
-    """One-click import of this machine's existing tccli OAuth credential."""
-    path = Path.home() / ".tccli" / "default.credential"
+    """Import this user's tccli OAuth profile (``happyclaw-<uid>``)."""
+    uid = _uid(user)
+    path = tccli_credential_path_for_user(uid)
     if not path.is_file():
         raise HTTPException(status_code=404, detail="本机没有 tccli 凭证，请使用一键授权")
     try:
@@ -379,5 +381,14 @@ async def import_from_tccli(
         logger.warning("tccli credential refresh failed: %s", exc)
         raise HTTPException(status_code=409, detail="本机凭证已失效，请重新授权。") from exc
 
-    _store(server).save(_uid(user), credential)
+    _store(server).save(uid, credential)
+    server.services.audit_repo.user_event(
+        str(getattr(user, "username", None) or uid),
+        "cloud.import_tccli",
+        target=f"user:{uid}",
+        payload=path.name,
+    )
     return _status_payload(credential)
+
+
+from pathlib import Path

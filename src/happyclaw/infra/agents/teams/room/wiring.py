@@ -8,12 +8,12 @@ from collections.abc import Awaitable, Callable, Sequence
 from types import SimpleNamespace
 from typing import Any
 
-from langchain_core.messages import HumanMessage
 from happyclaw_harness.messages import extract_call_response
 from happyclaw_harness.teams.util import (
     PeerCall,
     build_one_shot_request,
 )
+from langchain_core.messages import HumanMessage
 
 from happyclaw.i18n import tr
 from happyclaw.infra.agents.teams.service import _user_may_use_member, is_team_agent

@@ -15,9 +15,9 @@ envelope loads without rewriting. Reading the live catalog reuses
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from happyclaw.infra.plugins.market.download import Transport, fetch_bytes
 from happyclaw.infra.plugins.market.errors import (

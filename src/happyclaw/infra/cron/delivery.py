@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from happyclaw.i18n import tr
+
+# Ported from Octop v1.0.3
+from happyclaw.infra.agents.security.hitl_session import HitlSessionPolicy, ephemeral_hitl_policy
 from happyclaw.infra.cron.task_type import CronTaskType, normalize_cron_task_type
 from happyclaw.infra.errors import ErrorCode, HappyClawError
 from happyclaw.infra.gateway.threads import ThreadRegistry
@@ -262,7 +265,10 @@ class CronDeliveryService:
         # Local imports keep ``import happyclaw.infra.cron.manager`` free of the
         # harness/deepagents import tree during server startup.
         from happyclaw.infra.gateway.process import build_harness_request
-        from happyclaw.infra.gateway.process.message_keys import COMPOSER_CTX_KEY, build_composer_context
+        from happyclaw.infra.gateway.process.message_keys import (
+            COMPOSER_CTX_KEY,
+            build_composer_context,
+        )
 
         composer = build_composer_context(
             mcp_servers=shown_servers or None,
@@ -389,5 +395,52 @@ def command_from_row(row: Any) -> CronDeliveryCommand:
 __all__ = [
     "CronDeliveryCommand",
     "CronDeliveryService",
-    "command_from_row",
+    "command_from_row", "cron_hitl_scope", "stamp_managed_allow_all",
 ]
+
+# Ported from Octop v1.0.3
+def cron_hitl_scope(manager: Any, thread_id: str, command: CronDeliveryCommand) -> Any:
+    """Cover one scheduled run with the job's own approval choice.
+
+    ``allow_all`` skips ordinary tool approval for this run. Otherwise the run
+    asks, including when the target conversation already allows tools. The
+    conversation's saved policy is restored when the scope ends.
+    """
+    from happyclaw.infra.agents.security.hitl_session import HitlSessionPolicyStore
+
+    store = getattr(manager, "_hitl_session_store", None)
+    if not isinstance(store, HitlSessionPolicyStore):
+        store = None
+    policy = (
+        HitlSessionPolicy(mode="allow_all") if command.allow_all else HitlSessionPolicy(mode="ask")
+    )
+    return ephemeral_hitl_policy(store, thread_id, policy)
+
+def stamp_managed_allow_all(manager: Any, agent_id: str, request: dict[str, Any]) -> None:
+    """Turn this run into the managed expert's unattended mode without saving it."""
+    from happyclaw.infra.agents.acp.session_modes import yolo_session_mode_id
+    from happyclaw.infra.agents.managed import is_managed_agent
+
+    row = manager.get_row(agent_id)
+    if row is None or not is_managed_agent(row):
+        return
+    config: dict[str, Any] = {}
+    getter = getattr(manager, "get_config", None)
+    if callable(getter):
+        try:
+            loaded = getter(agent_id)
+        except Exception:
+            logger.warning("cron allow-all could not read config for %s", agent_id, exc_info=True)
+            loaded = None
+        if isinstance(loaded, dict):
+            config = loaded
+    runner = config.get("managed_runner")
+    mode = yolo_session_mode_id(runner if isinstance(runner, str) else "")
+    configurable = request.get("configurable")
+    if not isinstance(configurable, dict):
+        configurable = {}
+        request["configurable"] = configurable
+    if mode:
+        request["session_mode"] = mode
+        configurable["acp_session_mode"] = mode
+    configurable["acp_permission_mode"] = "yolo"
