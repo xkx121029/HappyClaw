@@ -33,7 +33,7 @@ export function usePluginToolUis(opts: {
     loading.current = true;
     (async () => {
       try {
-        // ``list()`` covers Octop plugins; ``unified()`` adds DSH bundles,
+        // ``list()`` covers HappyClaw plugins; ``unified()`` adds DSH bundles,
         // whose browser half is served as a ``__ModuleLoader__`` client bundle.
         const [plugins, unified] = await Promise.all([
           pluginsApi.list(),

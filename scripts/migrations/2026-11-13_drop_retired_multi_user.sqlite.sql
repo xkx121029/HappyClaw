@@ -9,7 +9,7 @@
 -- BACKUP IS MANDATORY before running. Stop HappyClaw first, then copy the database
 -- together with its WAL/SHM files (a plain copy of happyclaw.db alone can miss
 -- committed data):
---   $db = "$env:USERPROFILE\.octop\happyclaw.db"
+--   $db = "$env:USERPROFILE\.happyclaw\happyclaw.db"
 --   Copy-Item $db "$db.bak-20261113" -Force
 --   Copy-Item "$db-wal" "$db.bak-20261113-wal" -Force -ErrorAction SilentlyContinue
 --   Copy-Item "$db-shm" "$db.bak-20261113-shm" -Force -ErrorAction SilentlyContinue
@@ -27,7 +27,7 @@
 -- See 2026-11-12/single-user-cleanup/outputs/multi-user-residue.md §13.
 --
 -- Run with the sqlite3 CLI:
---   sqlite3 "%USERPROFILE%\.octop\happyclaw.db" < 2026-11-13_drop_retired_multi_user.sqlite.sql
+--   sqlite3 "%USERPROFILE%\.happyclaw\happyclaw.db" < 2026-11-13_drop_retired_multi_user.sqlite.sql
 --
 -- Idempotent: IF EXISTS makes a second run a no-op.
 

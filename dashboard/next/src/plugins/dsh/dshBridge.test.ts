@@ -55,7 +55,7 @@ describe("mapDshSlot", () => {
 });
 
 describe("DshSlotsService", () => {
-  it("bridges slots.inject + slots.register onto Octop plugin surfaces", () => {
+  it("bridges slots.inject + slots.register onto HappyClaw plugin surfaces", () => {
     const service = new DshSlotsService("dsh:demo", fakeHost);
     service.inject("settings.section", () =>
       service.register(

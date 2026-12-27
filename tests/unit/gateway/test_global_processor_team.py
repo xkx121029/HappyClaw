@@ -2110,7 +2110,7 @@ async def test_failed_host_wrapup_is_excluded_from_memory() -> None:
     )
     await inbox._synthesize_reply(msg, None, "Authentication failed")
     request = stream.call_args.args[0]
-    assert request.to_runnable_config()["configurable"]["octop_memory_capture_exclude"] is True
+    assert request.to_runnable_config()["configurable"]["happyclaw_memory_capture_exclude"] is True
     configurable = request.to_runnable_config()["configurable"]
     assert configurable["happyclaw_decision_followup"] is True
     assert configurable["peer_invoke_mode"] == "async"

@@ -270,7 +270,7 @@ __all__ = [
     "tools_disabled_set", "MANAGED_AGENT_TOOLS", "MANAGED_CRON_TOOLS", "MANAGED_FILE_TOOLS", "MANAGED_KNOWLEDGE_TOOLS", "MANAGED_MEMORY_TOOLS",
 ]
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 # HappyClaw tools a managed expert can actually turn on. The runner keeps its own
 # file, shell, and web tools; these are the loopback tools HappyClaw attaches.
 MANAGED_FILE_TOOLS: tuple[str, ...] = ("send_file_to_user",)

@@ -1,7 +1,7 @@
 //! SQLite control plane (`<home>/happyclaw.db`).
 //!
 //! The schema is **not** defined here: it is applied by [`hc_migrate`] from the
-//! byte-identical mirror of `Octop/src/happyclaw/infra/db/migrations`. This
+//! byte-identical mirror of `HappyClaw/src/happyclaw/infra/db/migrations`. This
 //! crate only owns the connection, the repositories, and the row shapes the
 //! HTTP layer serializes.
 //!

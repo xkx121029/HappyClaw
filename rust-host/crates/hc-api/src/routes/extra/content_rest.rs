@@ -630,11 +630,11 @@ pub async fn unpublish_expert(
 
 /// `infra/agents/experts/avatar.py::AVATAR_RELPATHS`。
 const PUBLISHED_AVATAR_PATHS: [&str; 10] = [
-    ".octop/avatar.png",
-    ".octop/avatar.jpg",
-    ".octop/avatar.jpeg",
-    ".octop/avatar.webp",
-    ".octop/avatar.gif",
+    ".happyclaw/avatar.png",
+    ".happyclaw/avatar.jpg",
+    ".happyclaw/avatar.jpeg",
+    ".happyclaw/avatar.webp",
+    ".happyclaw/avatar.gif",
     "avatar.png",
     "avatar.jpg",
     "avatar.jpeg",
@@ -2040,7 +2040,7 @@ mod tests {
             .with(|conn| {
                 conn.execute(
                     "INSERT INTO control_files(namespace, owner_id, path, content)
-                     VALUES (?1, 'exp1', '.octop/avatar.png', ?2)",
+                     VALUES (?1, 'exp1', '.happyclaw/avatar.png', ?2)",
                     rusqlite::params![
                         PUBLISHED_EXPERT_NAMESPACE,
                         &[0x89u8, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a][..],

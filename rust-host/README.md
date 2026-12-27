@@ -13,21 +13,22 @@
   <a href="#1-当前状态矩阵">状态</a> ·
   <a href="#2-目录结构">目录</a> ·
   <a href="#3-如何运行与验证">运行</a> ·
-  <a href="#4-与源仓库-octop-的关系">与 Octop 的关系</a> ·
+  <a href="#4-与-python-智能核的关系">与 Python 智能核的关系</a> ·
   <a href="#5-已知偏差m1m8-现状">已知偏差</a>
 </p>
 
-# happyclaw-rs
+# happyclaw-rs（Rust 宿主，已并入 HappyClaw 单一仓库）
 
-HappyClaw 的 **Rust 宿主与原生内核（M1–M8）**。
+HappyClaw 的 **Rust 宿主与原生内核（M1–M8）**，现位于主仓库的 `rust-host/`，与 Python 智能核共同组成**单一融合后端**：
 
-- 本目录（`E:\HAPPYclaw\happyclaw-rs`）是可以独立 `cargo build` / `cargo test` 的新仓库。
-- 同级的 `E:\HAPPYclaw\Octop` 是正在运行的 Python 生产仓库（包名 `happyclaw`），**本仓库只读对照它的接口，不修改、不删除它的任何文件**。
-- 完整的分阶段重写方案见 [`docs/rewrite-plan.md`](docs/rewrite-plan.md)。
+- **默认入口**：仓库根 `make dev-backend` / `make run-fused` → `tools/happyclaw-launcher` → `hc run --pipeline sidecar`（`hc` 负责 HTTP/WS 与控制面，`python -m happyclaw.infra.sidecar` 负责 turn 执行）。
+- **回滚**：`HAPPYCLAW_HOST=python`——`hc` 以退出码 3 拒绝运行，launcher 自动改用 Python 宿主（同一 home，零数据迁移）。
+- **旧独立仓库** `E:\HAPPYclaw\happyclaw-rs` 已于 2026-12-27 归档到 `E:\HAPPYclaw\.archive\2026-12-27-happyclaw-rs\`，不再维护；`rust-host/` 是唯一源码。
+- 分阶段重写与合并方案见 [`docs/rewrite-plan.md`](docs/rewrite-plan.md) 与 [`docs/merge-plan.md`](docs/merge-plan.md)。
 
 M0 先把「Rust 宿主 ↔ Python 智能核心」的**边界**用可编译、可测试的代码固定下来：HTTP/WS 契约、SQLite 控制平面、turn 管线 trait、旁路（sidecar）协议；M1–M8 在此基础上把控制面、会话/历史、定时任务、工具、知识库元数据、备份、TLS 服务与原生内核逐项落到可运行状态。
 
-> **TL;DR** — `cargo test`（399 绿）· `cargo run -p hc-cli -- run --pipeline echo --port 18088` · `curl http://127.0.0.1:18088/api/health`。完整步骤见 [§3](#3-如何运行与验证)。
+> **TL;DR** — `cargo test`（410 绿，2026-12-21 基线）· `make run-fused` · `curl http://127.0.0.1:8088/api/health`。完整步骤见 [§3](#3-如何运行与验证)。
 
 ---
 
@@ -107,7 +108,7 @@ happyclaw-rs/
 ├─ Cargo.toml                 # workspace 根，统一依赖版本
 ├─ README.md
 ├─ data/
-│  ├─ migrations/*.sql        # 001–031，与 Octop 逐字节一致
+│  ├─ migrations/*.sql        # 001–031，与 HappyClaw 逐字节一致
 │  └─ i18n/{zh,en}.json       # 错误码/工具/技能文案
 ├─ docs/
 │  ├─ rewrite-plan.md         # 全量重写方案（M0–M8、映射表、旁路协议、风险）
@@ -139,34 +140,34 @@ happyclaw-rs/
 
 ## 3. 如何运行与验证
 
-以下命令均在 PowerShell 下、`E:\HAPPYclaw\happyclaw-rs` 目录执行。`cargo` 全路径 `C:\Users\linch\.cargo\bin\cargo.exe`。
+以下命令均在仓库根的 `rust-host/` 目录执行（Git Bash 或 PowerShell）。
 
 ```powershell
-cd E:\HAPPYclaw\happyclaw-rs
+cd rust-host
 
 # 1. 格式检查（若未安装 rustfmt，先 `cargo fmt` 再检查）
-& C:\Users\linch\.cargo\bin\cargo.exe fmt --check
+cargo fmt --check
 
 # 2. 编译
-& C:\Users\linch\.cargo\bin\cargo.exe build
+cargo build
 
 # 3. 测试（hc-core / hc-db / hc-gateway 单测 + hc-api 契约测试）
-& C:\Users\linch\.cargo\bin\cargo.exe test
+cargo test
 
 # 4. 诊断：打印 home / config / database / logs / pipeline / agents
-& C:\Users\linch\.cargo\bin\cargo.exe run -p hc-cli -- doctor
+cargo run -p hc-cli -- doctor
 ```
 
 启动宿主并验证健康检查（默认 `127.0.0.1:8088`，可用 `--port` 覆盖）：
 
 ```powershell
 # 用独立 home，避免碰到已有的 ~/.happyclaw
-$env:HAPPYCLAW_HOME = "E:\HAPPYclaw\happyclaw-rs\.hc-home"
+$env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.tmp-hc-home"
 # 默认即 --pipeline sidecar；下面的 echo 只用于无模型的冒烟验证
-& C:\Users\linch\.cargo\bin\cargo.exe run -p hc-cli -- run --pipeline echo --port 18088
+cargo run -p hc-cli -- run --pipeline echo --port 18088
 
 # 纯 Rust 对话（不经过 Python）：使用控制面里已配置的 provider/model
-& C:\Users\linch\.cargo\bin\cargo.exe run -p hc-cli -- run --pipeline native --port 18088
+cargo run -p hc-cli -- run --pipeline native --port 18088
 # 也可指定模型引用（优先于 agents.default_model / settings.active_model）
 $env:HAPPYCLAW_NATIVE_MODEL = "deepseek/deepseek-chat"
 
@@ -204,9 +205,9 @@ $ws.ReceiveAsync($seg, [Threading.CancellationToken]::None).Wait() | Out-Null
 
 ---
 
-## 4. 与源仓库（`../Octop`）的关系
+## 4. 与 Python 智能核的关系（`../src/happyclaw`）
 
-| 维度 | 源仓库 `Octop`（Python） | 本仓库 `happyclaw-rs`（M1–M8） |
+| 维度 | Python 宿主（`src/happyclaw`） | Rust 宿主（`rust-host/`，M1–M8） |
 | --- | --- | --- |
 | 进程模型 | 单进程 FastAPI + uvicorn，默认 `127.0.0.1:8088` | 单进程 axum + tokio，默认 `127.0.0.1:8088` |
 | 健康检查 | `api/routers/health.py`，`API_PROTOCOL = 2`，字段 `{ok, api_protocol, started_at, db, users_loaded, agents_running, channels, build}` | 同一路径、同一字段集、同一 `api_protocol=2`；`channels=[]`、`build={}` |
@@ -217,7 +218,7 @@ $ws.ReceiveAsync($seg, [Threading.CancellationToken]::None).Wait() | Out-Null
 | 智能核心 | 四个 vendored Python 轮子：`happyclaw-harness`、`happyclaw-memory`、`happyclaw-gateway`、`happyclaw-browser` | **不在本仓库**，也不打算用 Rust 直接替换；通过旁路进程调用 |
 | 前端 | React dashboard（`dashboard/`，TS/TSX）+ Node/ESM 的 DSH 插件兼容层 | 不重写，原样由 Rust 宿主托管（M3） |
 
-硬性约束：本仓库的代码**不 import、不修改、不写** `Octop` 内的任何文件；两边唯一的耦合面是「SQLite 文件结构」和「HTTP/WS 契约」。
+硬性约束：Rust 宿主**不 import Python 模块**，两边唯一的耦合面是「SQLite 文件结构」「HTTP/WS 契约」和 sidecar 的 NDJSON 协议；同一 home 任一时刻只有一个宿主写者（launcher 负责切换与回退）。
 
 <p align="center">
   <img src="docs/assets/readme-pipeline.svg" alt="两种 turn 管线：sidecar 转交 Python 进程，native 由 Rust 直接调用模型，两者发出同一套 WS 帧" width="100%" />
@@ -227,7 +228,7 @@ $ws.ReceiveAsync($seg, [Threading.CancellationToken]::None).Wait() | Out-Null
 
 `hc run` 默认使用 `--pipeline sidecar`，拉起
 `python -m happyclaw.infra.sidecar`（可用 `HAPPYCLAW_SIDECAR_CMD` 覆盖）。
-该模块位于 `Octop/src/happyclaw/infra/sidecar/`，随 Python wheel 发布：
+该模块位于 `../src/happyclaw/infra/sidecar/`，随 Python wheel 发布：
 
 | 模块 | 职责 |
 | --- | --- |
@@ -355,7 +356,7 @@ $ws.ReceiveAsync($seg, [Threading.CancellationToken]::None).Wait() | Out-Null
 
 ---
 
-<p align="center"><sub>happyclaw-rs · MIT · <a href="#1-当前状态矩阵">回到顶部 ↑</a> · <a href="../Octop/README.md">Octop</a></sub></p>
+<p align="center"><sub>happyclaw-rs · MIT · <a href="#1-当前状态矩阵">回到顶部 ↑</a> · <a href="../README_CN.md">HappyClaw</a></sub></p>
 
 
 

@@ -680,7 +680,7 @@ async def test_outbound_dial_disables_protocol_ping(monkeypatch: pytest.MonkeyPa
     mgr._repo.get.return_value = None
     monkeypatch.setattr("happyclaw.infra.bridge.lifecycle.websockets.connect", _FakeConnect)
 
-    await mgr._run_outbound_client("cid1", "https://demo.octop.chat", "tok")
+    await mgr._run_outbound_client("cid1", "https://demo.happyclaw.chat", "tok")
 
     assert captured["ping_interval"] is None
     assert captured["ping_timeout"] is None

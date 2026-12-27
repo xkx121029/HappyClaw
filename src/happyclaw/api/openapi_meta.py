@@ -164,7 +164,7 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "memory", "description": "Agent memory: search, read, save, and portable import/export."},
     {
         "name": "migration",
-        "description": "Detect local or Docker Octop installations and migrate their data into HappyClaw.",
+        "description": "Detect local or Docker HappyClaw installations and migrate their data into HappyClaw.",
     },
     {"name": "backup", "description": "Backup archives: create, list, restore, import/export, and schedule."},
     {"name": "proactive-care", "description": "Proactive care messages generated from recent life events."},

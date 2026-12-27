@@ -56,8 +56,8 @@ const MENTION_MAX_DIRS: usize = 800;
 /// `infra/backend/mention_index.py::MENTION_SKIP_DIRS`（与前端
 /// `dashboard/src/pages/Chat/utils/fileMention.ts` 的 `SKIP_SEGMENTS` 同一组）。
 const MENTION_SKIP_DIRS: &[&str] = &[
-    ".octop",
-    ".octop-auth",
+    ".happyclaw",
+    ".happyclaw-auth",
     "_builtin_skills",
     "node_modules",
     ".git",
@@ -1699,11 +1699,11 @@ mod tests {
         let dir = temp_workspace("mention");
         std::fs::create_dir_all(dir.join("skills").join("demo")).expect("skills dir");
         std::fs::create_dir_all(dir.join("node_modules").join("pkg")).expect("node_modules");
-        std::fs::create_dir_all(dir.join(".octop")).expect(".octop");
+        std::fs::create_dir_all(dir.join(".happyclaw")).expect(".happyclaw");
         std::fs::write(dir.join("SOUL.md"), "soul").expect("SOUL.md");
         std::fs::write(dir.join("skills").join("demo").join("SKILL.md"), "s").expect("SKILL.md");
         std::fs::write(dir.join("node_modules").join("pkg").join("i.js"), "x").expect("dep");
-        std::fs::write(dir.join(".octop").join("sessions.db"), "x").expect("system");
+        std::fs::write(dir.join(".happyclaw").join("sessions.db"), "x").expect("system");
         let config = workspace_config(&dir);
         let state = state_with_agent("mention", Some(&config));
 

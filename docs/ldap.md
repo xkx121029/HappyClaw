@@ -236,7 +236,7 @@ RUNTIME=/tmp/happyclaw-ldap-dev
 mkdir -p "$RUNTIME/home"
 
 HOME="$RUNTIME/home" \
-HAPPYCLAW_HOME="$RUNTIME/home/.octop" \
+HAPPYCLAW_HOME="$RUNTIME/home/.happyclaw" \
 uv run happyclaw run --host 127.0.0.1 --port 8799
 ```
 

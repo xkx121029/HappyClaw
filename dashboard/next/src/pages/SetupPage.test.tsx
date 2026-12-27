@@ -32,7 +32,7 @@ vi.mock("react-router-dom", async () => {
     );
   return { ...actual, useNavigate: () => navigateMock.navigate };
 });
-vi.mock("@/api/migration", () => ({ octopMigrationApi: migrationMock }));
+vi.mock("@/api/migration", () => ({ happyclawMigrationApi: migrationMock }));
 vi.mock("@/api/models", () => ({ modelsApi: modelsMock }));
 vi.mock("@/api/agents", () => ({ agentsApi: agentsMock }));
 vi.mock("@/stores/agents", () => ({ refreshAgents: refreshAgentsMock }));
@@ -43,9 +43,9 @@ const { default: i18n, initI18n } = await import("@/i18n");
 const baseSource = {
   id: "local-abc",
   kind: "local",
-  label: "~/.octop",
-  home: "/home/user/.octop",
-  data_dir: "/home/user/.octop",
+  label: "~/.happyclaw",
+  home: "/home/user/.happyclaw",
+  data_dir: "/home/user/.happyclaw",
   container: null,
   version: null,
   schema_version: 31,
@@ -81,7 +81,7 @@ const baseSource = {
 const finishedJob = {
   job_id: "job-1",
   source_id: "local-abc",
-  source_label: "~/.octop",
+  source_label: "~/.happyclaw",
   source_kind: "local",
   status: "succeeded",
   stage: "verify",
@@ -101,9 +101,9 @@ const finishedJob = {
   result: {
     source_id: "local-abc",
     source_kind: "local",
-    source_data_dir: "/home/user/.octop",
+    source_data_dir: "/home/user/.happyclaw",
     target_home: "/home/user/.happyclaw",
-    backup_dir: "/home/user/.happyclaw/migration-backups/octop-1",
+    backup_dir: "/home/user/.happyclaw/migration-backups/happyclaw-1",
     stats: { ...baseSource.stats, agents: 3, threads: 12, thread_messages: 48 },
     paths_rewritten: 4,
     elapsed_seconds: 1.2,
@@ -121,7 +121,7 @@ beforeEach(() => {
 });
 
 describe("SetupPage", () => {
-  it("puts Octop migration on the second step and finishes after a one-click migration", async () => {
+  it("puts HappyClaw migration on the second step and finishes after a one-click migration", async () => {
     const user = userEvent.setup();
     migrationMock.scan.mockResolvedValue({
       sources: [baseSource],
@@ -158,7 +158,7 @@ describe("SetupPage", () => {
     expect(
       screen.getByRole("heading", { name: i18n.t("setup.stepMigrate") }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("~/.octop")).toBeInTheDocument();
+    expect(await screen.findByText("~/.happyclaw")).toBeInTheDocument();
     expect(migrationMock.scan).toHaveBeenCalled();
 
     await user.click(
@@ -186,7 +186,7 @@ describe("SetupPage", () => {
     expect(refreshAgentsMock).toHaveBeenCalled();
   });
 
-  it("skips the migration step when no Octop data is found", async () => {
+  it("skips the migration step when no HappyClaw data is found", async () => {
     const user = userEvent.setup();
     migrationMock.scan.mockResolvedValue({
       sources: [],

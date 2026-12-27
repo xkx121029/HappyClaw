@@ -18,7 +18,7 @@ def default_agent_backend_spec(workspace_dir: Path) -> dict[str, Any]:
     On POSIX this matches harness ``DEFAULT_BACKEND_SPEC`` (host-rooted virtual
     paths). harness ``resolve_backend(..., workspace_dir=..., system_files_path=...)``
     wraps that host root in a composite whose ``artifacts_root`` is the agent
-    workspace system-files prefix (HappyClaw: ``.octop``), so deepagents conversation
+    workspace system-files prefix (HappyClaw: ``.happyclaw``), so deepagents conversation
     history stays with skills / sessions. On Windows ``root_dir='/'`` resolves to
     the process current-drive root, which often differs from the drive hosting
     ``workspace_dir`` — scope the default to the agent workspace instead.
@@ -289,7 +289,7 @@ def backend_spec_supports_execution(spec: Any) -> bool:
             return any(backend_spec_supports_execution(route) for route in routes.values())
     return False
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 def backend_spec_can_execute_script(spec: Any) -> bool:
     """True when the default execution backend of *spec* runs shell commands.
 

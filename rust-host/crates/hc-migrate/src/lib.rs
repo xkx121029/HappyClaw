@@ -2,7 +2,7 @@
 //!
 //! # Why this is a mirror and not a schema definition
 //!
-//! The schema source of truth is `Octop/src/happyclaw/infra/db/migrations`.
+//! The schema source of truth is `HappyClaw/src/happyclaw/infra/db/migrations`.
 //! This crate embeds byte-identical copies (`data/migrations/`) and records a
 //! sha256 per file, so the Rust host applies *the same bytes* the Python
 //! runtime applies. There is no second schema definition to drift.

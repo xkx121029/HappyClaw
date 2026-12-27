@@ -389,7 +389,7 @@ export interface MarketPlugin extends PluginInfo {
 }
 
 export interface UnifiedPluginRow extends PluginInfo {
-  source?: "octop" | "dsh" | string;
+  source?: "happyclaw" | "dsh" | string;
   native_id?: string;
   global_enabled?: boolean;
   agent_enabled?: boolean;
@@ -401,7 +401,7 @@ export interface UnifiedPluginRow extends PluginInfo {
   source_url?: string | null;
 }
 
-export type PluginBackendMode = "octop" | "dsh" | "fusion";
+export type PluginBackendMode = "happyclaw" | "dsh" | "fusion";
 export type PluginBackendScope = "global" | "project" | "agent" | "thread";
 
 export interface PluginBackendResolution {

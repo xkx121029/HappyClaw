@@ -1,7 +1,7 @@
 # 液态玻璃二期：更透、分层、可自定义、全站铺开
 
 状态：待批准
-范围：`Octop/dashboard`（React 18 + TS + Vite + AntD5 + Less Modules）
+范围：`HappyClaw/dashboard`（React 18 + TS + Vite + AntD5 + Less Modules）
 不做：git 提交、打包、后端改动、产品文案硬编码（必须走 i18next zh/en）
 
 ## 1. 用户要求（原话拆解）
@@ -158,7 +158,7 @@ export interface GlassSettings {
 
 ## 8. 验收与验证
 
-1. `cd Octop/dashboard && npx tsc -b` 通过。
+1. `cd HappyClaw/dashboard && npx tsc -b` 通过。
 2. `npx eslint src/components/GlassLens src/glass-preview src/layouts src/pages/Chat/components/ChatInput.tsx` 通过。
 3. `npx vitest run src/components/CommandPalette/PaletteSurface.test.tsx src/pages/Chat/components/ChatInput.composer.test.tsx src/layouts/Header.test.tsx` 通过。
 4. 浏览器实测 `http://127.0.0.1:5173/glass-preview.html?theme=light|dark`：

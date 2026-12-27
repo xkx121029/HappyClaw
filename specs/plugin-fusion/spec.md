@@ -1,10 +1,10 @@
-# Octop × DSH 插件融合后端 spec（v1）
+# HappyClaw × DSH 插件融合后端 spec（v1）
 
 状态：实施中。范围：`src/happyclaw` 后端、`dashboard` 前端、`tests`。
 
 ## 1. 目标与边界
 
-目标：同一台 HappyClaw 上，Octop（Python `plugin.yaml`）插件与 DSH（npm/Cordis bundle）插件可以被**同时装载、同时执行、同时出界面**；插件后端可按全局 / 项目 / 专家 / 对话四级覆盖；DSH 插件在安装与首次装载时自动完成依赖安装、TS 构建、原生模块准备与 Node 版本校验。
+目标：同一台 HappyClaw 上，HappyClaw（Python `plugin.yaml`）插件与 DSH（npm/Cordis bundle）插件可以被**同时装载、同时执行、同时出界面**；插件后端可按全局 / 项目 / 专家 / 对话四级覆盖；DSH 插件在安装与首次装载时自动完成依赖安装、TS 构建、原生模块准备与 Node 版本校验。
 
 明确边界（如实声明，不承诺做不到的事）：
 
@@ -23,7 +23,7 @@
 
 ## 3. 后端模式与解析
 
-模式枚举：`octop` | `dsh` | `fusion`。默认 `octop`（保持既有行为不变）。
+模式枚举：`happyclaw` | `dsh` | `fusion`。默认 `happyclaw`（保持既有行为不变）。
 
 解析顺序（命中即停）：
 
@@ -31,7 +31,7 @@
 2. 专家级：`settings.plugins.backend.agent.<agent_id>`
 3. 项目级：`settings.plugins.backend.project.<project_id>`（项目 id 由 `threads.project_id` 解析）
 4. 全局级：`settings.plugins.backend.global`
-5. 默认 `octop`
+5. 默认 `happyclaw`
 
 约束：
 
@@ -46,25 +46,25 @@
 
 装配点在 `agents/harness_config.py::_build_harness_config`：
 
-| 模式 | Octop 插件工具/中间件 | DSH compat 工具/提示段 |
+| 模式 | HappyClaw 插件工具/中间件 | DSH compat 工具/提示段 |
 |---|---|---|
-| `octop` | 是 | 否 |
+| `happyclaw` | 是 | 否 |
 | `dsh` | 否 | 是 |
 | `fusion` | 是 | 是 |
 
-- Octop 侧沿用现有 `PluginRegistry` + `build_plugin_tools` + `sanitize_plugin_tool_names`，行为不变。
+- HappyClaw 侧沿用现有 `PluginRegistry` + `build_plugin_tools` + `sanitize_plugin_tool_names`，行为不变。
 - DSH 侧沿用 `dsh/compat` 的 Node runner；新增 `allowed_plugin_ids` 过滤，只暴露“该专家/对话启用”的 bundle。
-- DSH 插件启用状态存放在 `agents.config_json.plugins["dsh:<native>"]`，与 Octop 插件共用同一张开关表；缺省为启用（与 Octop 默认一致）。
+- DSH 插件启用状态存放在 `agents.config_json.plugins["dsh:<native>"]`，与 HappyClaw 插件共用同一张开关表；缺省为启用（与 HappyClaw 默认一致）。
 - 提示段：`compat_prompt_block()` 只在 `dsh`/`fusion` 且 DSH 运行时开启时注入。
 - 事件（`turn.done`）维持现有 shadow 路径。
 - DSH 运行时总开关：`HAPPYCLAW_DSH_COMPAT` 仍为最终安全闸；额外提供 `settings.plugins.dsh.runtime` 的进程内覆盖（API 写入并持久化，启动时加载）。环境变量关闭时以关闭为准。
 
 工具命名与冲突：
 
-- Octop 工具保持原名（兼容既有调用与 UI 配置）。
+- HappyClaw 工具保持原名（兼容既有调用与 UI 配置）。
 - DSH compat 工具保持 `dsh_compat_<native>_<tool>`。
-- 融合时先装 Octop，再装 DSH；DSH 名称冲突跳过并记 `SKIP_NAME_CONFLICT`，在 `/api/dsh-compat/status` 可见。
-- 状态接口返回 `mode`、`source`、`octop_tools`、`dsh_tools`、`skipped`，便于前端解释“为什么某个插件没生效”。
+- 融合时先装 HappyClaw，再装 DSH；DSH 名称冲突跳过并记 `SKIP_NAME_CONFLICT`，在 `/api/dsh-compat/status` 可见。
+- 状态接口返回 `mode`、`source`、`happyclaw_tools`、`dsh_tools`、`skipped`，便于前端解释“为什么某个插件没生效”。
 
 ## 5. DSH 工具链
 
@@ -90,7 +90,7 @@
 
 新增/扩展（均需登录）：
 
-- `GET /api/plugins/backend?agent_id=&thread_id=&project_id=` → `{mode, source, chain, available:{octop,dsh,fusion}, dsh_runtime}`。
+- `GET /api/plugins/backend?agent_id=&thread_id=&project_id=` → `{mode, source, chain, available:{happyclaw,dsh,fusion}, dsh_runtime}`。
 - `PUT /api/plugins/backend` body `{scope:"global"|"project"|"agent"|"thread", scope_id?, mode}` → 写入并返回解析结果。
 - `GET /api/plugins/unified?agent_id=` → 两类插件统一行：`{source, id, native_id?, name, version, enabled, agent_enabled, installed, state, reason_code, ui}`。
 - `GET /api/plugins/agents/{id}` 扩展返回 `dsh:<native>` 行（`source:"dsh"`）。
@@ -101,7 +101,7 @@
 
 ## 7. 前端
 
-1. 插件管理页顶部（`PageShell` actions）加全局后端 `Segmented`：Octop / DSH / 融合；旁边显示解析来源。
+1. 插件管理页顶部（`PageShell` actions）加全局后端 `Segmented`：HappyClaw / DSH / 融合；旁边显示解析来源。
 2. “已安装”页把 DSH 行并入统一列表：source 标签、版本、运行时状态、原因码、启停（DSH 走专家级启用）、卸载/升级动作。
 3. 专家插件面板（`AgentPluginsPanel`）加专家级后端选择器；列表合并 DSH 行；开关写回 `config_json.plugins["dsh:<native>"]`。
 4. 对话输入区工具条（`ChatInputActionsRow`）加对话级后端选择器，写对话 scope 覆盖；未设置时显示继承来源。
@@ -114,9 +114,9 @@
 - 后端单测：`tests/unit/plugins/test_backend_scope.py`（四级解析、非法值、降级）、`tests/unit/dsh_compat/test_fusion_tools.py`（模式裁剪、冲突）、`tests/unit/plugins/test_plugin_build.py`（fake node/npm：版本、安装、构建、原生、锁、失败码）。
 - API 测试：`tests/unit/api/test_plugins_backend.py`、`test_plugins_unified.py`、thread patch 扩展。
 - 前端：`AgentPluginsPanel` / `InstalledPluginsPanel` / `ChatInputActionsRow` 的 vitest；`loaderShim` 回归。
-- 隔离实例：`HAPPYCLAW_HOME=.tmp/plugin-fusion/home`，安装至少 2 个真实 Octop 插件与 2 个真实 DSH 包，验证：
-  1. `octop` 模式看不到 DSH 工具；
-  2. `dsh` 模式看不到 Octop 工具；
+- 隔离实例：`HAPPYCLAW_HOME=.tmp/plugin-fusion/home`，安装至少 2 个真实 HappyClaw 插件与 2 个真实 DSH 包，验证：
+  1. `happyclaw` 模式看不到 DSH 工具；
+  2. `dsh` 模式看不到 HappyClaw 工具；
   3. `fusion` 同一次对话同时出现两类工具并各调用成功一次；
   4. 对话级覆盖优先于专家/项目/全局；
   5. 坏插件只失败自身，其他插件仍可用；

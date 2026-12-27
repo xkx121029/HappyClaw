@@ -161,16 +161,16 @@ vendor/        随仓库分发的 happyclaw 依赖 wheel
 
 完整说明见 [docs/architecture.md](docs/architecture.md)。
 
-### Rust 宿主集成（可选）
+### 融合后端（最终形态）
 
-同级的 `happyclaw-rs` 仓库可以承载同一套 HTTP/WS 契约，提供两种 turn 后端：
+Python 与 Rust 已合并为**单一后端**，位于本仓库内：Rust 宿主 `rust-host/`（二进制 `hc`）负责 HTTP/WS、认证、SQLite 控制面与进程监管；Python 保留为智能核，以 sidecar 形态运行（`python -m happyclaw.infra.sidecar`，NDJSON v1：`request`/`response`/`chunk`/`cancel`，另有 `--health`），复用本仓库的 `AgentManager`，工具、记忆、IM 与浏览器行为完全一致。
 
-- `--pipeline sidecar`：Rust 宿主监管 `python -m happyclaw.infra.sidecar`，走 NDJSON v1 端点（`request`/`response`/`chunk`/`cancel`，另有 `--health`）。它复用本仓库的 `AgentManager`，工具、记忆、IM 与浏览器行为完全一致。
-- `--pipeline native`：完全在 Rust 内完成。供应商与模型来自同一套 SQLite 控制面（`providers`、`agents`、`settings`），对话直接走 OpenAI 兼容或 Anthropic 接口，不启动 Python。范围限于浏览器对话；IM、知识库检索、插件与浏览器/桌面/PTY 执行仍需 Python 宿主或 sidecar。
+- **默认入口**：`happyclaw-launcher`（`tools/happyclaw-launcher`）按 `HAPPYCLAW_HOST` 选择后端——默认 `rust` 启动 `hc run --pipeline sidecar`，`python` 时启动 Python 宿主；`hc` 在 `HAPPYCLAW_HOST=python` 下以退出码 3 拒绝运行，launcher 自动回退 Python 宿主（同一 home、零数据迁移）。
+- **开发**：`make dev-backend` / `make dev` 走融合入口（首次自动构建 `hc` 与 launcher）；`make run-fused` 单独启动，`make run-rust` 仍用于 echo 管线冒烟。
+- **另一种管线**：`--pipeline native` 完全在 Rust 内完成（OpenAI 兼容 / Anthropic 流式、工具循环、HITL），范围限于浏览器对话；IM、知识库检索、插件与浏览器/桌面/PTY 执行仍走 sidecar / Python。
+- **能力边界**：仅 Python 侧实现的能力在 Rust 宿主返回明确的 `501 HOST_NOT_IMPLEMENTED` 或真实空态，不伪造数据。
 
-sidecar 契约：`src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`。
-
-Rust 宿主已推进到 M1–M8：控制面与迁移、会话/历史、定时任务、工具、知识库元数据、备份、TLS 服务与原生内核。它对齐控制台的 HTTP 面；仍只在 Python 侧实现的能力会返回明确的 `501 HOST_NOT_IMPLEMENTED` 或真实空态，不伪造数据。
+sidecar 契约：`src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`。合并与验证记录见 `rust-host/docs/merge-plan.md`、`rust-host/docs/stage2-verification.md`、`rust-host/docs/stage3-verification.md`。
 
 ## 📦 安装
 
@@ -205,7 +205,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 # 打开 http://localhost:8088
 ```
 
-单人模式下 Docker 不需要预置管理员密码。容器首次启动会初始化数据库并自动绑定本机使用者，数据保存在 `/data/.octop`。完整说明见 [docker/README.md](docker/README.md)。
+单人模式下 Docker 不需要预置管理员密码。容器首次启动会初始化数据库并自动绑定本机使用者，数据保存在 `/data/.happyclaw`。完整说明见 [docker/README.md](docker/README.md)。
 
 ### 升级
 
@@ -363,7 +363,7 @@ HappyClaw 在上游开源项目基础上做了产品化修改，不是重写。A
 - 文档改写为「启动即工作」：删除登录、团队、权限与多租户部署章节。
 - 安装脚本、Docker 元数据、控制台与 CLI 帮助文案统一为 HappyClaw。
 - 旧账号表、`/api/auth/*` 端点与相关元数据字段保留在 schema 中，但不再参与访问控制。
-- 上游团队时期的文档与部分内部模块名仍可能出现 Octop，请按历史背景理解。
+- 上游团队时期的文档与部分内部模块名仍可能出现 HappyClaw，请按历史背景理解。
 
 **保持不变的部分**
 

@@ -1,7 +1,7 @@
 # HappyClaw 全量 Rust 重写方案
 
 > 适用仓库：`E:\HAPPYclaw\happyclaw-rs`（Rust 宿主，新仓库）
-> 对照仓库：`E:\HAPPYclaw\Octop`（Python 生产仓库，只读；包名 `happyclaw`）
+> 对照仓库：`E:\HAPPYclaw\HappyClaw`（Python 生产仓库，只读；包名 `happyclaw`）
 > 本文只描述**阶段、工作项与验收标准**，不含任何工期估算。
 
 ---
@@ -34,7 +34,7 @@
 
 原因不是工作量，而是**能力可迁移性**：
 
-1. **智能核心不在本仓库**。`happyclaw-harness`（LangGraph/LangChain 编排、middleware、tool 循环）、`happyclaw-memory`（记忆抽取与检索）、`happyclaw-gateway`（IM 协议）、`happyclaw-browser`（Chrome CDP）是 vendored 轮子，源码不在 `Octop` 内。Rust 侧无法「对齐实现」，只能「调用」。任何声称「Rust 直接替换 LangGraph」的阶段计划都会在第一轮工具调用/HITL/中断恢复处失真。
+1. **智能核心不在本仓库**。`happyclaw-harness`（LangGraph/LangChain 编排、middleware、tool 循环）、`happyclaw-memory`（记忆抽取与检索）、`happyclaw-gateway`（IM 协议）、`happyclaw-browser`（Chrome CDP）是 vendored 轮子，源码不在 `HappyClaw` 内。Rust 侧无法「对齐实现」，只能「调用」。任何声称「Rust 直接替换 LangGraph」的阶段计划都会在第一轮工具调用/HITL/中断恢复处失真。
 2. **生态依赖不可平移**。provider SDK、文档解析（docx/pdf）、向量检索、IM 各平台 SDK、Playwright/CDP 补丁，Python/Node 生态成熟度远高于 Rust；重写等于重做上游。
 3. **前端 24 万行不重写**。dashboard 与手机端只认 HTTP/WS 契约与 `API_PROTOCOL = 2`，因此 Rust 化必须先把**契约**固定住——这正是 M0 骨架的作用。
 4. **可以真正收益的部分在宿主层**：进程/端口生命周期、认证与权限、SQLite/PG 访问与迁移、静态资源与上传、cron 调度壳、日志指标、Windows 安装与自更新、内存与冷启动。这些在 Python 里是「每台机器都要调优的运维成本」，在 Rust 里是可静态约束的工程成本。
@@ -353,7 +353,7 @@ sequenceDiagram
 
 ### 5.1 原则
 
-1. **schema 真源在 `Octop/src/happyclaw/infra/db/migrations`**。Rust 侧不写自己的建表语句树，不 fork schema。
+1. **schema 真源在 `HappyClaw/src/happyclaw/infra/db/migrations`**。Rust 侧不写自己的建表语句树，不 fork schema。
 2. **单一写者**：宿主独占写连接；sidecar 通过协议请求写入。
 3. **可回滚**：任一时刻把 Rust 二进制删掉、用 Python 启动，数据库必须仍能打开并工作。
 
@@ -363,7 +363,7 @@ sequenceDiagram
 
 ### 5.3 迁移执行策略（M1）
 
-1. **文件字节复用**：`hc-migrate` 在构建期把 `migrations/NNN_*.sql` 与 `NNN_*.pg.sql` 逐字节复制到 `happyclaw-rs/data/migrations/`，同时记录每个文件的 sha256。CI 任务比对复制物与 `Octop` 源文件的 sha256，不一致即失败——保证「不是分叉，是镜像」。
+1. **文件字节复用**：`hc-migrate` 在构建期把 `migrations/NNN_*.sql` 与 `NNN_*.pg.sql` 逐字节复制到 `happyclaw-rs/data/migrations/`，同时记录每个文件的 sha256。CI 任务比对复制物与 `HappyClaw` 源文件的 sha256，不一致即失败——保证「不是分叉，是镜像」。
 2. **版本水位**：读写同一张 `_schema_version(version INTEGER NOT NULL)` 单行表，`UPDATE _schema_version SET version = ?`。禁止使用 `PRAGMA user_version` 或另建 `schema_migrations`。
 3. **执行顺序**：按版本号升序；SQLite 先跑 `NNN_*.sql`，PostgreSQL 先跑 `NNN_*.pg.sql`，随后执行与 Python 完全一致的**幂等修补步骤**（`_ensure_column` 等）——修补步骤只有一份实现：宿主调用 sidecar 的迁移入口，Python 仍是唯一语义来源。
 4. **事务与失败**：每个版本一个事务；DDL 失败即回滚并不推进水位。SQLite 使用 WAL + `busy_timeout`（M0 已设 5 s）；迁移期间禁止其它写入连接（宿主持有迁移锁）。
@@ -403,7 +403,7 @@ sequenceDiagram
 - `hc run --port 18088` 后 `GET /api/health` 返回 `ok:true`、`api_protocol:2`、`channels:[]`、`build:{}`。
 - `GET /api/setup/status` 返回 `{"needs_setup":false,"database_bound":true}`。
 - WS 发 `{"type":"user_turn","text":"…"}` 收到 `assistant_delta` 序列与 `done`；未知类型收到 `error`。
-- `hc doctor` 打印 home/db/版本，且不修改 `Octop`。
+- `hc doctor` 打印 home/db/版本，且不修改 `HappyClaw`。
 
 **对等性测试**
 - health 字段集（8 个键）与 `api/routers/health.py` 逐键比对（已由 `crates/hc-api/tests/health_contract.rs` 覆盖）。

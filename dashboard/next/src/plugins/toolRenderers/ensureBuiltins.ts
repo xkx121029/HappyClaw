@@ -11,7 +11,7 @@ declare global {
     __HAPPYCLAW_REACT__?: typeof React;
     __HAPPYCLAW_JSX__?: typeof ReactJSX;
     /** Legacy global names from before the rebrand, kept for already-built third-party plugins. */
-    __OCTOP_REACT__?: typeof React;
+    __HAPPYCLAW_REACT__?: typeof React;
   }
 }
 
@@ -20,7 +20,7 @@ function exposeReactGlobals(): void {
   if (typeof window === "undefined") return;
   window.__HAPPYCLAW_REACT__ = React;
   window.__HAPPYCLAW_JSX__ = ReactJSX;
-  window.__OCTOP_REACT__ = React;
+  window.__HAPPYCLAW_REACT__ = React;
 }
 
 /** Load the default card lazily so it stays out of the app shell chunk. */

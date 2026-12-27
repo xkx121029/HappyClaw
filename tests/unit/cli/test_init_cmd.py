@@ -14,7 +14,7 @@ from happyclaw.cli.main import cli
 
 @pytest.fixture
 def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    happyclaw_home = tmp_path / ".octop"
+    happyclaw_home = tmp_path / ".happyclaw"
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("HAPPYCLAW_HOME", str(happyclaw_home))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
@@ -38,19 +38,19 @@ def test_init_non_interactive_creates_admin(fake_home: Path) -> None:
         ],
     )
     assert result.exit_code == 0, result.output
-    assert (fake_home / ".octop").is_dir()
-    assert (fake_home / ".octop" / "happyclaw.db").is_file()
+    assert (fake_home / ".happyclaw").is_dir()
+    assert (fake_home / ".happyclaw" / "happyclaw.db").is_file()
     # New catalog plugins are installed via the marketplace, not auto-seeded.
-    weather = fake_home / ".octop" / "plugins" / "weather" / "plugin.yaml"
+    weather = fake_home / ".happyclaw" / "plugins" / "weather" / "plugin.yaml"
     assert not weather.is_file()
-    cfg = json.loads((fake_home / ".octop" / "config.json").read_text(encoding="utf-8"))
+    cfg = json.loads((fake_home / ".happyclaw" / "config.json").read_text(encoding="utf-8"))
     assert "weather" not in (cfg.get("plugins") or {})
 
     from happyclaw.infra.db.pool import SqlitePool
     from happyclaw.infra.db.repos.users import UserRepo
     from happyclaw.infra.utils.paths import PathLayout
 
-    paths = PathLayout(fake_home / ".octop")
+    paths = PathLayout(fake_home / ".happyclaw")
     db = SqlitePool(paths.db)
     row = UserRepo(db).get_by_username("alice")
     assert row is not None
@@ -59,7 +59,7 @@ def test_init_non_interactive_creates_admin(fake_home: Path) -> None:
 
 def test_init_allows_sidecar_files_without_database(fake_home: Path) -> None:
     """NAS / Docker shares often have login.txt before the first happyclaw.db exists."""
-    home = fake_home / ".octop"
+    home = fake_home / ".happyclaw"
     home.mkdir()
     (home / "happyclaw-login.txt").write_text("placeholder\n", encoding="utf-8")
     runner = CliRunner()
@@ -100,7 +100,7 @@ def test_init_refuses_to_overwrite_without_force(fake_home: Path) -> None:
 def test_init_force_keeps_install_runtime(fake_home: Path) -> None:
     if os.name == "nt":
         pytest.skip("Windows may lock SQLite during init force reset")
-    home = fake_home / ".octop"
+    home = fake_home / ".happyclaw"
     runner = CliRunner()
     first = runner.invoke(
         cli,
@@ -144,7 +144,7 @@ def test_init_force_keeps_install_runtime(fake_home: Path) -> None:
 def test_init_force_refuses_when_home_is_the_runtime(
     fake_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    home = fake_home / ".octop"
+    home = fake_home / ".happyclaw"
     home.mkdir()
     (home / "happyclaw.db").write_text("db", encoding="utf-8")
     monkeypatch.setattr("happyclaw.infra.utils.install_reset.sys.prefix", str(home))
@@ -192,7 +192,7 @@ def test_init_interactive_password_mismatch(
     from happyclaw.infra.utils.paths import PathLayout
 
     assert (
-        UserRepo(SqlitePool(PathLayout(fake_home / ".octop").db)).get_by_username("alice") is None
+        UserRepo(SqlitePool(PathLayout(fake_home / ".happyclaw").db)).get_by_username("alice") is None
     )
 
 
@@ -226,7 +226,7 @@ def test_init_force_resets(fake_home: Path) -> None:
     from happyclaw.infra.db.repos.users import UserRepo
     from happyclaw.infra.utils.paths import PathLayout
 
-    paths = PathLayout(fake_home / ".octop")
+    paths = PathLayout(fake_home / ".happyclaw")
     repo = UserRepo(SqlitePool(paths.db))
     assert repo.get_by_username("bob") is not None
 
@@ -255,7 +255,7 @@ def test_init_rerun_skips_existing_admin_without_local_db(
     ]
     r1 = runner.invoke(cli, args)
     assert r1.exit_code == 0, r1.output
-    assert not (fake_home / ".octop" / "happyclaw.db").exists()
+    assert not (fake_home / ".happyclaw" / "happyclaw.db").exists()
 
     r2 = runner.invoke(cli, args)
     assert r2.exit_code == 0, r2.output or str(r2.exception)
@@ -288,6 +288,6 @@ def test_init_env_vars_supply_credentials(fake_home: Path, monkeypatch: pytest.M
     from happyclaw.infra.db.repos.users import UserRepo
     from happyclaw.infra.utils.paths import PathLayout
 
-    paths = PathLayout(fake_home / ".octop")
+    paths = PathLayout(fake_home / ".happyclaw")
     repo = UserRepo(SqlitePool(paths.db))
     assert repo.get_by_username("fromenv") is not None

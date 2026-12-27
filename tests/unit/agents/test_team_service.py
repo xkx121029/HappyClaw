@@ -145,7 +145,7 @@ def test_roster_lives_in_workspace_manifest(team_env: dict[str, object]) -> None
     assert isinstance(teams, TeamService)
     teams.replace_members("host", ["a", "b"])
     assert teams.member_ids("host") == ["a", "b"]
-    raw = workspace_for("host").read_text(".octop/manifest.json")
+    raw = workspace_for("host").read_text(".happyclaw/manifest.json")
     assert raw is not None
     manifest = json.loads(raw)
     assert manifest["kind"] == "team"
@@ -187,7 +187,7 @@ async def test_seed_team_template_writes_happyclaw_manifest() -> None:
 
     await seed_team_template(_Workspace(), member_ids=["a", "b"])
     assert "AGENTS.md" in uploaded
-    raw = uploaded[".octop/manifest.json"]
+    raw = uploaded[".happyclaw/manifest.json"]
     data = json.loads(raw.decode("utf-8"))
     assert data["kind"] == "team"
     assert data["members"] == ["a", "b"]

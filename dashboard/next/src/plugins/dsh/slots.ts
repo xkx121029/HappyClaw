@@ -54,7 +54,7 @@ function collectDisposer(result: unknown): Disposer {
 }
 
 /**
- * DSH ``ctx.slots`` service, bridged onto Octop's surface registry.
+ * DSH ``ctx.slots`` service, bridged onto HappyClaw's surface registry.
  *
  * A DSH client plugin calls ``slots.inject(name, cb)`` and inside registers
  * components with ``slots.register(spec, component)``. Both are honoured
@@ -146,7 +146,7 @@ export class DshSlotsService {
     return [...this.entries];
   }
 
-  /** DSH Component Factories are not part of the Octop surface contract. */
+  /** DSH Component Factories are not part of the HappyClaw surface contract. */
   registerFactory(): Disposer {
     this.unsupported.push("slots.registerFactory");
     return () => {};

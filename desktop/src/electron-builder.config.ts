@@ -29,7 +29,7 @@ export default {
   // appId is the OS-level application identity (Windows uninstall key, macOS
   // bundle id). It intentionally stays at the pre-rename value so an existing
   // install is upgraded in place instead of appearing as a second app.
-  appId: "com.tencent.octop",
+  appId: "com.tencent.happyclaw",
   productName,
   // extraResources places the portable tree outside asar. The shell reads
   // Dashboard from portable/packages/happyclaw/dashboard, so it is not copied again.

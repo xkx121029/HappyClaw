@@ -23,7 +23,7 @@ from tests.unit.infra.dsh.plugin_fixtures import write_package
 
 @pytest.fixture
 def manager(tmp_path: Path) -> AgentManager:
-    paths = PathLayout(tmp_path / ".octop")
+    paths = PathLayout(tmp_path / ".happyclaw")
     paths.ensure_root()
     db = SqlitePool(paths.db)
     run_migrations(db)

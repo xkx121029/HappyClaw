@@ -65,7 +65,7 @@
 | `teams` | `team_id`、`leader_agent_id`、`status`（ephemeral / saved / archived）、`origin_run_id` |
 | `team_members` | `team_id`、`agent_id`、`role`、`joined_at`、`left_at` |
 
-工作区 `.octop/manifest.json` 仍保留，作为旧团队兼容与 harness 读取来源：
+工作区 `.happyclaw/manifest.json` 仍保留，作为旧团队兼容与 harness 读取来源：
 
 ```json
 {
@@ -110,7 +110,7 @@ inbox 按 callee 并发：同一成员串行，不同成员并行；主持人回
 - 启动时 `init_workspace=False`，不拷贝 harness `_builtin_skills` / 内置 subagent
 - `tools_disabled` 只保留 `agent_list` / `ask_agent` / 记忆 / `current_time`（含原本不可关的文件系统与 `task`）
 - `team_peers` = 成员
-- 种子写入工作区 `SOUL.md`（主持人人格）+ `AGENTS.md`（协调/派工准则）+ `.octop/manifest.json`（`kind=team` 与 `members`）
+- 种子写入工作区 `SOUL.md`（主持人人格）+ `AGENTS.md`（协调/派工准则）+ `.happyclaw/manifest.json`（`kind=team` 与 `members`）
 
 成员被派工时仍用自己的工作区。对方 `last_state` 非 running 则 harness 调用失败，主持人走失败回叫。
 

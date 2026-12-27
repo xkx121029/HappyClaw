@@ -12,10 +12,10 @@ PROCESS_EPOCH_ORIGIN = _time.time()
 
 
 def _alias_legacy_env() -> None:
-    """Keep pre-rename ``OCTOP_*`` env vars working as ``HAPPYCLAW_*`` aliases."""
+    """Keep pre-rename ``HAPPYCLAW_*`` env vars working as ``HAPPYCLAW_*`` aliases."""
     for key, value in list(_os.environ.items()):
-        if key.startswith("OCTOP_"):
-            _os.environ.setdefault("HAPPYCLAW_" + key[len("OCTOP_") :], value)
+        if key.startswith("HAPPYCLAW_"):
+            _os.environ.setdefault("HAPPYCLAW_" + key[len("HAPPYCLAW_") :], value)
 
 
 _alias_legacy_env()

@@ -247,14 +247,14 @@ def resolve_service_home(*, run_as_user: str | None = None) -> Path:
     """Resolve ``HAPPYCLAW_HOME`` for the service owner, not the installer's euid.
 
     ``Path.home()`` follows the effective uid, so a ``sudo`` install as root
-    would otherwise point at ``/root/.octop`` while ``User=`` names the
+    would otherwise point at ``/root/.happyclaw`` while ``User=`` names the
     invoking user — use that user's passwd home instead.
     """
     raw = os.environ.get("HAPPYCLAW_HOME", "").strip()
     if raw:
         return Path(raw).expanduser()
     user = run_as_user or resolve_run_as_user()
-    return _account_home(user) / ".octop"
+    return _account_home(user) / ".happyclaw"
 
 
 def persist_bind_options(home: Path, *, host: str | None = None, port: int | None = None) -> None:

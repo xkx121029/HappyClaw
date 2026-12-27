@@ -270,4 +270,4 @@ impl NativeProcessor {
 
 * 不在 native 内实现浏览器/桌面/终端执行、IM、知识库检索、技能/插件、语音。
 * 不引入 `chrono`、`sqlx`、`anyhow`、`thiserror`。
-* 不改 Python `Octop` 仓库任何文件。
+* 不改 Python `HappyClaw` 仓库任何文件。

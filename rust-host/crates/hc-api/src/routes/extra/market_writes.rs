@@ -7,7 +7,7 @@
 //!
 //! * 项目落在 `projects` 表，删除时把 `threads.project_id` 解绑；
 //! * 团队就是 `agents.kind = 'team'` 的行，名单写进团队工作区的
-//!   `.octop/manifest.json`（`infra/agents/teams/service.py`）；
+//!   `.happyclaw/manifest.json`（`infra/agents/teams/service.py`）；
 //! * 技能包元数据落在 `skill_packages` 表，内容落在
 //!   `{HAPPYCLAW_HOME}/skill-packages/<id>/skills/<slug>/`
 //!   （`infra/skills/skill_package_store.py`）；
@@ -442,7 +442,7 @@ fn agent_workspace_dir(state: &AppState, row: &AgentRow) -> PathBuf {
 }
 
 fn manifest_member_ids(workspace: &FsPath) -> Vec<String> {
-    let Ok(raw) = std::fs::read_to_string(workspace.join(".octop").join("manifest.json")) else {
+    let Ok(raw) = std::fs::read_to_string(workspace.join(".happyclaw").join("manifest.json")) else {
         return Vec::new();
     };
     let Ok(Value::Object(manifest)) = serde_json::from_str::<Value>(&raw) else {
@@ -467,10 +467,10 @@ fn manifest_member_ids(workspace: &FsPath) -> Vec<String> {
 
 /// `teams/service.py::TeamService._write_manifest` — 保留 manifest 其余键。
 fn write_team_manifest(workspace: &FsPath, member_ids: &[String]) -> Result<(), ApiError> {
-    let octop = workspace.join(".octop");
-    std::fs::create_dir_all(&octop)
-        .map_err(|err| failed(format!("cannot create {}: {err}", slashed(&octop))))?;
-    let path = octop.join("manifest.json");
+    let happyclaw = workspace.join(".happyclaw");
+    std::fs::create_dir_all(&happyclaw)
+        .map_err(|err| failed(format!("cannot create {}: {err}", slashed(&happyclaw))))?;
+    let path = happyclaw.join("manifest.json");
     let mut manifest = std::fs::read_to_string(&path)
         .ok()
         .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
@@ -635,7 +635,7 @@ fn write_team_profile(
 }
 
 /// `POST /api/teams` — 团队宿主就是 `agents.kind = 'team'` 的行，名单写进工作区
-/// 的 `.octop/manifest.json`。
+/// 的 `.happyclaw/manifest.json`。
 pub async fn create_team(
     State(state): State<AppState>,
     Json(body): Json<TeamCreateBody>,
@@ -1981,7 +1981,7 @@ mod tests {
 
         let row = load_team(&state, &team_id).expect("load").expect("row");
         let manifest =
-            std::fs::read_to_string(agent_workspace_dir(&state, &row).join(".octop/manifest.json"))
+            std::fs::read_to_string(agent_workspace_dir(&state, &row).join(".happyclaw/manifest.json"))
                 .expect("manifest on disk");
         let manifest: Value = serde_json::from_str(&manifest).expect("manifest json");
         assert_eq!(manifest["kind"], TEAM_KIND);

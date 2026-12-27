@@ -1,4 +1,4 @@
-"""API-level tests for Octop scanning and one-click migration."""
+"""API-level tests for HappyClaw scanning and one-click migration."""
 
 from __future__ import annotations
 
@@ -11,13 +11,13 @@ from tests.support.app import happyclaw_client
 
 from happyclaw.infra.db.migrate import run_migrations
 from happyclaw.infra.db.pool import SqlitePool
-from happyclaw.infra.migration import octop_transfer as transfer
+from happyclaw.infra.migration import happyclaw_transfer as transfer
 
 
-def _make_octop_home(tmp_path: Path) -> Path:
-    home = tmp_path / "octop-install"
+def _make_happyclaw_home(tmp_path: Path) -> Path:
+    home = tmp_path / "happyclaw-install"
     home.mkdir(parents=True)
-    pool = SqlitePool(home / "octop.db")
+    pool = SqlitePool(home / "happyclaw.db")
     run_migrations(pool)
     workspace = str(home / "agents" / "octo")
     with pool.transaction() as conn:
@@ -49,26 +49,26 @@ def _make_octop_home(tmp_path: Path) -> Path:
         )
     pool.close()
     (home / "agents" / "octo").mkdir(parents=True, exist_ok=True)
-    (home / "agents" / "octo" / "SOUL.md").write_text("octop persona", encoding="utf-8")
+    (home / "agents" / "octo" / "SOUL.md").write_text("happyclaw persona", encoding="utf-8")
     (home / "config.json").write_text(
-        '{"database": {"driver": "sqlite", "sqlite_path": "octop.db"}}', encoding="utf-8"
+        '{"database": {"driver": "sqlite", "sqlite_path": "happyclaw.db"}}', encoding="utf-8"
     )
     return home
 
 
 @pytest.fixture
-def octop_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    home = _make_octop_home(tmp_path)
+def happyclaw_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    home = _make_happyclaw_home(tmp_path)
     monkeypatch.setattr(transfer, "default_local_candidates", lambda: [home])
     monkeypatch.setattr(transfer, "scan_docker_sources", lambda target_home, workdir: ([], []))
     return home
 
 
 async def test_scan_preview_and_one_click_migration(
-    tmp_happyclaw_home: Path, octop_home: Path
+    tmp_happyclaw_home: Path, happyclaw_home: Path
 ) -> None:
     async with happyclaw_client(tmp_happyclaw_home) as (client, _server):
-        scan = await client.get("/api/migration/octop/sources")
+        scan = await client.get("/api/migration/happyclaw/sources")
         assert scan.status_code == 200, scan.text
         payload = scan.json()
         assert payload["warnings"] == []
@@ -80,18 +80,18 @@ async def test_scan_preview_and_one_click_migration(
         assert source["stats"]["thread_messages"] == 1
         source_id = source["id"]
 
-        detail = await client.get(f"/api/migration/octop/sources/{source_id}")
+        detail = await client.get(f"/api/migration/happyclaw/sources/{source_id}")
         assert detail.status_code == 200, detail.text
         assert detail.json()["replaces_target"] is True
         assert {item["name"] for item in detail.json()["assets"]} == {"agents"}
 
-        started = await client.post("/api/migration/octop/jobs", json={"source_id": source_id})
+        started = await client.post("/api/migration/happyclaw/jobs", json={"source_id": source_id})
         assert started.status_code == 200, started.text
         job_id = started.json()["job_id"]
 
         job: dict = {}
         for _ in range(120):
-            polled = await client.get(f"/api/migration/octop/jobs/{job_id}")
+            polled = await client.get(f"/api/migration/happyclaw/jobs/{job_id}")
             assert polled.status_code == 200, polled.text
             job = polled.json()
             if job["status"] in ("succeeded", "failed"):
@@ -104,24 +104,24 @@ async def test_scan_preview_and_one_click_migration(
         assert Path(job["result"]["backup_dir"]).is_dir()
         assert (tmp_happyclaw_home / "agents" / "octo" / "SOUL.md").read_text(
             encoding="utf-8"
-        ) == "octop persona"
+        ) == "happyclaw persona"
 
         # The migrated state is visible through the normal API without restart.
         agents = await client.get("/api/agents")
         assert agents.status_code == 200, agents.text
         assert any(row.get("agent_id") == "octo" for row in agents.json())
 
-        listed = await client.get("/api/migration/octop/jobs")
+        listed = await client.get("/api/migration/happyclaw/jobs")
         assert listed.status_code == 200
         assert any(item["job_id"] == job_id for item in listed.json())
 
 
 async def test_unknown_source_and_job_return_404(
-    tmp_happyclaw_home: Path, octop_home: Path
+    tmp_happyclaw_home: Path, happyclaw_home: Path
 ) -> None:
     async with happyclaw_client(tmp_happyclaw_home) as (client, _server):
-        assert (await client.get("/api/migration/octop/sources/nope")).status_code == 404
-        assert (await client.get("/api/migration/octop/jobs/nope")).status_code == 404
+        assert (await client.get("/api/migration/happyclaw/sources/nope")).status_code == 404
+        assert (await client.get("/api/migration/happyclaw/jobs/nope")).status_code == 404
         assert (
-            await client.post("/api/migration/octop/jobs", json={"source_id": "nope"})
+            await client.post("/api/migration/happyclaw/jobs", json={"source_id": "nope"})
         ).status_code == 404

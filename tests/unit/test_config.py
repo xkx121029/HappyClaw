@@ -176,12 +176,12 @@ def test_database_env_sqlite_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert resolved.as_posix().endswith("/tmp/happyclaw-test.db")
 
 
-def test_sqlite_path_migrates_legacy_octop_db(tmp_path: Path):
-    (tmp_path / "octop.db").write_bytes(b"legacy")
-    resolved = parse_database_config({"sqlite_path": "octop.db"}).resolve_sqlite_path(tmp_path)
+def test_sqlite_path_migrates_legacy_happyclaw_db(tmp_path: Path):
+    (tmp_path / "happyclaw.db").write_bytes(b"legacy")
+    resolved = parse_database_config({"sqlite_path": "happyclaw.db"}).resolve_sqlite_path(tmp_path)
     assert resolved == tmp_path / "happyclaw.db"
     assert resolved.exists()
-    assert not (tmp_path / "octop.db").exists()
+    assert not (tmp_path / "happyclaw.db").exists()
 
 
 def test_database_env_url_postgresql(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

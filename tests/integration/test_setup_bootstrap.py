@@ -95,11 +95,11 @@ async def test_main_agent_seeds_happyclaw_workspace(patched_app_client: Any) -> 
     ws = home / "agents" / "main"
     assert (ws / "SOUL.md").is_file()
     assert (ws / "AGENTS.md").is_file()
-    # New agents use system_files_path=.octop — BackendWorkspace remaps skills/.
-    assert (ws / ".octop" / "skills" / "happyclaw-assistant" / "SKILL.md").is_file()
+    # New agents use system_files_path=.happyclaw — BackendWorkspace remaps skills/.
+    assert (ws / ".happyclaw" / "skills" / "happyclaw-assistant" / "SKILL.md").is_file()
     # `stock-info` shipped with the `stock-assistant` marketplace expert, which
     # #2777 removed from this repo; the happyclaw template never seeds it.
-    assert not (ws / ".octop" / "skills" / "stock-info").exists()
+    assert not (ws / ".happyclaw" / "skills" / "stock-info").exists()
 
 
 async def test_main_agent_uses_fs_root_backend(patched_app_client: Any) -> None:

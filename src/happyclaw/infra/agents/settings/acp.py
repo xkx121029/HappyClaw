@@ -15,7 +15,7 @@ from happyclaw_harness.acp.models import ACPConfig, default_acp_runners
 from happyclaw.infra.db.repos.agents import AgentRepo, AgentRow
 from happyclaw.infra.db.repos.settings import SettingsRepo
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 from happyclaw.infra.utils.host_dirs import assert_safe_host_file
 
 logger = logging.getLogger(__name__)
@@ -210,7 +210,7 @@ def _parse_config_json(raw: str | None) -> dict[str, Any]:
         return {}
     return data if isinstance(data, dict) else {}
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 def host_runner_argv(command: str, args: list[str], env: dict[str, str]) -> tuple[str, list[str]]:
     """Launch Windows npm's npx entry point directly with Node and no command shell."""
     if sys.platform != "win32" or Path(command).name.lower() not in {"npx", "npx.cmd"}:

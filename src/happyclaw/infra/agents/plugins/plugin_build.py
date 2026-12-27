@@ -85,7 +85,7 @@ class BuildLockError(RuntimeError):
 
 def _happyclaw_home() -> Path:
     raw = os.environ.get("HAPPYCLAW_HOME", "").strip()
-    return Path(raw).expanduser() if raw else Path.home() / ".octop"
+    return Path(raw).expanduser() if raw else Path.home() / ".happyclaw"
 
 
 def _run(

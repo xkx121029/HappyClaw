@@ -323,7 +323,7 @@ async def test_mention_index_skips_heavy_dirs(env: Any) -> None:
     for path in body["paths"]:
         parts = path.split("/")
         assert "node_modules" not in parts
-        assert ".octop" not in parts
+        assert ".happyclaw" not in parts
 
 
 async def test_grep_after_seeding(env: Any) -> None:

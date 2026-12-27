@@ -8,7 +8,7 @@
 
 - 包名/模块名 `happyclaw`、`happyclaw_harness`、`happyclaw_memory`、`happyclaw_gateway`、`HappyClawError` 等代码标识符
 - CLI 命令 `happyclaw` 与 `python -m happyclaw.cli.main`
-- 路径 `~/.happyclaw/`、`.octop/`、`/.octop/...`
+- 路径 `~/.happyclaw/`、`.happyclaw/`、`/.happyclaw/...`
 - 环境变量 `HAPPYCLAW_*`、模板变量 `{{HAPPYCLAW_*}}`
 - API 路径与请求头 `X-HappyClaw-Agent-Id`、`X-HappyClaw-Access-Token`
 - 日志前缀、许可证与版权归属
@@ -62,7 +62,7 @@
 
 ### 3. 专家库 `src/happyclaw/infra/agents/experts/library/tencent-cvm-ops/`
 
-只改「产品/宿主机自称」；`.octop/skills` 路径、`happyclaw-<uid>` profile、`systemctl status happyclaw`、域名都不动。
+只改「产品/宿主机自称」；`.happyclaw/skills` 路径、`happyclaw-<uid>` profile、`systemctl status happyclaw`、域名都不动。
 
 | 文件:行 | 原文片段 | 改为 |
 |---|---|---|
@@ -100,7 +100,7 @@
 | `tests/unit/trajectory/test_projector.py:145` | `You are HappyClaw` | 测试用合成 prompt 夹具，不进入产品上下文 |
 | `tests/unit/test_docker_entrypoint.py` | 密码样例 `HappyClaw123` | 测试夹具 |
 | `tests/unit/cli/*` | `Not applicable for HappyClaw`、`HappyClaw bootstrapped` | CLI 输出，非模型上下文 |
-| `dashboard/src/locales/*.json` | `octopbot`、`askHappyClawHint` 等 | 外部平台名/代码 key，且非模型上下文 |
+| `dashboard/src/locales/*.json` | `happyclawbot`、`askHappyClawHint` 等 | 外部平台名/代码 key，且非模型上下文 |
 | `plugins/**` | `happyclaw_ui`、`happyclaw:`、CLI 示例 | 协议/元数据/命令，属代码标识 |
 
 ## 验收与验证

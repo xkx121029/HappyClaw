@@ -13,7 +13,6 @@ import yaml
     [
         "docker/docker-compose.yml",
         "docker/docker-compose.cn.yml",
-        "fnos/docker/app/docker/docker-compose.yaml",
     ],
 )
 def test_happyclaw_container_has_explicit_nofile_limit(relative_path):

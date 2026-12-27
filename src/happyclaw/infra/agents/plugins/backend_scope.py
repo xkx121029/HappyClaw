@@ -1,4 +1,4 @@
-"""Plugin backend selection shared by Octop and DSH plugins.
+"""Plugin backend selection shared by HappyClaw and DSH plugins.
 
 The effective backend is resolved per turn from four scopes. A more specific
 scope always wins:
@@ -22,10 +22,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-PluginBackend = Literal["octop", "dsh", "fusion"]
+PluginBackend = Literal["happyclaw", "dsh", "fusion"]
 
-PLUGIN_BACKENDS: tuple[str, ...] = ("octop", "dsh", "fusion")
-DEFAULT_PLUGIN_BACKEND: str = "octop"
+PLUGIN_BACKENDS: tuple[str, ...] = ("happyclaw", "dsh", "fusion")
+DEFAULT_PLUGIN_BACKEND: str = "happyclaw"
 
 BACKEND_KEY_ROOT = "plugins.backend"
 BACKEND_GLOBAL_KEY = f"{BACKEND_KEY_ROOT}.global"
@@ -80,8 +80,8 @@ def normalize_backend(value: object) -> str | None:
     return text if text in PLUGIN_BACKENDS else None
 
 
-def backend_includes_octop(mode: str) -> bool:
-    return mode in ("octop", "fusion")
+def backend_includes_happyclaw(mode: str) -> bool:
+    return mode in ("happyclaw", "fusion")
 
 
 def backend_includes_dsh(mode: str) -> bool:
@@ -293,7 +293,7 @@ __all__ = [
     "PluginBackend",
     "SCOPES",
     "backend_includes_dsh",
-    "backend_includes_octop",
+    "backend_includes_happyclaw",
     "clear_backend",
     "dsh_runtime_preference",
     "list_backend_overrides",

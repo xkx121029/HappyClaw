@@ -23,8 +23,8 @@
 
 ### 2.1 `welcome_message` / `quick_prompts` / `task_examples`
 
-- Python 权威逻辑（`chat/routes.py::get_chat_welcome`）：DB 实例副本 → `<workspace>/.octop/manifest.json` → 默认。
-- Rust 实现（`agent_extras.rs::welcome_payload`）：按同一优先级读取。`workspace_dir` 经 `hc_tools::agent_config` 从 `config_json` 解析，回退 `<home>/agents/<id>`；manifest 路径 = `<workspace>/.octop/manifest.json`。
+- Python 权威逻辑（`chat/routes.py::get_chat_welcome`）：DB 实例副本 → `<workspace>/.happyclaw/manifest.json` → 默认。
+- Rust 实现（`agent_extras.rs::welcome_payload`）：按同一优先级读取。`workspace_dir` 经 `hc_tools::agent_config` 从 `config_json` 解析，回退 `<home>/agents/<id>`；manifest 路径 = `<workspace>/.happyclaw/manifest.json`。
 - **同源不分叉**：Rust 与 Python 读同一 home 的同一 manifest 文件，不做硬编码副本。
 - 单测：`welcome_without_a_message_is_explicitly_null`、`welcome_reuses_the_agent_copy_for_both_locales`、`manifest_supplies_welcome_quick_prompts_and_examples`（临时写 manifest 验证读取）。
 

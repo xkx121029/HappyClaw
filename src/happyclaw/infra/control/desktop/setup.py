@@ -146,7 +146,7 @@ async def _iter_subprocess_lines(stream: asyncio.StreamReader) -> AsyncIterator[
 
 
 def happyclaw_home() -> Path:
-    return Path(os.environ.get("HAPPYCLAW_HOME", Path.home() / ".octop"))
+    return Path(os.environ.get("HAPPYCLAW_HOME", Path.home() / ".happyclaw"))
 
 
 def desktop_state_dir() -> Path:

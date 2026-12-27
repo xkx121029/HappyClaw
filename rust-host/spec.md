@@ -1,7 +1,7 @@
 # Spec — Dashboard 兼容端点聚合（Rust 宿主）
 
 状态：待批准
-范围仓库：`E:\HAPPYclaw\happyclaw-rs`（只读参照 `E:\HAPPYclaw\Octop`，不改动后者）
+范围仓库：`E:\HAPPYclaw\happyclaw-rs`（只读参照 `E:\HAPPYclaw\HappyClaw`，不改动后者）
 
 ## 1. 目标
 

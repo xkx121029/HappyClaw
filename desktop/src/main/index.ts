@@ -134,9 +134,9 @@ import {
 // Packaged renderer origin. Local dev replaces this with the Vite origin before
 // the relay starts, and the relay accepts upgrades only from that origin (§5.2).
 const APP_SCHEME = "happyclaw";
-// Pre-rename links (`octop://app/...`) keep working: the scheme stays registered
+// Pre-rename links (`happyclaw://app/...`) keep working: the scheme stays registered
 // and is served by the same handler, so double-clicked old links still open.
-const LEGACY_SCHEME = "octop";
+const LEGACY_SCHEME = "happyclaw";
 const WINDOW_ORIGIN = `${APP_SCHEME}://app`;
 const PRELOAD_PATH = join(__dirname, "../preload/index.js");
 const SPLASH_PATH = join(__dirname, "../renderer/splash.html");

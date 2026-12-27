@@ -1,4 +1,4 @@
-//! SQLite schema — 1:1 with official `octop_memory.storage.backends.sqlite`.
+//! SQLite schema — 1:1 with official `happyclaw_memory.storage.backends.sqlite`.
 //!
 //! Namespaced table prefix `{ns}_` allows multiple agents/scopes in one DB file,
 //! identical to the official storage backend. FTS5 external-content tables plus

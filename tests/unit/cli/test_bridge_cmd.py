@@ -58,7 +58,7 @@ def test_bridge_list_json(monkeypatch: Any) -> None:
         {
             "connection_id": "01ABC",
             "display_name": "demo",
-            "peer_base_url": "https://demo.octop.chat",
+            "peer_base_url": "https://demo.happyclaw.chat",
             "peer_username": "peer",
             "status": "disconnected",
             "auto_reconnect": True,
@@ -105,7 +105,7 @@ def test_bridge_probe_dispatches(monkeypatch: Any) -> None:
             "bridge",
             "probe",
             "--url",
-            "https://demo.octop.chat",
+            "https://demo.happyclaw.chat",
             "--peer-user",
             "jubaoliang",
             "--peer-password",
@@ -115,7 +115,7 @@ def test_bridge_probe_dispatches(monkeypatch: Any) -> None:
     assert result.exit_code == 0, result.output
     body = json.loads(result.output.strip())
     assert body["agent_count"] == 1
-    assert captured["peer_base_url"] == "https://demo.octop.chat"
+    assert captured["peer_base_url"] == "https://demo.happyclaw.chat"
     assert captured["peer_username"] == "jubaoliang"
     assert captured["password"] == "secret"
 
@@ -145,7 +145,7 @@ def test_bridge_create_and_delete_dispatch(monkeypatch: Any) -> None:
             "bridge",
             "create",
             "--url",
-            "https://demo.octop.chat",
+            "https://demo.happyclaw.chat",
             "--peer-user",
             "peer",
             "--peer-password",
@@ -220,7 +220,7 @@ def test_list_bridge_connections_reads_local_db(tmp_happyclaw_home: Path, monkey
         svc.bridge_connection_repo.create(
             connection_id="01BR1",
             owner_user_id=uid,
-            peer_base_url="https://demo.octop.chat",
+            peer_base_url="https://demo.happyclaw.chat",
             peer_username="peer",
             display_name="demo",
             notes="n",
@@ -231,7 +231,7 @@ def test_list_bridge_connections_reads_local_db(tmp_happyclaw_home: Path, monkey
     assert len(rows) == 1
     assert rows[0]["connection_id"] == "01BR1"
     assert rows[0]["display_name"] == "demo"
-    assert rows[0]["peer_base_url"] == "https://demo.octop.chat"
+    assert rows[0]["peer_base_url"] == "https://demo.happyclaw.chat"
     assert rows[0]["has_password"] is False
     assert rows[0]["inbound"] is True
 

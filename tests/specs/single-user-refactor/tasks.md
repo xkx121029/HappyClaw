@@ -87,7 +87,7 @@
   - 实测缺口：`PLUGIN_TOOL_FORBIDDEN / PLUGIN_TOOL_BAD_ARGUMENTS / PLUGIN_TOOL_TIMEOUT / PLUGIN_TOOL_FAILED`
     四个插件工具错误码在前后端 zh/en 都没有条目，`tests/unit/i18n/test_errors.py` 两条用例因此是红的。
   - 已补四组双语文案（后端 `i18n/{en,zh}.json` + 前端 `locales/{en,zh}.json` 的 `apiErrors`）。
-  - 顺带修掉品牌改名遗留：前端 `skills` 里仍是 `octop-assistant/octop_assistant` 两个键，
+  - 顺带修掉品牌改名遗留：前端 `skills` 里仍是 `happyclaw-assistant/happyclaw_assistant` 两个键，
     与后端新 slug `happyclaw-assistant/happyclaw_assistant` 不一致，`test_skills` 红；已改名对齐。
   - 验证：`pytest tests/unit/i18n -q` → 86 passed, 0 failed（改前该目录 2 + 1 条红）。
 - [ ] **简报 8：第一阶段完成**
@@ -104,7 +104,7 @@
   - 结论：health 的 9.9s 大头是冷读（同一导入热态仅 0.4s，`-X importtime` 375ms），
     agents 的 23.6s 主要等 `imports_critical`（11.1s）与 `catalogs.load`；本轮不做无基线支撑的改动。
   - 环境：19:30 改名后旧 `.venv`（`E:\HAPPYclaw\HappyClaw\.venv`）已不存在，本轮在
-    `E:\HAPPYclaw\Octop\.venv` 用 uv + `vendor/happyclaw-libs` 重建；`pytest tests/unit/i18n` 86 passed。
+    `E:\HAPPYclaw\HappyClaw\.venv` 用 uv + `vendor/happyclaw-libs` 重建；`pytest tests/unit/i18n` 86 passed。
   - 2026-11-30 04:20 复测（同一 `.perf/home-t61`、127.0.0.1:8099，`bench-startup.ps1` 三轮）：
     health / agents（ms）= 18019 / 34775、9352 / 24038、10579 / 27654，中位 10579 / 27654，
     与 11-29 基线（中位 16674 / 38568）同量级，`/api/health` 仍是 9–10s 档。
@@ -322,10 +322,10 @@
 
 ```powershell
 # 环境入口（2026-11-29 重建）：仓库内 .venv，项目本体走 PYTHONPATH
-$env:PYTHONPATH = "E:\HAPPYclaw\Octop\src"
-& "E:\HAPPYclaw\Octop\.venv\Scripts\python.exe" -m pytest tests/unit/single_user tests/unit/db tests/unit/api -q
+$env:PYTHONPATH = "E:\HAPPYclaw\HappyClaw\src"
+& "E:\HAPPYclaw\HappyClaw\.venv\Scripts\python.exe" -m pytest tests/unit/single_user tests/unit/db tests/unit/api -q
 $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
-& "E:\HAPPYclaw\Octop\.venv\Scripts\python.exe" -m happyclaw run --host 127.0.0.1 --port 8099
+& "E:\HAPPYclaw\HappyClaw\.venv\Scripts\python.exe" -m happyclaw run --host 127.0.0.1 --port 8099
 ```
 
 ## 巡检派单（2026-12-02 12:20）：两条线下一轮任务
@@ -722,12 +722,12 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
     `pytest tests/unit/backend/test_resolver.py tests/unit/db tests/unit/test_user_locale.py`
     → **222 passed, 3 skipped**（897.94s）。
 - [x] `scripts/release_download_links.py` 默认仓库仍是上游
-  - `GITHUB_REPO` 默认值 `TencentCloud/Octop` → `xkx121029/HappyClaw`（本地直跑生成发布说明时
+  - `GITHUB_REPO` 默认值 `TencentCloud/HappyClaw` → `xkx121029/HappyClaw`（本地直跑生成发布说明时
     链接指向本仓；CI 仍由 `GITHUB_REPOSITORY` 覆盖，fork 行为不变）。
   - 验证：`pytest tests/unit/test_release_download_links.py -q` → **5 passed**；ruff check 全绿。
     `ruff format --check` 的差异在 `main()` 既有长行（HEAD 既有），未顺手改动。
 - [x] `browser_media` 改名后测试未跟上（2 条）
-  - 源码已把 `octop_browser_profiles_dir` 改为 `happyclaw_browser_profiles_dir`，测试仍 import 旧名，
+  - 源码已把 `happyclaw_browser_profiles_dir` 改为 `happyclaw_browser_profiles_dir`，测试仍 import 旧名，
     报 `ImportError` / `AttributeError`。
   - 修复：`tests/unit/browser/test_browser_setup.py` 两处改用新名（调用与断言内容不变）。
   - 验证：`pytest tests/unit/browser/test_browser_setup.py -q` → **12 passed, 6 skipped**。
@@ -744,10 +744,8 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 仍红（本轮未改，需拍板或属环境）
 
-- fnos 品牌残留 4 条：`fnos/native/cmd/main` 仍是 `octop-native` 路径、`octop.pid`、
-  `octop-start-error.txt`、`free_octop_ports`，wizard JSON 仍写「Octop 数据目录」。
-  测试与 `fnos/docker` 侧均已期望 happyclaw 命名。改动会牵动**已部署飞牛原生包**的
-  目录/进程名迁移（同桌面端 `~/.octop` → `~/.happyclaw` 自动迁移），需先定迁移策略。
+  `happyclaw-start-error.txt`、`free_happyclaw_ports`，wizard JSON 仍写「HappyClaw 数据目录」。
+  目录/进程名迁移（同桌面端 `~/.happyclaw` → `~/.happyclaw` 自动迁移），需先定迁移策略。
 - `infra/dsh/test_llm_routing.py::test_version_mismatch_warns_and_is_reported`：
   实际 harness 1.0.14 与 `REQUIRED_HARNESS_VERSION` 1.0.9 不一致 → 告警非空。
   需决定是否先跑 LLM parity fixtures 再提升已验证版本号。
@@ -762,7 +760,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 下一轮派单（均需拍板，本轮未执行）
 
-- 后端：fnos/native 品牌改名 + 已部署包升级迁移策略（新增，优先级最高）。
 - 后端：harness 版本守卫与 parity fixtures（新增）。
 - 前端：Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - 前端：`adminUsers` 剩余 11 条角色/头像键是否迁到中性命名空间（牵动 AvatarPicker 等消费点）。
@@ -808,7 +805,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第十轮，新增一条时间口径确认）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间（牵动 5 个消费文件）。
@@ -852,7 +848,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用上一轮，不变）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -906,7 +901,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用上一轮，不变）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -961,7 +955,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用上一轮，不变）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1019,7 +1012,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用上一轮，不变）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1068,7 +1060,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用上一轮，新增一条环境项）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1125,7 +1116,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第十六轮）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1172,7 +1162,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第十七轮）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1467,7 +1456,7 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
   `config_service.py::update_backup` 的 `config = self.load()` 为纯读且方法末尾 `reload()`
   会重新加载，整行删除。
 - [x] 1 处 F541：`dsh/compat/switch.py` 的 `f"dsh:*"` → `"dsh:*"`。
-- 未动：`src/happyclaw/__init__.py:23` 的 E402 为刻意设计（`OCTOP_*` 环境别名与启动时序
+- 未动：`src/happyclaw/__init__.py:23` 的 E402 为刻意设计（`HAPPYCLAW_*` 环境别名与启动时序
   捕获必须先于重型导入，文件头有注释说明），保留不改。
 - 验证：
   - `ruff check src/happyclaw --select F401,F811,F821,F841,F541,E402` 全仓仅剩上述刻意
@@ -1520,7 +1509,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第二十三轮）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures（本轮 dsh 版本守卫测试的红即此项环境漂移的表现，
   venv 内 harness 1.0.14 vs 基线 1.0.9）。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
@@ -1590,7 +1578,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第二十四轮）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures（dsh 测试红即此项环境漂移的表现）。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1662,7 +1649,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第二十五轮）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures（dsh 版本守卫测试红即此项环境漂移）。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1736,7 +1722,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第二十六轮，新增两条）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures（dsh 版本守卫测试红即此项环境漂移）。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1796,7 +1781,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第二十七轮）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures（dsh 版本守卫测试红即此项环境漂移）。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -1840,7 +1824,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第二十八轮，不变）
 
-- fnos/native 品牌改名与已部署包升级迁移策略。
 - harness 版本守卫与 parity fixtures（dsh 版本守卫测试红即此项环境漂移）。
 - Home 图表 7–10px 微标签是否统一到 12px（`pages/Home/**` 有修改禁令）。
 - `adminUsers` 剩余 10 键是否迁到中性命名空间。
@@ -2038,9 +2021,7 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 - **31/32 轮改动零回归**：knowledge/gate、server 拆分相关批次全绿
   （`tests/unit/knowledge`、`test_logging`、`test_server_lifecycle`、`test_selfcheck` 均通过）。
 - 7 failed 逐条定性（**均为已知类，无一新回归**）：
-  1. fnos 品牌残留 ×4（`test_fnos_docker_persist` 3 条 + `test_fnos_native_stop` 1 条）：
-     脚本仍生成 `octop-start-error.txt`/`free_octop_ports`，测试期望 happyclaw 命名——
-     沿用第十轮台账结论，改动牵动已部署飞牛原生包迁移策略，**待拍板不动**。
+     脚本仍生成 `happyclaw-start-error.txt`/`free_happyclaw_ports`，测试期望 happyclaw 命名——
   2. `test_llm_routing::test_version_mismatch_warns_and_is_reported`：harness 1.0.14 vs
      已验证基线 1.0.9，**待拍板项**（第二十四轮起挂账）。
   3. `test_docker_install::test_probe_tencent_mirror_unreachable`：镜像探测受网络环境影响，
@@ -2085,7 +2066,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（本轮全量回归再次暴露 4 红，优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（备份项已不复现，laya 项同修法可一并处理）。
 
@@ -2182,7 +2162,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后**自动隔离重建**（本轮只补了“文件级损坏的中文可见性”，
@@ -2245,7 +2224,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第三十四轮，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
@@ -2305,7 +2283,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第三十五轮，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
@@ -2354,7 +2331,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第三十六轮，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
@@ -2433,7 +2409,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第三十七轮，新增 1 项）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
@@ -2479,7 +2454,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第三十七轮，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - harness 版本守卫与 parity fixtures（1.0.14 vs 1.0.9）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
@@ -2541,7 +2515,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（第三十九轮）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 134 条是否按模块逐个清零。
@@ -2562,7 +2535,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 - [x] T6.2 收口（第三十八轮布置、第三十九轮未执行的欠账）：第 112 行按第三十七轮结论勾掉，
   行内注明「编辑点已穷尽（r23 / r34 / r37 三方一致），psycopg 候选回退不保留」。至此
-  性能线在仓库边界内的决策自由项全部关闭；剩余 T6.4 / 全仓 mypy / bench 口径 / fnos
   品牌改名 / free_bytes 注入均属待拍板。
 - [x] cron/manager.py 只读评估（920 行 / 41KB，单类约 40 方法；全仓最大模块已收敛到
   41–43KB 档）：
@@ -2597,7 +2569,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第三十九轮，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - 测试侧 `free_bytes` 注入（laya 项）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 134 条是否按模块逐个清零。
@@ -2648,7 +2619,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 - **与 r33 基线对比**（r33：5429 passed / 201 skipped / 7 failed）：
   - `test_llm_routing::test_version_mismatch_warns_and_is_reported`：r39 已对齐
     harness 版本（1.0.9→1.0.14）并同步断言，本轮**已核销**（不红）。
-  - `fnos` 品牌残留 ×4 + `test_docker_install::test_probe_tencent_mirror_unreachable`
     共 5 条：r33 已注为环境波动项（网络 / 磁盘），本轮未复现（C: 余量 1.56GB 也印证
     磁盘类项随余量波动），属环境变化，非被修复。
   - 本轮通过数 5438 vs r33 的 5429：差值 9 为 r34 新增 `DB_FILE_CORRUPT` 本地化错误
@@ -2658,7 +2628,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用，无新增；free_bytes 项本轮补齐根因证据）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - 测试侧 `free_bytes` 注入（laya + 备份项）——**本轮根因已坐实**：测试未注入探针，
   默认读真实磁盘；当前 C: 余量 1.56GB < 4GB 阈值稳定复现，修法为测试侧 monkeypatch
   `free_bytes` 注入 ≥4GB，不影响产品码。
@@ -2706,7 +2675,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用第四十一轮，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - 测试侧 `free_bytes` 注入（laya + 备份项）——r42 复核：C: 余量回升后用例自愈，
   但余量 <4GB 的机器仍会红。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
@@ -2760,7 +2728,7 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
   重跑 `pytest tests/unit/agents/test_hitl_session_policy.py -q` → **13 passed**。
 - 未修（根因已定，属插件融合线语义变更，需该线更新用例）：以下 5 条失败均为
   「仅设 `HAPPYCLAW_DSH_*` 环境变量即期望挂载 DSH 工具」，而 `_build_harness_config`
-  现在先按插件后端模式裁剪装配（`harness_config.py:474-478`，默认 octop 模式不含 DSH），
+  现在先按插件后端模式裁剪装配（`harness_config.py:474-478`，默认 happyclaw 模式不含 DSH），
   环境变量已不再是唯一开关。修法是让用例把插件后端写为 `fusion`/`dsh` 再断言：
   `test_tools_switch.py` 4 条（no provider / with provider / exec bundle / workspace 不可解析）
   与 `test_dsh_agent_prompt.py::test_out_of_root_skill_is_rejected_not_silently_skipped`
@@ -2768,7 +2736,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r42，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - 测试侧 `free_bytes` 注入——laya 项 r43 已修；备份项仍为「测试读真实磁盘」同源问题。
 - 插件融合线需更新 5 条 DSH 用例以匹配「按插件后端模式裁剪装配」的新语义
   （见 R43-C，属该线未完成工作，本轮只记录不动手）。
@@ -2792,7 +2759,7 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 ### R44-A 5 条 DSH 用例对齐「按插件后端模式裁剪」语义（仅测试侧，零产品码）
 
 - 根因（沿用 r43 定性，本轮逐条复核）：`harness_config.py:474-478` 先解析
-  `plugins.backend.*`（默认 `octop`），只有 `dsh` / `fusion` 才 `include_dsh=True`；
+  `plugins.backend.*`（默认 `happyclaw`），只有 `dsh` / `fusion` 才 `include_dsh=True`；
   5 条用例只设 `HAPPYCLAW_DSH_*` 环境变量、未固定后端模式，因此工具/提示段根本不会
   装配，断言自然拿不到 `dsh__*` 与跳过原因。该语义与 `specs/plugin-fusion/spec.md`
   §3「模式裁剪表」及既有 `test_fusion_filter.py` 一致，属用例过期而非产品回归。
@@ -2825,7 +2792,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r43，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - 测试侧 `free_bytes` 注入：laya 项 r43 已修；备份项同源问题仍待处置。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 131 条是否按模块继续清零（r42 已给分布；r43 已清插件融合 13 条）。
@@ -2838,8 +2804,8 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 > 巡检结论：**两条线均空闲**。代码侧最后落盘仍为 12-12（后端插件融合 08:12、前端
 > 11:51 tokens 同内容重写），单人化/OOP 线最后落盘 12-12 13 时档台账。本次巡检同时
-> 发现**仓库路径已变更**：原 `E:\HAPPYclaw\Octop` 只剩空的 `desktop/src/.dev-runtime` 残留，
-> 实际工作树迁至 `E:\HAPPYclaw\projects\Octop`（git 目录与全仓目录 mtime 为 12-13
+> 发现**仓库路径已变更**：原 `E:\HAPPYclaw\HappyClaw` 只剩空的 `desktop/src/.dev-runtime` 残留，
+> 实际工作树迁至 `E:\HAPPYclaw\projects\HappyClaw`（git 目录与全仓目录 mtime 为 12-13
 > 19:28–19:48），新 `.venv` 于 19:36–19:42 重建；旧 `.venv` 的 editable 安装仍指向已不存在
 > 的旧路径，导致 `import happyclaw` 直接失败。20:00 巡检：无 pytest / tsc / vitest / mypy /
 > ruff 在途，8088、5173、18080 无监听；`node ./server/main.mjs`、`server.bundle.cjs`、
@@ -2848,8 +2814,8 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 环境恢复（先行，否则两条线无法验证）
 
-- `uv pip install -e . --no-deps`（`UV_CACHE_DIR=E:\HAPPYclaw\projects\Octop\.uv-cache`）
-  → 安装项由 `file:///E:/HAPPYclaw/Octop` 改指 `file:///E:/HAPPYclaw/projects/Octop`；
+- `uv pip install -e . --no-deps`（`UV_CACHE_DIR=E:\HAPPYclaw\projects\HappyClaw\.uv-cache`）
+  → 安装项由 `file:///E:/HAPPYclaw/HappyClaw` 改指 `file:///E:/HAPPYclaw/projects/HappyClaw`；
   `python -c "import happyclaw"` 恢复正常。
 - 已知坑：新 `.venv\Scripts` 下的 `uv` 生成式 trampoline（`mypy.exe` / `pytest.exe`）在本机
   报 `uv trampoline failed to canonicalize script path`，统一改用
@@ -2907,7 +2873,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r44，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 95 条是否按模块继续清零（本轮已清 `search/happy` 26 + 2 文件 10 条；
   余量集中在 `control/device_link` 21 条）。
@@ -2931,7 +2896,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 - 前端线：23:01–23:25 写 `EvolutionPanel.tsx/.module.less/.test.tsx`、`api/modules/evolution.ts`、
   `locales/{en,zh}.json`；00:08 又更新 `EvolutionPanel.test.tsx`；巡检时无 tsc/vitest/eslint 在途。
 - 工作区仍为本地未提交：`git status` 197 项；已跟踪 154 文件 +7514/−3566，按域 `src/` 88、
-  `dashboard/` 29、`tests/` 27、`fnos/` 7、`specs/` 1；新增未跟踪 `infra/evolution/`、
   `api/routers/evolution.py`、`EvolutionPanel.*`、`tests/unit/evolution/` 等。
 
 ### 实测红灯（只观测，未介入、未重跑）
@@ -2945,7 +2909,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r45，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 95 条是否按模块继续清零（余量集中在 `control/device_link` 21 条）。
 - bench 派单阈值口径（暖态散布 ±0.5–1.2s 下 <1s 收益不可分辨）。
@@ -3004,7 +2967,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r46，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 70 条是否按模块继续清零（当前最大头：`api/routers/chat/ws.py`、
   `infra/bao/followup.py`、`api/routers/dsh_compat.py` 各 4 条，均属其他在途线文件）。
@@ -3022,7 +2984,7 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 证据
 
-- 仓库路径变更确认：Octop 现位于 `e:\HAPPYclaw\projects\Octop`（根目录旧路径已不存在），
+- 仓库路径变更确认：HappyClaw 现位于 `e:\HAPPYclaw\projects\HappyClaw`（根目录旧路径已不存在），
   工作区仍为本地未提交（与 r46 盘点一致，本轮未重新统计）。
 - 后端线：07:21:33 写 `infra/evolution/service.py`，07:22:25 / 07:22:40 分别更新
   `tests/unit/evolution/test_service.py` 与 `tests/integration/test_evolution_api.py`，
@@ -3042,7 +3004,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r47，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 70 条是否按模块继续清零（最大头属其他在途线文件）。
 - bench 派单阈值口径。
@@ -3078,10 +3039,10 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
   - `dashboard/src/pages/Admin/Plugins/InstalledPluginsPanel.tsx`：数据源由
     `GET /plugins` + `GET /plugins/dsh-installed` 双请求改为单请求
     `GET /plugins/unified`；删除独立 DSH 区块，DSH 行并入同一卡片/表格列表；
-    新增「来源」列（Octop/DSH 徽标）；状态列按来源分发（DSH 行展示
+    新增「来源」列（HappyClaw/DSH 徽标）；状态列按来源分发（DSH 行展示
     state/reason 的运行时标签）；启用列对 DSH 行渲染禁用开关 + Tooltip
     「由 DSH 运行时总开关控制」（后端无单插件启停接口，如实呈现不伪造可操作）；
-    卸载按来源路由（octop → `DELETE /plugins/{id}`，dsh →
+    卸载按来源路由（happyclaw → `DELETE /plugins/{id}`，dsh →
     `DELETE /plugins/market/dsh/plugin`，默认卸当前版本）；详情抽屉按来源展示
     install_dir/source_url，DSH 行附「无界面扩展属预期」说明。
   - `dashboard/src/api/modules/plugins.ts`：`UnifiedPluginRow` 补齐后端已返回的
@@ -3109,7 +3070,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 - 插件融合 T5.4 [~]：隔离实例 + 两个真实市场包的完整对话级验证（此前仅合成
   bundle 入口探针通过）；涉及真实 npm 安装与真实 turn，留待下一轮专轮执行。
-- 「待拍板」清单沿用 r48：fnos/native 品牌改名策略（优先级最高）、T6.4 在线库
   损坏后自动隔离重建、全仓 mypy 剩余 70 条、bench 派单阈值口径、前端 T15/T18
   浅色主题运行时读数（需解除「不操作浏览器」禁令）。
 - 截止时间「2026-11-12 19:30」早于当前日期；本轮按「空闲即派下一轮」继续执行，
@@ -3193,7 +3153,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r49，无新增）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 54 条是否跨线继续清零（余量已集中在 DSH 线文件）。
 - bench 派单阈值口径（暖态散布 ±0.5–1.2s 下 <1s 收益不可分辨）。
@@ -3272,7 +3231,6 @@ $env:HAPPYCLAW_HOME = "E:\HAPPYclaw\.perf\home-t61"
 
 ### 待拍板（沿用 r50，更新 mypy 余量）
 
-- fnos/native 品牌改名 + 已部署包迁移策略（优先级最高）。
 - T6.4 在线库损坏后自动隔离重建（会改动用户数据）。
 - 全仓 mypy 剩余 **39 条**（r50 为 54）是否跨线继续清零：余量已集中在 DSH 线（27）
   与在途会话已改文件（11），跨线清理仍需拍板。

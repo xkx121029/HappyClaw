@@ -114,7 +114,7 @@ def test_attach_log_handler_is_idempotent(tmp_path: Path):
 def test_setup_logging_creates_logs_dir_and_file(tmp_path: Path, monkeypatch):
     monkeypatch.delenv("HAPPYCLAW_LOG_LEVEL", raising=False)
     monkeypatch.delenv("HAPPYCLAW_LOG_RETENTION_DAYS", raising=False)
-    server = HappyClawServer(home=tmp_path / ".octop")
+    server = HappyClawServer(home=tmp_path / ".happyclaw")
 
     server._setup_logging()
 
@@ -134,7 +134,7 @@ def test_setup_logging_creates_logs_dir_and_file(tmp_path: Path, monkeypatch):
 
 
 def test_setup_logging_migrates_legacy_log(tmp_path: Path):
-    home = tmp_path / ".octop"
+    home = tmp_path / ".happyclaw"
     legacy = home / "happyclaw.log"
     legacy.parent.mkdir(parents=True, exist_ok=True)
     legacy.write_text("legacy content", encoding="utf-8")
@@ -149,7 +149,7 @@ def test_setup_logging_migrates_legacy_log(tmp_path: Path):
 
 def test_setup_logging_respects_retention_env(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HAPPYCLAW_LOG_RETENTION_DAYS", "3")
-    server = HappyClawServer(home=tmp_path / ".octop")
+    server = HappyClawServer(home=tmp_path / ".happyclaw")
 
     server._setup_logging()
 
@@ -164,7 +164,7 @@ def test_setup_logging_respects_retention_env(tmp_path: Path, monkeypatch):
 
 def test_setup_logging_respects_level_env(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HAPPYCLAW_LOG_LEVEL", "debug")
-    server = HappyClawServer(home=tmp_path / ".octop")
+    server = HappyClawServer(home=tmp_path / ".happyclaw")
 
     server._setup_logging()
 
@@ -173,7 +173,7 @@ def test_setup_logging_respects_level_env(tmp_path: Path, monkeypatch):
 
 def test_setup_logging_falls_back_on_invalid_level_env(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HAPPYCLAW_LOG_LEVEL", "not-a-level")
-    server = HappyClawServer(home=tmp_path / ".octop")
+    server = HappyClawServer(home=tmp_path / ".happyclaw")
 
     server._setup_logging()
 
@@ -182,7 +182,7 @@ def test_setup_logging_falls_back_on_invalid_level_env(tmp_path: Path, monkeypat
 
 def test_setup_logging_falls_back_on_invalid_retention_env(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HAPPYCLAW_LOG_RETENTION_DAYS", "oops")
-    server = HappyClawServer(home=tmp_path / ".octop")
+    server = HappyClawServer(home=tmp_path / ".happyclaw")
 
     server._setup_logging()
 
@@ -292,7 +292,7 @@ def test_purge_stale_logs_removes_old_gz_files(tmp_path: Path):
 
 def test_setup_logging_respects_max_bytes_env(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HAPPYCLAW_LOG_MAX_BYTES", "8192")
-    server = HappyClawServer(home=tmp_path / ".octop")
+    server = HappyClawServer(home=tmp_path / ".happyclaw")
     server._setup_logging()
     handler = next(
         h
@@ -372,7 +372,7 @@ def test_migrate_legacy_rotated_logs(tmp_path: Path):
 
 
 def test_setup_logging_renames_legacy_rotated_files(tmp_path: Path):
-    home = tmp_path / ".octop"
+    home = tmp_path / ".happyclaw"
     log_dir = home / "logs"
     log_dir.mkdir(parents=True)
     legacy = log_dir / "happyclaw.log.2026-10-01"

@@ -11,7 +11,7 @@ fi
 INSTALL_ROOT="/opt/happyclaw-desktop"
 CONF_DIR="/etc/happyclaw-desktop"
 DISPLAY_NUM=":99"
-HAPPYCLAW_HOME="${HAPPYCLAW_HOME:-/root/.octop}"
+HAPPYCLAW_HOME="${HAPPYCLAW_HOME:-/root/.happyclaw}"
 DESKTOP_STATE_DIR="${HAPPYCLAW_HOME}/desktop"
 DESKTOP_ENV="${DESKTOP_STATE_DIR}/desktop.env"
 

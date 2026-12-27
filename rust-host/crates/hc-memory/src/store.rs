@@ -1,4 +1,4 @@
-//! Core storage layer — Rust rewrite of official `octop_memory.core.Memory`.
+//! Core storage layer — Rust rewrite of official `happyclaw_memory.core.Memory`.
 //!
 //! All SQL operates on the exact official schema/namespace so the Rust backend
 //! can open and mutate a database created by the official Python backend (and

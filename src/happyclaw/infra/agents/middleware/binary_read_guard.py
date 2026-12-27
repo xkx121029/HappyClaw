@@ -137,7 +137,7 @@ def read_file_block_reason(path: str, *, media_type: str = "") -> str | None:
 def _workspace_path(path: str) -> str:
     """Return ``inbound/<name>`` for attachment paths.
 
-    ``inbound/file.pptx`` and ``/.octop/workspaces/<id>/inbound/file.pptx``
+    ``inbound/file.pptx`` and ``/.happyclaw/workspaces/<id>/inbound/file.pptx``
     must compare equal. Search and split the same string: checking a
     slash-prefixed copy and then splitting the unprefixed path raises
     ``IndexError`` when the path already starts with ``inbound/``.

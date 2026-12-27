@@ -23,9 +23,9 @@
 
 ### 1.2 绑定与创建
 
-- 默认值：`{HAPPYCLAW_HOME}/agents/<id>/`；scoped backend 下是 `{root_dir}/.octop/workspaces/<id>/`（[dir.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/workspace/dir.py#L245-L270)）。
+- 默认值：`{HAPPYCLAW_HOME}/agents/<id>/`；scoped backend 下是 `{root_dir}/.happyclaw/workspaces/<id>/`（[dir.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/workspace/dir.py#L245-L270)）。
 - 每次建专家都会 `seed_workspace_dir_on_create()` 建目录并把 `workspace_dir` 写进 config（[dir.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/workspace/dir.py#L297-L315)）。
-- 专家模板文件（AGENTS.md / SOUL.md / IDENTITY.md / MEMORY.md / skills 等）直接写进 workspace 根，manifest 写进 `.octop/manifest.json`（[manager.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/manager.py#L4198-L4262)、[catalog.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/experts/catalog.py#L223-L249)）。
+- 专家模板文件（AGENTS.md / SOUL.md / IDENTITY.md / MEMORY.md / skills 等）直接写进 workspace 根，manifest 写进 `.happyclaw/manifest.json`（[manager.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/manager.py#L4198-L4262)、[catalog.py](file:///e:/HAPPYclaw/HappyClaw/src/happyclaw/infra/agents/experts/catalog.py#L223-L249)）。
 - 前端「新建项目」= 选一个文件夹 → 创建/复用一个绑定该 `workspace_dir` 的专家（[workspaceAgent.ts](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Chat/utils/workspaceAgent.ts#L11-L28)、[Chat/index.tsx](file:///e:/HAPPYclaw/HappyClaw/dashboard/src/pages/Chat/index.tsx#L317-L367)）。所以「项目」今天其实是一个专家。
 
 ### 1.3 读取点清单（要一一改到）
@@ -70,7 +70,7 @@
 {HAPPYCLAW_HOME}/
   agents/<agent_id>/                 # 专家私有目录（不再是工作区）
     AGENTS.md SOUL.md IDENTITY.md MEMORY.md
-    .octop/manifest.json
+    .happyclaw/manifest.json
     skills/                          # 专家级技能
     memory/                          # 专家级记忆（从 workspace 迁出）
   projects/<project_id>/             # 新建项目的默认落点
@@ -160,8 +160,8 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 | 资产 | 现状位置 | 迁移处理 |
 |---|---|---|
 | 专家注册 | DB `agents` | 原样保留；`config_json.workspace_dir` 停止写入，仅作映射证据 |
-| 专家提示词/配置 | 旧 workspace 根的 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`MEMORY.md`、`.octop/manifest.json`、`skills/` | 复制到 `{HAPPYCLAW_HOME}/agents/<agent_id>/`；校验通过后只删除与 seed 完全一致的原文件，偏离模板的保留并列入冲突 |
-| 专家记忆 | workspace `.octop/memory/` | 迁到 `agents/<id>/memory/`；`memory.sqlite` 连同 wal/shm 一起搬，搬前停写 |
+| 专家提示词/配置 | 旧 workspace 根的 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`MEMORY.md`、`.happyclaw/manifest.json`、`skills/` | 复制到 `{HAPPYCLAW_HOME}/agents/<agent_id>/`；校验通过后只删除与 seed 完全一致的原文件，偏离模板的保留并列入冲突 |
+| 专家记忆 | workspace `.happyclaw/memory/` | 迁到 `agents/<id>/memory/`；`memory.sqlite` 连同 wal/shm 一起搬，搬前停写 |
 | 用户文件 | 旧 workspace 其余全部内容 | 零移动；旧 workspace 直接成为项目根目录 |
 | 会话/线程历史 | DB `sessions`、`threads`、`thread_messages`、`trajectory_events` | DB 原地保留；逐条写 `threads.project_id` 与 `workspace_dir` 快照 |
 | 对话文件 | workspace `sessions/*.jsonl`、`conversation_history/`、`checkpoints.sqlite` | 原地保留，随项目根目录被引用；不重命名、不合并 |
@@ -175,10 +175,10 @@ ALTER TABLE threads ADD COLUMN workspace_dir TEXT;    -- 解析快照，便于�
 
 ### 4.3 映射规则
 
-- **A. 显式 workspace**（不在 `agents/`、`.octop/workspaces/` 下）：原地建项目，`root_dir` = 原路径，`origin='migrated'`；引用该目录的所有专家的线程都归入；侧栏分组与现在一致。
+- **A. 显式 workspace**（不在 `agents/`、`.happyclaw/workspaces/` 下）：原地建项目，`root_dir` = 原路径，`origin='migrated'`；引用该目录的所有专家的线程都归入；侧栏分组与现在一致。
 - **B. 默认专家目录，只有配置/历史**：配置与记忆迁到 `agents/<id>/`；线程归默认项目，但 `workspace_dir` 快照仍指旧目录（零移动，历史可读）；只有新会话才用默认项目根。
 - **C. 默认专家目录且有用户文件**：旧目录原地升级为独立项目（`root_dir` = 旧目录）；配置/记忆迁出；该专家的线程归此项目。侧栏会从「默认工作区」变为独立项目，这是唯一的分组变化，见 4.4。
-- **D. scoped backend `.octop/workspaces/<id>`**：解析出宿主路径后按 C 处理。
+- **D. scoped backend `.happyclaw/workspaces/<id>`**：解析出宿主路径后按 C 处理。
 - **E. 无文件、无历史的专家**：线程归默认项目；只保留专家私有配置目录。
 
 归属关系：每个旧目录记录 `owner_agents[]`（所有 `workspace_dir` 指向它的专家）。多专家共享时用户文件无法再细分到单个专家，报告标记 `shared`，不猜。

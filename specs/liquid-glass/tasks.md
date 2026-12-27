@@ -156,7 +156,7 @@
 ## T9 收尾验证
 
 - 命令：
-  - `cd Octop/dashboard && npx tsc -b`
+  - `cd HappyClaw/dashboard && npx tsc -b`
   - `npx eslint src/components/GlassLens src/glass-preview src/layouts src/pages/Chat/components/ChatInput.tsx`
   - `npx vitest run src/components/CommandPalette/PaletteSurface.test.tsx src/pages/Chat/components/ChatInput.composer.test.tsx src/layouts/Header.test.tsx src/components/AvatarDropdown.displayName.test.tsx`
 - 浏览器：`glass-preview.html` 浅/深两轮截图；后端在线时补产品页一轮。

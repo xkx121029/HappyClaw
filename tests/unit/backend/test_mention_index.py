@@ -40,7 +40,7 @@ async def test_index_skips_heavy_dirs_and_keeps_nested_files() -> None:
                 {"path": "SOUL.md", "is_dir": False},
                 {"path": "docs", "is_dir": True},
                 {"path": "node_modules", "is_dir": True},
-                {"path": ".octop", "is_dir": True},
+                {"path": ".happyclaw", "is_dir": True},
             ],
             "docs": [
                 {"path": "docs/api.md", "is_dir": False},
@@ -53,7 +53,7 @@ async def test_index_skips_heavy_dirs_and_keeps_nested_files() -> None:
     assert paths == ["SOUL.md", "docs/api.md"]
     assert truncated is False
     assert "node_modules" not in workspace.calls
-    assert ".octop" not in workspace.calls
+    assert ".happyclaw" not in workspace.calls
 
 
 async def test_index_reanchors_basename_rows() -> None:

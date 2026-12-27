@@ -213,7 +213,7 @@ function dshPageQuery(params?: { q?: string; page?: number; pageSize?: number })
 export const pluginsApi = {
   list: async () =>
     asPluginList(await request<PluginInfo[] | { plugins?: PluginInfo[] }>("/plugins")),
-  /** Unified view: Octop host plugins merged with DSH-market bundles. */
+  /** Unified view: HappyClaw host plugins merged with DSH-market bundles. */
   unified: async (agentId?: string) => {
     const suffix = agentId ? `?agent_id=${enc(agentId)}` : "";
     const raw = await request<

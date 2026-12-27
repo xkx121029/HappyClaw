@@ -27,7 +27,7 @@ from happyclaw.infra.utils.paths import PathLayout
 
 
 def _services(tmp_path: Path):
-    paths = PathLayout(tmp_path / ".octop")
+    paths = PathLayout(tmp_path / ".happyclaw")
     paths.ensure_root()
     db = SqlitePool(paths.db)
     run_migrations(db)
@@ -116,11 +116,11 @@ def test_sweep_removes_deleted_agent_dir_and_orphan_checkpoints(tmp_path: Path) 
 def test_thread_delete_clears_sqlite_file_outside_active_workspace(tmp_path: Path) -> None:
     from happyclaw.infra.utils.paths import PathLayout
 
-    paths = PathLayout(tmp_path / ".octop")
+    paths = PathLayout(tmp_path / ".happyclaw")
     paths.ensure_root()
     active = paths.agent_workspace("Ab1")
     active.mkdir(parents=True)
-    other = paths.root / "workspaces" / "Ab1" / ".octop" / "memory.sqlite"
+    other = paths.root / "workspaces" / "Ab1" / ".happyclaw" / "memory.sqlite"
     _seed_checkpoint(other, "thr_side")
 
     from happyclaw.infra.agents.memory.thread_cleanup import delete_thread_from_agent_stores

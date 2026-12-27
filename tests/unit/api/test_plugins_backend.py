@@ -97,11 +97,11 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(app)
 
 
-def test_backend_defaults_to_octop(client: TestClient) -> None:
+def test_backend_defaults_to_happyclaw(client: TestClient) -> None:
     body = client.get("/plugins/backend").json()
-    assert body["mode"] == "octop"
+    assert body["mode"] == "happyclaw"
     assert body["source"] == "default"
-    assert body["available"] == ["octop", "dsh", "fusion"]
+    assert body["available"] == ["happyclaw", "dsh", "fusion"]
     assert body["dsh_runtime"]["enabled"] is False
 
 
@@ -116,14 +116,14 @@ def test_backend_reports_invalid_values(client: TestClient) -> None:
     server = client.app.state.happyclaw_server
     server.services.settings_repo.set("plugins.backend.thread.t1", "both")
     body = client.get("/plugins/backend?agent_id=a1&thread_id=t1").json()
-    assert body["mode"] == "octop"
+    assert body["mode"] == "happyclaw"
     assert body["ignored"] == [{"scope": "thread", "value": "both"}]
 
 
 def test_unified_list_merges_both_sources(client: TestClient) -> None:
     body = client.get("/plugins/unified").json()
     rows = {row["id"]: row for row in body["plugins"]}
-    assert rows["weather"]["source"] == "octop"
+    assert rows["weather"]["source"] == "happyclaw"
     assert rows["dsh:auto-memory"]["source"] == "dsh"
     assert rows["dsh:auto-memory"]["state"] == "visible"
     assert rows["dsh:auto-memory"]["enabled"] is False  # runtime is off

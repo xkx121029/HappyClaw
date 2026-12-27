@@ -32,7 +32,7 @@ OpenHands SDK 执行任务，验收注入 agent_gate.py quick
 ```json
 {
   "task": "修复 ruff I001 并让 gate 变绿",
-  "workspace": "E:/HAPPYclaw/projects/Octop",
+  "workspace": "E:/HAPPYclaw/projects/HappyClaw",
   "model": "gpt-5.5",
   "api_key": "...",
   "base_url": "...",

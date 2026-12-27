@@ -15,9 +15,9 @@ def is_single_path_segment(name: str) -> bool:
 
 
 def _migrated_default_home() -> Path:
-    """Prefer ``~/.happyclaw``; auto-convert an existing ``~/.octop`` install."""
+    """Prefer ``~/.happyclaw``; auto-convert an existing ``~/.happyclaw`` install."""
     new_home = Path.home() / ".happyclaw"
-    legacy_home = Path.home() / ".octop"
+    legacy_home = Path.home() / ".happyclaw"
     if not new_home.exists() and legacy_home.is_dir():
         try:
             legacy_home.rename(new_home)
@@ -38,8 +38,8 @@ def _migrate_legacy_file(new_path: Path, legacy_name: str) -> Path:
 
 
 def _migrated_db_path(new_db: Path) -> Path:
-    """Prefer ``happyclaw.db``; auto-convert a legacy ``octop.db``."""
-    return _migrate_legacy_file(new_db, "octop.db")
+    """Prefer ``happyclaw.db``; auto-convert a legacy ``happyclaw.db``."""
+    return _migrate_legacy_file(new_db, "happyclaw.db")
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ class PathLayout:
     @classmethod
     def from_env(cls) -> PathLayout:
         """Resolve install root from ``HAPPYCLAW_HOME`` or ``~/.happyclaw``."""
-        raw = os.environ.get("HAPPYCLAW_HOME", "").strip() or os.environ.get("OCTOP_HOME", "").strip()
+        raw = os.environ.get("HAPPYCLAW_HOME", "").strip() or os.environ.get("HAPPYCLAW_HOME", "").strip()
         if raw:
             return cls(Path(raw).expanduser())
         return cls(_migrated_default_home())
@@ -57,7 +57,7 @@ class PathLayout:
     @property
     def wizard_password_file(self) -> Path:
         """Initial wizard password file: ``~/.happyclaw/happyclaw-login.txt`` (or ``$HAPPYCLAW_HOME/happyclaw-login.txt``)."""
-        return _migrate_legacy_file(self.root / "happyclaw-login.txt", "octop-login.txt")
+        return _migrate_legacy_file(self.root / "happyclaw-login.txt", "happyclaw-login.txt")
 
     @property
     def db(self) -> Path:

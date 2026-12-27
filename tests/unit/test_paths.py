@@ -8,62 +8,62 @@ from happyclaw.infra.utils.paths import PathLayout
 
 
 def test_root_paths(tmp_path: Path):
-    p = PathLayout(tmp_path / ".octop")
-    assert p.root == tmp_path / ".octop"
-    assert p.db == tmp_path / ".octop" / "happyclaw.db"
-    assert p.logs_dir == tmp_path / ".octop" / "logs"
-    assert p.log == tmp_path / ".octop" / "logs" / "happyclaw.log"
-    assert p.config == tmp_path / ".octop" / "config.json"
-    assert p.wizard_password_file == tmp_path / ".octop" / "happyclaw-login.txt"
+    p = PathLayout(tmp_path / ".happyclaw")
+    assert p.root == tmp_path / ".happyclaw"
+    assert p.db == tmp_path / ".happyclaw" / "happyclaw.db"
+    assert p.logs_dir == tmp_path / ".happyclaw" / "logs"
+    assert p.log == tmp_path / ".happyclaw" / "logs" / "happyclaw.log"
+    assert p.config == tmp_path / ".happyclaw" / "config.json"
+    assert p.wizard_password_file == tmp_path / ".happyclaw" / "happyclaw-login.txt"
 
 
 def test_log_dir_creation(tmp_path: Path):
-    p = PathLayout(tmp_path / ".octop")
-    assert not (tmp_path / ".octop" / "logs").exists()
-    assert p.ensure_log() == tmp_path / ".octop" / "logs" / "happyclaw.log"
-    assert (tmp_path / ".octop" / "logs").is_dir()
-    assert p.log == tmp_path / ".octop" / "logs" / "happyclaw.log"
+    p = PathLayout(tmp_path / ".happyclaw")
+    assert not (tmp_path / ".happyclaw" / "logs").exists()
+    assert p.ensure_log() == tmp_path / ".happyclaw" / "logs" / "happyclaw.log"
+    assert (tmp_path / ".happyclaw" / "logs").is_dir()
+    assert p.log == tmp_path / ".happyclaw" / "logs" / "happyclaw.log"
 
 
 def test_user_dir_uses_username(tmp_path: Path):
-    p = PathLayout(tmp_path / ".octop")
-    assert p.user_dir("alice") == tmp_path / ".octop" / "users" / "alice"
+    p = PathLayout(tmp_path / ".happyclaw")
+    assert p.user_dir("alice") == tmp_path / ".happyclaw" / "users" / "alice"
 
 
 def test_agent_workspace(tmp_path: Path):
-    p = PathLayout(tmp_path / ".octop")
+    p = PathLayout(tmp_path / ".happyclaw")
     ws = p.agent_workspace("agent01")
-    assert ws == tmp_path / ".octop" / "agents" / "agent01"
+    assert ws == tmp_path / ".happyclaw" / "agents" / "agent01"
 
 
 def test_ensure_root_creates_dir(tmp_path: Path):
-    p = PathLayout(tmp_path / ".octop")
+    p = PathLayout(tmp_path / ".happyclaw")
     p.ensure_root()
-    assert (tmp_path / ".octop").is_dir()
+    assert (tmp_path / ".happyclaw").is_dir()
 
 
 def test_ensure_agent_workspace(tmp_path: Path):
-    p = PathLayout(tmp_path / ".octop")
+    p = PathLayout(tmp_path / ".happyclaw")
     # New global path
     out = p.ensure_agent_workspace("a1")
     assert out.is_dir()
-    assert out == tmp_path / ".octop" / "agents" / "a1"
+    assert out == tmp_path / ".happyclaw" / "agents" / "a1"
 
 
 def test_backups_dir(tmp_path: Path) -> None:
-    p = PathLayout(tmp_path / ".octop")
-    assert p.backups_dir == tmp_path / ".octop" / "backups"
+    p = PathLayout(tmp_path / ".happyclaw")
+    assert p.backups_dir == tmp_path / ".happyclaw" / "backups"
     assert p.ensure_backups_dir().is_dir()
 
 
 def test_knowledge_dir(tmp_path: Path) -> None:
-    p = PathLayout(tmp_path / ".octop")
-    assert p.knowledge_dir == tmp_path / ".octop" / "knowledge"
+    p = PathLayout(tmp_path / ".happyclaw")
+    assert p.knowledge_dir == tmp_path / ".happyclaw" / "knowledge"
 
 
 def test_path_layout_from_env_defaults_to_dot_happyclaw(monkeypatch) -> None:
     monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
-    monkeypatch.delenv("OCTOP_HOME", raising=False)
+    monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
     monkeypatch.setattr(
         "happyclaw.infra.utils.paths._migrated_default_home", lambda: Path.home() / ".happyclaw"
     )
@@ -75,11 +75,11 @@ def test_path_layout_from_env_honors_happyclaw_home(monkeypatch, tmp_path: Path)
     assert PathLayout.from_env().root == tmp_path
 
 
-def test_legacy_octop_db_and_login_file_are_migrated(tmp_path: Path) -> None:
+def test_legacy_happyclaw_db_and_login_file_are_migrated(tmp_path: Path) -> None:
     home = tmp_path / "home"
     home.mkdir()
-    (home / "octop.db").write_bytes(b"legacy")
-    (home / "octop-login.txt").write_text("pw\n", encoding="utf-8")
+    (home / "happyclaw.db").write_bytes(b"legacy")
+    (home / "happyclaw-login.txt").write_text("pw\n", encoding="utf-8")
 
     p = PathLayout(home)
 

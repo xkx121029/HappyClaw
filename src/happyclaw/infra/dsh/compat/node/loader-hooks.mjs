@@ -1,7 +1,7 @@
 /**
  * Module resolution for the in-process DSH kernel.
  *
- * Octop vendors the real DeepSeek Harness kernel packages under
+ * HappyClaw vendors the real DeepSeek Harness kernel packages under
  * ``./vendor/node_modules`` (``@deepseek-ai/cordis`` 4.2.0, ``cosmokit``,
  * ``schemastery``, ``dsh-tools`` and the rest of their closure). A bundle
  * installed from the DSH market lives outside this package and resolves bare

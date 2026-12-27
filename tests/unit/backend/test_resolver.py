@@ -218,7 +218,7 @@ def test_windows_neutralize_foreign_drive_subdir_kept() -> None:
 def test_default_local_root_follows_happyclaw_home_drive(tmp_path: Path) -> None:
     from happyclaw.infra.agents.experts.default_agent import _default_local_root
 
-    fake_layout = SimpleNamespace(root=Path("E:/HAPPYclaw/.octop"))
+    fake_layout = SimpleNamespace(root=Path("E:/HAPPYclaw/.happyclaw"))
     with patch(
         "happyclaw.infra.utils.paths.PathLayout.from_env", return_value=fake_layout
     ):

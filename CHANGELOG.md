@@ -16,8 +16,6 @@
   - `docs/ldap.md` 与旧版 HTML 指南加停用/快照标注，未删除文件
   - `docker/`：Compose 与部署文档改为单人默认路径；`HAPPYCLAW_DEFAULT_PASSWORD`、`HAPPYCLAW_ADMIN_USERNAME` 等标注为 legacy，入口脚本逻辑暂不动以避免与镜像启动冲突（后续单独提交）
   - `scripts/`：新增 `release-check.ps1`（版本一致性、文案残留、端口、数据目录、脚本语法、Compose、明文密钥）与 `smoke_local.ps1`（临时数据目录启动并检查 `/api/health`）
-  - 品牌收口：各安装脚本（`install.ps1` / `install.bat` / `install.sh` / `install-happyclaw.sh` / FnOS 脚本）与 Docker 元数据里面向用户的 `HappyClaw` 文案改为 `HappyClaw`；`happyclaw` 命令、`~/.happyclaw/`、`HAPPYCLAW_*` 环境变量与发布产物名保持不变
-  - 根目录 `AGENTS.md` / `CONTRIBUTING.md` / `SECURITY.md` 与 `fnos/README.md` 改为单人语义：去掉多用户定位、管理员账号与 JWT / 改密职责，FnOS 向导账号标注为旧版兼容
   - 新增 `docs/migration-and-restore.md`：数据目录与归档范围、备份校验、换机步骤、恢复参数、失败回退（含手工提取 `db/happyclaw.db`）与自检清单
   - `README.md` / `README_CN.md` 增加文档索引，指向 quickstart、user-guide、迁移手册、配置、CLI、API、架构、Connector 与发布清单
   - 新增 `docs/release-notes-1.0.3b5.md`：面向使用者的单人版发布说明（去掉什么、首次启动、升级数据、新功能、已知边界），并挂到 1.0.3b5 版本下
@@ -91,7 +89,6 @@
 
 ### 新增
 - PostgreSQL 可存放技能包和知识库。多实例共用定时任务、频道、头像、插件和已发布专家
-- Docker 与飞牛增加精简版。存储后端增加火山引擎 TOS
 - 可预建 LDAP 账号，聊天列表可隐藏任意专家
 
 ### 修复
@@ -141,7 +138,6 @@
 
 ### 变更
 - 云端协同默认打码对端地址和账号。共享来的资源在头像上做标记
-- 支持子路径部署。飞牛原生包标记为 x86
 
 ### 安全
 - 密钥改为加密保存，旧明文仍能读出。插件上传和解压限制了体积
@@ -175,7 +171,6 @@
 - 聊天侧栏分成专家、团队、云端三块；还没有团队或云端连接时，可以直接去创建
 - 个性化里的技能、子智能体、工具、插件、性格和记忆可以分别授权，不必一次全开
 - 输入栏不常用的入口收进「+」。没有开启审批时，不再出现批准按钮
-- 飞牛提供 ARM 安装包，安装后走建账号向导
 
 ## [1.0.2b9] - 2026-10-16
 
@@ -196,7 +191,6 @@
 - 云端专家结束态、未安装插件提示，以及对端模型与知识库显示
 - 用量显示专家名；定时任务会话有标题；文件描述符与 accept 日志
 - Docker 外部数据库重启、知识库运行时与安装后重启提示
-- Embedding 与 rerank 分开识别；飞牛 beta 可升级并保留浏览器驱动
 - 安装向导在已有用户后不再签发令牌
 
 ### 变更
@@ -237,7 +231,6 @@
 - 桌面端保留监听配置，支持拖入文件夹，端口占用时不另起实例
 - Docker 首次启动、云端协同连接，以及不兼容的流式用量参数
 - 暗色主题编辑器、英文界面残留中文、便携版升级与输入栏「+」菜单
-- 飞牛原生启动退出、元宝图标，以及对端专家的模型与知识库保存
 
 ### 变更
 - 头像、技能卡片、个人设置抽屉与登录页外观
@@ -252,21 +245,18 @@
 - Agent Mail 连接器（授权、邮件工具、新邮件任务）
 - LDAP 目录登录
 - 专家默认对话模式；输入栏「+」菜单；未开审批时隐藏批准入口
-- 飞牛 ARM 安装包与多架构镜像
 
 - 邮箱连接器读取含裸非 ASCII 字节邮件头（如未 MIME 编码的中文发件人/主题）时崩溃 `Object of type Header is not JSON serializable`：`search_emails`/`read_email` 改用 `email.policy.default` 解析并统一 `str()` 转换，同时自动解码 MIME 编码头为可读文本；正文中声明未知字符集（如 `unknown-8bit`）时回退 UTF-8 而非抛 `LookupError`。影响所有基于该通用 IMAP/SMTP 适配器的邮箱（QQ/网易/Gmail 等）。
 ### 新增
 - 专家可配置默认对话模式（Ask / Plan / Craft）：新建 / 编辑专家及从专家创建时可选，新建对话与无模式粘性的线程（含 IM / CLI / cron 渠道）按该默认解析，缺省为 Craft；已有对话保持各自粘性的模式不变（Fixes #1310）。
 - 记忆提炼调用参数可配置：记忆设置页新增提炼输出预算、单次提炼/批量整理等待超时；API 另支持 `extract_extra_body` 传递思考开关等厂商参数。参数经 agent 配置透传到 harness 的记忆辅助调用，与提炼时机（空闲/间隔）相互独立，深度思考的本地模型不再必然撑爆默认 120 秒读取超时（Fixes #1360，需配套 happyclaw-harness / happyclaw-memory 的同名变更）。
 ### 变更
-- happyclaw-harness 升到 1.0.1；飞牛安装改为建账号向导
 
 ### 修复
 - 修复远程 Embedding 服务返回乱序结果时向量与文本错位的问题
 - httpx 0.28 将 ``NO_PROXY`` 中的 CIDR（如 ``192.168.0.0/16``）当成精确 IP，内网地址误走代理；同时兼容 Windows 分号分隔、IPv6 CIDR，以及 macOS/Windows 系统代理下的 loopback 直连（Fixes #1347）。
 - 会话「放通所有 / 放通这些工具」后后续 execute 仍弹审批
 - 误报流式失败、提问卡不弹出、TLS 下内部 MCP、过长工具名
-- 远程存储卡住堵住启动；S3 / Postgres 浏览；桌面 beta 覆盖安装；飞牛 8089 残留
 - Windows 全盘存储根、邮箱非 ASCII 头、缺失界面文案
 - PWA 诊断页在手机上可滚动
 
@@ -324,7 +314,6 @@
 
 ### 修复
 - 专家编辑、聊天欢迎标题与专家切换预填
-- FPK 预发布版本解析、沙箱 ACP 委托、桌面重启 WAL、定时任务失败后 prompt 残留
 - 连接器 OAuth 回调安全加固
 
 ## [1.0.2b1] - 2026-09-22
@@ -443,7 +432,6 @@
 ### 修复
 
 - 刷新后消息时间戳不再丢失，用户气泡与头像对齐
-- FnOS 安装向导接管管理员密码，避免默认弱密码导致无法启动
 
 ### 变更
 
@@ -554,11 +542,9 @@
 
 ### 修复
 
-- 专家根目录、连接器排序、飞牛图标及主题确认对话框等界面问题
 - 聊天中文语音识别跟随界面语言
 - MCP OAuth 刷新失败需重新授权；渠道异常 thinking 输出过滤
 - 数据库 v10 迁移遗漏 thread projection 表
-- 飞牛 FPK 无效在线升级与原生版启动加载；长会话相关问题
 - 通道弹框文案统一为「通道」，新建默认实时过程
 - `happyclaw acp` 启动即崩溃（CLI 注册表属性应对齐 `acp_cmd`）
 
@@ -577,8 +563,7 @@
 ### 修复
 
 - 无更新权限时隐藏检查更新入口
-- `/compact` 兼容 `.octop/conversation_history/` 卸载路径
-- FnOS 镜像改为 Docker Hub `jubaoliang/happyclaw`
+- `/compact` 兼容 `.happyclaw/conversation_history/` 卸载路径
 
 ### 新增
 
@@ -599,7 +584,6 @@
 - 知识库文件夹重命名
 - ONNX 模型下载竞速 Hugging Face 与 hf-mirror
 - 远程手机 ADB shell（旋转与分屏布局）
-- FnOS NAS 应用打包（Docker / native `.fpk`）
 - 专家模板扩充（通用、Karpathy、临床来源策略）
 - 中文子智能体约 49 个（HR / 法务 / 供应链）
 - Dashboard 剪贴板回退与聊天 UI 打磨
@@ -615,7 +599,6 @@
 
 ### 变更
 
-- FnOS 打包拆分为 `docker/` 与 `native/`
 
 ## [0.9.26] - 2026-08-23
 
@@ -635,7 +618,7 @@
 
 - Token 计量新增缓存命中支持：按模型调用累计未缓存输入、缓存读取、缓存写入、推理 Token 与模型调用次数；用量页和消息气泡展示缓存命中数据。
 - 编辑专家抽屉可修改标题语（欢迎语），与创建时同一字段，写入智能体实例而非仅页面配置
-- 专家支持上传自定义头像，写入工作区 `.octop/avatar.png`（或 jpg/webp/gif）并通过 `agents.icon_url` 展示；发布快照会带上头像，安装后自动绑定。未设置时仍用配色 + Lucide 图标
+- 专家支持上传自定义头像，写入工作区 `.happyclaw/avatar.png`（或 jpg/webp/gif）并通过 `agents.icon_url` 展示；发布快照会带上头像，安装后自动绑定。未设置时仍用配色 + Lucide 图标
 - 实例化专家的欢迎语改为单一 `welcome_message` 字段（用户自填，不再分中英）；专家模板仍保留双语欢迎词
 - 智能体状态接口返回 `memory_maintenance`（queued / pruning / compacting）。聊天页显示阶段进度条，整理本库时暂停发送；专家卡片显示「整理记忆」标签。
 - 聊天页：文件工具卡片显示「编辑了 N 个文件」（不含截图）；文件面板标题改为「文件变更」。会话 `artifacts` 由 HappyClaw 工具中间件在写文件 / 发文件 / 桌面截图成功后写入，切换会话后仍可在文件变更中查看。路径优先取工具 args，仅在 args 没有 path 时才扫结果文本。专家选择器「共享」标记与名称同一行。右侧增加工作区入口；工作区目录树支持将文件拖到其他文件夹。
@@ -719,7 +702,7 @@
 ### 变更
 - 依赖 `orcakit-harness-agent[all]>=0.9.20`；FilesystemGuard / ModelSettings 由 harness 自动挂载（HappyClaw 仅保留 BinaryReadGuard 与 runtime_limits）
 - 专家 `workspace_dir`：创建时写入 `config_json.workspace_dir`（默认 `{HAPPYCLAW_HOME}/agents/<id>/`），所有 backend 共用；Docker 在容器内镜像同名路径为专家工作区，宿主同路径放 sessions/memory/checkpoints
-- Docker：`sandbox_scope`（agent/user/fixed）+ `sandbox_prefix`（默认 `octop_sandbox`）；删专家不删容器；专家工作区在 running 时可预览；Admin 存储 `previewable` 仅控制浏览（默认仅 fixed）；探测用 test 沙箱做真实读写
+- Docker：`sandbox_scope`（agent/user/fixed）+ `sandbox_prefix`（默认 `happyclaw_sandbox`）；删专家不删容器；专家工作区在 running 时可预览；Admin 存储 `previewable` 仅控制浏览（默认仅 fixed）；探测用 test 沙箱做真实读写
 - 删除被专家 `named` 引用的存储后端时返回 `STORAGE_BACKEND_REFERENCED` 并列出引用专家
 - 将 IM 频道定时任务从 ACE 迁移至 HappyClaw cron
 

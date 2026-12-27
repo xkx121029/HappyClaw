@@ -1,4 +1,4 @@
-//! Data model — 1:1 with official `octop_memory.types` (v1.0.9).
+//! Data model — 1:1 with official `happyclaw_memory.types` (v1.0.9).
 //!
 //! Layered memory: L0 RawEvent -> L1 Candidate -> L2 AtomCard -> L3 Entity /
 //! EntityPage, with L2.5 Episode / Digest, L4 Journal, and the MemoryNode tree.

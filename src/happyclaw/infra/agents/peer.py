@@ -90,7 +90,7 @@ class AgentPeerMixin(AgentManagerBase):
             host = self.resolve_workspace_dir(agent_id, persist_if_missing=False)
         except Exception:
             return extra
-        for rel in (Path(".octop") / "manifest.json", Path("manifest.json")):
+        for rel in (Path(".happyclaw") / "manifest.json", Path("manifest.json")):
             path = host / rel
             if not path.is_file():
                 continue

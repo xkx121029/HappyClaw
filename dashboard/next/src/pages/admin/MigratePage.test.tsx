@@ -10,7 +10,7 @@ const migrationMock = vi.hoisted(() => ({
   jobs: vi.fn(),
 }));
 
-vi.mock("@/api/migration", () => ({ octopMigrationApi: migrationMock }));
+vi.mock("@/api/migration", () => ({ happyclawMigrationApi: migrationMock }));
 vi.mock("@/stores/agents", () => ({ refreshAgents: vi.fn(async () => undefined) }));
 
 const { default: MigratePage } = await import("@/pages/admin/MigratePage");
@@ -19,9 +19,9 @@ const { default: i18n, initI18n } = await import("@/i18n");
 const baseSource = {
   id: "local-abc",
   kind: "local",
-  label: "~/.octop",
-  home: "/home/user/.octop",
-  data_dir: "/home/user/.octop",
+  label: "~/.happyclaw",
+  home: "/home/user/.happyclaw",
+  data_dir: "/home/user/.happyclaw",
   container: null,
   version: null,
   schema_version: 31,
@@ -64,7 +64,7 @@ const baseDetail = {
 const finishedJob = {
   job_id: "job-1",
   source_id: "local-abc",
-  source_label: "~/.octop",
+  source_label: "~/.happyclaw",
   source_kind: "local",
   status: "succeeded",
   stage: "verify",
@@ -84,9 +84,9 @@ const finishedJob = {
   result: {
     source_id: "local-abc",
     source_kind: "local",
-    source_data_dir: "/home/user/.octop",
+    source_data_dir: "/home/user/.happyclaw",
     target_home: "/home/user/.happyclaw",
-    backup_dir: "/home/user/.happyclaw/migration-backups/octop-1",
+    backup_dir: "/home/user/.happyclaw/migration-backups/happyclaw-1",
     stats: { ...baseSource.stats, agents: 3, threads: 12, thread_messages: 48 },
     paths_rewritten: 4,
     elapsed_seconds: 1.2,
@@ -113,7 +113,7 @@ describe("MigratePage", () => {
 
     render(<MigratePage />);
 
-    expect(await screen.findByText("~/.octop")).toBeInTheDocument();
+    expect(await screen.findByText("~/.happyclaw")).toBeInTheDocument();
     await waitFor(() => {
       expect(migrationMock.scan).toHaveBeenCalled();
       expect(migrationMock.detail).toHaveBeenCalledWith("local-abc");

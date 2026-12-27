@@ -88,7 +88,7 @@ class AgentWorkspaceConfigMixin(AgentManagerBase):
     def resolve_workspace_dir(self, agent_id: str, *, persist_if_missing: bool = True) -> Path:
         """On-disk workspace for HappyClaw host FS ops (delete, memory path, …).
 
-        May map agent-facing ``/.octop/workspaces/…`` onto scoped ``root_dir``.
+        May map agent-facing ``/.happyclaw/workspaces/…`` onto scoped ``root_dir``.
         ``_build_harness_config`` parses the persisted string directly from
         config — do not route harness through this host join.
         """

@@ -45,7 +45,7 @@ HappyClaw Desktop 每次随壳启动自己的 Python 进程，监听回环地址
 └───────────────────────────────────────────┘     └──────────────────────────────────────┘
 ```
 
-`$HAPPYCLAW_HOME` 是数据根目录。进程环境或 macOS / Linux 登录 Shell 里已经设置了非空 `HAPPYCLAW_HOME` 时使用该路径；都没有时为 `~/.happyclaw`（Windows 为 `%USERPROFILE%\.octop`）。数据库、工作区和 `config.json` 都在这个根目录下。三个平台的绿色运行时都在安装目录里。
+`$HAPPYCLAW_HOME` 是数据根目录。进程环境或 macOS / Linux 登录 Shell 里已经设置了非空 `HAPPYCLAW_HOME` 时使用该路径；都没有时为 `~/.happyclaw`（Windows 为 `%USERPROFILE%\.happyclaw`）。数据库、工作区和 `config.json` 都在这个根目录下。三个平台的绿色运行时都在安装目录里。
 
 ---
 
@@ -79,7 +79,7 @@ start.sh/bat   # 独立启动脚本
 
 运行时跟安装目录走。升级替换安装目录（macOS 换掉 `.app`，Linux 换掉 deb / rpm 里的文件，Windows 由 NSIS 重新解压 `resources\sidecar`）。卸载删掉安装目录里的运行时。`HAPPYCLAW_HOME` 里的数据库、工作区、密钥和 `config.json` 保留。以前解压在 `<HAPPYCLAW_HOME>/portable/` 的旧副本不再使用，卸载也不删它。
 
-子进程设置 `PYTHONPYCACHEPREFIX=<HAPPYCLAW_HOME>/pyc`，避免把 `.pyc` 写进 macOS 应用包，或 Windows / deb / rpm 安装目录。Windows 安装器在展开 `resources\sidecar` 之后，用其中的 `runtime\python.exe` 对 `packages` 执行 `compileall`，写入同一个 `pyc` 目录（`HAPPYCLAW_HOME` 未设置时为 `%USERPROFILE%\.octop\pyc`）。编译失败不中止安装，首次启动会再编译。Windows 卸载只删除这个 `pyc` 目录，下次安装再编译一次。
+子进程设置 `PYTHONPYCACHEPREFIX=<HAPPYCLAW_HOME>/pyc`，避免把 `.pyc` 写进 macOS 应用包，或 Windows / deb / rpm 安装目录。Windows 安装器在展开 `resources\sidecar` 之后，用其中的 `runtime\python.exe` 对 `packages` 执行 `compileall`，写入同一个 `pyc` 目录（`HAPPYCLAW_HOME` 未设置时为 `%USERPROFILE%\.happyclaw\pyc`）。编译失败不中止安装，首次启动会再编译。Windows 卸载只删除这个 `pyc` 目录，下次安装再编译一次。
 
 只有第 3 步的回退路径才做校验与版本感知：
 
@@ -168,7 +168,7 @@ delete env.PYTHONPATH
 
 1. 本次进程继承的 `HAPPYCLAW_HOME`（去掉首尾空白后非空）。
 2. macOS / Linux 登录 Shell 读到的 `HAPPYCLAW_HOME`。Windows 没有这一步，使用用户或系统环境里已经传入的值。
-3. 都没有时为 `path.join(os.homedir(), ".octop")`。
+3. 都没有时为 `path.join(os.homedir(), ".happyclaw")`。
 
 开头的 `~` 按当前用户主目录展开。展开后的路径是数据根，使壳与 Python 的 `PathLayout.from_env()` 指向同一位置。壳不把这个值写回 `config.json`。三个平台的运行时都不放在这里；只有安装目录里没有展开树时，才把 zip 解压到这个根目录下的 `portable/`。
 
@@ -446,8 +446,8 @@ Windows 安装包使用带目录页的 NSIS 向导，对应 electron-builder 的
 - 目标目录所在的盘必须已经就绪，并且安装进程对它有写权限。需要提权时由安装器申请，不因为用户选了非系统盘而失败。
 - 安装和卸载开始前，如果这个安装目录里的 `HappyClaw.exe` 仍在运行，安装器停止并提示「正在运行，请先在系统托盘中退出应用后重试」。不结束进程。升级时先等最多 10 秒，给壳自己退出的时间。其它目录里的同名程序不算。
 - 后续壳更新沿用这次写入的安装目录，不把程序装回默认盘。
-- 展开 `resources\sidecar` 之后，安装器把 `packages` 预编译进 `HAPPYCLAW_HOME\pyc`（未设置时为 `%USERPROFILE%\.octop\pyc`），与外壳启动时的 `PYTHONPYCACHEPREFIX` 相同。编译失败不中止安装。
-- 卸载删除选定目录中的程序文件、开始菜单快捷方式、桌面快捷方式和安装时展开的 `resources\sidecar`，并删除 `HAPPYCLAW_HOME\pyc`（未设置时为 `%USERPROFILE%\.octop\pyc`）。同目录下的数据库、工作区、密钥和 `config.json` 保留。更早版本解压在该目录下的 `portable/` 也不删除。下次安装会再编译字节码。
+- 展开 `resources\sidecar` 之后，安装器把 `packages` 预编译进 `HAPPYCLAW_HOME\pyc`（未设置时为 `%USERPROFILE%\.happyclaw\pyc`），与外壳启动时的 `PYTHONPYCACHEPREFIX` 相同。编译失败不中止安装。
+- 卸载删除选定目录中的程序文件、开始菜单快捷方式、桌面快捷方式和安装时展开的 `resources\sidecar`，并删除 `HAPPYCLAW_HOME\pyc`（未设置时为 `%USERPROFILE%\.happyclaw\pyc`）。同目录下的数据库、工作区、密钥和 `config.json` 保留。更早版本解压在该目录下的 `portable/` 也不删除。下次安装会再编译字节码。
 - 更换安装盘会把程序和 Python 运行时一起装到新目录，不搬家用户数据。监听端口与安装位置无关。
 
 ### 7.2 Linux deb 桌面快捷方式
@@ -595,7 +595,7 @@ query（页面是 `sandbox: true`、无 preload、无 IPC，这是两者唯一�
    - 验证客户端设置作为新增项出现在 Web 设置里，浏览器版不出现这些项；Web 里的应用内升级和 `happyclaw update` 被拒绝，壳、前端和 Python 运行时保持同一发布版本。
    - 验证更新检测由主进程 `GET https://github.com/xkx121029/HappyClaw/api/downloads` 完成。「只跟随稳定版」默认开启，此时忽略更高的 `data.client.beta`；关闭后才在稳定版和测试版中选择更高且带有当前平台安装包的版本。已安装测试版高于当前稳定版时不降级，「最新版本」仍显示稳定通道的 tag。
    - 验证已设置的 `HAPPYCLAW_HOME` 被用作数据根目录；未设置时才使用 `~/.happyclaw`。macOS / Linux 上，登录 Shell 中的值在 GUI 进程没有该变量时生效，进程环境里已有的值保持不变。运行时不放在这个目录里。
-   - 验证 Windows 安装向导可以把程序装到另一个盘符，升级仍落在该目录，卸载不删除 `HAPPYCLAW_HOME`（默认 `%USERPROFILE%\.octop`）。
+   - 验证 Windows 安装向导可以把程序装到另一个盘符，升级仍落在该目录，卸载不删除 `HAPPYCLAW_HOME`（默认 `%USERPROFILE%\.happyclaw`）。
    - 验证 Windows 和 POSIX 平台均无遗留进程树。
 
 ---
@@ -643,5 +643,5 @@ query（页面是 `sandbox: true`、无 preload、无 IPC，这是两者唯一�
 6. 渲染进程不知道后台凭据，不获得 Node.js 或原始 IPC 能力。
 7. 正常退出优先，强制进程树回收仅作为超时兜底。
 8. 桌面更新由壳检测：`GET https://github.com/xkx121029/HappyClaw/api/downloads`，用 `data.client.stable` 与 `data.client.beta` 区分稳定版和测试版。用户默认只跟随稳定版，可以关闭该选项以接收测试版。壳、Dashboard 和绿色 Python 运行时同一发布版本。客户端设置加在原有 Web 设置里，不另开壳设置页；桌面进程拒绝 Web 应用内更新。
-9. Windows 安装使用带目录页的 NSIS 向导，用户可以选择安装位置和盘符。升级沿用该目录；用户数据仍在 `HAPPYCLAW_HOME`（未设置时为 `%USERPROFILE%\.octop`）。
+9. Windows 安装使用带目录页的 NSIS 向导，用户可以选择安装位置和盘符。升级沿用该目录；用户数据仍在 `HAPPYCLAW_HOME`（未设置时为 `%USERPROFILE%\.happyclaw`）。
 10. 三个平台的运行时都随安装目录替换。只有退回把 zip 解压到 `HAPPYCLAW_HOME` 时，才用随包 `portable-version.json` 与 `<HAPPYCLAW_HOME>/portable/version.json` 的 `version` 比较。本地版本更高则停止启动，错误提示写出检测到的本地版本，并保留现有运行时与用户数据。

@@ -23,9 +23,9 @@ import {
   type ProviderPreset,
 } from "@/api/models";
 import {
-  octopMigrationApi,
-  type OctopJob,
-  type OctopScanResult,
+  happyclawMigrationApi,
+  type HappyClawJob,
+  type HappyClawScanResult,
 } from "@/api/migration";
 import {
   Button,
@@ -114,13 +114,13 @@ export default function SetupPage() {
   const [busy, setBusy] = useState(false);
   const scanSeq = useRef(0);
 
-  const [migrationScan, setMigrationScan] = useState<OctopScanResult | null>(
+  const [migrationScan, setMigrationScan] = useState<HappyClawScanResult | null>(
     null,
   );
   const [migrationScanning, setMigrationScanning] = useState(false);
   const [migrationScanError, setMigrationScanError] = useState("");
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
-  const [migrationJob, setMigrationJob] = useState<OctopJob | null>(null);
+  const [migrationJob, setMigrationJob] = useState<HappyClawJob | null>(null);
   const [migrationStarting, setMigrationStarting] = useState(false);
 
   const index = STEPS.indexOf(step);
@@ -192,11 +192,11 @@ export default function SetupPage() {
   const activeModelMeta = scanned.find((m) => m.id === selectedModel);
   const effortOptions = activeModelMeta?.reasoning_config?.efforts ?? [];
 
-  const scanOctop = useCallback(async () => {
+  const scanHappyClaw = useCallback(async () => {
     setMigrationScanning(true);
     setMigrationScanError("");
     try {
-      const result = await octopMigrationApi.scan();
+      const result = await happyclawMigrationApi.scan();
       setMigrationScan(result);
       setSelectedSourceId((prev) =>
         prev && result.sources.some((item) => item.id === prev)
@@ -212,12 +212,12 @@ export default function SetupPage() {
     }
   }, []);
 
-  // Scan for Octop data as soon as the migration step becomes active.
+  // Scan for HappyClaw data as soon as the migration step becomes active.
   useEffect(() => {
     if (step !== "migrate") return;
     if (migrationScan || migrationScanning || migrationJob) return;
-    void scanOctop();
-  }, [step, migrationScan, migrationScanning, migrationJob, scanOctop]);
+    void scanHappyClaw();
+  }, [step, migrationScan, migrationScanning, migrationJob, scanHappyClaw]);
 
   const activeJobId = migrationJob?.job_id;
   const activeJobStatus = migrationJob?.status;
@@ -230,7 +230,7 @@ export default function SetupPage() {
     }
     const timer = window.setInterval(async () => {
       try {
-        const next = await octopMigrationApi.job(activeJobId);
+        const next = await happyclawMigrationApi.job(activeJobId);
         setMigrationJob(next);
         if (next.status === "succeeded") {
           toast.success(t("migration.jobSucceeded"));
@@ -263,7 +263,7 @@ export default function SetupPage() {
     if (!selectedSource || !canStartMigration) return;
     setMigrationStarting(true);
     try {
-      const created = await octopMigrationApi.start(selectedSource.id);
+      const created = await happyclawMigrationApi.start(selectedSource.id);
       setMigrationJob(created);
     } catch (error) {
       toast.error(
@@ -610,7 +610,7 @@ export default function SetupPage() {
                         variant="ghost"
                         size="sm"
                         loading={migrationScanning}
-                        onClick={() => void scanOctop()}
+                        onClick={() => void scanHappyClaw()}
                       >
                         <RefreshCw size={13} /> {t("migration.rescan")}
                       </Button>

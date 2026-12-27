@@ -58,8 +58,8 @@ def test_knowledge_tables_migrated(db: SqlitePool) -> None:
 
 
 def test_path_layout_knowledge_dir(tmp_path: Path) -> None:
-    paths = PathLayout(tmp_path / ".octop")
-    assert paths.knowledge_dir == tmp_path / ".octop" / "knowledge"
+    paths = PathLayout(tmp_path / ".happyclaw")
+    assert paths.knowledge_dir == tmp_path / ".happyclaw" / "knowledge"
 
 
 def test_knowledge_migrate_and_create(

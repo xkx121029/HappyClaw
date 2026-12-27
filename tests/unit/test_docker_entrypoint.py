@@ -150,7 +150,7 @@ def test_entrypoint_rejects_passwords_that_miss_policy(password: str) -> None:
 @posix_only
 def test_seed_wizard_password_writes_volume_and_home_link(tmp_path: Path) -> None:
     home = tmp_path / "data"
-    happyclaw_home = home / ".octop"
+    happyclaw_home = home / ".happyclaw"
     home.mkdir()
     script = _source_helpers() + "\nhappyclaw_seed_wizard_password\nhappyclaw_write_setup_hint\n"
     result = _bash(
@@ -189,7 +189,7 @@ def _run_first_boot(
     args: str = "true",
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     home = tmp_path / "data"
-    happyclaw_home = home / ".octop"
+    happyclaw_home = home / ".happyclaw"
     home.mkdir(exist_ok=True)
     stub = (
         run_init
@@ -294,7 +294,7 @@ happyclaw_run_init() {
 @posix_only
 def test_existing_db_skips_password_init(tmp_path: Path) -> None:
     home = tmp_path / "data"
-    happyclaw_home = home / ".octop"
+    happyclaw_home = home / ".happyclaw"
     happyclaw_home.mkdir(parents=True)
     (happyclaw_home / "happyclaw.db").write_text("stub", encoding="utf-8")
     result, _ = _run_first_boot(tmp_path, password="GoodPass1")
@@ -346,7 +346,7 @@ exit 0
 
 
 def _init_marker(tmp_path: Path) -> Path:
-    return tmp_path / "data" / ".octop" / ".initialized"
+    return tmp_path / "data" / ".happyclaw" / ".initialized"
 
 
 def _run_entrypoint(
@@ -370,7 +370,7 @@ def _run_entrypoint(
     env.update(
         {
             "HOME": str(home),
-            "HAPPYCLAW_HOME": str(home / ".octop"),
+            "HAPPYCLAW_HOME": str(home / ".happyclaw"),
             "PATH": str(stub_dir) + os.pathsep + env.get("PATH", ""),
             "HAPPYCLAW_STUB_LOG": str(log),
             "HAPPYCLAW_DEFAULT_PASSWORD": "Str0ngPass1",
@@ -403,7 +403,7 @@ def test_entrypoint_restart_skips_init_for_external_db(tmp_path: Path) -> None:
     assert first.returncode == 0, first.stderr
     assert any(call.startswith("init ") for call in calls), calls
     assert any(call.startswith("run --host") for call in calls), calls
-    assert not (tmp_path / "data" / ".octop" / "happyclaw.db").exists()
+    assert not (tmp_path / "data" / ".happyclaw" / "happyclaw.db").exists()
     assert _init_marker(tmp_path).is_file(), first.stdout
 
     second, calls = _run_entrypoint(tmp_path, extra_env=pg_env)
@@ -415,7 +415,7 @@ def test_entrypoint_restart_skips_init_for_external_db(tmp_path: Path) -> None:
 @bash_only
 def test_entrypoint_sqlite_install_skips_init_without_marker(tmp_path: Path) -> None:
     """Backward compat: an existing happyclaw.db still short-circuits the guard."""
-    happyclaw_home = tmp_path / "data" / ".octop"
+    happyclaw_home = tmp_path / "data" / ".happyclaw"
     happyclaw_home.mkdir(parents=True)
     (happyclaw_home / "happyclaw.db").write_text("", encoding="utf-8")
 
@@ -428,7 +428,7 @@ def test_entrypoint_sqlite_install_skips_init_without_marker(tmp_path: Path) -> 
 @bash_only
 def test_entrypoint_adopts_existing_admin_without_rewriting_credentials(tmp_path: Path) -> None:
     """Upgrade path: init now no-ops on an already-bootstrapped DB; the credential card must survive."""
-    happyclaw_home = tmp_path / "data" / ".octop"
+    happyclaw_home = tmp_path / "data" / ".happyclaw"
     happyclaw_home.mkdir(parents=True)
     credential = happyclaw_home / "credential.txt"
     credential.write_text("ORIGINAL CREDENTIALS\n", encoding="utf-8")

@@ -45,7 +45,7 @@ PromptRecorder = Callable[[Mapping[str, Any]], None]
 
 def happyclaw_home() -> Path:
     raw = os.environ.get("HAPPYCLAW_HOME", "").strip()
-    return Path(raw).expanduser() if raw else Path.home() / ".octop"
+    return Path(raw).expanduser() if raw else Path.home() / ".happyclaw"
 
 
 def native_id(plugin_id: str) -> str:

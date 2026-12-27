@@ -8,7 +8,7 @@
  *
  * - ``HAPPYCLAW_UPDATE_ENDPOINT``: catalog URL. Two response shapes are understood.
  *   A GitHub Releases API URL (``api.github.com/repos/<owner>/<repo>/releases``)
- *   is read as releases; anything else must answer the legacy Octop
+ *   is read as releases; anything else must answer the legacy HappyClaw
  *   ``/api/downloads`` envelope.
  * - ``HAPPYCLAW_UPDATE_DOWNLOAD_ORIGINS``: comma-separated https URL prefixes an
  *   installer may be downloaded from. Unset means "whatever the catalog address
@@ -33,7 +33,7 @@ export const DEFAULT_UPDATE_DOWNLOAD_ORIGINS = [
   `https://github.com/${PROJECT_REPO}/releases/download/`,
 ];
 
-export type ManifestFormat = "github" | "octop";
+export type ManifestFormat = "github" | "happyclaw";
 
 export interface UpdateSource {
   manifestUrl: string;
@@ -83,7 +83,7 @@ export function resolveUpdateSource(env: NodeJS.ProcessEnv = process.env): Updat
   const rawEndpoint = (env[UPDATE_ENDPOINT_ENV] ?? "").trim();
   const parsed = httpsUrl(rawEndpoint) ?? httpsUrl(DEFAULT_UPDATE_ENDPOINT)!;
   const repo = githubRepo(parsed);
-  const manifestFormat: ManifestFormat = repo ? "github" : "octop";
+  const manifestFormat: ManifestFormat = repo ? "github" : "happyclaw";
 
   const rawOrigins = (env[UPDATE_DOWNLOAD_ORIGINS_ENV] ?? "").trim();
   if (rawOrigins) {

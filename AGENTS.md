@@ -252,7 +252,7 @@ make agent-gate SCOPE=frontend             # Makefile entrypoint
 
 **Agent workspace I/O:** All reads/writes of agent workspace **content files** go through `HarnessAgent.workspace` (`BackendWorkspace` from `happyclaw-harness`). Do **not** use `agent.backend` directly, `resolve_harness_backend`, or `Path.write_text` / `read_text` on `~/.happyclaw/agents/<id>/` for workspace content. Do **not** branch on backend type or `virtual_mode` in HappyClaw — path rules live in `BackendWorkspace`.
 
-New agents additionally keep system-scoped files under `{workspace}/.octop/` (e.g. sessions/sqlite, skills/agents system trees, auth tokens under `.octop/auth`). `system_files_path` is internal and not user-configurable; the `.octop` directory is created on first harness workspace init. Legacy agents keep auth at `{workspace}/.octop-auth`.
+New agents additionally keep system-scoped files under `{workspace}/.happyclaw/` (e.g. sessions/sqlite, skills/agents system trees, auth tokens under `.happyclaw/auth`). `system_files_path` is internal and not user-configurable; the `.happyclaw` directory is created on first harness workspace init. Legacy agents keep auth at `{workspace}/.happyclaw-auth`.
 
 | Context | Entry |
 |---------|--------|
@@ -352,7 +352,7 @@ User-facing datetime display and cron/scheduling defaults MUST use the server ti
 
 **Language:** Keep the existing locale resolution (user preference → `Accept-Language` / dashboard i18n → channel hints → `DEFAULT_LOCALE`). Language is **not** a `config.json` key — do not add one unless explicitly requested.
 
-**Workspace storage:** `infra/backend/resolver.py` resolves harness `BackendProtocol` from agent config; remote backends use `probe.py` for fast tree listing. Docker sandbox (`type: "docker"` / storage `kind=docker`) uses `sandbox_scope` + `sandbox_prefix` (HappyClaw default `octop_sandbox`) — see `docs/agent-backend-file-io.md` §13.
+**Workspace storage:** `infra/backend/resolver.py` resolves harness `BackendProtocol` from agent config; remote backends use `probe.py` for fast tree listing. Docker sandbox (`type: "docker"` / storage `kind=docker`) uses `sandbox_scope` + `sandbox_prefix` (HappyClaw default `happyclaw_sandbox`) — see `docs/agent-backend-file-io.md` §13.
 
 **Connectors:** `infra/connectors/` — catalog, OAuth registry, MCP gateway; HTTP surface in `api/routers/connectors.py`.
 

@@ -1,8 +1,8 @@
-"""Octop migration endpoints: scan local/Docker installs, preview, one-click migrate.
+"""HappyClaw migration endpoints: scan local/Docker installs, preview, one-click migrate.
 
 The scan is read-only.  Starting a migration creates a background job (files
 are copied and the database is imported in a worker thread) whose progress is
-polled through ``GET /api/migration/octop/jobs/{job_id}``.
+polled through ``GET /api/migration/happyclaw/jobs/{job_id}``.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from happyclaw.api.deps import current_user, get_server
 from happyclaw.infra.errors import ErrorCode, HappyClawError
-from happyclaw.infra.migration import octop_transfer as transfer
+from happyclaw.infra.migration import happyclaw_transfer as transfer
 from happyclaw.infra.users.identity import User
 
 logger = logging.getLogger(__name__)
@@ -96,10 +96,10 @@ async def _refresh_runtime(server: Any) -> None:
                 new_services.control_file_repo, new_services.settings_repo
             )
             server.plugin_manager.load_installed(install_deps=False)
-    logger.info("runtime services refreshed after Octop migration")
+    logger.info("runtime services refreshed after HappyClaw migration")
 
 
-async def _run_job(job_id: str, source: transfer.OctopSource, server: Any) -> None:
+async def _run_job(job_id: str, source: transfer.HappyClawSource, server: Any) -> None:
     global _ACTIVE_JOB
     with _LOCK:
         job = _JOBS[job_id]
@@ -108,9 +108,9 @@ async def _run_job(job_id: str, source: transfer.OctopSource, server: Any) -> No
         _set_step(job, "validate", "running")
     try:
         if server.services is None:
-            raise transfer.OctopMigrationError("server_not_ready", "control plane is not bound")
+            raise transfer.HappyClawMigrationError("server_not_ready", "control plane is not bound")
         result = await asyncio.to_thread(
-            transfer.migrate_octop_source,
+            transfer.migrate_happyclaw_source,
             source,
             target_home=server.paths.root,
             target_db=server.services.db,
@@ -130,7 +130,7 @@ async def _run_job(job_id: str, source: transfer.OctopSource, server: Any) -> No
                 step["status"] = "done"
             job["result"] = result
             job["finished_at"] = int(time.time())
-    except transfer.OctopMigrationError as exc:
+    except transfer.HappyClawMigrationError as exc:
         with _LOCK:
             job["status"] = "failed"
             job["error"] = {"code": exc.code, "message": exc.message}
@@ -139,7 +139,7 @@ async def _run_job(job_id: str, source: transfer.OctopSource, server: Any) -> No
             if current:
                 _set_step(job, current, "failed")
     except Exception as exc:  # noqa: BLE001 - report unexpected failures to the job
-        logger.exception("Octop migration job %s failed", job_id)
+        logger.exception("HappyClaw migration job %s failed", job_id)
         with _LOCK:
             job["status"] = "failed"
             job["error"] = {"code": "migration_failed", "message": str(exc)[:500]}
@@ -155,36 +155,36 @@ async def _run_job(job_id: str, source: transfer.OctopSource, server: Any) -> No
         _TASKS.pop(job_id, None)
 
 
-@router.get("/octop/sources", summary="Scan for Octop installs and containers")
-async def list_octop_sources(
+@router.get("/happyclaw/sources", summary="Scan for HappyClaw installs and containers")
+async def list_happyclaw_sources(
     path: str | None = Query(None, description="Extra directory to inspect"),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
-    """Scan local Octop data directories and Docker containers (read-only)."""
+    """Scan local HappyClaw data directories and Docker containers (read-only)."""
     extra = [Path(path).expanduser()] if path and path.strip() else None
     result = await asyncio.to_thread(
-        transfer.scan_octop_sources, target_home=server.paths.root, extra_paths=extra
+        transfer.scan_happyclaw_sources, target_home=server.paths.root, extra_paths=extra
     )
     return result
 
 
-@router.get("/octop/sources/{source_id}", summary="Preview one Octop source")
-async def get_octop_source(
+@router.get("/happyclaw/sources/{source_id}", summary="Preview one HappyClaw source")
+async def get_happyclaw_source(
     source_id: str, server: Any = Depends(get_server)
 ) -> dict[str, Any]:
     """Detailed preview of one detected source and what migration would replace."""
     source = await asyncio.to_thread(
-        transfer.resolve_octop_source, source_id, target_home=server.paths.root
+        transfer.resolve_happyclaw_source, source_id, target_home=server.paths.root
     )
     if source is None:
-        raise HappyClawError(ErrorCode.NOT_FOUND, "Octop source not found", status=404)
+        raise HappyClawError(ErrorCode.NOT_FOUND, "HappyClaw source not found", status=404)
     return await asyncio.to_thread(
         transfer.build_source_detail, source, target_home=server.paths.root
     )
 
 
-@router.post("/octop/jobs", summary="Start one-click Octop migration")
-async def start_octop_migration(
+@router.post("/happyclaw/jobs", summary="Start one-click HappyClaw migration")
+async def start_happyclaw_migration(
     body: StartMigrationBody,
     server: Any = Depends(get_server),
     user: User = Depends(current_user),
@@ -201,10 +201,10 @@ async def start_octop_migration(
                 details={"job_id": _ACTIVE_JOB},
             )
     source = await asyncio.to_thread(
-        transfer.resolve_octop_source, body.source_id, target_home=server.paths.root
+        transfer.resolve_happyclaw_source, body.source_id, target_home=server.paths.root
     )
     if source is None:
-        raise HappyClawError(ErrorCode.NOT_FOUND, "Octop source not found", status=404)
+        raise HappyClawError(ErrorCode.NOT_FOUND, "HappyClaw source not found", status=404)
     if source.is_target or (source.home and transfer._same_path(source.home, server.paths.root)):
         raise HappyClawError(
             ErrorCode.SLASH_BAD_ARGS, "cannot migrate a source into itself", status=400
@@ -212,7 +212,7 @@ async def start_octop_migration(
     if "postgres_source" in source.warnings:
         raise HappyClawError(
             ErrorCode.SINGLE_USER_UNSUPPORTED,
-            "PostgreSQL-backed Octop sources are not supported",
+            "PostgreSQL-backed HappyClaw sources are not supported",
             status=400,
         )
     job_id = uuid.uuid4().hex[:16]
@@ -249,16 +249,16 @@ async def start_octop_migration(
     return snapshot
 
 
-@router.get("/octop/jobs", summary="List recent Octop migration jobs")
-async def list_octop_jobs() -> list[dict[str, Any]]:
+@router.get("/happyclaw/jobs", summary="List recent HappyClaw migration jobs")
+async def list_happyclaw_jobs() -> list[dict[str, Any]]:
     with _LOCK:
         jobs = [_copy_job(job) for job in _JOBS.values()]
     jobs.sort(key=lambda item: item.get("started_at") or 0, reverse=True)
     return jobs
 
 
-@router.get("/octop/jobs/{job_id}", summary="Poll Octop migration job progress")
-async def get_octop_job(job_id: str) -> dict[str, Any]:
+@router.get("/happyclaw/jobs/{job_id}", summary="Poll HappyClaw migration job progress")
+async def get_happyclaw_job(job_id: str) -> dict[str, Any]:
     with _LOCK:
         job = _JOBS.get(job_id)
         if job is None:

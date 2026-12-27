@@ -29,7 +29,7 @@ from happyclaw.infra.utils.thread_artifact import ThreadArtifact
 
 
 def _ws(tmp_path: Path) -> Path:
-    return tmp_path / ".octop" / "agents" / "ABC123"
+    return tmp_path / ".happyclaw" / "agents" / "ABC123"
 
 
 class _FakeThreads:

@@ -1,7 +1,7 @@
-"""Discover Octop installations on this machine and migrate them into HappyClaw.
+"""Discover HappyClaw installations on this machine and migrate them into HappyClaw.
 
-A source is either a local Octop data directory (``~/.octop`` and friends) or a
-Docker container running Octop (bind mount, named volume, or read through
+A source is either a local HappyClaw data directory (``~/.happyclaw`` and friends) or a
+Docker container running HappyClaw (bind mount, named volume, or read through
 ``docker cp``).  Both are the same on-disk shape: a SQLite control-plane DB,
 ``config.json`` and asset directories (agents, knowledge, plugins, ...).
 
@@ -36,11 +36,11 @@ logger = logging.getLogger(__name__)
 # Layout conventions
 # ---------------------------------------------------------------------------
 
-OCTOP_DIR_NAME = ".octop"
 HAPPYCLAW_DIR_NAME = ".happyclaw"
-DB_FILE_NAMES = ("octop.db", "happyclaw.db")
+HAPPYCLAW_DIR_NAME = ".happyclaw"
+DB_FILE_NAMES = ("happyclaw.db", "happyclaw.db")
 
-# Top-level directories under an Octop home that hold user state worth moving.
+# Top-level directories under an HappyClaw home that hold user state worth moving.
 # Caches, logs, downloaded models and machine-local TLS/signing material stay
 # behind; they are rebuilt on demand or are not portable.
 MIGRATED_DIRS = (
@@ -109,9 +109,9 @@ _DOCKER_PS_FORMAT = "{{json .}}"
 _DOCKER_TIMEOUT = 10
 _DOCKER_COPY_TIMEOUT = 300
 _DOCKER_PROBE_FILES = (
-    "octop.db",
-    "octop.db-wal",
-    "octop.db-shm",
+    "happyclaw.db",
+    "happyclaw.db-wal",
+    "happyclaw.db-shm",
     "happyclaw.db",
     "happyclaw.db-wal",
     "happyclaw.db-shm",
@@ -123,7 +123,7 @@ _DOCKER_PROBE_FILES = (
 ProgressFn = Callable[[str, str, int], None]
 
 
-class OctopMigrationError(RuntimeError):
+class HappyClawMigrationError(RuntimeError):
     """A migration step failed; ``code`` is stable for API/i18n wording."""
 
     def __init__(self, code: str, message: str) -> None:
@@ -199,7 +199,7 @@ def _open_ro(db_path: Path, workdir: Path | None = None) -> sqlite3.Connection:
     except sqlite3.Error:
         if workdir is None:
             raise
-        snap_dir = Path(tempfile.mkdtemp(prefix="octop-snap-", dir=str(workdir)))
+        snap_dir = Path(tempfile.mkdtemp(prefix="happyclaw-snap-", dir=str(workdir)))
         snap = snap_dir / db_path.name
         shutil.copy2(db_path, snap)
         for suffix in ("-wal", "-shm"):
@@ -249,7 +249,7 @@ def _read_config_db(home: Path) -> tuple[Path | None, str | None]:
 
 
 def resolve_db_file(home: Path) -> Path | None:
-    """Locate the SQLite control-plane DB inside an Octop home."""
+    """Locate the SQLite control-plane DB inside an HappyClaw home."""
     configured, _ = _read_config_db(home)
     candidates: list[Path] = []
     if configured is not None:
@@ -262,7 +262,7 @@ def resolve_db_file(home: Path) -> Path | None:
 
 
 def _read_db_metadata(db_path: Path, workdir: Path | None = None) -> dict[str, Any]:
-    """Stats, agents and providers from an Octop/HappyClaw SQLite DB."""
+    """Stats, agents and providers from an HappyClaw/HappyClaw SQLite DB."""
     out: dict[str, Any] = {
         "stats": dict.fromkeys(STATS_TABLES, 0),
         "agents": [],
@@ -275,7 +275,7 @@ def _read_db_metadata(db_path: Path, workdir: Path | None = None) -> dict[str, A
         conn = _open_ro(db_path, workdir)
     except (sqlite3.Error, OSError) as exc:
         out["warnings"].append("db_unreadable")
-        logger.info("cannot read Octop database %s: %s", db_path, exc)
+        logger.info("cannot read HappyClaw database %s: %s", db_path, exc)
         return out
     try:
         tables = _table_names(conn)
@@ -334,7 +334,7 @@ def _dir_usage(root: Path) -> tuple[int, int]:
 
 
 @dataclass
-class OctopSource:
+class HappyClawSource:
     id: str
     kind: str  # "local" | "docker"
     label: str
@@ -385,11 +385,11 @@ def _read_version(home: Path) -> str | None:
     return None
 
 
-def _home_looks_like_octop(home: Path) -> bool:
-    """True when ``home`` is an Octop-style data directory (not an HappyClaw one)."""
+def _home_looks_like_happyclaw(home: Path) -> bool:
+    """True when ``home`` is an HappyClaw-style data directory (not an HappyClaw one)."""
     if not home.is_dir():
         return False
-    if (home / "octop.db").is_file():
+    if (home / "happyclaw.db").is_file():
         return True
     if (home / "happyclaw.db").is_file():
         # A ``.happyclaw`` home is already the target product; anything else is
@@ -408,12 +408,12 @@ def _build_local_source(
     label: str | None = None,
     data_dir: str | None = None,
     workdir: Path | None = None,
-) -> OctopSource | None:
-    """Inspect a readable Octop home directory and build its source descriptor."""
+) -> HappyClawSource | None:
+    """Inspect a readable HappyClaw home directory and build its source descriptor."""
     home = home.resolve()
     if _same_path(home, target_home):
         return None
-    if not _home_looks_like_octop(home):
+    if not _home_looks_like_happyclaw(home):
         return None
     is_target = False
     warnings: list[str] = []
@@ -436,7 +436,7 @@ def _build_local_source(
     warnings.extend(meta["warnings"])
     size_bytes, file_count = _dir_usage(home)
     anchor = f"{home}|{data_dir or ''}|{(container or {}).get('id', '')}"
-    return OctopSource(
+    return HappyClawSource(
         id=_source_id(kind, anchor),
         kind=kind,
         label=label or _display_path(home),
@@ -463,9 +463,9 @@ def _build_local_source(
 
 
 def default_local_candidates() -> list[Path]:
-    """Common Octop data directories on this device."""
+    """Common HappyClaw data directories on this device."""
     candidates: list[Path] = []
-    for env_key in ("OCTOP_HOME", "HAPPYCLAW_MIGRATION_SOURCE"):
+    for env_key in ("HAPPYCLAW_HOME", "HAPPYCLAW_MIGRATION_SOURCE"):
         raw = os.environ.get(env_key, "").strip()
         if raw:
             candidates.append(Path(raw).expanduser())
@@ -475,24 +475,24 @@ def default_local_candidates() -> list[Path]:
             if item.strip():
                 candidates.append(Path(item.strip()).expanduser())
     user_home = Path.home()
-    candidates.append(user_home / OCTOP_DIR_NAME)
+    candidates.append(user_home / HAPPYCLAW_DIR_NAME)
     if os.name == "nt":
         users_root = Path(os.environ.get("SYSTEMDRIVE", "C:") + "\\Users")
         with contextlib.suppress(OSError):
             if users_root.is_dir():
                 for child in sorted(users_root.iterdir()):
                     if child.is_dir():
-                        candidates.append(child / OCTOP_DIR_NAME)
+                        candidates.append(child / HAPPYCLAW_DIR_NAME)
         with contextlib.suppress(OSError):
-            candidates.append(Path("C:/data") / OCTOP_DIR_NAME)
+            candidates.append(Path("C:/data") / HAPPYCLAW_DIR_NAME)
     else:
-        candidates.append(Path("/root") / OCTOP_DIR_NAME)
+        candidates.append(Path("/root") / HAPPYCLAW_DIR_NAME)
         for base in (Path("/home"), Path("/data")):
             with contextlib.suppress(OSError):
                 if base.is_dir():
                     for child in sorted(base.iterdir()):
                         if child.is_dir():
-                            candidates.append(child / OCTOP_DIR_NAME)
+                            candidates.append(child / HAPPYCLAW_DIR_NAME)
     # De-duplicate while keeping order.
     seen: set[str] = set()
     unique: list[Path] = []
@@ -509,8 +509,8 @@ def scan_local_sources(
     *,
     extra_paths: list[Path] | None = None,
     workdir: Path | None = None,
-) -> list[OctopSource]:
-    sources: list[OctopSource] = []
+) -> list[HappyClawSource]:
+    sources: list[HappyClawSource] = []
     candidates = list(default_local_candidates())
     if extra_paths:
         candidates = [*extra_paths, *candidates]
@@ -593,40 +593,40 @@ def _container_mounts(info: dict[str, Any]) -> list[dict[str, str]]:
     return out
 
 
-def _detect_octop_container(info: dict[str, Any]) -> bool:
+def _detect_happyclaw_container(info: dict[str, Any]) -> bool:
     config = info.get("Config") or {}
     image = str(config.get("Image") or "").lower()
     name = str(info.get("Name") or "").lower()
     labels = config.get("Labels") or {}
     label_text = " ".join(str(v) for v in labels.values()).lower() if isinstance(labels, dict) else ""
-    if "octop" in image or "octop" in name or "octop" in label_text:
+    if "happyclaw" in image or "happyclaw" in name or "happyclaw" in label_text:
         return True
     env = _docker_env(info)
-    if any(key.startswith("OCTOP_") for key in env):
+    if any(key.startswith("HAPPYCLAW_") for key in env):
         return True
     for mount in _container_mounts(info):
         dest = mount["destination"].lower().rstrip("/")
-        if dest.endswith("/.octop") or dest.endswith("/.happyclaw"):
+        if dest.endswith("/.happyclaw") or dest.endswith("/.happyclaw"):
             return True
     return False
 
 
 def _container_data_dir(info: dict[str, Any]) -> str:
     env = _docker_env(info)
-    for key in ("OCTOP_HOME", "HAPPYCLAW_HOME"):
+    for key in ("HAPPYCLAW_HOME", "HAPPYCLAW_HOME"):
         if env.get(key):
             return env[key].rstrip("/") or "/"
     mounts = _container_mounts(info)
     for mount in mounts:
         dest = mount["destination"].rstrip("/")
-        if dest.endswith("/.octop") or dest.endswith("/.happyclaw"):
+        if dest.endswith("/.happyclaw") or dest.endswith("/.happyclaw"):
             return dest
     home_dir = (env.get("HOME") or "/root").rstrip("/") or "/root"
-    for candidate in (f"{home_dir}/.octop", f"{home_dir}/.happyclaw", "/data/.octop"):
+    for candidate in (f"{home_dir}/.happyclaw", f"{home_dir}/.happyclaw", "/data/.happyclaw"):
         for mount in mounts:
             if mount["destination"].rstrip("/") == candidate:
                 return candidate
-    return f"{home_dir}/.octop"
+    return f"{home_dir}/.happyclaw"
 
 
 def _volume_mountpoint(name: str) -> str | None:
@@ -656,7 +656,7 @@ def _probe_container_files(cid: str, data_dir: str, dest: Path) -> bool:
 
 def _build_container_source(
     info: dict[str, Any], *, target_home: Path, workdir: Path
-) -> OctopSource | None:
+) -> HappyClawSource | None:
     cid = str(info.get("Id") or "")
     if not cid:
         return None
@@ -695,7 +695,7 @@ def _build_container_source(
                 source.container = container
                 return source
     # 2) Named volume or unreadable host path: probe through ``docker cp``.
-    probe_dir = Path(tempfile.mkdtemp(prefix=f"octop-probe-{cid[:8]}-", dir=str(workdir)))
+    probe_dir = Path(tempfile.mkdtemp(prefix=f"happyclaw-probe-{cid[:8]}-", dir=str(workdir)))
     if not _probe_container_files(cid, data_dir, probe_dir):
         return None
     _, db_warning = _read_config_db(probe_dir)
@@ -708,7 +708,7 @@ def _build_container_source(
         warnings.append(db_warning)
     warnings.extend(meta["warnings"])
     anchor = f"docker|{cid}|{data_dir}"
-    return OctopSource(
+    return HappyClawSource(
         id=_source_id("docker", anchor),
         kind="docker",
         label=f"{name} · {image}" if image else name,
@@ -731,8 +731,8 @@ def _build_container_source(
 
 def scan_docker_sources(
     target_home: Path, *, workdir: Path
-) -> tuple[list[OctopSource], list[dict[str, str]]]:
-    """List Octop containers (running or stopped) and inspect their data."""
+) -> tuple[list[HappyClawSource], list[dict[str, str]]]:
+    """List HappyClaw containers (running or stopped) and inspect their data."""
     warnings: list[dict[str, str]] = []
     result = _run_docker(["ps", "-a", "--no-trunc", "--format", _DOCKER_PS_FORMAT])
     if result.returncode != 0:
@@ -763,9 +763,9 @@ def scan_docker_sources(
         return [], warnings
     if not isinstance(infos, list):
         return [], warnings
-    sources: list[OctopSource] = []
+    sources: list[HappyClawSource] = []
     for info in infos:
-        if not isinstance(info, dict) or not _detect_octop_container(info):
+        if not isinstance(info, dict) or not _detect_happyclaw_container(info):
             continue
         try:
             source = _build_container_source(info, target_home=target_home, workdir=workdir)
@@ -782,20 +782,20 @@ def scan_docker_sources(
 # Scan entry point + registry
 # ---------------------------------------------------------------------------
 
-_SCANNED: dict[str, OctopSource] = {}
+_SCANNED: dict[str, HappyClawSource] = {}
 
 
-def scan_octop_sources(
+def scan_happyclaw_sources(
     *,
     target_home: Path,
     extra_paths: list[Path] | None = None,
     include_docker: bool = True,
 ) -> dict[str, Any]:
-    """Scan local directories and Docker containers for Octop data."""
+    """Scan local directories and Docker containers for HappyClaw data."""
     target_home = target_home.resolve()
-    workdir = Path(tempfile.mkdtemp(prefix="octop-scan-"))
+    workdir = Path(tempfile.mkdtemp(prefix="happyclaw-scan-"))
     warnings: list[dict[str, str]] = []
-    sources: list[OctopSource] = []
+    sources: list[HappyClawSource] = []
     try:
         sources.extend(
             scan_local_sources(target_home, extra_paths=extra_paths, workdir=workdir)
@@ -807,7 +807,7 @@ def scan_octop_sources(
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
     # Drop duplicates (same data dir reachable as local dir and bind mount).
-    unique: list[OctopSource] = []
+    unique: list[HappyClawSource] = []
     seen: set[str] = set()
     for source in sources:
         key = _norm(source.home) if source.home else f"docker:{source.id}"
@@ -854,18 +854,18 @@ def _target_summary(target_home: Path) -> dict[str, Any]:
     return summary
 
 
-def resolve_octop_source(source_id: str, *, target_home: Path) -> OctopSource | None:
+def resolve_happyclaw_source(source_id: str, *, target_home: Path) -> HappyClawSource | None:
     """Resolve a source id from the last scan, re-scanning if it is unknown."""
     source = _SCANNED.get(source_id)
     if source is not None:
         if source.home and not Path(source.home).is_dir():
             return None
         return source
-    scan_octop_sources(target_home=target_home)
+    scan_happyclaw_sources(target_home=target_home)
     return _SCANNED.get(source_id)
 
 
-def build_source_detail(source: OctopSource, *, target_home: Path) -> dict[str, Any]:
+def build_source_detail(source: HappyClawSource, *, target_home: Path) -> dict[str, Any]:
     """Preview payload: what the source holds and what migration would replace."""
     dirs: list[dict[str, Any]] = []
     if source.home:
@@ -936,15 +936,15 @@ def _rewrite_source_paths(
     return touched
 
 
-def _create_target_backup(target_home: Path, target_db_path: Path, source: OctopSource) -> Path:
+def _create_target_backup(target_home: Path, target_db_path: Path, source: HappyClawSource) -> Path:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     root = target_home / BACKUP_ROOT_NAME
     root.mkdir(parents=True, exist_ok=True)
-    backup_dir = root / f"octop-{stamp}"
+    backup_dir = root / f"happyclaw-{stamp}"
     suffix = 1
     while backup_dir.exists():
         suffix += 1
-        backup_dir = root / f"octop-{stamp}-{suffix}"
+        backup_dir = root / f"happyclaw-{stamp}-{suffix}"
     backup_dir.mkdir(parents=True, exist_ok=True)
     if target_db_path.is_file():
         _copy_sqlite(target_db_path, backup_dir / "happyclaw.db")
@@ -1020,7 +1020,7 @@ def _import_database(target_db: Any, staging_path: Path) -> dict[str, int]:
     with target_db.connect() as conn:
         conn.execute("PRAGMA foreign_keys = OFF")
         try:
-            conn.execute("ATTACH DATABASE ? AS octop_src", (str(staging_path),))
+            conn.execute("ATTACH DATABASE ? AS happyclaw_src", (str(staging_path),))
             try:
                 conn.execute("BEGIN IMMEDIATE")
                 try:
@@ -1033,7 +1033,7 @@ def _import_database(target_db: Any, staging_path: Path) -> dict[str, int]:
                     source_tables = [
                         str(row[0])
                         for row in conn.execute(
-                            "SELECT name FROM octop_src.sqlite_master "
+                            "SELECT name FROM happyclaw_src.sqlite_master "
                             "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
                         )
                     ]
@@ -1045,7 +1045,7 @@ def _import_database(target_db: Any, staging_path: Path) -> dict[str, int]:
                         ]
                         source_cols = {
                             str(row[1])
-                            for row in conn.execute(f"PRAGMA octop_src.table_info({_quote_ident(table)})")
+                            for row in conn.execute(f"PRAGMA happyclaw_src.table_info({_quote_ident(table)})")
                         }
                         columns = [col for col in target_cols if col in source_cols]
                         if not columns:
@@ -1055,7 +1055,7 @@ def _import_database(target_db: Any, staging_path: Path) -> dict[str, int]:
                         conn.execute(f"DELETE FROM main.{quoted}")
                         conn.execute(
                             f"INSERT INTO main.{quoted} ({col_sql}) "
-                            f"SELECT {col_sql} FROM octop_src.{quoted}"
+                            f"SELECT {col_sql} FROM happyclaw_src.{quoted}"
                         )
                         row = conn.execute(f"SELECT COUNT(*) FROM main.{quoted}").fetchone()
                         counts[table] = int(row[0]) if row else 0
@@ -1064,14 +1064,14 @@ def _import_database(target_db: Any, staging_path: Path) -> dict[str, int]:
                         with contextlib.suppress(sqlite3.Error):
                             conn.execute(
                                 "INSERT INTO main.sqlite_sequence(name, seq) "
-                                "SELECT name, seq FROM octop_src.sqlite_sequence"
+                                "SELECT name, seq FROM happyclaw_src.sqlite_sequence"
                             )
                     conn.execute("COMMIT")
                 except Exception:
                     conn.execute("ROLLBACK")
                     raise
             finally:
-                conn.execute("DETACH DATABASE octop_src")
+                conn.execute("DETACH DATABASE happyclaw_src")
         finally:
             conn.execute("PRAGMA foreign_keys = ON")
     return counts
@@ -1089,28 +1089,28 @@ def _integrity_ok(db_path: Path) -> bool:
         return False
 
 
-def _materialize_docker_home(source: OctopSource, dest: Path) -> Path:
+def _materialize_docker_home(source: HappyClawSource, dest: Path) -> Path:
     """Bring a container's data directory onto local disk for migration."""
     if source.home and Path(source.home).is_dir():
         return Path(source.home)
     if source.kind != "docker" or not source.container:
-        raise OctopMigrationError("source_unreadable", "source directory is not readable")
+        raise HappyClawMigrationError("source_unreadable", "source directory is not readable")
     cid = source.container.get("id") or ""
     if not cid:
-        raise OctopMigrationError("source_unreadable", "container id missing")
+        raise HappyClawMigrationError("source_unreadable", "container id missing")
     dest.mkdir(parents=True, exist_ok=True)
     base = source.data_dir.rstrip("/") or "/"
     result = _run_docker(["cp", f"{cid}:{base}/.", str(dest)], timeout=_DOCKER_COPY_TIMEOUT)
     if result.returncode != 0 or not any(dest.iterdir()):
-        raise OctopMigrationError(
+        raise HappyClawMigrationError(
             "docker_copy_failed",
             f"docker cp failed: {result.stderr.strip()[:300] or 'no files copied'}",
         )
     return dest
 
 
-def migrate_octop_source(
-    source: OctopSource,
+def migrate_happyclaw_source(
+    source: HappyClawSource,
     *,
     target_home: Path,
     target_db: Any,
@@ -1132,22 +1132,22 @@ def migrate_octop_source(
     started = time.time()
     report_progress("validate", "validating source", 2)
     if not source.readable:
-        raise OctopMigrationError("source_unreadable", "source is not readable")
+        raise HappyClawMigrationError("source_unreadable", "source is not readable")
     if source.home and _same_path(source.home, target_home):
-        raise OctopMigrationError("same_as_target", "source and target are the same directory")
+        raise HappyClawMigrationError("same_as_target", "source and target are the same directory")
     if "postgres_source" in source.warnings:
-        raise OctopMigrationError(
-            "postgres_unsupported", "PostgreSQL-backed Octop sources cannot be migrated directly"
+        raise HappyClawMigrationError(
+            "postgres_unsupported", "PostgreSQL-backed HappyClaw sources cannot be migrated directly"
         )
 
-    workdir = Path(tempfile.mkdtemp(prefix="happyclaw-octop-migrate-"))
+    workdir = Path(tempfile.mkdtemp(prefix="happyclaw-happyclaw-migrate-"))
     staging_pool: Any | None = None
     try:
         report_progress("snapshot", "reading source data", 8)
         source_home = _materialize_docker_home(source, workdir / "source")
         source_db = resolve_db_file(source_home)
         if source_db is None:
-            raise OctopMigrationError("no_database", "no Octop database found in the source")
+            raise HappyClawMigrationError("no_database", "no HappyClaw database found in the source")
         staging_db = workdir / "staging.db"
         _copy_sqlite(source_db, staging_db)
 
@@ -1166,7 +1166,7 @@ def migrate_octop_source(
         staging_pool.close()
         staging_pool = None
         if not _integrity_ok(staging_db):
-            raise OctopMigrationError("integrity_failed", "staged database failed integrity check")
+            raise HappyClawMigrationError("integrity_failed", "staged database failed integrity check")
         staging_counts = _count_staging_tables(staging_db)
         report_progress("snapshot", "source snapshot ready", 18)
 
@@ -1198,7 +1198,7 @@ def migrate_octop_source(
             and verify_counts.get(table, 0) != expected
         }
         if missing:
-            raise OctopMigrationError(
+            raise HappyClawMigrationError(
                 "verify_failed", f"row counts differ after import: {missing}"
             )
         report_progress("verify", "migration complete", 100)
@@ -1214,11 +1214,11 @@ def migrate_octop_source(
             "paths_rewritten": rewritten,
             "elapsed_seconds": round(time.time() - started, 2),
         }
-    except OctopMigrationError:
+    except HappyClawMigrationError:
         raise
     except Exception as exc:  # noqa: BLE001 - surface as a stable migration failure
-        logger.exception("Octop migration failed")
-        raise OctopMigrationError("migration_failed", str(exc)[:500]) from exc
+        logger.exception("HappyClaw migration failed")
+        raise HappyClawMigrationError("migration_failed", str(exc)[:500]) from exc
     finally:
         if staging_pool is not None:
             with contextlib.suppress(Exception):

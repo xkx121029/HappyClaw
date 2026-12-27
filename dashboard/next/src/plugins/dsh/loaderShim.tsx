@@ -33,8 +33,8 @@ declare global {
     __HAPPYCLAW_REACT__?: typeof React;
     __HAPPYCLAW_REACT_DOM__?: typeof ReactDOM;
     /** 品牌改名前的旧全局名：已构建的第三方插件仍直接读它，保留别名不破坏兼容。 */
-    __OCTOP_REACT__?: typeof React;
-    __OCTOP_REACT_DOM__?: typeof ReactDOM;
+    __HAPPYCLAW_REACT__?: typeof React;
+    __HAPPYCLAW_REACT_DOM__?: typeof ReactDOM;
     __HAPPYCLAW_DSH_REGISTRATIONS__?: Array<{
       id?: string;
       factory: (require: (spec: string) => any) => any;
@@ -151,9 +151,9 @@ function installModuleLoader(): void {
     window.__HAPPYCLAW_REACT__ = React;
     window.__HAPPYCLAW_REACT_DOM__ = ReactDOM;
     // 旧全局名别名：改名后已构建的插件（如 task-progress-monitor）仍读
-    // `window.__OCTOP_REACT__`，缺了它插件会拿不到 React 而加载失败。
-    window.__OCTOP_REACT__ = React;
-    window.__OCTOP_REACT_DOM__ = ReactDOM;
+    // `window.__HAPPYCLAW_REACT__`，缺了它插件会拿不到 React 而加载失败。
+    window.__HAPPYCLAW_REACT__ = React;
+    window.__HAPPYCLAW_REACT_DOM__ = ReactDOM;
   }
 }
 

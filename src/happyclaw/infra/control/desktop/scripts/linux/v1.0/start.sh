@@ -26,7 +26,7 @@ else
   HAPPYCLAW_HOME="${HAPPYCLAW_HOME:-$HOME/.happyclaw}"
   INSTALL_ROOT="/opt/happyclaw-desktop"
   DISPLAY_NUM=":99"
-  # Docker hides the image's /data/.octop with a volume, so the log dir from
+  # Docker hides the image's /data/.happyclaw with a volume, so the log dir from
   # install time is gone. Create it or the redirect below aborts start.sh.
   mkdir -p "${HAPPYCLAW_HOME}/desktop"
   if ! _xvnc_alive "Xvnc.*${DISPLAY_NUM}"; then

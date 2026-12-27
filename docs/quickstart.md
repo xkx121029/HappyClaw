@@ -13,7 +13,7 @@
 | PowerShell | 5.1 或更高 | `$PSVersionTable.PSVersion` |
 | 网络 | 能访问外网（下载安装包与依赖） | 浏览器能打开任意网站 |
 
-**不需要**预装 Python、Node 或数据库：安装脚本会在 `%USERPROFILE%\.octop\venv` 创建隔离环境。
+**不需要**预装 Python、Node 或数据库：安装脚本会在 `%USERPROFILE%\.happyclaw\venv` 创建隔离环境。
 
 > 磁盘建议预留 2 GB 以上；模型与知识库文件另计。
 
@@ -65,7 +65,7 @@ happyclaw --version
 happyclaw run
 ```
 
-首次启动会自动创建 `%USERPROFILE%\.octop\`、SQLite 数据库和本机使用者。看到类似下面的输出即表示服务已起来：
+首次启动会自动创建 `%USERPROFILE%\.happyclaw\`、SQLite 数据库和本机使用者。看到类似下面的输出即表示服务已起来：
 
 ```
 Uvicorn running on http://127.0.0.1:8088
@@ -145,7 +145,7 @@ curl -s http://127.0.0.1:8088/api/health
 ### 5.3 数据落盘检查
 
 ```powershell
-Get-ChildItem $env:USERPROFILE\.octop
+Get-ChildItem $env:USERPROFILE\.happyclaw
 ```
 
 应能看到 `config.json`、`happyclaw.db`、`agents`、`backups`、`logs` 等条目。
@@ -158,7 +158,7 @@ Get-ChildItem $env:USERPROFILE\.octop
 happyclaw backup create --include-chats
 ```
 
-归档默认写到 `%USERPROFILE%\.octop\backups\`，文件名形如 `happyclaw-backup-20261111T120000Z.tar.gz`（UTC 时间）。需要放到指定位置时用 `-o`：
+归档默认写到 `%USERPROFILE%\.happyclaw\backups\`，文件名形如 `happyclaw-backup-20261111T120000Z.tar.gz`（UTC 时间）。需要放到指定位置时用 `-o`：
 
 ```powershell
 happyclaw backup create --include-chats -o D:\backup\happyclaw-full.tar.gz
@@ -203,7 +203,7 @@ happyclaw run
 
 1. 备份需要保留的数据：`happyclaw backup create --include-chats`。
 2. 停止服务。
-3. 删除数据目录：`Remove-Item -Recurse -Force $env:USERPROFILE\.octop`。
+3. 删除数据目录：`Remove-Item -Recurse -Force $env:USERPROFILE\.happyclaw`。
 4. 从 PATH 中移除 `%USERPROFILE%\.happyclaw\bin`。
 
 > 删除后数据库、专家工作区、密钥与备份都会消失，请确认归档已另存。
@@ -218,4 +218,4 @@ cd HappyClaw
 docker compose -f docker/docker-compose.yml up -d --build
 ```
 
-访问 `http://localhost:8088`。数据保存在容器卷 `/data/.octop`，无需预置管理员密码。详见 [docker/README_CN.md](../docker/README_CN.md)。
+访问 `http://localhost:8088`。数据保存在容器卷 `/data/.happyclaw`，无需预置管理员密码。详见 [docker/README_CN.md](../docker/README_CN.md)。

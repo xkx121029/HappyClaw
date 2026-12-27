@@ -45,10 +45,10 @@ def is_happyclaw_builtin_skills_path(rel: str) -> bool:
     """True for workspace-relative paths inside the HappyClaw-owned built-in Skills root.
 
     Mirrors the two spellings ``_assert_workspace_mutable`` guards: the API name, and
-    the ``.octop/``-prefixed system location newer agents keep it in.
+    the ``.happyclaw/``-prefixed system location newer agents keep it in.
     """
     posix = str(rel).replace("\\", "/").strip("/")
-    for prefix in (HAPPYCLAW_BUILTIN_SKILLS_ROOT, f".octop/{HAPPYCLAW_BUILTIN_SKILLS_ROOT}"):
+    for prefix in (HAPPYCLAW_BUILTIN_SKILLS_ROOT, f".happyclaw/{HAPPYCLAW_BUILTIN_SKILLS_ROOT}"):
         if posix == prefix or posix.startswith(f"{prefix}/"):
             return True
     return False

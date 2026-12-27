@@ -136,16 +136,16 @@ The whole stack is one process. `HappyClawServer.start()` wires the runtime tree
   <img src="docs/assets/readme-lifecycle.svg" alt="One turn, end to end: you → FastAPI → AgentManager → harness → model, then streaming tokens, tool calls and HITL approvals back" width="100%" />
 </p>
 
-### Rust host integration (optional)
+### Fused backend (single final form)
 
-The sibling `happyclaw-rs` repository can serve the same HTTP/WS contract. It has two turn backends:
+Python and Rust are merged into one backend inside this repository: the Rust host (`rust-host/`, binary `hc`) owns HTTP/WS, auth, the SQLite control plane and process supervision; Python stays as the turn brain in sidecar form (`python -m happyclaw.infra.sidecar`, NDJSON v1: `request`/`response`/`chunk`/`cancel`, plus `--health`) and reuses this repository's `AgentManager`, so tools, memory, IM and browser behavior are identical.
 
-- `--pipeline sidecar` — the Rust host supervises `python -m happyclaw.infra.sidecar`, an NDJSON v1 endpoint (`request`/`response`/`chunk`/`cancel`, plus `--health`). It reuses this repository's `AgentManager`, so tools, memory, IM and browser behavior are identical.
-- `--pipeline native` — fully in Rust: providers/models come from the same SQLite control plane (`providers`, `agents`, `settings`) and chat streams through OpenAI-compatible or Anthropic APIs without starting Python. Scope is browser chat turns; IM, knowledge retrieval, plugins and browser/desktop/PTY execution still require the Python host or sidecar.
+- **Default entry**: `happyclaw-launcher` (`tools/happyclaw-launcher`) selects the backend from `HAPPYCLAW_HOST` — `rust` (default) starts `hc run --pipeline sidecar`; `python` starts the Python host. Under `HAPPYCLAW_HOST=python` the `hc` binary exits with code 3, and the launcher automatically falls back to the Python host (same home, zero data migration).
+- **Development**: `make dev-backend` / `make dev` use the fused entry (building `hc` and the launcher on first run); `make run-fused` starts it alone, `make run-rust` remains the echo-pipeline smoke test.
+- **Other pipeline**: `--pipeline native` runs fully in Rust (OpenAI-compatible / Anthropic streaming, tool loop, HITL) for browser chat turns; IM, knowledge retrieval, plugins and browser/desktop/PTY execution still run through the sidecar/Python.
+- **Capability boundary**: capabilities implemented only in Python return an explicit `501 HOST_NOT_IMPLEMENTED` or a real empty state from the Rust host — never fabricated data.
 
-Sidecar contract: `src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`.
-
-The Rust host has reached M1–M8: control plane and migrations, threads/history, cron, tools, knowledge metadata, backups, TLS serving and the native kernel. It mirrors the dashboard's HTTP surface; capabilities that still live only in Python return an explicit `501 HOST_NOT_IMPLEMENTED` or a real empty state instead of fabricated data.
+Sidecar contract: `src/happyclaw/infra/sidecar/{protocol,runtime,app}.py`. Merge and verification records: `rust-host/docs/merge-plan.md`, `rust-host/docs/stage2-verification.md`, `rust-host/docs/stage3-verification.md`.
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -205,7 +205,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 # open http://localhost:8088
 ```
 
-Single-user Docker needs no preset administrator password. The container initializes the database on first boot, binds the local owner automatically, and keeps data in `/data/.octop`. See [docker/README.md](docker/README.md).
+Single-user Docker needs no preset administrator password. The container initializes the database on first boot, binds the local owner automatically, and keeps data in `/data/.happyclaw`. See [docker/README.md](docker/README.md).
 
 ### Upgrade
 
@@ -363,7 +363,7 @@ HappyClaw is a productized build on top of an upstream open-source engine, not a
 - Documentation rewritten around "start it and work": no login, team, permission or multi-tenant setup chapters.
 - Installers, Docker metadata, the dashboard and the CLI help text now present the product as HappyClaw.
 - Legacy account tables, `/api/auth/*` endpoints and metadata flags remain in the schema but no longer participate in access control.
-- Upstream team-era docs and some internal module names may still mention Octop; where they do, treat them as historical context.
+- Upstream team-era docs and some internal module names may still mention HappyClaw; where they do, treat them as historical context.
 
 **What stays the same**
 

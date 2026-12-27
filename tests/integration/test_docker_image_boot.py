@@ -127,7 +127,7 @@ def docker_boot() -> Iterator[Any]:
             "HAPPYCLAW_LOG_LEVEL=warning",
             "--shm-size=1g",
             "-v",
-            f"{volume}:/data/.octop",
+            f"{volume}:/data/.happyclaw",
         ]
         if password is not None:
             cmd.extend(["-e", f"HAPPYCLAW_DEFAULT_PASSWORD={password}"])
@@ -151,7 +151,7 @@ def docker_boot() -> Iterator[Any]:
                 hint = ""
                 if exit_code == "132" or "Illegal instruction" in (logs.stdout + logs.stderr):
                     hint = (
-                        " ExitCode 132 is SIGILL. On ARM (including FnOS in a VM) "
+                        " ExitCode 132 is SIGILL. On ARM (including ARM NAS in a VM) "
                         "this usually means a native wheel uses instructions this CPU "
                         "does not support. See issues #2190 and #2301."
                     )
@@ -223,10 +223,10 @@ def test_docker_valid_password_creates_admin_and_serves(docker_boot: Any) -> Non
     assert login_status == 200, login
     assert login.get("access_token")
     assert (login.get("user") or {}).get("username") == "admin"
-    cred = _exec_text(name, "/data/.octop/credential.txt")
+    cred = _exec_text(name, "/data/.happyclaw/credential.txt")
     assert "HappyClaw Login Credential" in cred
     assert f"Password: {password}" in cred
-    wizard = _run(["docker", "exec", name, "test", "-f", "/data/.octop/happyclaw-login.txt"])
+    wizard = _run(["docker", "exec", name, "test", "-f", "/data/.happyclaw/happyclaw-login.txt"])
     assert wizard.returncode != 0
 
 
@@ -248,9 +248,9 @@ def test_docker_invalid_password_starts_setup_wizard(docker_boot: Any, password:
     # Setup lockdown blocks /api/auth/login before the route can emit SETUP_REQUIRED.
     assert login_status == 503, login
     assert login.get("setup_required") is True
-    hint = _exec_text(name, "/data/.octop/credential.txt")
+    hint = _exec_text(name, "/data/.happyclaw/credential.txt")
     assert "Setup Required" in hint
-    wizard = _exec_text(name, "/data/.octop/happyclaw-login.txt").strip()
+    wizard = _exec_text(name, "/data/.happyclaw/happyclaw-login.txt").strip()
     assert wizard
     logs = _run(["docker", "logs", name], timeout=20).stdout
     assert "未通过密码策略" in logs
@@ -267,7 +267,7 @@ def test_docker_unset_password_starts_setup_wizard(docker_boot: Any) -> None:
     assert setup["wizard_password_exists"] is True
     logs = _run(["docker", "logs", name], timeout=20).stdout
     assert "未设置 HAPPYCLAW_DEFAULT_PASSWORD" in logs
-    assert "Setup Required" in _exec_text(name, "/data/.octop/credential.txt")
+    assert "Setup Required" in _exec_text(name, "/data/.happyclaw/credential.txt")
     login_status, login = _http_json(
         name,
         "/api/auth/login",
@@ -283,7 +283,7 @@ def test_docker_unset_password_starts_setup_wizard(docker_boot: Any) -> None:
 def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> None:
     """Boot the image on this machine and check it is the matching CPU build.
 
-    Run on the machine that fails, for example an ARM FnOS host::
+    Run on the machine that fails, for example an ARM NAS host::
 
         HAPPYCLAW_TEST_IMAGE=ghcr.io/xkx121029/happyclaw:1.0.2 \\
             uv run pytest tests/integration/test_docker_image_boot.py -m live -q
@@ -379,7 +379,7 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
     xvnc = _run(["docker", "exec", name, "sh", "-c", "command -v Xvnc || command -v Xtigervnc"])
     assert xvnc.returncode == 0, xvnc.stderr
     assert not _xvnc_running(name)
-    enabled = _run(["docker", "exec", name, "test", "-f", "/data/.octop/browser.enabled"])
+    enabled = _run(["docker", "exec", name, "test", "-f", "/data/.happyclaw/browser.enabled"])
     assert enabled.returncode != 0
 
     shm = _run(["docker", "exec", name, "df", "-B1", "--output=size", "/dev/shm"])
@@ -392,7 +392,7 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
             "-e",
             "HOME=/data",
             "-e",
-            "HAPPYCLAW_HOME=/data/.octop",
+            "HAPPYCLAW_HOME=/data/.happyclaw",
             name,
             "bash",
             "/app/src/happyclaw/infra/control/desktop/scripts/linux/v1.0/start.sh",
@@ -406,7 +406,7 @@ def test_docker_image_runs_on_this_cpu_and_stays_disabled(docker_boot: Any) -> N
             name,
             "sh",
             "-c",
-            "cat /data/.octop/desktop/*.log 2>/dev/null || true",
+            "cat /data/.happyclaw/desktop/*.log 2>/dev/null || true",
         ]
     )
     assert started.returncode == 0, f"{started.stdout}\n{started.stderr}\n{desktop_log.stdout}"

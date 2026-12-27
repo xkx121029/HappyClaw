@@ -13,7 +13,7 @@ from happyclaw.infra.agents.plugins.backend_scope import (
     BACKEND_THREAD_PREFIX,
     DEFAULT_PLUGIN_BACKEND,
     backend_includes_dsh,
-    backend_includes_octop,
+    backend_includes_happyclaw,
     clear_backend,
     dsh_runtime_preference,
     list_backend_overrides,
@@ -67,13 +67,13 @@ def test_normalize_backend_accepts_known_modes_only() -> None:
 
 
 def test_mode_membership_helpers() -> None:
-    assert backend_includes_octop("octop") and backend_includes_octop("fusion")
-    assert not backend_includes_octop("dsh")
+    assert backend_includes_happyclaw("happyclaw") and backend_includes_happyclaw("fusion")
+    assert not backend_includes_happyclaw("dsh")
     assert backend_includes_dsh("dsh") and backend_includes_dsh("fusion")
-    assert not backend_includes_dsh("octop")
+    assert not backend_includes_dsh("happyclaw")
 
 
-def test_defaults_to_octop_without_any_override() -> None:
+def test_defaults_to_happyclaw_without_any_override() -> None:
     resolved = resolve_backend(FakeSettings())
     assert resolved.mode == DEFAULT_PLUGIN_BACKEND
     assert resolved.source == "default"
@@ -83,8 +83,8 @@ def test_defaults_to_octop_without_any_override() -> None:
 def test_thread_wins_over_every_other_scope() -> None:
     settings = FakeSettings(
         {
-            BACKEND_GLOBAL_KEY: "octop",
-            f"{BACKEND_PROJECT_PREFIX}p1": "octop",
+            BACKEND_GLOBAL_KEY: "happyclaw",
+            f"{BACKEND_PROJECT_PREFIX}p1": "happyclaw",
             f"{BACKEND_AGENT_PREFIX}a1": "dsh",
             f"{BACKEND_THREAD_PREFIX}t1": "fusion",
         }
@@ -105,7 +105,7 @@ def test_agent_wins_when_thread_has_no_override() -> None:
 
 def test_project_is_used_before_global() -> None:
     settings = FakeSettings(
-        {f"{BACKEND_PROJECT_PREFIX}p1": "fusion", BACKEND_GLOBAL_KEY: "octop"}
+        {f"{BACKEND_PROJECT_PREFIX}p1": "fusion", BACKEND_GLOBAL_KEY: "happyclaw"}
     )
     resolved = resolve_backend(settings, agent_id="a1", project_id="p1")
     assert (resolved.mode, resolved.source) == ("fusion", "project")

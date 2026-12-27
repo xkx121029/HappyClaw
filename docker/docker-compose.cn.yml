@@ -28,7 +28,7 @@ services:
     ports:
       - "${HAPPYCLAW_PORT:-8088}:${HAPPYCLAW_PORT:-8088}"
     volumes:
-      - ${HAPPYCLAW_DATA:-~/.happyclaw}:/data/.octop
+      - ${HAPPYCLAW_DATA:-~/.happyclaw}:/data/.happyclaw
     environment:
       - HOME=/data
       - HAPPYCLAW_BIND_HOST=0.0.0.0

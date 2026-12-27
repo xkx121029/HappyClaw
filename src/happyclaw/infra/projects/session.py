@@ -31,7 +31,7 @@ QUICK_KIND = "quick"
 _SYSTEM_NAMES = frozenset(
     {"AGENTS.md", "SOUL.md", "IDENTITY.md", "MEMORY.md", "USER.md"}
 )
-_SYSTEM_DIRS = (".octop", "_builtin_skills", "inbound", "outbound")
+_SYSTEM_DIRS = (".happyclaw", "_builtin_skills", "inbound", "outbound")
 
 
 class _ThreadLike(Protocol):

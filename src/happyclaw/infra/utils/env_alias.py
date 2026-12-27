@@ -1,7 +1,7 @@
-"""Accept the pre-rename ``OCTOP_*`` environment variables under the new prefix.
+"""Accept the pre-rename ``HAPPYCLAW_*`` environment variables under the new prefix.
 
 Reader code now asks for ``HAPPYCLAW_*`` names. Deployments that still export
-``OCTOP_*`` — the documented variables, docker compose files and the fnOS
+``HAPPYCLAW_*`` — the documented variables, docker compose files and the container
 packages all do — keep working because the process mirrors the old spelling onto
 the new one once at import time and warns, so nothing changes silently.
 """
@@ -13,7 +13,7 @@ import warnings
 from collections.abc import MutableMapping
 from typing import overload
 
-LEGACY_PREFIX = "OCTOP_"
+LEGACY_PREFIX = "HAPPYCLAW_"
 CURRENT_PREFIX = "HAPPYCLAW_"
 
 __all__ = [
@@ -28,7 +28,7 @@ _warned: set[str] = set()
 
 
 def current_env_name(legacy: str) -> str:
-    """The post-rename spelling of an ``OCTOP_*`` variable name."""
+    """The post-rename spelling of an ``HAPPYCLAW_*`` variable name."""
     return CURRENT_PREFIX + legacy[len(LEGACY_PREFIX) :]
 
 
@@ -47,7 +47,7 @@ def _warn(legacy: str, current: str) -> None:
 
 
 def alias_legacy_env(environ: MutableMapping[str, str] | None = None) -> list[str]:
-    """Mirror every ``OCTOP_*`` variable onto its ``HAPPYCLAW_*`` name.
+    """Mirror every ``HAPPYCLAW_*`` variable onto its ``HAPPYCLAW_*`` name.
 
     An explicitly set new name always wins, so a half-migrated environment never
     silently reverts to the old value. Returns the new names that were filled in.
@@ -81,7 +81,7 @@ def env_get(suffix: str, default: str | None) -> str | None: ...
 
 
 def env_get(suffix: str, default: str | None = None) -> str | None:
-    """Read ``HAPPYCLAW_<suffix>``, falling back to the pre-rename ``OCTOP_<suffix>``."""
+    """Read ``HAPPYCLAW_<suffix>``, falling back to the pre-rename ``HAPPYCLAW_<suffix>``."""
     current = CURRENT_PREFIX + suffix
     value = os.environ.get(current)
     if value is not None:

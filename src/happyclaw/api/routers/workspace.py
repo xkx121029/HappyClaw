@@ -50,8 +50,8 @@ def _assert_workspace_mutable(path: str) -> str:
     if (
         posix == _PROTECTED_PREFIX
         or posix.startswith(f"{_PROTECTED_PREFIX}/")
-        or posix == f".octop/{_PROTECTED_PREFIX}"
-        or posix.startswith(f".octop/{_PROTECTED_PREFIX}/")
+        or posix == f".happyclaw/{_PROTECTED_PREFIX}"
+        or posix.startswith(f".happyclaw/{_PROTECTED_PREFIX}/")
     ):
         raise HappyClawError(ErrorCode.FORBIDDEN, f"cannot modify {_PROTECTED_PREFIX!r} paths")
     return rel

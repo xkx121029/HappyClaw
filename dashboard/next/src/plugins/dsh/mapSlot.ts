@@ -2,7 +2,7 @@ import type { SurfaceSlot } from "../surfaces/types";
 import { isSurfaceSlot } from "../surfaces/types";
 
 /**
- * Map a DSH client slot name onto an Octop Dashboard surface slot.
+ * Map a DSH client slot name onto an HappyClaw Dashboard surface slot.
  *
  * Mirrors ``happyclaw.infra.dsh.compat.probe.map_slot`` on the Python side so
  * static inventory and runtime registration agree on where a bundle renders.

@@ -1,6 +1,6 @@
 //! # hc-memory
 //!
-//! Rust rewrite of the official `octop-memory` 1.0.9 layered memory backend.
+//! Rust rewrite of the official `happyclaw-memory` 1.0.9 layered memory backend.
 //! Wire-compatible with the official SQLite schema (`{ns}_*` tables + FTS5
 //! external-content indexes), so it can open and mutate official databases
 //! directly and be dropped into `rust-host` as the `hc-memory` crate.

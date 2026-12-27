@@ -159,7 +159,7 @@ export default function PluginsPage() {
               aria-label={t("plugins.backend.globalLabel")}
               options={[
                 { value: "", label: t("plugins.backend.inherit") },
-                { value: "octop", label: t("plugins.backend.mode.octop") },
+                { value: "happyclaw", label: t("plugins.backend.mode.happyclaw") },
                 { value: "dsh", label: t("plugins.backend.mode.dsh") },
                 { value: "fusion", label: t("plugins.backend.mode.fusion") },
               ]}

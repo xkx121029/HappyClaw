@@ -440,7 +440,7 @@ class ConnectionLifecycleMixin(BridgeManagerBase):
             # still see the query.
             #
             # Library keepalive is off. A 20s protocol ping_timeout closes the
-            # socket when a busy peer (demo.octop.chat) is late to pong, and
+            # socket when a busy peer (demo.happyclaw.chat) is late to pong, and
             # the supervisor immediately redials, so the link flaps. NAT / L7
             # idle timers are reset by BridgeSession application pings instead.
             async with websockets.connect(

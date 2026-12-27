@@ -54,7 +54,7 @@ The Rust host (`hc`) now lives in-tree at `../../rust-host/` (merged from the
 standalone `happyclaw-rs` repo). Build it with:
 
 ```bash
-make build-rust        # from the Octop repo root -> rust-host/target/release/hc(.exe)
+make build-rust        # from the HappyClaw repo root -> rust-host/target/release/hc(.exe)
 ```
 
 The launcher finds the backend by the `hc` command name on `PATH` (or an
@@ -113,8 +113,13 @@ proxying its lifetime and exit code.
 
 ## Integrating
 
-The launcher is an **opt-in wrapper**. It does not replace `happyclaw run`; you
-point the desktop shell / service definition at `happyclaw-launcher` instead:
+The launcher is the **default fused-backend entry** for development: from the
+repository root, `make dev-backend` and `make dev` run
+`happyclaw-launcher --backend rust-host/target/release/hc(.exe) --port 8088 run --port 8088`
+with `HAPPYCLAW_SIDECAR_CMD` pointing at the repo `.venv` Python
+(`-m happyclaw.infra.sidecar`), and `make run-fused` starts it alone.
+
+Other consumers can point at it the same way:
 
 - Desktop shell: set the sidecar command to
   `happyclaw-launcher --port <port> -- run --port <port>` and watch stdout for
@@ -122,8 +127,8 @@ point the desktop shell / service definition at `happyclaw-launcher` instead:
 - Service / Docker entrypoint: use it as the container entrypoint with the same
   flags.
 
-Until a consumer opts in, nothing changes — all existing `happyclaw run` paths are
-untouched.
+`happyclaw run` remains the Python-only host and the rollback target
+(`HAPPYCLAW_HOST=python`); it is not removed by the fused entry.
 
 ## Fallback
 

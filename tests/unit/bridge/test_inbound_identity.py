@@ -92,7 +92,7 @@ async def test_two_logins_to_same_account_stay_separate(tmp_path: Path) -> None:
         bridge_repo=repo,
         secret_repo=SimpleNamespace(),
         user_repo=users,
-        advertise_base_url="https://demo.octop.chat",
+        advertise_base_url="https://demo.happyclaw.chat",
     )
     owner = SimpleNamespace(id=uid, username="jubaoliang")
     first = _HoldSocket(_hello("CIDAAA", display_name="内网"), client_host="203.0.113.8")

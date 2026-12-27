@@ -187,7 +187,7 @@ export function InstalledPluginsPanel() {
       header: t("plugins.colSource"),
       render: (row) => (
         <Tag tone={row.source === "dsh" ? "info" : "neutral"}>
-          {t(row.source === "dsh" ? "plugins.sourceDsh" : "plugins.sourceOctop")}
+          {t(row.source === "dsh" ? "plugins.sourceDsh" : "plugins.sourceHappyClaw")}
         </Tag>
       ),
     },
@@ -274,7 +274,7 @@ export function InstalledPluginsPanel() {
                     <h3 className="hc-padmin__card-name">{row.name || idOf(row)}</h3>
                     <div className="hc-padmin__card-meta">
                       <Tag tone={row.source === "dsh" ? "info" : "neutral"}>
-                        {t(row.source === "dsh" ? "plugins.sourceDsh" : "plugins.sourceOctop")}
+                        {t(row.source === "dsh" ? "plugins.sourceDsh" : "plugins.sourceHappyClaw")}
                       </Tag>
                       <Tag tone={status.tone}>{status.label}</Tag>
                       {row.version ? <span>v{row.version}</span> : null}
@@ -308,7 +308,7 @@ export function InstalledPluginsPanel() {
               <span className="hc-padmin__detail-label">{t("plugins.colSource")}</span>
               <span className="hc-padmin__detail-value">
                 <Tag tone={detail.source === "dsh" ? "info" : "neutral"}>
-                  {t(detail.source === "dsh" ? "plugins.sourceDsh" : "plugins.sourceOctop")}
+                  {t(detail.source === "dsh" ? "plugins.sourceDsh" : "plugins.sourceHappyClaw")}
                 </Tag>
               </span>
             </div>

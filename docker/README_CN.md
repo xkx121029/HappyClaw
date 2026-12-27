@@ -41,7 +41,7 @@ docker run -d \
   --name happyclaw \
   --ulimit nofile=65535:65535 \
   -p 8088:8088 \
-  -v happyclaw-data:/data/.octop \
+  -v happyclaw-data:/data/.happyclaw \
   -e HOME=/data \
   happyclaw:latest
 ```
@@ -66,7 +66,7 @@ bash docker/docker_build.sh
 |------|--------|------|
 | `HOME` | `/data` | 必须为 `/data`，数据目录映射到 `~/.happyclaw` |
 | `HAPPYCLAW_PORT` | `8088` | HTTP 服务端口 |
-| `HAPPYCLAW_DATA` | `~/.happyclaw` | 宿主机数据目录（Compose 挂载到 `/data/.octop`） |
+| `HAPPYCLAW_DATA` | `~/.happyclaw` | 宿主机数据目录（Compose 挂载到 `/data/.happyclaw`） |
 | `HAPPYCLAW_DEFAULT_PASSWORD` | _(未设置)_ | **Legacy**：旧版首次管理员密码，单人版不读取账号逻辑，保留仅为兼容 |
 | `HAPPYCLAW_ADMIN_USERNAME` | `admin` | **Legacy**：旧版管理员用户名，单人版忽略 |
 | `HAPPYCLAW_DATABASE_URL` | — | PostgreSQL DSN（或其他 `HAPPYCLAW_DATABASE_*`，见 [configuration.md](../docs/configuration.md)） |
@@ -87,13 +87,13 @@ Compose 可在 `docker/.env` 中配置上述变量。注意：`.env` 只参与 C
 嵌入与 OCR 模块能否导入；不会下载模型权重，也不会自动开启知识库或 OCR。
 
 通过控制台安装到运行中容器的依赖位于容器可写层，重建容器后会丢失。应重新构建或
-拉取已包含这些 extras 的镜像，而不是依赖运行时安装。保留 `/data/.octop` 数据卷，
+拉取已包含这些 extras 的镜像，而不是依赖运行时安装。保留 `/data/.happyclaw` 数据卷，
 即可保留配置、知识库索引与本地嵌入模型缓存。已有部署需要重新构建或升级镜像才能
 获得这些依赖，仅重启旧镜像无效。
 
 ### 数据持久化
 
-- Compose 默认将宿主机 `~/.happyclaw` 挂载到容器 `/data/.octop`
+- Compose 默认将宿主机 `~/.happyclaw` 挂载到容器 `/data/.happyclaw`
 - `docker run` 示例使用命名卷 `happyclaw-data`
 - 首次启动：初始化运行目录与数据库，自动创建本机使用者；不需要密码、向导或 `credential.txt`
 - 升级：保留数据卷、重新构建镜像即可，数据库结构在启动时迁移

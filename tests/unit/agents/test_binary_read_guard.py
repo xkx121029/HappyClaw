@@ -96,7 +96,7 @@ def test_workspace_path_accepts_inbound_prefix() -> None:
 
 def test_workspace_path_strips_virtual_prefix() -> None:
     assert (
-        _workspace_path("/.octop/workspaces/C10WX7/inbound/1793159656_iron-man.pptx")
+        _workspace_path("/.happyclaw/workspaces/C10WX7/inbound/1793159656_iron-man.pptx")
         == "inbound/1793159656_iron-man.pptx"
     )
 
@@ -117,7 +117,7 @@ async def test_inbound_pptx_is_blocked_without_reading() -> None:
                     additional_kwargs={
                         "happyclaw_inbound_attachments": [
                             {
-                                "workspace_path": "/.octop/workspaces/C10WX7/inbound/1793159656_iron-man.pptx",
+                                "workspace_path": "/.happyclaw/workspaces/C10WX7/inbound/1793159656_iron-man.pptx",
                                 "media_type": (
                                     "application/vnd.openxmlformats-officedocument"
                                     ".presentationml.presentation"

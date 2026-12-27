@@ -29,8 +29,8 @@ def test_skill_count_in_expert_dir_counts_skill_md(tmp_path: Path) -> None:
     (expert_dir / "skills" / "one").mkdir(parents=True)
     (expert_dir / "skills" / "one" / "SKILL.md").write_text("# One", encoding="utf-8")
     (expert_dir / "skills" / "notes.md").write_text("not a skill", encoding="utf-8")
-    (expert_dir / ".octop" / "skills" / "builtin").mkdir(parents=True)
-    (expert_dir / ".octop" / "skills" / "builtin" / "SKILL.md").write_text(
+    (expert_dir / ".happyclaw" / "skills" / "builtin").mkdir(parents=True)
+    (expert_dir / ".happyclaw" / "skills" / "builtin" / "SKILL.md").write_text(
         "# Builtin", encoding="utf-8"
     )
 

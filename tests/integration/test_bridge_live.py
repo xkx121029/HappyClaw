@@ -3,7 +3,7 @@
 Run::
 
     HAPPYCLAW_BRIDGE_LIVE=1 \\
-    HAPPYCLAW_BRIDGE_PEER_URL=https://demo.octop.chat \\
+    HAPPYCLAW_BRIDGE_PEER_URL=https://demo.happyclaw.chat \\
     HAPPYCLAW_BRIDGE_PEER_USER=jubaoliang \\
     HAPPYCLAW_BRIDGE_PEER_PASSWORD='...' \\
     uv run pytest tests/integration/test_bridge_live.py -m live -vv

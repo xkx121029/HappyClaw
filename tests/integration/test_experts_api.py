@@ -615,7 +615,7 @@ async def test_from_expert_workspace_dir_follows_storage_root(env: Any) -> None:
     assert scoped.status_code == 201, scoped.text
     scoped_id = scoped.json()["agent_id"]
     scoped_detail = (await c.get(f"/api/agents/{scoped_id}", headers=auth)).json()
-    assert scoped_detail["config"]["workspace_dir"] == f"/.octop/workspaces/{scoped_id}"
+    assert scoped_detail["config"]["workspace_dir"] == f"/.happyclaw/workspaces/{scoped_id}"
     assert not outside.exists()
 
     patched = await c.patch(

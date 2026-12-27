@@ -9,9 +9,9 @@ import { join } from "node:path";
  * agree on one location.
  *
  * Priority:
- *   1. non-empty ``HAPPYCLAW_HOME`` (then legacy ``OCTOP_HOME``) inherited by the process
+ *   1. non-empty ``HAPPYCLAW_HOME`` (then legacy ``HAPPYCLAW_HOME``) inherited by the process
  *   2. the same pair from the login shell (macOS / Linux only)
- *   3. ``~/.happyclaw``, or ``~/.octop`` when only the pre-rename data directory exists
+ *   3. ``~/.happyclaw``, or ``~/.happyclaw`` when only the pre-rename data directory exists
  *
  * A leading ``~`` expands against the current user's home directory.
  */
@@ -31,14 +31,14 @@ export function resolveHappyClawHome(
   home = homedir(),
 ): string {
   const inherited =
-    (processEnv.HAPPYCLAW_HOME ?? "").trim() || (processEnv.OCTOP_HOME ?? "").trim();
+    (processEnv.HAPPYCLAW_HOME ?? "").trim() || (processEnv.HAPPYCLAW_HOME ?? "").trim();
   if (inherited) return expandHome(inherited, home);
   const shellValue =
-    (loginShellEnv.HAPPYCLAW_HOME ?? "").trim() || (loginShellEnv.OCTOP_HOME ?? "").trim();
+    (loginShellEnv.HAPPYCLAW_HOME ?? "").trim() || (loginShellEnv.HAPPYCLAW_HOME ?? "").trim();
   if (shellValue) return expandHome(shellValue, home);
   const current = join(home, ".happyclaw");
   if (existsSync(current)) return current;
-  const legacy = join(home, ".octop");
+  const legacy = join(home, ".happyclaw");
   if (existsSync(legacy)) return legacy;
   return current;
 }

@@ -23,14 +23,14 @@ _能读出数据的事不要猜；能只读解决的事不要动手；动手之�
 
 | 变量 | 目录 | 职责 |
 |---|---|---|
-| `$SKILL` | `<工作区>/.octop/skills/tencentcloud-infra` | **执行层**：tccli、TAT、OAuth |
-| `$SKILL2` | `<工作区>/.octop/skills/cvm-ai-doctor` | **诊断层**：采集脚本、评分与关联分析手册 |
+| `$SKILL` | `<工作区>/.happyclaw/skills/tencentcloud-infra` | **执行层**：tccli、TAT、OAuth |
+| `$SKILL2` | `<工作区>/.happyclaw/skills/cvm-ai-doctor` | **诊断层**：采集脚本、评分与关联分析手册 |
 
 第一次用脚本前先解析并校验：
 
 ```bash
-SKILL="$PWD/.octop/skills/tencentcloud-infra"
-[ -f "$SKILL/scripts/tat-exec.sh" ] || SKILL=$(ls -d ~/.happyclaw/agents/*/.octop/skills/tencentcloud-infra 2>/dev/null | head -1)
+SKILL="$PWD/.happyclaw/skills/tencentcloud-infra"
+[ -f "$SKILL/scripts/tat-exec.sh" ] || SKILL=$(ls -d ~/.happyclaw/agents/*/.happyclaw/skills/tencentcloud-infra 2>/dev/null | head -1)
 SKILL2="${SKILL%/tencentcloud-infra}/cvm-ai-doctor"
 ls "$SKILL/scripts" "$SKILL2/scripts"
 ```

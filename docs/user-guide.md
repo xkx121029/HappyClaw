@@ -382,7 +382,7 @@ happyclaw service stop      # 已注册为系统服务时
 1. 先备份需要保留的数据：`happyclaw backup create`。
 2. 停止服务并删除系统服务注册：`happyclaw service stop`。
 3. 删除安装与数据目录：
-   - Windows：删除 `%USERPROFILE%\.octop`
+   - Windows：删除 `%USERPROFILE%\.happyclaw`
    - macOS / Linux：`rm -rf ~/.happyclaw`
 4. 从 PATH 中移除 `~/.happyclaw/bin`（安装脚本添加的那一行）。
 
@@ -416,7 +416,7 @@ happyclaw service stop      # 已注册为系统服务时
 - `happyclaw update`；升级前先 `happyclaw backup create`。数据库结构会在下次启动时自动迁移。
 
 **Q：数据目录丢了，或者要换一台机器怎么办？**
-- 数据目录就是 `~/.happyclaw/`（Windows 下是 `C:\Users\你的用户名\.octop\`），配置、会话数据库、专家工作区、密钥和备份都放在这里。
+- 数据目录就是 `~/.happyclaw/`（Windows 下是 `C:\Users\你的用户名\.happyclaw\`），配置、会话数据库、专家工作区、密钥和备份都放在这里。
 - 如果这个目录被删除或清空，下次启动不会报错，程序会自动建出一套全新的空目录。看起来能正常打开，但原来的会话、专家和配置都不在了。
 - 空目录里没有历史数据可以恢复。想找回内容，只能依靠之前做过的备份：`~/.happyclaw/backups/` 里的归档，或你另存到其他磁盘的备份包。
 - 正确做法是先停掉服务，不要在残缺目录里继续操作；确认最近一次备份的位置，再按 [单机迁移与恢复](migration-and-restore.md) 恢复。换机器时，整目录拷贝或先执行 `happyclaw backup create --include-chats`，到新机器再恢复。

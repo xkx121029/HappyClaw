@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 REM HappyClaw Installer for Windows (cmd.exe)
 REM Usage: install.bat [-Version X.Y.Z] [-FromSource] [-SourceDir DIR] [-Extras browser] [-Help]
 
-if defined HAPPYCLAW_HOME (set "HAPPYCLAW_HOME=%HAPPYCLAW_HOME%") else (set "HAPPYCLAW_HOME=%USERPROFILE%\.octop")
+if defined HAPPYCLAW_HOME (set "HAPPYCLAW_HOME=%HAPPYCLAW_HOME%") else (set "HAPPYCLAW_HOME=%USERPROFILE%\.happyclaw")
 set "HAPPYCLAW_VENV=%HAPPYCLAW_HOME%\venv"
 set "HAPPYCLAW_BIN=%HAPPYCLAW_HOME%\bin"
 set "PYTHON_VERSION=3.12"
@@ -142,7 +142,7 @@ if not exist "%HAPPYCLAW_BIN%" mkdir "%HAPPYCLAW_BIN%"
 
 echo @echo off > "%HAPPYCLAW_BIN%\happyclaw.cmd"
 echo set "HAPPYCLAW_HOME=%%HAPPYCLAW_HOME%%" >> "%HAPPYCLAW_BIN%\happyclaw.cmd"
-echo if "%%HAPPYCLAW_HOME%%"=="" set "HAPPYCLAW_HOME=%%USERPROFILE%%\.octop" >> "%HAPPYCLAW_BIN%\happyclaw.cmd"
+echo if "%%HAPPYCLAW_HOME%%"=="" set "HAPPYCLAW_HOME=%%USERPROFILE%%\.happyclaw" >> "%HAPPYCLAW_BIN%\happyclaw.cmd"
 echo "%%HAPPYCLAW_HOME%%\venv\Scripts\happyclaw.exe" %%* >> "%HAPPYCLAW_BIN%\happyclaw.cmd"
 
 set "HAPPYCLAW_BIN_FOR_PS=%HAPPYCLAW_BIN%"

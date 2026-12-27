@@ -197,7 +197,7 @@ catch {
 # 5. 数据目录可写
 # ---------------------------------------------------------------------------
 $happyclawHome = $env:HAPPYCLAW_HOME
-if (-not $happyclawHome) { $happyclawHome = Join-Path $HOME ".octop" }
+if (-not $happyclawHome) { $happyclawHome = Join-Path $HOME ".happyclaw" }
 if (Test-Path $happyclawHome) {
     try {
         $probe = Join-Path $happyclawHome ".release-check-probe"

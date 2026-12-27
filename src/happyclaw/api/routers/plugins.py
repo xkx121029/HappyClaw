@@ -121,7 +121,7 @@ class AgentPluginItem(BaseModel):
     global_enabled: bool = True
     agent_enabled: bool = True
     enabled: bool = True
-    source: Literal["octop", "dsh"] = "octop"
+    source: Literal["happyclaw", "dsh"] = "happyclaw"
     state: str | None = None
     reason_code: str | None = None
     tools: list[PluginToolMeta] = Field(default_factory=list)
@@ -132,7 +132,7 @@ class PluginBackendPatch(BaseModel):
 
     scope: Literal["global", "project", "agent", "thread"]
     scope_id: str | None = None
-    mode: Literal["octop", "dsh", "fusion"] | None = None
+    mode: Literal["happyclaw", "dsh", "fusion"] | None = None
 
 
 class DshRuntimePatch(BaseModel):
@@ -298,7 +298,7 @@ async def put_dsh_runtime(
     return cast("dict[str, Any]", _backend_payload(server)["dsh_runtime"])
 
 
-@router.get("/unified", summary="List Octop and DSH plugins in one shape")
+@router.get("/unified", summary="List HappyClaw and DSH plugins in one shape")
 async def list_unified_plugins(
     agent_id: str | None = Query(None),
     server: HappyClawServer = Depends(get_server),
@@ -307,7 +307,7 @@ async def list_unified_plugins(
     """Merge both ecosystems for the installed tab without double requests.
 
     ``source`` tells the UI which badge and actions apply; ``state``/``reason``
-    come from the DSH readiness probe, and Octop rows keep their existing
+    come from the DSH readiness probe, and HappyClaw rows keep their existing
     ``error`` field.
     """
 
@@ -328,7 +328,7 @@ async def list_unified_plugins(
             {
                 **plugin,
                 "id": plugin_id,
-                "source": "octop",
+                "source": "happyclaw",
                 "global_enabled": global_enabled,
                 "agent_enabled": agent_enabled,
                 "enabled": global_enabled and agent_enabled,

@@ -44,7 +44,7 @@ _SYSTEM_FILES = frozenset(
     }
 )
 _SYSTEM_DIRS = frozenset(
-    {".octop", ".git", ".cache", "node_modules", "_builtin_skills", "inbound", "outbound", "skills"}
+    {".happyclaw", ".git", ".cache", "node_modules", "_builtin_skills", "inbound", "outbound", "skills"}
 )
 _MAX_SCAN_ENTRIES = 400
 _MAX_RECENT_FILES = 6

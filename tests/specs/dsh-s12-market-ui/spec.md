@@ -74,7 +74,7 @@
 - `GET` 响应：
   ```json
   {
-    "market_root": "C:\\Users\\x\\.octop\\market",
+    "market_root": "C:\\Users\\x\\.happyclaw\\market",
     "sources": [{
       "url": "...", "status": "ok|error",
       "error": {"code": "PLUGIN_SOURCE_UNREACHABLE", "message": "...", "details": {}},

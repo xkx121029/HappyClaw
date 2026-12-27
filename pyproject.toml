@@ -118,12 +118,7 @@ happyclaw-gateway = { path = "vendor/happyclaw-libs/happyclaw_gateway-1.0.8-py3-
 happyclaw-browser = { path = "vendor/happyclaw-libs/happyclaw_browser-1.0.2-py3-none-any.whl" }
 
 [project.scripts]
-# `happyclaw` is the product command; `octop` stays as an alias so existing
-# scripts and docs keep working.
 happyclaw = "happyclaw.cli.main:cli"
-# Deprecated alias, kept for one release: machine scripts, the docker entrypoint
-# and the fnOS packages all invoke `octop`.
-octop = "happyclaw.cli.main:cli"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/happyclaw"]

@@ -233,7 +233,7 @@ def test_persisted_workspace_within_root(tmp_path: Path) -> None:
     jail.mkdir()
     allowed = jail.resolve().as_posix()
     inside = {
-        "workspace_dir": "/.octop/workspaces/A1",
+        "workspace_dir": "/.happyclaw/workspaces/A1",
         "backend": {"type": "local_shell", "root_dir": allowed, "virtual_mode": True},
     }
     outside = {"workspace_dir": (tmp_path / "agents" / "A1").as_posix()}

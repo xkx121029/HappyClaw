@@ -1,6 +1,6 @@
 import { request } from "./client";
 
-export interface OctopStats {
+export interface HappyClawStats {
   agents: number;
   threads: number;
   thread_messages: number;
@@ -17,7 +17,7 @@ export interface OctopStats {
   [key: string]: number;
 }
 
-export interface OctopSource {
+export interface HappyClawSource {
   id: string;
   kind: "local" | "docker";
   label: string;
@@ -29,19 +29,19 @@ export interface OctopSource {
   readable: boolean;
   is_target: boolean;
   warnings: string[];
-  stats: OctopStats;
+  stats: HappyClawStats;
   agents: Array<{ agent_id: string; name: string }>;
   providers: Array<{ name: string; kind: string; base_url: string }>;
   size_bytes: number;
   file_count: number;
 }
 
-export interface OctopWarning {
+export interface HappyClawWarning {
   code: string;
   detail?: string;
 }
 
-export interface OctopTargetSummary {
+export interface HappyClawTargetSummary {
   home: string;
   has_data: boolean;
   agents: number;
@@ -49,40 +49,40 @@ export interface OctopTargetSummary {
   users: number;
 }
 
-export interface OctopScanResult {
-  sources: OctopSource[];
-  warnings: OctopWarning[];
+export interface HappyClawScanResult {
+  sources: HappyClawSource[];
+  warnings: HappyClawWarning[];
   scanned_at: number;
-  target: OctopTargetSummary;
+  target: HappyClawTargetSummary;
 }
 
-export interface OctopAsset {
+export interface HappyClawAsset {
   name: string;
   size_bytes: number;
   file_count: number;
 }
 
-export interface OctopSourceDetail {
-  source: OctopSource;
-  assets: OctopAsset[];
-  target: OctopTargetSummary;
+export interface HappyClawSourceDetail {
+  source: HappyClawSource;
+  assets: HappyClawAsset[];
+  target: HappyClawTargetSummary;
   replaces_target: boolean;
   backup: boolean;
   warnings: string[];
 }
 
-export interface OctopJobStep {
+export interface HappyClawJobStep {
   key: string;
   status: "pending" | "running" | "done" | "failed";
 }
 
-export interface OctopJobResult {
+export interface HappyClawJobResult {
   source_id: string;
   source_kind: string;
   source_data_dir: string;
   target_home: string;
   backup_dir: string;
-  stats: OctopStats;
+  stats: HappyClawStats;
   paths_rewritten: number;
   elapsed_seconds: number;
   restart_recommended?: boolean;
@@ -92,7 +92,7 @@ export interface OctopJobResult {
   };
 }
 
-export interface OctopJob {
+export interface HappyClawJob {
   job_id: string;
   source_id: string;
   source_label: string;
@@ -101,30 +101,30 @@ export interface OctopJob {
   stage: string;
   message: string;
   progress: number;
-  steps: OctopJobStep[];
+  steps: HappyClawJobStep[];
   started_at: number;
   finished_at: number | null;
   error: { code: string; message: string } | null;
-  result: OctopJobResult | null;
+  result: HappyClawJobResult | null;
 }
 
-export const octopMigrationApi = {
+export const happyclawMigrationApi = {
   scan: (path?: string) =>
-    request<OctopScanResult>(
+    request<HappyClawScanResult>(
       path?.trim()
-        ? `/migration/octop/sources?path=${encodeURIComponent(path.trim())}`
-        : "/migration/octop/sources",
+        ? `/migration/happyclaw/sources?path=${encodeURIComponent(path.trim())}`
+        : "/migration/happyclaw/sources",
     ),
   detail: (sourceId: string) =>
-    request<OctopSourceDetail>(
-      `/migration/octop/sources/${encodeURIComponent(sourceId)}`,
+    request<HappyClawSourceDetail>(
+      `/migration/happyclaw/sources/${encodeURIComponent(sourceId)}`,
     ),
   start: (sourceId: string) =>
-    request<OctopJob>("/migration/octop/jobs", {
+    request<HappyClawJob>("/migration/happyclaw/jobs", {
       method: "POST",
       json: { source_id: sourceId },
     }),
   job: (jobId: string) =>
-    request<OctopJob>(`/migration/octop/jobs/${encodeURIComponent(jobId)}`),
-  jobs: () => request<OctopJob[]>("/migration/octop/jobs"),
+    request<HappyClawJob>(`/migration/happyclaw/jobs/${encodeURIComponent(jobId)}`),
+  jobs: () => request<HappyClawJob[]>("/migration/happyclaw/jobs"),
 };

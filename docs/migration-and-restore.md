@@ -16,11 +16,11 @@
 
 ## 1. 数据目录与归档范围
 
-默认根目录 `~/.happyclaw/`（Windows 即 `%USERPROFILE%\.octop\`），可用 `HAPPYCLAW_HOME` 整体改位置。
+默认根目录 `~/.happyclaw/`（Windows 即 `%USERPROFILE%\.happyclaw\`），可用 `HAPPYCLAW_HOME` 整体改位置。
 
 ```powershell
 # 确认当前实际使用的根目录
-if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { "$env:USERPROFILE\.octop" }
+if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { "$env:USERPROFILE\.happyclaw" }
 ```
 
 `happyclaw backup create` 打进去和打不进去的内容：
@@ -66,7 +66,7 @@ happyclaw backup create --include-chats
 输出形如：
 
 ```
-wrote C:\Users\you\.octop\backups\happyclaw-backup-20261111T120000Z.tar.gz (18342011 bytes)
+wrote C:\Users\you\.happyclaw\backups\happyclaw-backup-20261111T120000Z.tar.gz (18342011 bytes)
 ```
 
 - 默认目录：`~/.happyclaw/backups/`
@@ -108,13 +108,13 @@ happyclaw backup auto run
 先停服务（`Ctrl+C` 或停止对应的系统服务），再打包：
 
 ```powershell
-tar -czf D:\backup\happyclaw-home-20261111.tar.gz --exclude=.octop/venv -C $env:USERPROFILE .octop
+tar -czf D:\backup\happyclaw-home-20261111.tar.gz --exclude=.happyclaw/venv -C $env:USERPROFILE .happyclaw
 ```
 
 macOS / Linux：
 
 ```bash
-tar -czf ~/backup/happyclaw-home-20261111.tar.gz --exclude=.octop/venv -C ~ .octop
+tar -czf ~/backup/happyclaw-home-20261111.tar.gz --exclude=.happyclaw/venv -C ~ .happyclaw
 ```
 
 `venv/` 是平台相关的，换机后必须重新生成，所以排除。不要用 `Compress-Archive` 打这个目录：文件多、易受占用影响。
@@ -224,7 +224,7 @@ Invoke-RestMethod http://127.0.0.1:8088/api/health
 # 重开终端后再执行 happyclaw backup restore / happyclaw run
 ```
 
-**Docker 迁移：** 宿主机数据卷挂的是 `/data/.octop`。把归档拷进容器可访问的目录，进容器执行：
+**Docker 迁移：** 宿主机数据卷挂的是 `/data/.happyclaw`。把归档拷进容器可访问的目录，进容器执行：
 
 ```bash
 docker compose -f docker/docker-compose.yml exec -T happyclaw happyclaw backup restore /data/backup/happyclaw-full.tar.gz --no-config --yes
@@ -292,8 +292,8 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 tar -xzf D:\backup\before-restore.tar.gz -C $tmp db/happyclaw.db
 
 # 3) 清掉 SQLite 的 WAL 残留，再覆盖
-Remove-Item "$env:USERPROFILE\.octop\happyclaw.db-wal","$env:USERPROFILE\.octop\happyclaw.db-shm" -ErrorAction SilentlyContinue
-Copy-Item "$tmp\db\happyclaw.db" "$env:USERPROFILE\.octop\happyclaw.db" -Force
+Remove-Item "$env:USERPROFILE\.happyclaw\happyclaw.db-wal","$env:USERPROFILE\.happyclaw\happyclaw.db-shm" -ErrorAction SilentlyContinue
+Copy-Item "$tmp\db\happyclaw.db" "$env:USERPROFILE\.happyclaw\happyclaw.db" -Force
 
 # 4) 启动
 happyclaw run
@@ -309,7 +309,7 @@ PostgreSQL 的归档里是 `db/happyclaw.dump`，用 `pg_restore --clean --if-ex
 
 ```powershell
 tar -xOzf D:\backup\before-restore.tar.gz config/config.json > $env:TEMP\config.json
-Copy-Item $env:TEMP\config.json $env:USERPROFILE\.octop\config.json -Force
+Copy-Item $env:TEMP\config.json $env:USERPROFILE\.happyclaw\config.json -Force
 ```
 
 如果恢复时用了 `--no-config`，这一步不需要。

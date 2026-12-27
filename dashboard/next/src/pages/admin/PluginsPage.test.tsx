@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 const apiMock = vi.hoisted(() => ({
   list: vi.fn(async () => []),
   unified: vi.fn(async () => ({
-    backend: { mode: "octop", source: "default" },
+    backend: { mode: "happyclaw", source: "default" },
     plugins: [
       {
         plugin_id: "hello",
@@ -59,8 +59,8 @@ const apiMock = vi.hoisted(() => ({
   setEnabled: vi.fn(async () => ({ plugin_id: "hello", enabled: false })),
   getDshRuntime: vi.fn(async () => ({ enabled: true })),
   setDshRuntime: vi.fn(async () => ({ enabled: true })),
-  getBackend: vi.fn(async () => ({ mode: "octop", source: "default" })),
-  setBackend: vi.fn(async () => ({ mode: "octop", source: "default" })),
+  getBackend: vi.fn(async () => ({ mode: "happyclaw", source: "default" })),
+  setBackend: vi.fn(async () => ({ mode: "happyclaw", source: "default" })),
   reload: vi.fn(async () => ({ ok: true })),
   listDshMarket: vi.fn(async () => ({
     sources: [{ url: "https://example.com/index.json", status: "ok", entry_count: 1, fetched_at: "now" }],

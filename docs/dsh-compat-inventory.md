@@ -2,7 +2,7 @@
 
 采集时间：2026-11-16（第二轮，宿主补齐插槽/服务后复测）。样本：9 个真实 DSH 插件包，两个来源——
 
-- 已安装市场：`%USERPROFILE%\.octop\market\dsh\*`（5 个）
+- 已安装市场：`%USERPROFILE%\.happyclaw\market\dsh\*`（5 个）
 - 独立下载样本：`.tmp/dsh-compat/downloads/*`（4 个，`npm pack` 自 registry）
 
 运行环境：Node v24.11.1；隔离实例 `HAPPYCLAW_HOME=.tmp/dsh-compat/home`，宿主端口 4971，

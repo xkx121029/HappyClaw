@@ -8,7 +8,7 @@ from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SANDBOX_PREFIX = "octop_sandbox"
+DEFAULT_SANDBOX_PREFIX = "happyclaw_sandbox"
 
 # ``volumes`` stays in the stored spec. ``omit_docker_volumes`` drops it before
 # a sandbox container is created, including when HappyClaw itself runs in a container.
@@ -114,7 +114,7 @@ def enrich_docker_backend_spec(
 ) -> dict[str, Any]:
     """Inject HappyClaw defaults into a docker harness spec (does not overwrite set keys).
 
-    - ``sandbox_prefix`` defaults to ``octop_sandbox``
+    - ``sandbox_prefix`` defaults to ``happyclaw_sandbox``
     - ``sandbox_scope`` defaults to ``agent``
     - ``agent`` scope: set ``agent_id`` when missing
     - ``user`` scope: set ``username`` from the agent owner when missing

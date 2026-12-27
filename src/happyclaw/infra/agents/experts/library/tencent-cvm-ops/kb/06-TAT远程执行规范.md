@@ -5,7 +5,7 @@ TAT（自动化助手）是在 CVM 或轻量应用服务器内部执行命令的
 ## 一、两个封装脚本（优先使用）
 
 ```bash
-SKILL="$PWD/.octop/skills/tencentcloud-infra"          # 执行层
+SKILL="$PWD/.happyclaw/skills/tencentcloud-infra"          # 执行层
 SKILL2="${SKILL%/tencentcloud-infra}/cvm-ai-doctor"     # 诊断层
 
 # 单条命令（只读排查）

@@ -89,7 +89,6 @@ MAJOR.MINOR.PATCH[(a|b|rc)N][.postN][.devN][+local]
 | `notes` | 否 | Markdown 发布说明 |
 | `minimum_supported_version` | 否 | 低于该版本时接口返回 `supported=false`，提示用户先升级 |
 | `artifacts` | 是 | 至少一项；`filename` 与 `url` 全局唯一 |
-| `artifacts[].platform` | 是 | `windows` / `macos` / `linux` / `fnos` / `android` / `ios` / `any` |
 | `artifacts[].arch` | 是 | `x64` / `arm64` / `x86` / `arm` / `universal` / `any` |
 | `artifacts[].kind` | 否 | `desktop` / `portable` / `installer` / `native` / `docker` / `cli` / `python` / `apk` / `source` / `artifact` |
 | `artifacts[].filename` | 是 | 上传后的文件名 |
@@ -110,10 +109,8 @@ MAJOR.MINOR.PATCH[(a|b|rc)N][.postN][.devN][+local]
 ```
 HappyClaw-portable-windows-x64-1.0.4.zip
 HappyClaw-desktop-macos-arm64-1.0.4.dmg
-HappyClaw-fnos-native-amd64-1.0.4.fpk
 ```
 
-平台标记：`windows` / `win` / `macos` / `mac` / `darwin` / `linux` / `fnos` / `android`；架构标记：`amd64` / `x86_64` / `x64` / `arm64` / `aarch64`。`*.whl` 自动记为 `platform=any, arch=any, kind=python`。无法推断的文件会直接报错，不会被静默跳过。
 
 生成清单：
 
@@ -180,7 +177,6 @@ git push origin v1.0.4
 
 1. 确认 `CHANGELOG.md` 的 `[Unreleased]` 已整理，并新增 `## [1.0.4] - YYYY-MM-DD`
 2. 修改 `pyproject.toml` 的 `version`，确保与计划标签一致
-3. 构建各平台产物（桌面端、portable、fnOS 等），产物名包含平台/架构/版本
 4. 运行 `release_manifest.py build` 生成 `release-manifest.json`
 5. 运行 `release_manifest.py validate --artifacts-dir ...`，必须退出码 `0`
 6. 上传产物与 manifest 到下载根，确认地址可访问、文件未被二次压缩

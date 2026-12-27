@@ -109,7 +109,7 @@ def _optional_int_claim(payload: dict[str, Any], key: str) -> int:
     except (TypeError, ValueError) as exc:
         raise InvalidToken(f"invalid {key}") from exc
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 # Minted per tool call so an agent can call the API as the conversation's user,
 # inside the boundary in ``happyclaw.infra.auth.agent_access``.
 PURPOSE_AGENT: TokenPurpose = "agent"

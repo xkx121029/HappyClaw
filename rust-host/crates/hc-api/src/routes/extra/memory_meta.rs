@@ -7,12 +7,12 @@
 //!   逐个对照 `http://127.0.0.1:8088` 的线上响应；
 //! * 每日小结与强记忆读 agent 工作区里**真实存在**的 markdown 文件
 //!   （`daily/YYYY-MM-DD.md`、`MEMORY.md`），没有文件就是空数组 / `exists:false`；
-//! * 记忆读写由内置的 `hc-memory`（官方 `octop-memory` 1.0.9 的 Rust 重写，
+//! * 记忆读写由内置的 `hc-memory`（官方 `happyclaw-memory` 1.0.9 的 Rust 重写，
 //!   与官方 SQLite schema 双向兼容）承担：`stats/counts`、`stats/growth`、
 //!   `storage/check`、`storage/backups` 直接从 agent 的 `memory.sqlite` 真实读数；
 //!   库还没有建出来（新 agent）时才是零值 / `missing`，绝不编造。
 //! * 记忆库路径与 Python `host_system_dir` 同口径：
-//!   `<workspace>/<system_files_path|>.octop>/memory.sqlite`。
+//!   `<workspace>/<system_files_path|>.happyclaw>/memory.sqlite`。
 //!
 //! `POST /api/agents/{agent_id}/memory/portable/doctor` 依赖 `happyclaw-memory` 的
 //! `.hmpkg` 打包格式与 schema 版本比对，Rust 侧只提供核心读写，仍明确报
@@ -124,7 +124,7 @@ fn memory_namespace(agent_id: &str) -> String {
 }
 
 /// Python `system_files_path_from_config` 的可读子集：`config_json.system_files_path`
-/// 非空且不含 `..` 时作为系统目录前缀（新 agent 是 `.octop`），否则为空（根目录）。
+/// 非空且不含 `..` 时作为系统目录前缀（新 agent 是 `.happyclaw`），否则为空（根目录）。
 fn system_files_prefix(row: &AgentRow) -> String {
     let raw = row
         .config_json
@@ -946,7 +946,7 @@ mod tests {
         let dir = temp_workspace("store");
         let config = json!({ "workspace_dir": dir.to_string_lossy() }).to_string();
         let state = state_with_agent("mem", Some(&config));
-        let db_path = dir.join(".octop").join("memory.sqlite");
+        let db_path = dir.join(".happyclaw").join("memory.sqlite");
         std::fs::create_dir_all(db_path.parent().unwrap()).expect("store dir");
 
         // 用官方同构的 hc-memory 建一个真库，写一条 raw event 与一条 atom。
@@ -1039,7 +1039,7 @@ mod tests {
         let dir = temp_workspace("backups");
         let config = json!({ "workspace_dir": dir.to_string_lossy() }).to_string();
         let state = state_with_agent("mem", Some(&config));
-        let store = dir.join(".octop");
+        let store = dir.join(".happyclaw");
         std::fs::create_dir_all(&store).expect("store dir");
         std::fs::write(
             store.join("memory.sqlite.before-slim.0123456789abcdef0123456789abcdef.bak"),

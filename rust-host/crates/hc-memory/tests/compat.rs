@@ -1,7 +1,7 @@
 //! Wire-compatibility proof: open the database fixture created by the official
-//! Python `octop_memory.SqliteMemoryBackend` (v1.0.9) and read/recall/mutate it.
+//! Python `happyclaw_memory.SqliteMemoryBackend` (v1.0.9) and read/recall/mutate it.
 //!
-//! The fixture (`tests/fixtures/official-octop-memory-1.0.9.sqlite`) was written
+//! The fixture (`tests/fixtures/official-happyclaw-memory-1.0.9.sqlite`) was written
 //! by running the official package against a temp SQLite file:
 //!
 //! ```python
@@ -19,7 +19,7 @@ use std::path::PathBuf;
 
 use hc_memory::Memory;
 
-const FIXTURE: &str = "fixtures/official-octop-memory-1.0.9.sqlite";
+const FIXTURE: &str = "fixtures/official-happyclaw-memory-1.0.9.sqlite";
 
 fn fixture_copy() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().expect("tempdir");

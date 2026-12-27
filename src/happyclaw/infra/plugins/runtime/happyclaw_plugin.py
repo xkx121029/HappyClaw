@@ -53,7 +53,7 @@ _SKIP_DIRS = {
 def _default_roots() -> list[Path]:
     return [
         default_bundled_plugins_root(),
-        Path.home() / ".octop" / "plugins",
+        Path.home() / ".happyclaw" / "plugins",
     ]
 
 

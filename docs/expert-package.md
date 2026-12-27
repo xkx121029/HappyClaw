@@ -49,7 +49,7 @@ ops-engineer/
     └── reviewer.md      # 一个子 Agent
 ```
 
-除 `manifest.json` 外，每个文件都按相对路径写进 Agent 工作区。清单本身放到工作区 `.octop/manifest.json`，欢迎语、快捷提示和任务示例都从这里读。
+除 `manifest.json` 外，每个文件都按相对路径写进 Agent 工作区。清单本身放到工作区 `.happyclaw/manifest.json`，欢迎语、快捷提示和任务示例都从这里读。
 
 `prompt_files` 列出创建页要预览的根目录 Markdown，比如 `SOUL.md`。只认根目录下没有子目录的 `*.md`。`skills/` 下的文件和 `agents/*.md` 也会出现在预览里。人格正文写在这些 Markdown 里；`prompt_files` 只管预览列出哪些根文件。
 
@@ -131,7 +131,7 @@ ops-engineer/
 
 不是对象的元素直接丢掉。标题和正文都空的卡片不会留在工作区清单里。
 
-建 Agent 时如果请求里另外带了 `quick_prompts`，会写进工作区 `.octop/manifest.json`，覆盖压缩包里的同名字段。
+建 Agent 时如果请求里另外带了 `quick_prompts`，会写进工作区 `.happyclaw/manifest.json`，覆盖压缩包里的同名字段。
 
 ## 任务示例
 

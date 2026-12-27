@@ -140,7 +140,7 @@ memory/slash memory/i18n 定向回归 117 passed、2 deselected（本轮排除�
 strict mypy 499 files、Ruff/format 通过。这里只验证 PostgreSQL 拒绝提示，没有新增 PG 瘦身能力。
 
 2026-09-18 确认与维护提示改造：两个仓库从各自当前 HEAD 签出 `feature/memory-slim-tool`，保留
-全部未提交改动。HappyClaw 原分支为 `feature/octop-harness-bump`，happyclaw-memory 原分支为 `main`。
+全部未提交改动。HappyClaw 原分支为 `feature/happyclaw-harness-bump`，happyclaw-memory 原分支为 `main`。
 
 - 上述对话/维护回归加 `tests/integration/test_memory_api.py`：201 passed，覆盖预览无任务/无改写、
   确认后执行、权限和接口终态；`uv run --no-sync mypy --strict src/happyclaw`：499 files 通过。

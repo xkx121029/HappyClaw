@@ -1,7 +1,7 @@
 # 两版后端合并方案（基于实测）
 
-> 状态：阶段 0/1/2/3 验证已完成（待批准切换默认入口）；阶段 2 见 `stage2-verification.md`、阶段 3 见 `stage3-verification.md`
-> 范围：**单一仓库** `projects/Octop`——Python 生产后端 + Rust 宿主（`rust-host/`，2026-12-21 文件层面合并进来；原独立 `projects/happyclaw-rs` 保留供回滚）。详见 `E:/HAPPYclaw/docs/backend-file-merge-2026-12-21.md`
+> 状态：**已合并为单一最终版本**（2026-12-27 用户批准收敛）：阶段 0/1/2/3 验证完成，开发默认入口已切到融合后端（launcher → `hc` → Python sidecar），旧独立仓库 `projects/happyclaw-rs` 已归档；阶段 2/3 报告见 `stage2-verification.md`、`stage3-verification.md`
+> 范围：**单一仓库** `projects/HappyClaw`——Python 智能核（`src/happyclaw`）+ Rust 宿主（`rust-host/`）+ launcher（`tools/happyclaw-launcher`）；原独立 `projects/happyclaw-rs` 已于 2026-12-27 归档到 `E:/HAPPYclaw/.archive/2026-12-27-happyclaw-rs/`。详见 `E:/HAPPYclaw/docs/backend-file-merge-2026-12-21.md`
 > 依据：`docs/rewrite-plan.md`、`docs/implementation-report.md`、`docs/perf/*.md`、`E:/HAPPYclaw/.workbuddy-ai/bench/result_*.json`（本机配对实测）
 > 硬约束：单一写者、同一 home、契约不分叉、任一阶段可回滚
 
@@ -191,3 +191,16 @@
 3. 根据差异清单决定是否进入阶段 2 灰度。
 
 **本方案不自动执行任何切换**——所有阶段均以批准为前提，且每步可独立回滚。
+
+---
+
+## 9. 收敛执行记录（2026-12-27，用户批准）
+
+用户指令：「把两个版本合并出一个最终版本，只保留这一个」。本轮执行：
+
+1. **单一源码树**：`projects/HappyClaw`（Python 核心 + `rust-host/` + launcher）为唯一源码；旧独立仓库 `projects/happyclaw-rs` 归档至 `E:/HAPPYclaw/.archive/2026-12-27-happyclaw-rs/`（不再出现在 `projects/`）。
+2. **默认开发入口切到融合后端**：`Makefile` 新增 `build-launcher` / `build-fused` / `run-fused`；`make dev-backend` 与 `make dev` 改走 `run-fused`（`happyclaw-launcher` → `hc run --pipeline sidecar`，`HAPPYCLAW_SIDECAR_CMD` 指向仓库 `.venv` 的 Python）；`HAPPYCLAW_HOST=python` 仍回退 Python 宿主（rollback 契约不变）。
+3. **文档同步**：`README.md` / `README_CN.md` 的「Rust 宿主集成（可选）」改为「融合后端（最终形态）」；`rust-host/README.md` 去掉旧独立仓库路径与过时约束。
+4. **验证**：见 `E:/HAPPYclaw/docs/backend-final-2026-12-27.md`。
+
+仍待后续（不阻塞单一最终版）：桌面壳 / PyInstaller 打包入口切到 `hc` + sidecar 运行时；Rust 宿主中仍返回 `501 HOST_NOT_IMPLEMENTED` 的接口按阶段 3 清单继续补齐或永久留 Python。

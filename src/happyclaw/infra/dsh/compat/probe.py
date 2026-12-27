@@ -627,7 +627,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--categories", help="JSON object: package name -> category")
     parser.add_argument("--no-dynamic", action="store_true", help="static pass only")
     args = parser.parse_args(argv)
-    roots = args.root or [str(Path.home() / ".octop" / "market" / "dsh")]
+    roots = args.root or [str(Path.home() / ".happyclaw" / "market" / "dsh")]
     categories: dict[str, str] = {}
     if args.categories:
         try:

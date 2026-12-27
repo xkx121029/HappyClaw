@@ -121,7 +121,7 @@ impl Paths {
         }
         Self {
             root: home_dir()
-                .join(".octop")
+                .join(".happyclaw")
                 .join("plugin-data")
                 .join("bilibili-tool"),
         }

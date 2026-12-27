@@ -120,7 +120,7 @@ def _patch_inbox_wrapup(
             text=prompt,
             source="inbox",
             configurable={
-                **({"octop_memory_capture_exclude": True} if error_text else {}),
+                **({"happyclaw_memory_capture_exclude": True} if error_text else {}),
                 "happyclaw_decision_followup": True,
                 "peer_invoke_mode": "async",
                 "happyclaw_decision_finished_member": str(getattr(msg, "target_agent_id", "") or ""),

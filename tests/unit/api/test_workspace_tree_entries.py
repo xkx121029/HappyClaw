@@ -31,9 +31,9 @@ def test_dedupe_tree_rows_drops_parent_and_duplicate_dir_marker() -> None:
 
     rows = dedupe_tree_rows(
         [
-            {"path": "/.octop", "is_dir": True},
-            {"path": "/.octop/", "is_dir": False, "size": 0},
-            {"path": "/.octop", "is_dir": True},
+            {"path": "/.happyclaw", "is_dir": True},
+            {"path": "/.happyclaw/", "is_dir": False, "size": 0},
+            {"path": "/.happyclaw", "is_dir": True},
             {"path": "/", "is_dir": True},
             {"path": ".", "is_dir": True},
             {"path": "/SOUL.md", "is_dir": False, "size": 12},
@@ -41,7 +41,7 @@ def test_dedupe_tree_rows_drops_parent_and_duplicate_dir_marker() -> None:
         parent="/",
     )
     paths = [row["path"] for row in rows]
-    assert paths == ["/.octop", "/SOUL.md"]
+    assert paths == ["/.happyclaw", "/SOUL.md"]
     assert rows[0]["is_dir"] is True
 
 

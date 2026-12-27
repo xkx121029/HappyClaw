@@ -69,7 +69,7 @@ Orca 的 diff 视图里并排审查再合并。
 
 ## 安全边界
 
-- **worktree 不是安全沙箱**：`dashboard/NUL`、`.env*`、真实 `~/.octop` 数据落在同一文件系统。
+- **worktree 不是安全沙箱**：`dashboard/NUL`、`.env*`、真实 `~/.happyclaw` 数据落在同一文件系统。
   Orca 默认带 `--dangerously-skip-permissions` / `--yolo`，处理含密钥或用户数据的任务时务必切回 Manual 确认。
 - `orchestrate.py` 的 `create` 拒绝覆盖已有工位、拒绝非法名称；`remove` 默认拒绝脏工位，仅 `--force` 强删。
 - `.venv/`、`node_modules/`、`rust-host/target/` 会被多个 worktree 分摊磁盘，注意容量与额度账。

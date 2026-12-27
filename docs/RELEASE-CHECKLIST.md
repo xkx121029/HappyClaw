@@ -71,7 +71,7 @@
 | 6.1 | Windows 安装 | 干净机器执行 `install.ps1`，重开终端后 `happyclaw --version` 可用 | ☐ | ☐ |
 | 6.2 | macOS / Linux 安装 | `install.sh` 后 `happyclaw --version` 可用 | ☐ | ☐ |
 | 6.3 | Docker 启动 | `docker compose -f docker/docker-compose.yml up -d --build` 后 8088 可访问，且无管理员密码步骤 | ✅ | ☐ |
-| 6.4 | 数据卷 | Docker 数据落在 `/data/.octop`，重建容器后数据仍在 | ☐ | ☐ |
+| 6.4 | 数据卷 | Docker 数据落在 `/data/.happyclaw`，重建容器后数据仍在 | ☐ | ☐ |
 | 6.5 | 卸载 | 按文档删除 `~/.happyclaw` 并移除 PATH 后无残留进程 / 服务 | ☐ | ☐ |
 | 6.6 | 升级 | `happyclaw update` 后版本变化，数据与配置保留 | ☐ | ☐ |
 
@@ -86,7 +86,6 @@
 | 7.5 | API 文档 | `docs/api.md` 的账号接口描述与后端实际响应一致（2026-11-12 07:06 实测核对，差异见下方记录） | ☐ | ☑ 已达成（差异已回填） |
 | 7.6 | 废弃文档 | LDAP、旧版 HTML 指南已加停用 / 快照标注，未直接删除 | ✅ | ☐ |
 | 7.7 | 死链 | README 与 docs 中相对链接均可打开 | ☐ | ☐ |
-| 7.8 | Shell 语法 | `install.sh` / `install-happyclaw.sh` / `build-fpk.sh` / `scripts/fnos/*.sh` 通过 `bash -n` | ☐ | ☑ 通过（2026-11-12） |
 
 ### 7.9 代码里仍存在、但文档已按单人化描述的部分（待后端落地后复核）
 
@@ -102,7 +101,6 @@
 | 7.9.6 | `admin.py` / `backup.py` 挂在 `/api/admin`；`happyclaw user` 系列 CLI 仍注册但标注 deprecated | 文档把多用户管理描述为纯兼容层 | ☐ 待后端落地后复核 |
 | 7.9.7 | `src/happyclaw/infra/users/`（`manager.py`、`invites.py`、`password.py`、`permissions.py`、`groups.py` 等）仍存在；`api/common/sso_cookie.py`、`user_manager.count()`、`~/.happyclaw/users/` 旧目录仍在代码路径中 | 文档未描述这些兼容面 | ☐ 待后端落地后复核 |
 
-> 7.8 记录（2026-11-12 07:10）：WSL 仍缺 `/bin/bash`，改用 Git Bash `GNU bash 5.2.37(1)-release` 执行 `bash -n`，以下 12 个脚本全部通过：`scripts/install.sh`、`scripts/install-happyclaw.sh`、`scripts/build-fpk.sh`、`scripts/fnos/common.sh`、`scripts/fnos/slim-site-packages.sh`、`scripts/fnos/store_version.sh`、`scripts/wheel_build.sh`、`scripts/ci/upload_release_cos.sh`、`scripts/run-discord-local.sh`、`docker/docker_build.sh`、`docker/docker-entrypoint.sh`、`docker/bake-desktop.sh`。仅做语法校验，未在 POSIX 上执行。
 
 > 7.2 冒烟记录（2026-11-12 07:03）：`scripts/release-check.ps1` → 11 通过 / 0 警告 / 0 失败，退出码 `0`。`scripts/smoke_local.ps1` 用临时 `HAPPYCLAW_HOME`、空闲端口 3320 → `/api/health` 首次可用耗时 **52.1s**，响应 `{"ok":true,"db":true,"users_loaded":1,"agents_running":0}`，退出码 `0`。另两次接口探测的 health 就绪时间分别为 49.2s、48.1s（冷启动波动区间 48–53s）。
 > 7.5 核对记录（2026-11-12 07:06；临时 `HAPPYCLAW_HOME` + 空闲端口 7462，`.venv\Scripts\happyclaw.exe run`）：
@@ -111,7 +109,6 @@
 > - **差异（已按实测回填 `docs/api.md`）**：① `/setup/status` 字段名为 `setup_required` / `local_account` / `single_user`，不是旧文里的 `required` / `completed` / `has_admin`；② `/auth/me` 的 `role` 为 `"local"`，而 `/users` 列表里同一账号渲染为 `"admin"`；③ passkey 状态字段是 `passwordless_login`，不是 `enabled`；④ oauth 状态返回 `providers` 数组。
 > - 其余实测：`POST /auth/login` → `200`（占位 token `local-owner`，`expires_in:0`）、`POST /auth/logout` → `204`、`PATCH /auth/me` → `200`、`POST /auth/change-password` → `400`；oidc/ldap 状态 `200 {enabled:false}`、oauth 状态 `200` 且各 provider `enabled:false`、对应 `start` / `config/test` → `400`；`GET /users/{id}` → `200`，`POST /users`、`PATCH /users/{id}`、`DELETE /users/{id}` → `400`。
 > - 结论：对外行为与 `docs/api.md` 的单人化描述一致，仅字段名/角色取值有上述差异，已在文档中按实际响应写明。
-> 7.7 静态校验记录：2026-11-11 扫描 `docs/`（含 `docs/adr/`）、根目录与 `docker/`、`scripts/`、`fnos/` 的 Markdown，151 条相对链接与锚点全部可解析。`docs/bridge.md` 6 张缺失图片已改为文字图注，ADR 的仓外源码引用已改为行内路径。发布前需在最终提交上复跑一次。
 
 ## 八、安全与边界
 

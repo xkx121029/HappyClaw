@@ -115,7 +115,7 @@ def test_no_new_file_means_no_directory(tmp_path: Path) -> None:
 def test_system_files_are_not_moved(tmp_path: Path) -> None:
     services, _, _, _, workspace = _seed(tmp_path)
     assert is_movable_workspace_file(workspace / "SOUL.md", workspace) is False
-    assert is_movable_workspace_file(workspace / ".octop" / "x.db", workspace) is False
+    assert is_movable_workspace_file(workspace / ".happyclaw" / "x.db", workspace) is False
     assert is_movable_workspace_file(workspace / "inbound" / "a.png", workspace) is False
     assert is_movable_workspace_file(workspace / "notes.md", workspace) is True
     assert is_movable_workspace_file(tmp_path / "outside.md", workspace) is False

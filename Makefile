@@ -22,6 +22,22 @@ DIST_DIR      := $(REPO_ROOT)/dist
 RUST_HOST_DIR := $(REPO_ROOT)/rust-host
 # Override on hosts without a default toolchain: make build-rust CARGO="/path/to/cargo"
 CARGO         ?= cargo
+# ─── Fused backend (single final form) ───────────────────────────────────────
+# `hc` (Rust host) owns HTTP/WS and supervises the Python sidecar
+# (`python -m happyclaw.infra.sidecar`) as the turn brain. The launcher
+# health-gates startup and falls back to the Python host on exit code 3.
+EXE           := $(if $(filter Windows_NT,$(OS)),.exe,)
+# Native-style root (E:/...) so paths handed to the Windows launcher/hc stay valid.
+NATIVE_ROOT   := $(subst \,/,$(CURDIR))
+LAUNCHER_DIR  := $(NATIVE_ROOT)/tools/happyclaw-launcher
+LAUNCHER_BIN  := $(LAUNCHER_DIR)/target/release/happyclaw-launcher$(EXE)
+FUSED_HC      := $(NATIVE_ROOT)/rust-host/target/release/hc$(EXE)
+VENV_PY       := $(firstword $(wildcard $(NATIVE_ROOT)/.venv/Scripts/python.exe $(NATIVE_ROOT)/.venv/bin/python))
+FUSED_PORT    ?= 8088
+# Interpreter that runs the Python sidecar (the turn brain). Prefer the repo
+# venv; fall back to uv / system Python on machines without one.
+SIDECAR_PY    ?= $(if $(VENV_PY),$(VENV_PY),$(if $(UV),uv run python,$(if $(filter Windows_NT,$(OS)),python,python3)))
+FUSED_CMD      = HAPPYCLAW_SIDECAR_CMD="$(SIDECAR_PY) -m happyclaw.infra.sidecar" "$(LAUNCHER_BIN)" --liveness-only --backend "$(FUSED_HC)" --port $(FUSED_PORT) run --port $(FUSED_PORT)
 # Backend bundle: build outputs stay outside src/ (both dirs are gitignored).
 # `make` on Windows may run under a POSIX shell, so the native CURDIR is used
 # for the paths handed to Python/PyInstaller.
@@ -56,6 +72,9 @@ help:
 	@echo "  build-frontend   Build React dashboard only → $(DASHBOARD_DEST)"
 	@echo "  build-wheel      Build Python wheel only (assumes frontend built)"
 	@echo "  build-rust       Build Rust host in-tree -> rust-host/target/release/hc(.exe)"
+	@echo "  build-launcher   Build the fused-backend launcher -> tools/happyclaw-launcher/target/release"
+	@echo "  build-fused      Build Rust host + launcher (fused backend prerequisites)"
+	@echo "  run-fused        Run fused backend (Rust host + Python sidecar) on $(FUSED_PORT)"
 	@echo "  test-rust        Run Rust host test suite (cargo test)"
 	@echo "  run-rust         Run Rust host in echo pipeline on $(HC_PORT)"
 	@echo "  precompile       Byte-compile src/happyclaw into __pycache__ (ship with the app)"
@@ -66,9 +85,9 @@ help:
 	@echo "  publish-test     Build + upload to TestPyPI"
 	@echo ""
 	@echo "Development targets:"
-	@echo "  dev              Start frontend + backend dev servers"
+	@echo "  dev              Start frontend + fused backend dev servers"
 	@echo "  dev-frontend     Start Vite dev server only"
-	@echo "  dev-backend      Start happyclaw run only"
+	@echo "  dev-backend      Start fused backend only (Rust host + Python sidecar)"
 	@echo ""
 	@echo "Online-deps targets (local HappyClaw source + PyPI harness components):"
 	@echo "  install-online   Create .venv-online: HappyClaw editable + harness-* from PyPI"
@@ -119,7 +138,8 @@ help:
 build: build-frontend build-wheel
 
 # ─── Rust host (in-tree, merged from standalone happyclaw-rs) ────────────────
-# These are opt-in: `make build` still produces the Python package only.
+# `make build` still produces the Python wheel; the fused backend entry is
+# `make run-fused` / `make dev-backend` (launcher -> hc -> Python sidecar).
 # Override CARGO if rustup has no default toolchain (see launcher README).
 HC_PORT ?= 8097
 
@@ -128,6 +148,22 @@ build-rust:
 	@echo "[build-rust] Building Rust host in $(RUST_HOST_DIR)..."
 	cd $(RUST_HOST_DIR) && $(CARGO) build --release
 	@echo "[build-rust] Done. Binary: $(RUST_HOST_DIR)/target/release/hc"
+
+.PHONY: build-launcher
+build-launcher:
+	@echo "[build-launcher] Building launcher in $(LAUNCHER_DIR)..."
+	cd $(LAUNCHER_DIR) && $(CARGO) build --release
+	@echo "[build-launcher] Done. Binary: $(LAUNCHER_BIN)"
+
+.PHONY: build-fused
+build-fused: build-rust build-launcher
+
+.PHONY: run-fused
+run-fused:
+	@if [ ! -f "$(FUSED_HC)" ]; then (cd $(RUST_HOST_DIR) && $(CARGO) build --release); fi
+	@if [ ! -f "$(LAUNCHER_BIN)" ]; then (cd $(LAUNCHER_DIR) && $(CARGO) build --release); fi
+	@echo "[run-fused] Rust host + Python sidecar on http://127.0.0.1:$(FUSED_PORT)"
+	@$(FUSED_CMD)
 
 .PHONY: test-rust
 test-rust:
@@ -243,10 +279,18 @@ publish-test:
 
 .PHONY: dev
 dev:
-	@echo "[dev] Starting frontend and backend dev servers (Ctrl-C to stop both)..."
+	@echo "[dev] Starting frontend and fused backend dev servers (Ctrl-C to stop both)..."
 	@trap 'kill 0' SIGINT; \
 	(cd $(DASHBOARD_DIR) && npm run dev:next) & \
-	($(RUN) happyclaw run) & \
+	(if [ "$(HAPPYCLAW_HOST)" = "python" ]; then \
+		echo "[dev-backend] HAPPYCLAW_HOST=python -> Python host (rollback)"; \
+		$(RUN) happyclaw run; \
+	else \
+		if [ ! -f "$(FUSED_HC)" ]; then (cd $(RUST_HOST_DIR) && $(CARGO) build --release); fi; \
+		if [ ! -f "$(LAUNCHER_BIN)" ]; then (cd $(LAUNCHER_DIR) && $(CARGO) build --release); fi; \
+		echo "[dev-backend] Rust host + Python sidecar on http://127.0.0.1:$(FUSED_PORT)"; \
+		$(FUSED_CMD); \
+	fi) & \
 	wait
 
 .PHONY: dev-frontend
@@ -255,7 +299,15 @@ dev-frontend:
 
 .PHONY: dev-backend
 dev-backend:
-	$(RUN) happyclaw run
+	@if [ "$(HAPPYCLAW_HOST)" = "python" ]; then \
+		echo "[dev-backend] HAPPYCLAW_HOST=python -> Python host (rollback)"; \
+		$(RUN) happyclaw run; \
+	else \
+		if [ ! -f "$(FUSED_HC)" ]; then (cd $(RUST_HOST_DIR) && $(CARGO) build --release); fi; \
+		if [ ! -f "$(LAUNCHER_BIN)" ]; then (cd $(LAUNCHER_DIR) && $(CARGO) build --release); fi; \
+		echo "[dev-backend] Rust host + Python sidecar on http://127.0.0.1:$(FUSED_PORT)"; \
+		$(FUSED_CMD); \
+	fi
 
 # ─── Online-deps dev (local HappyClaw source + PyPI harness components) ───────────
 # Keeps a dedicated .venv-online alongside .venv. HappyClaw itself is installed

@@ -54,5 +54,5 @@
     <text class="muted" x="846" y="325" text-anchor="middle">MIT</text>
   </g>
 
-  <text class="txt faint" x="600" y="386" text-anchor="middle" font-size="13">Read-only sibling of Octop · same HTTP/WS contract · same SQLite schema</text>
+  <text class="txt faint" x="600" y="386" text-anchor="middle" font-size="13">Read-only sibling of HappyClaw · same HTTP/WS contract · same SQLite schema</text>
 </svg>

@@ -6,7 +6,7 @@
 //! * 项目来自 `projects` 表，项目内会话来自 `threads.project_id`；
 //! * 已发布专家来自 `published_experts` 表；
 //! * 团队就是 `agents.kind = 'team'` 的行，成员名单来自团队工作区的
-//!   `.octop/manifest.json`（`infra/agents/teams/service.py`）；
+//!   `.happyclaw/manifest.json`（`infra/agents/teams/service.py`）；
 //! * Bao 概览按真实 agent 行 + 该 agent 的真实会话拼出，`totals` 由数组求和。
 //!
 //! 本宿主没有的东西（远端专家市场、随包分发的子代理目录、团队模板文件、
@@ -211,9 +211,9 @@ pub async fn published_expert(
 // ── 团队 ────────────────────────────────────────────────────────────────────
 
 /// `infra/agents/teams/service.py::_member_ids_from_manifest`：
-/// 名单存在团队工作区的 `.octop/manifest.json`，不在数据库里。
+/// 名单存在团队工作区的 `.happyclaw/manifest.json`，不在数据库里。
 fn manifest_member_ids(workspace: &Path) -> Vec<String> {
-    let Ok(raw) = std::fs::read_to_string(workspace.join(".octop").join("manifest.json")) else {
+    let Ok(raw) = std::fs::read_to_string(workspace.join(".happyclaw").join("manifest.json")) else {
         return Vec::new();
     };
     let Ok(Value::Object(manifest)) = serde_json::from_str::<Value>(&raw) else {

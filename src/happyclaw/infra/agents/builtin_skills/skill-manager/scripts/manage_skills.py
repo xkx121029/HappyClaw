@@ -70,7 +70,7 @@ def _default_workspace() -> Path:
         raise SkillManagerError("cannot infer workspace from the manager script path") from exc
     if script.parents[1].name != "skill-manager" or builtin_root.name != "_builtin_skills":
         raise SkillManagerError("--workspace is required outside a deployed expert workspace")
-    if container.name == ".octop":
+    if container.name == ".happyclaw":
         try:
             return _workspace(str(script.parents[4]))
         except IndexError as exc:  # pragma: no cover
@@ -79,14 +79,14 @@ def _default_workspace() -> Path:
 
 
 def _skills_dir(workspace: Path) -> Path:
-    """Return the writable skills directory (legacy root or ``.octop/skills``)."""
+    """Return the writable skills directory (legacy root or ``.happyclaw/skills``)."""
     env_dir = os.environ.get("HAPPYCLAW_SKILLS_DIR", "").strip()
     if env_dir:
         path = _workspace(env_dir)
         path.mkdir(parents=True, exist_ok=True)
         return path
-    nested_builtin = workspace / ".octop" / "_builtin_skills"
-    nested_skills = workspace / ".octop" / "skills"
+    nested_builtin = workspace / ".happyclaw" / "_builtin_skills"
+    nested_skills = workspace / ".happyclaw" / "skills"
     if nested_builtin.is_dir() or nested_skills.exists():
         nested_skills.mkdir(parents=True, exist_ok=True)
         return nested_skills

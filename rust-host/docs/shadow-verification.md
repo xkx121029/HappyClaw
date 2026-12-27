@@ -121,7 +121,7 @@ export PATH="/e/rust/rustup/toolchains/stable-x86_64-pc-windows-gnu/bin:$PATH"
 export TEMP=E:/HAPPYclaw/.workbuddy-ai/tmp-cargo TMP=$TEMP
 
 # 1) 导出路由表
-cd Octop && .venv/Scripts/python.exe ../../.workbuddy-ai/bench/export_routes.py
+cd HappyClaw && .venv/Scripts/python.exe ../../.workbuddy-ai/bench/export_routes.py
 
 # 2) 启动 Python（等 deferred 路由挂载完成，约 14s：轮询 /api/admin/overview 非 404）
 HAPPYCLAW_HOME=<home> python -m happyclaw run --port 8088

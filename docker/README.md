@@ -41,7 +41,7 @@ docker run -d \
   --name happyclaw \
   --ulimit nofile=65535:65535 \
   -p 8088:8088 \
-  -v happyclaw-data:/data/.octop \
+  -v happyclaw-data:/data/.happyclaw \
   -e HOME=/data \
   happyclaw:latest
 ```
@@ -66,7 +66,7 @@ bash docker/docker_build.sh
 |----------|---------|-------------|
 | `HOME` | `/data` | Must be `/data` so `~/.happyclaw` maps to the data volume |
 | `HAPPYCLAW_PORT` | `8088` | HTTP listen port |
-| `HAPPYCLAW_DATA` | `~/.happyclaw` | Host data directory (mounted at `/data/.octop`) |
+| `HAPPYCLAW_DATA` | `~/.happyclaw` | Host data directory (mounted at `/data/.happyclaw`) |
 | `HAPPYCLAW_DEFAULT_PASSWORD` | _(unset)_ | **Legacy**: first-run admin password for older deployments; ignored by single-user account logic |
 | `HAPPYCLAW_ADMIN_USERNAME` | `admin` | **Legacy**: initial admin username; ignored in single-user mode |
 | `HAPPYCLAW_DATABASE_URL` | — | PostgreSQL DSN (or other `HAPPYCLAW_DATABASE_*`; see [configuration.md](../docs/configuration.md)) |
@@ -90,13 +90,13 @@ be imported; it does not download model weights or enable either feature.
 Dependencies installed from the dashboard into a running container live in its
 writable layer and disappear when that container is recreated. Rebuild or pull
 an image containing these extras instead of relying on runtime installation.
-Keep the `/data/.octop` volume to preserve settings, knowledge indexes and the
+Keep the `/data/.happyclaw` volume to preserve settings, knowledge indexes and the
 local embedding model cache. Existing deployments must rebuild or upgrade their
 image to receive these dependencies; restarting an older image is insufficient.
 
 ### Data persistence
 
-- Compose mounts host `~/.happyclaw` → container `/data/.octop`
+- Compose mounts host `~/.happyclaw` → container `/data/.happyclaw`
 - `docker run` example uses named volume `happyclaw-data`
 - First boot: initializes the runtime directory and database, then creates the local owner; no password, wizard, or `credential.txt`
 - Upgrade: keep the data volume and rebuild the image; schema migrations run at startup

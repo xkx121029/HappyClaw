@@ -164,7 +164,7 @@ def test_fetch_pypi_info_skips_versioned_fetch_when_stable_is_latest(
 def test_build_upgrade_command_prerelease_flags(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    python = "/home/user/.octop/venv/bin/python"
+    python = "/home/user/.happyclaw/venv/bin/python"
     uv_cmd = build_upgrade_command("uv", python, allow_prerelease=True, version="0.9.34b1")
     assert uv_cmd is not None
     assert uv_cmd[uv_cmd.index("--prerelease") + 1] == "allow"
@@ -211,7 +211,7 @@ def test_portable_without_bundled_uv_keeps_pip_fallback(
 def test_build_upgrade_command_pins_stable_without_pre(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    python = "/home/user/.octop/venv/bin/python"
+    python = "/home/user/.happyclaw/venv/bin/python"
     uv_cmd = build_upgrade_command("uv", python, version="0.9.33")
     assert uv_cmd is not None
     assert "happyclaw==0.9.33" in uv_cmd
@@ -280,7 +280,6 @@ def test_run_upgrade_restores_launcher_only_on_failure(
     success: bool,
 ) -> None:
     monkeypatch.setattr("happyclaw.infra.setup.self_update._is_windows", lambda: True)
-    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     script_dir = _fake_windows_scripts(tmp_path)
     monkeypatch.setattr(
         "happyclaw.infra.setup.self_update.resolve_venv_python",
@@ -414,7 +413,6 @@ def test_run_managed_upgrade_uses_ranked_indexes(
 ) -> None:
     from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     monkeypatch.setattr(self_update, "detect_installer", lambda: "uv")
     monkeypatch.setattr(self_update, "resolve_venv_python", lambda: "/venv/bin/python")
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.0")
@@ -482,7 +480,6 @@ def test_get_local_version_falls_back_to_editable_install(
 
     from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update, "get_editable_path", lambda: "/repo/happyclaw")
 
@@ -496,14 +493,13 @@ def test_get_local_version_stays_zero_for_broken_green_target(
     """A green install with an empty target and no editable metadata is unknown."""
     from happyclaw.infra.setup import self_update
 
-    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
     monkeypatch.setattr(self_update, "get_editable_path", lambda: None)
 
     assert self_update.get_local_version() == "0.0.0"
 
 
-@pytest.mark.parametrize("target_env", ["HAPPYCLAW_GREEN_PACKAGES", "HAPPYCLAW_FPK_SITE_PACKAGES"])
+@pytest.mark.parametrize("target_env", ["HAPPYCLAW_GREEN_PACKAGES"])
 @pytest.mark.parametrize(
     "versions",
     [
@@ -519,7 +515,6 @@ def test_target_versions_load_package_despite_stale_metadata(
     from happyclaw.infra.setup import self_update
 
     monkeypatch.delenv("HAPPYCLAW_GREEN_PACKAGES", raising=False)
-    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     monkeypatch.setenv(target_env, str(tmp_path))
     for version in versions:
         _write_happyclaw_metadata(tmp_path, version)
@@ -871,7 +866,6 @@ def test_pip_target_upgrade_with_stale_metadata_succeeds_without_retry(
     from happyclaw.infra.setup import self_update
 
     monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(tmp_path))
-    monkeypatch.delenv("HAPPYCLAW_FPK_SITE_PACKAGES", raising=False)
     _write_happyclaw_metadata(tmp_path, "1.0.2b4")
     _write_happyclaw_package(tmp_path, "1.0.2b4")
     monkeypatch.setattr(self_update, "detect_installer", lambda: "pip")
@@ -1013,39 +1007,9 @@ def test_legacy_pip_fallback_window_is_shared_across_mirrors(
 
 
 @pytest.mark.parametrize("locale", ["en", "zh"])
-@pytest.mark.parametrize("actual", [None, "1.0.2b4", "1.0.2b3", "1.0.2b5", "1.0.2b6"])
-def test_fpk_verification_uses_target_and_rejects_missing_or_wrong_versions(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, actual: str | None
-) -> None:
-    from happyclaw.i18n import tr
-    from happyclaw.infra.setup import self_update
-
-    monkeypatch.setattr(self_update.time, "sleep", lambda _: None)
-    if actual:
-        _write_happyclaw_metadata(tmp_path, actual)
-        _write_happyclaw_package(tmp_path, actual)
-    if actual == "1.0.2b5":
-        _write_happyclaw_metadata(tmp_path, "1.0.2b4")
-    result = self_update._verify_fpk_upgrade(
-        "1.0.2b4", str(tmp_path), sys.executable, [], version="1.0.2b5", locale=locale
-    )
-    assert result.success is (actual == "1.0.2b5")
-    assert result.installed_version == actual
-    if result.success:
-        assert result.message == tr("update.fpk_completed", locale, version=actual)
-    elif actual is None:
-        assert result.error == tr("update.version_unavailable", locale)
-    else:
-        assert result.error == tr(
-            "update.version_mismatch", locale, actual=actual, expected="1.0.2b5"
-        )
-
-
-@pytest.mark.parametrize("locale", ["en", "zh"])
-@pytest.mark.parametrize("fpk", [False, True])
 @pytest.mark.parametrize("actual", ["1.0.2b5", "1.0.2b6"])
 def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, fpk: bool, actual: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locale: str, actual: str
 ) -> None:
     from happyclaw.i18n import loader
     from happyclaw.infra.setup import self_update
@@ -1064,7 +1028,6 @@ def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
     target = tmp_path / "packages"
     target.mkdir()
     monkeypatch.setenv("HAPPYCLAW_GREEN_PACKAGES", str(target))
-    monkeypatch.setenv("HAPPYCLAW_FPK_SITE_PACKAGES", str(target) if fpk else "")
     monkeypatch.setattr(loader.resources, "files", lambda _: bundles)
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
     monkeypatch.setattr(self_update, "get_version_in_dir", lambda *args, **kwargs: actual)
@@ -1092,7 +1055,7 @@ def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
         messages = original[locale]["update"]
         if result.success:
             assert result.installed_version == actual
-            key = "fpk_completed" if fpk else "completed"
+            key = "completed"
             assert result.message == messages[key].format(version=actual)
         else:
             assert (
@@ -1105,14 +1068,12 @@ def test_upgrade_keeps_locale_bundle_when_installer_replaces_resources(
 
 @pytest.mark.parametrize("locale", ["en", "zh"])
 @pytest.mark.parametrize("target", ["1.0.2b4", "1.0.2b3"])
-@pytest.mark.parametrize("fpk", [True, False])
 def test_run_upgrade_rejects_non_newer_target_before_changes(
-    monkeypatch: pytest.MonkeyPatch, locale: str, target: str, fpk: bool
+    monkeypatch: pytest.MonkeyPatch, locale: str, target: str
 ) -> None:
     from happyclaw.i18n import tr
     from happyclaw.infra.setup import self_update
 
-    monkeypatch.setenv("HAPPYCLAW_FPK_SITE_PACKAGES", "fpk-target" if fpk else "")
     monkeypatch.setattr(self_update, "get_local_version", lambda: "1.0.2b4")
 
     def unexpected(*args: object, **kwargs: object) -> None:

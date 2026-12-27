@@ -64,7 +64,7 @@ function runSetup(mod: PluginUiModule, pluginId: string): void {
 /**
  * Load UI modules for installed plugins.
  *
- * Octop plugins declare ``ui.entry`` and ship an ESM module with ``setup(host)``.
+ * HappyClaw plugins declare ``ui.entry`` and ship an ESM module with ``setup(host)``.
  * DSH bundles declare no ``ui``: their browser half is a
  * ``window.__ModuleLoader__`` script exposed as ``client_url`` on the unified
  * plugin row, mounted through the DSH client bridge into the same surfaces.

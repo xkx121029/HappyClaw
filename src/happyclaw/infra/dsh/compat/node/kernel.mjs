@@ -1,7 +1,7 @@
 /**
  * The real DSH kernel, in-process.
  *
- * Octop does not spawn ``dsh``: it loads the same ``@deepseek-ai/cordis``
+ * HappyClaw does not spawn ``dsh``: it loads the same ``@deepseek-ai/cordis``
  * runtime that DeepSeek Harness ships (vendored under ``./vendor``) inside its
  * own Node runner, provides the host services through ``ctx.provide()`` and
  * mounts the bundle with ``ctx.plugin()``. A plugin therefore gets a genuine

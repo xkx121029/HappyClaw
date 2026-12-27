@@ -11,10 +11,10 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 from urllib.parse import quote_plus, urlparse
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 logger = logging.getLogger(__name__)
@@ -67,10 +67,10 @@ class DatabaseConfig:
     def resolve_sqlite_path(self, happyclaw_root: Path) -> Path:
         """Absolute path to the SQLite file (relative paths are under ``happyclaw_root``)."""
         p = Path(self.sqlite_path)
-        if p.name == "octop.db":
+        if p.name == "happyclaw.db":
             p = p.with_name("happyclaw.db")
         target = p if p.is_absolute() else happyclaw_root / p
-        legacy = target.with_name("octop.db")
+        legacy = target.with_name("happyclaw.db")
         if not target.exists() and legacy.exists():
             try:
                 legacy.rename(target)
@@ -688,7 +688,7 @@ def parse_optional_int(raw: object, *, field: str) -> int | None:
             raise ValueError(f"{field} must be an integer or null") from exc
     raise ValueError(f"{field} must be an integer or null")
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 DEFAULT_THEME = "default"
 
 def normalize_theme_id(value: object) -> str:
@@ -787,7 +787,7 @@ def validate_persisted_config(raw: dict[str, Any]) -> None:
     if "capabilities" in raw:
         _parse_capabilities_section(raw.get("capabilities"))
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 _THEME_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 _LOG_LEVELS = frozenset({"debug", "info", "warning", "error"})

@@ -21,8 +21,8 @@ import {
  * as a ``window.__ModuleLoader__.load({id, factory})`` script. ``mountDshClient``
  * installs the loader, React globals, primitives shim, theme/config/hooks/input
  * services, and returns the entries the bundle registered on ``ctx.slots``.
- * Those entries become Octop surfaces (or generated plugin pages for ``main``
- * slots), so DSH and Octop plugins coexist on the same Dashboard.
+ * Those entries become HappyClaw surfaces (or generated plugin pages for ``main``
+ * slots), so DSH and HappyClaw plugins coexist on the same Dashboard.
  */
 
 export interface DshClientPlugin extends PluginInfo {

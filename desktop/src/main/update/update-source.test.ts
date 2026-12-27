@@ -58,11 +58,11 @@ test("a github endpoint for another repository moves the trust anchor with it", 
   assert.deepEqual(source.downloadOrigins, ["https://github.com/someone/fork/releases/download/"]);
 });
 
-test("a self-hosted catalog speaks the octop envelope and trusts its own origin", () => {
+test("a self-hosted catalog speaks the happyclaw envelope and trusts its own origin", () => {
   const source = resolveUpdateSource({
     [UPDATE_ENDPOINT_ENV]: "https://market.internal:9000/api/downloads",
   });
-  assert.equal(source.manifestFormat, "octop");
+  assert.equal(source.manifestFormat, "happyclaw");
   assert.deepEqual(source.downloadOrigins, ["https://market.internal:9000/"]);
 });
 

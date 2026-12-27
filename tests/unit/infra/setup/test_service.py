@@ -773,12 +773,12 @@ def test_resolve_service_home_uses_passwd_not_effective_uid(
     monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
     monkeypatch.setattr(service_mod, "is_root", lambda: True)
     monkeypatch.setenv("SUDO_USER", "ubuntu")
-    assert resolve_service_home(run_as_user="ubuntu") == Path("/home/ubuntu") / ".octop"
+    assert resolve_service_home(run_as_user="ubuntu") == Path("/home/ubuntu") / ".happyclaw"
 
 
 def test_resolve_service_home_root_session(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("HAPPYCLAW_HOME", raising=False)
-    assert resolve_service_home(run_as_user="root") == Path(pwd.getpwnam("root").pw_dir) / ".octop"
+    assert resolve_service_home(run_as_user="root") == Path(pwd.getpwnam("root").pw_dir) / ".happyclaw"
 
 
 def test_build_runtime_root_always_system_scope(
@@ -788,7 +788,7 @@ def test_build_runtime_root_always_system_scope(
     # not a user-scope unit for the original invoker.
     root_home = tmp_path / "root-home"
     root_home.mkdir()
-    happyclaw_bin = root_home / ".octop" / "bin" / "happyclaw"
+    happyclaw_bin = root_home / ".happyclaw" / "bin" / "happyclaw"
     happyclaw_bin.parent.mkdir(parents=True)
     happyclaw_bin.write_text("#!/bin/sh\n", encoding="utf-8")
 

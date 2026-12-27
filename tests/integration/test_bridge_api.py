@@ -55,7 +55,7 @@ async def test_bridge_probe_returns_expert_list(env: Any) -> None:
             "/api/bridge/probe",
             headers=auth,
             json={
-                "peer_base_url": "https://demo.octop.chat",
+                "peer_base_url": "https://demo.happyclaw.chat",
                 "peer_username": "peer",
                 "password": "secret",
             },
@@ -87,7 +87,7 @@ async def test_bridge_probe_peer_rejection_stays_logged_in(env: Any) -> None:
             "/api/bridge/probe",
             headers=auth,
             json={
-                "peer_base_url": "https://demo.octop.chat",
+                "peer_base_url": "https://demo.happyclaw.chat",
                 "peer_username": "peer",
                 "password": "secret",
             },
@@ -101,6 +101,6 @@ async def test_bridge_probe_validation(env: Any) -> None:
     r = await client.post(
         "/api/bridge/probe",
         headers=auth,
-        json={"peer_base_url": "https://demo.octop.chat", "peer_username": "", "password": "x"},
+        json={"peer_base_url": "https://demo.happyclaw.chat", "peer_username": "", "password": "x"},
     )
     assert r.status_code == 422

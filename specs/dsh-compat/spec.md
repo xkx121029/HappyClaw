@@ -160,7 +160,7 @@ main.conversation
 
 ## 2. 盘点结论（已完成的静态证据）
 
-已安装样本（`C:\Users\linch\.octop\market\dsh`）：
+已安装样本（`C:\Users\linch\.happyclaw\market\dsh`）：
 
 | 样本 | 类别 | host 半边 | client 半边 | 关键事实 |
 |---|---|---|---|---|
@@ -354,7 +354,7 @@ HAPPYCLAW_DSH_COMPAT=1
 cd dashboard; npx tsc --noEmit
 
 # 2) 盘点（不启动服务）
-.\.venv\Scripts\python.exe -m happyclaw.infra.dsh.compat.probe --root C:\Users\linch\.octop\market\dsh --out E:\HAPPYclaw\.tmp\dsh-compat\inventory.json
+.\.venv\Scripts\python.exe -m happyclaw.infra.dsh.compat.probe --root C:\Users\linch\.happyclaw\market\dsh --out E:\HAPPYclaw\.tmp\dsh-compat\inventory.json
 
 # 3) 隔离实例
 $env:HAPPYCLAW_HOME="E:\HAPPYclaw\.tmp\dsh-compat\home"

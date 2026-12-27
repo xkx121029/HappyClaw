@@ -39,7 +39,7 @@ class _StubServer:
 
 
 def _build_app() -> FastAPI:
-    happyclaw_home = Path.home() / ".octop"
+    happyclaw_home = Path.home() / ".happyclaw"
     server = _StubServer(_StubServices(_StubPaths(happyclaw_home / "agents")))
 
     app = FastAPI()

@@ -24,9 +24,9 @@ impl PathLayout {
         PathLayout { root: root.into() }
     }
 
-    /// `HAPPYCLAW_HOME`, then the legacy `OCTOP_HOME`, then `~/.happyclaw`.
+    /// `HAPPYCLAW_HOME`, then the legacy `HAPPYCLAW_HOME`, then `~/.happyclaw`.
     pub fn from_env() -> Self {
-        let raw = first_non_empty(&["HAPPYCLAW_HOME", "OCTOP_HOME"]);
+        let raw = first_non_empty(&["HAPPYCLAW_HOME", "HAPPYCLAW_HOME"]);
         match raw {
             Some(value) => PathLayout::new(expand_user(&value)),
             None => PathLayout::new(user_home().join(DEFAULT_HOME_DIR)),

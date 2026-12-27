@@ -39,25 +39,11 @@ def _desktop_smoke_import(dockerfile: str) -> bool:
     )
 
 
-def test_fnos_source_dockerfile_installs_knowledge_extras() -> None:
-    """The manual FnOS source image must bake the same knowledge runtimes.
-
-    Published FnOS Docker packages pull the image built from docker/Dockerfile
-    and do not build this file.
-    """
-    repo = Path(__file__).resolve().parents[2]
-    dockerfile = (repo / "fnos" / "docker" / "Dockerfile").read_text(encoding="utf-8")
-    assert ".[desktop,local-embedding,knowledge-ocr]" in dockerfile
-    assert _desktop_smoke_import(dockerfile)
-    assert "bake-desktop.sh" in dockerfile
-
-
 def test_variant_is_validated_and_compiler_is_purged_in_the_install_layer() -> None:
     """A typo must not silently build the full image, and gcc must not stay in it."""
     repo = Path(__file__).resolve().parents[2]
     for rel, install_marker in (
         ("docker/Dockerfile", "uv sync "),
-        ("fnos/docker/Dockerfile", "uv pip install "),
     ):
         text = (repo / rel).read_text(encoding="utf-8")
         assert "HAPPYCLAW_IMAGE_VARIANT must be full or lite" in text
@@ -100,7 +86,7 @@ def test_images_bake_desktop_without_starting_or_downloading_laya() -> None:
     assert "firefox-esr" in bake
     assert "chromium-browser" in install
     assert 'if [ "$NO_START" = 1 ]' in install
-    for rel in ("docker/Dockerfile", "fnos/docker/Dockerfile"):
+    for rel in ("docker/Dockerfile",):
         text = (repo / rel).read_text(encoding="utf-8")
         assert "bake-desktop.sh" in text
         assert "playwright install" not in text

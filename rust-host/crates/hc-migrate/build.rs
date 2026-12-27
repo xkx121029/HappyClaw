@@ -1,7 +1,7 @@
 //! Generates the embedded migration table from the mirrored SQL files.
 //!
 //! The files under `data/migrations/` are byte-identical copies of
-//! `Octop/src/happyclaw/infra/db/migrations/*.sql`; this build script records
+//! `HappyClaw/src/happyclaw/infra/db/migrations/*.sql`; this build script records
 //! each file's sha256 so `hc doctor` (and the parity test) can prove the mirror
 //! did not drift from the Python source of truth.
 

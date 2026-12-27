@@ -259,7 +259,7 @@ do not collapse host abs before calling BackendWorkspace.
 自动压缩与 `/compact` 把被挤出的原文写到
 ``{artifacts_root}/conversation_history/{session_id}.md``。本地
 ``local_shell`` / ``filesystem`` 经 harness ``MountedCompositeBackend`` 把
-``artifacts_root`` 收到工作区（HappyClaw：``.octop/conversation_history/``）。
+``artifacts_root`` 收到工作区（HappyClaw：``.happyclaw/conversation_history/``）。
 ``docker`` / ``opensandbox`` / COS 等**没有**这层 wrap：offload 可能落到
 容器内 ``/conversation_history/``。自动压缩在写失败时仍继续摘要
 （``file_path=None``）；``/compact`` 写失败则整次失败，不改对话状态。
@@ -274,7 +274,7 @@ Harness 侧只认调用方传入的 ``workspace_dir``；Docker 默认把它镜�
     "type": "docker",
     "image": "python:3.12-slim",
     "sandbox_scope": "agent",
-    "sandbox_prefix": "octop_sandbox",
+    "sandbox_prefix": "happyclaw_sandbox",
     "allow_network": false,
     "memory": "512m"
   }
@@ -286,7 +286,7 @@ Harness 侧只认调用方传入的 ``workspace_dir``；Docker 默认把它镜�
 | 字段 | 说明 |
 |------|------|
 | `sandbox_scope` | `agent`（默认）/ `user` / `fixed` |
-| `sandbox_prefix` | 容器名前缀；HappyClaw 默认注入 `octop_sandbox`；库默认 `sandbox` |
+| `sandbox_prefix` | 容器名前缀；HappyClaw 默认注入 `happyclaw_sandbox`；库默认 `sandbox` |
 | `sandbox_id` | `fixed` 必填 |
 | `username` | `user` 用；缺省时 HappyClaw 注入专家所有者用户名 |
 | `previewable` | 仅影响 Admin「我的存储」浏览按钮；默认仅 `fixed` 为 true。专家工作区始终可预览 |
@@ -294,7 +294,7 @@ Harness 侧只认调用方传入的 ``workspace_dir``；Docker 默认把它镜�
 
 容器命名：
 
-- `agent` → `{prefix}_agent_{agentId}`（如 `octop_sandbox_agent_ZE6GR2`）
+- `agent` → `{prefix}_agent_{agentId}`（如 `happyclaw_sandbox_agent_ZE6GR2`）
 - `user` → `{prefix}_{username}`（同用户多专家共用一沙箱）
 - `fixed` → `sandbox_id`
 

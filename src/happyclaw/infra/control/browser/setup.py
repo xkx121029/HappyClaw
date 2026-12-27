@@ -49,15 +49,15 @@ def _temp_scope_token(uid: int | None = None) -> str:
 def _runtime_dir_for_uid(uid: int | None = None) -> Path:
     token = _temp_scope_token(uid)
     if _is_linux():
-        return Path(f"/tmp/runtime-octop-browser-{token}")
-    return Path(tempfile.gettempdir()) / f"runtime-octop-browser-{token}"
+        return Path(f"/tmp/runtime-happyclaw-browser-{token}")
+    return Path(tempfile.gettempdir()) / f"runtime-happyclaw-browser-{token}"
 
 
 def _relocated_profiles_root_for_uid(uid: int | None = None) -> Path:
     token = _temp_scope_token(uid)
     if _is_linux():
-        return Path(f"/tmp/octop-browser-profiles-{token}")
-    return Path(tempfile.gettempdir()) / f"octop-browser-profiles-{token}"
+        return Path(f"/tmp/happyclaw-browser-profiles-{token}")
+    return Path(tempfile.gettempdir()) / f"happyclaw-browser-profiles-{token}"
 
 
 def ensure_chrome_runtime_env() -> Path:
@@ -215,7 +215,7 @@ def ensure_profile_writable(profile_dir: Path) -> Path:
 
     Does not chmod/chown existing trees (that previously broke ``/`` and
     ``/tmp``). Strategy: probe → recreate empty → relocate under
-    ``/tmp/octop-browser-profiles-<uid>``.
+    ``/tmp/happyclaw-browser-profiles-<uid>``.
 
     Profiles under ``/root/...`` are relocated proactively: host security
     agents (e.g. YunJing) often allow Python writes but deny the Chrome

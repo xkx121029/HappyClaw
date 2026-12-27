@@ -14,7 +14,7 @@ from happyclaw.infra.utils.paths import PathLayout
 
 
 def test_legacy_config_without_database_uses_paths_db(tmp_path: Path):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 9000}))
     paths = PathLayout(root)
@@ -25,7 +25,7 @@ def test_legacy_config_without_database_uses_paths_db(tmp_path: Path):
 
 
 def test_single_user_never_defers_when_sqlite_file_missing(tmp_path: Path):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 8088}))
     paths = PathLayout(root)
@@ -34,7 +34,7 @@ def test_single_user_never_defers_when_sqlite_file_missing(tmp_path: Path):
 
 
 def test_should_not_defer_when_sqlite_exists(tmp_path: Path):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 8088}))
     (root / "happyclaw.db").write_bytes(b"")
@@ -44,7 +44,7 @@ def test_should_not_defer_when_sqlite_exists(tmp_path: Path):
 
 
 def test_should_not_defer_when_database_env_set(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 8088}))
     monkeypatch.setenv("HAPPYCLAW_DATABASE_SQLITE_PATH", str(root / "env.db"))
@@ -54,7 +54,7 @@ def test_should_not_defer_when_database_env_set(tmp_path: Path, monkeypatch: pyt
 
 
 def test_should_not_defer_postgresql(tmp_path: Path):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(
         json.dumps(
@@ -78,7 +78,7 @@ def test_sqlite_probe_does_not_create_missing_file(tmp_path: Path):
     from happyclaw.config import DatabaseConfig
     from happyclaw.infra.db.probe import probe_database
 
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     paths = PathLayout(root)
     target = root / "data" / "fresh.db"
@@ -92,7 +92,7 @@ def test_sqlite_probe_does_not_create_missing_file(tmp_path: Path):
 
 
 def test_config_with_database_section_uses_sqlite_path(tmp_path: Path):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(
         json.dumps({"database": {"driver": "sqlite", "sqlite_path": "data/app.db"}})
@@ -105,7 +105,7 @@ def test_config_with_database_section_uses_sqlite_path(tmp_path: Path):
 
 
 def test_env_sqlite_path_without_database_section(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 8088}))
     monkeypatch.setenv("HAPPYCLAW_DATABASE_SQLITE_PATH", "/tmp/custom-happyclaw.db")
@@ -133,7 +133,7 @@ def test_postgresql_returns_postgres_pool(tmp_path: Path, monkeypatch: pytest.Mo
 
     monkeypatch.setattr(factory_mod, "PostgresPool", FakePool)
 
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(
         json.dumps(
@@ -159,7 +159,7 @@ def test_corrupt_sqlite_file_raises_localized_error(tmp_path: Path):
     """A damaged DB must not escape as a raw ``sqlite3.DatabaseError`` traceback."""
     from happyclaw.infra.errors import ErrorCode, HappyClawError
 
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 8088}))
     db_path = root / "happyclaw.db"
@@ -183,7 +183,7 @@ def test_unopenable_sqlite_file_is_not_reported_as_corruption(
     from happyclaw.infra.db import factory as factory_mod
     from happyclaw.infra.errors import ErrorCode, HappyClawError
 
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     root.mkdir()
     (root / "config.json").write_text(json.dumps({"port": 8088}))
     paths = PathLayout(root)

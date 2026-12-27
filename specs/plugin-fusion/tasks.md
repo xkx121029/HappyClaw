@@ -10,11 +10,11 @@
 - [x] 证据：`tests/unit/plugins/test_backend_scope.py` 16 passed（含缓存/无 DB 读约束）
 
 ## P2 融合装配
-- [x] T2.1 `harness_config.py` 按解析模式裁剪 Octop / DSH 装配
+- [x] T2.1 `harness_config.py` 按解析模式裁剪 HappyClaw / DSH 装配
 - [x] T2.2 `compat_structured_tools(allowed_plugin_ids=...)` 按专家/对话过滤
 - [x] T2.3 专家配置 `plugins["dsh:<native>"]` 默认启用、禁用生效
 - [x] T2.4 `/api/dsh-compat/status` 增加 `mode/source/allowed_plugins/toolchain`
-- [x] T2.5 工具冲突策略统一（Octop 优先，DSH 记 `SKIP_NAME_CONFLICT`）
+- [x] T2.5 工具冲突策略统一（HappyClaw 优先，DSH 记 `SKIP_NAME_CONFLICT`）
 - [x] 证据：`tests/unit/dsh_compat/test_fusion_filter.py` 6 passed；`tests/unit/dsh_compat` 52 passed
 
 ## P3 工具链

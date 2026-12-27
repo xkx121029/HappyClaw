@@ -19,7 +19,7 @@ from happyclaw.infra.utils.paths import PathLayout
 
 @pytest.fixture
 def services(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path / ".octop"))
+    monkeypatch.setenv("HAPPYCLAW_HOME", str(tmp_path / ".happyclaw"))
     paths = PathLayout.from_env()
     paths.ensure_root()
     db = SqlitePool(paths.db)

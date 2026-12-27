@@ -470,7 +470,7 @@ class AgentHarnessConfigMixin(AgentManagerBase):
 
         from happyclaw.infra.agents.plugins.backend_scope import (  # noqa: PLC0415
             backend_includes_dsh,
-            backend_includes_octop,
+            backend_includes_happyclaw,
             normalize_backend,
             resolve_backend,
         )
@@ -478,7 +478,7 @@ class AgentHarnessConfigMixin(AgentManagerBase):
         plugin_mode = normalize_backend(plugin_backend) or resolve_backend(
             self._repos.settings_repo, agent_id=row.agent_id, allow_db=False
         ).mode
-        include_octop = backend_includes_octop(plugin_mode)
+        include_happyclaw = backend_includes_happyclaw(plugin_mode)
         include_dsh = backend_includes_dsh(plugin_mode)
         raw = cfg.get("workspace_dir")
         stored = self._repos.agent_repo.get(row.agent_id) is not None
@@ -489,7 +489,7 @@ class AgentHarnessConfigMixin(AgentManagerBase):
             cfg["workspace_dir"] = str(workspace_override)
             workspace_dir.mkdir(parents=True, exist_ok=True)
         elif isinstance(raw, str) and raw.strip() and stored:
-            # Host mkdir may remap an unwritable leftover (e.g. /root/.octop/…)
+            # Host mkdir may remap an unwritable leftover (e.g. /root/.happyclaw/…)
             # and persist the new path; re-read so harness gets that string.
             workspace_dir = self.resolve_workspace_dir(row.agent_id)
             persisted = self.get_config(row.agent_id)
@@ -554,7 +554,7 @@ class AgentHarnessConfigMixin(AgentManagerBase):
         agent_plugins_map = agent_plugins if isinstance(agent_plugins, dict) else {}
         effective_plugins = dict(global_plugins)
         plugin_tools: list[Any] = []
-        if include_octop and not team_host:
+        if include_happyclaw and not team_host:
             for plugin in PluginRegistry().list_plugins():
                 if not agent_plugin_enabled(agent_plugins_map, plugin.manifest.id):
                     effective_plugins[plugin.manifest.id] = False
@@ -568,7 +568,7 @@ class AgentHarnessConfigMixin(AgentManagerBase):
                 global_plugins=effective_plugins,
             )
         else:
-            # ``dsh`` mode (or a team host) must not mount Octop plugin tools or
+            # ``dsh`` mode (or a team host) must not mount HappyClaw plugin tools or
             # middleware; disabling them in the map is enough for both builders.
             for plugin in PluginRegistry().list_plugins():
                 effective_plugins[plugin.manifest.id] = False

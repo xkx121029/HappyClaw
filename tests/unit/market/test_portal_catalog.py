@@ -181,7 +181,7 @@ def test_install_portal_expert_keeps_custom_archive_url(
 def test_market_remote_origin_overrides_object_origin(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HAPPYCLAW_MARKET_REMOTE_ORIGIN", "files.example.com/ignored")
     assert market_http.remote_base() == "https://files.example.com"
-    archive = "https://files.example.com/octop/market/plugins/weather/0.1.0/weather-0.1.0.zip"
+    archive = "https://files.example.com/happyclaw/market/plugins/weather/0.1.0/weather-0.1.0.zip"
     assert market_http.is_market_archive_url(archive)
     public = archive.replace("files.example.com", "evil.example.com")
     assert not market_http.is_market_archive_url(public)
@@ -191,11 +191,11 @@ def test_market_remote_origin_keeps_explicit_port(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("HAPPYCLAW_MARKET_REMOTE_ORIGIN", "http://127.0.0.1:9000/")
     assert market_http.remote_base() == "http://127.0.0.1:9000"
     assert market_http.is_market_archive_url(
-        "http://127.0.0.1:9000/octop/market/experts/ops/1.0.0/ops-1.0.0.zip"
+        "http://127.0.0.1:9000/happyclaw/market/experts/ops/1.0.0/ops-1.0.0.zip"
     )
     assert market_http.is_market_archive_url("http://127.0.0.1:9000/api/packages/ops.zip?token=1")
     assert not market_http.is_market_archive_url(
-        "http://127.0.0.1/octop/market/experts/ops/1.0.0/ops-1.0.0.zip"
+        "http://127.0.0.1/happyclaw/market/experts/ops/1.0.0/ops-1.0.0.zip"
     )
     assert not market_http.is_market_archive_url("http://files.example/api/packages/ops.zip")
 
@@ -290,8 +290,8 @@ def test_unparsable_url_is_a_catalog_failure_not_a_crash(monkeypatch: pytest.Mon
     monkeypatch.setattr(market_http, "urlopen", boom)
     with pytest.raises(PortalMarketError, match="invalid url"):
         market_http.fetch_bytes("market.internal:9000/api/market/plugins", limit=64)
-def test_legacy_octop_env_still_works(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Deployments that still export OCTOP_* keep working through the alias."""
+def test_legacy_happyclaw_env_still_works(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deployments that still export HAPPYCLAW_* keep working through the alias."""
     monkeypatch.delenv("HAPPYCLAW_PORTAL_ORIGIN", raising=False)
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://legacy.example.com")
+    monkeypatch.setenv("HAPPYCLAW_PORTAL_ORIGIN", "https://legacy.example.com")
     assert market_http.portal_base() == "https://legacy.example.com"

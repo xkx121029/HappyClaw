@@ -41,7 +41,7 @@ def _data_dir() -> Path:
     except Exception:
         pass
     base = os.environ.get("USERPROFILE") or os.environ.get("HOME") or "."
-    return Path(base) / ".octop" / "plugin-data" / "bilibili-tool"
+    return Path(base) / ".happyclaw" / "plugin-data" / "bilibili-tool"
 
 
 def _binary() -> str:

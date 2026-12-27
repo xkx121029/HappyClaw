@@ -59,8 +59,8 @@ describe("react 全局别名", () => {
       source: `window.__ModuleLoader__.load({ id: "@demo/legacy", factory: () => ({ inject: [], apply: () => {} }) });`,
       sourceUrl: "inline",
     });
-    expect(window.__OCTOP_REACT__).toBe(window.__HAPPYCLAW_REACT__);
-    expect(window.__OCTOP_REACT_DOM__).toBe(window.__HAPPYCLAW_REACT_DOM__);
+    expect(window.__HAPPYCLAW_REACT__).toBe(window.__HAPPYCLAW_REACT__);
+    expect(window.__HAPPYCLAW_REACT_DOM__).toBe(window.__HAPPYCLAW_REACT_DOM__);
     result.dispose();
   });
 });

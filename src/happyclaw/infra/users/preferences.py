@@ -318,7 +318,7 @@ def merge_sidebar_nav_json(current_raw: str | None, layout: Any | None) -> str:
         data[PREFERENCES_KEY_SIDEBAR_NAV] = sidebar_nav_to_dict(groups, items)
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 def get_onboarding_completed_from_json(raw: str | None) -> bool:
     """True once the user has finished or skipped the dashboard welcome guide."""
     return parse_preferences_json(raw).get(PREFERENCES_KEY_ONBOARDING_COMPLETED) is True
@@ -331,5 +331,5 @@ def merge_onboarding_completed_json(current_raw: str | None, completed: bool) ->
         data.pop(PREFERENCES_KEY_ONBOARDING_COMPLETED, None)
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 PREFERENCES_KEY_ONBOARDING_COMPLETED = "onboarding_completed"

@@ -17,17 +17,17 @@
 #
 # 首次引导（issue #502）：容器不得因弱默认密码重启循环。未设置或不合格
 # 的 HAPPYCLAW_DEFAULT_PASSWORD 不再静默换成随机管理员密码，而是把向导口令
-# 写到数据卷（/data/.octop/happyclaw-login.txt），打开页面走设置向导。
+# 写到数据卷（/data/.happyclaw/happyclaw-login.txt），打开页面走设置向导。
 #
 # 初始化标记（issue #1866）：PostgreSQL 等外部数据库不会在数据卷生成
 # happyclaw.db，仅凭 DB_FILE 判断会在每次重启重复执行 happyclaw init（管理员
 # INSERT 撞 UNIQUE 约束直接崩溃）。happyclaw init 成功后写入
-# /data/.octop/.initialized，重启命中该标记即跳过引导直接启动。
+# /data/.happyclaw/.initialized，重启命中该标记即跳过引导直接启动。
 # =============================================================================
 set -euo pipefail
 
 export HOME="${HOME:-/data}"
-HAPPYCLAW_HOME="${HAPPYCLAW_HOME:-${HOME}/.octop}"
+HAPPYCLAW_HOME="${HAPPYCLAW_HOME:-${HOME}/.happyclaw}"
 export HAPPYCLAW_HOME
 DB_FILE="${HAPPYCLAW_HOME}/happyclaw.db"
 INIT_MARKER="${HAPPYCLAW_HOME}/.initialized"
@@ -172,7 +172,7 @@ happyclaw_warn_small_shm() {
     fi
 }
 
-# 部分 ARM 虚拟机（飞牛在 Parallels 上）会把 CPU 特性报高，OpenBLAS / onnxruntime 随后 SIGILL。
+# 部分 ARM 虚拟机（部分 NAS 在 Parallels 上）会把 CPU 特性报高，OpenBLAS / onnxruntime 随后 SIGILL。
 # 基线 OpenBLAS 对真 ARM 只是少用一点新指令。探测失败只写日志，服务继续启动。
 happyclaw_prepare_arm_runtime() {
     local py log code

@@ -30,12 +30,12 @@ file are left alone). Every running agent inherits those keys:
 - **Local shell** — live process env (including this file) plus the agent's
   workspace `.env` (workspace wins on the same key; `HAPPYCLAW_*` / `HOME` / `USER`
   cannot be overridden from `.env`). New agents store that file at
-  `{workspace}/.octop/.env`; existing agents keep `{workspace}/.env` when
+  `{workspace}/.happyclaw/.env`; existing agents keep `{workspace}/.env` when
   their stored internal system-files prefix uses the legacy layout. Remote
   object-store workspaces are not read from the host path — HappyClaw/harness
   also reads `.env` through the agent backend on each execute. HappyClaw also
-  injects `HAPPYCLAW_AGENT_ID`, `HAPPYCLAW_AUTH_DIR` (under `{workspace}/.octop/auth`
-  for new agents; legacy agents keep `{workspace}/.octop-auth`),
+  injects `HAPPYCLAW_AGENT_ID`, `HAPPYCLAW_AUTH_DIR` (under `{workspace}/.happyclaw/auth`
+  for new agents; legacy agents keep `{workspace}/.happyclaw-auth`),
   and `HAPPYCLAW_HOME` into shell/sandbox env.
 - **Docker sandbox** — re-reads `~/.happyclaw/env` on execute, plus workspace `.env`
   and a minimal `PATH` (not the full host environment). Admin `PATH`/`HOME`
@@ -46,7 +46,7 @@ file are left alone). Every running agent inherits those keys:
   effect on the next execute without reload.
 
 Per-agent secrets belong in `{workspace}/.env` or, for new agents,
-`{workspace}/.octop/.env` (also writable via the `write_env_file` tool).
+`{workspace}/.happyclaw/.env` (also writable via the `write_env_file` tool).
 That file is excluded from published-expert snapshots.
 
 The root can be overridden with `HAPPYCLAW_HOME` (absolute path). Most
@@ -230,7 +230,7 @@ content migration in this release — pick the driver at install time.
 Control-plane `database` and agent memory are separate layers. Defaults:
 
 - Control plane SQLite → agent memory stays `{workspace}/memory.sqlite`
-  (or `{workspace}/.octop/memory.sqlite` for new agents).
+  (or `{workspace}/.happyclaw/memory.sqlite` for new agents).
 - Control plane PostgreSQL → agent memory **defaults to the same DSN**
   (happyclaw-memory per-agent PG schema `agent_<id>`). Runtime also needs
   ``langgraph-checkpoint-postgres`` (pulled in via

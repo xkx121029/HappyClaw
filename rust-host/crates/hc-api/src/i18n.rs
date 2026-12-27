@@ -1,5 +1,5 @@
 //! Embedded i18n bundles (`data/i18n/*.json`, byte-identical mirrors of
-//! `Octop/src/happyclaw/i18n/*.json`).
+//! `HappyClaw/src/happyclaw/i18n/*.json`).
 //!
 //! Only lookup is implemented: dot-path resolution with an `en` fallback, exactly
 //! like `i18n/loader.py::lookup`. Python's `tr()` also formats `{name}`

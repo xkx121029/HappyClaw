@@ -76,7 +76,7 @@ fn workspace_dir(state: &AppState, row: &AgentRow) -> PathBuf {
     })
 }
 
-/// The local subset of Python's `.octop/manifest.json` that the dashboard's
+/// The local subset of Python's `.happyclaw/manifest.json` that the dashboard's
 /// empty-chat screen consumes: welcome copy, quick cards and cron examples.
 /// These are seeded from the expert catalog at agent creation; reading them
 /// from the same home keeps both hosts in sync (no hard-coded duplicate data).
@@ -89,7 +89,7 @@ pub(crate) struct ManifestCopy {
 
 pub(crate) fn read_manifest_copy(state: &AppState, row: &AgentRow) -> ManifestCopy {
     let path = workspace_dir(state, row)
-        .join(".octop")
+        .join(".happyclaw")
         .join("manifest.json");
     let raw = match std::fs::read_to_string(&path) {
         Ok(raw) => raw,
@@ -276,7 +276,7 @@ mod tests {
             .root()
             .join("agents")
             .join(&agent.agent_id)
-            .join(".octop");
+            .join(".happyclaw");
         std::fs::create_dir_all(&dir).expect("mkdir manifest dir");
         std::fs::write(
             dir.join("manifest.json"),

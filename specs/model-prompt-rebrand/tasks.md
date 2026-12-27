@@ -19,7 +19,7 @@
 - [x] `.../skills/cvm-ai-doctor/scripts/README.md`：1 处。
 - [x] `.../skills/cvm-ai-doctor/references/skill-collaboration-tencentcloud.md`：1 处。
 - [x] `.../skills/cvm-ai-doctor/references/cluster-quick-check.md`：1 处。
-- [x] 保留 `.octop/skills`、`happyclaw-<uid>`、`systemctl status happyclaw`、域名。
+- [x] 保留 `.happyclaw/skills`、`happyclaw-<uid>`、`systemctl status happyclaw`、域名。
 
 ## T4 工具结果文本与测试断言
 

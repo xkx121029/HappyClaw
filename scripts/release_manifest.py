@@ -62,7 +62,6 @@ PLATFORM_ALIASES = {
     "darwin": "macos",
     "osx": "macos",
     "linux": "linux",
-    "fnos": "fnos",
     "android": "android",
     "ios": "ios",
 }
@@ -131,8 +130,6 @@ def _infer_artifact(path: Path) -> tuple[str, str, str]:
         suffix = lowered
         if suffix.endswith((".exe", ".msi", ".dmg", ".appimage", ".deb", ".rpm")):
             kind = "installer"
-        elif suffix.endswith(".fpk"):
-            kind = "native"
         elif suffix.endswith(".apk"):
             kind = "apk"
         elif suffix.endswith((".zip", ".tar.gz", ".tgz", ".tar")):
@@ -143,7 +140,7 @@ def _infer_artifact(path: Path) -> tuple[str, str, str]:
     if platform is None:
         raise ArtifactError(
             f"{name}: cannot infer platform; include a token such as "
-            "windows / macos / linux / fnos / android in the filename"
+            "windows / macos / linux / android in the filename"
         )
     if arch is None:
         raise ArtifactError(

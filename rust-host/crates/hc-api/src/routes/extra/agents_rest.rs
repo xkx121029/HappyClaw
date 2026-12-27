@@ -321,8 +321,8 @@ fn mutable_rel(requested: &str) -> Result<String, ApiError> {
     }
     if posix == PROTECTED_PREFIX
         || posix.starts_with(&format!("{PROTECTED_PREFIX}/"))
-        || posix == format!(".octop/{PROTECTED_PREFIX}")
-        || posix.starts_with(&format!(".octop/{PROTECTED_PREFIX}/"))
+        || posix == format!(".happyclaw/{PROTECTED_PREFIX}")
+        || posix.starts_with(&format!(".happyclaw/{PROTECTED_PREFIX}/"))
     {
         return Err(forbidden(format!(
             "cannot modify {PROTECTED_PREFIX:?} paths"
@@ -605,7 +605,7 @@ pub async fn yuanbao_bot_poll(
 // ── cron（cron.py）──────────────────────────────────────────────────────────
 
 /// `GET /api/agents/{agent_id}/cron/examples`（`cron.py::cron_examples`）。
-/// 与 `GET …/chat/welcome` 同源：从工作区 `.octop/manifest.json` 读
+/// 与 `GET …/chat/welcome` 同源：从工作区 `.happyclaw/manifest.json` 读
 /// `task_examples`；清单不存在时回 `null`，与 Python 的无示例口径一致。
 pub async fn cron_examples(
     State(state): State<AppState>,

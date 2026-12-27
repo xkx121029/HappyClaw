@@ -16,7 +16,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$HappyClawHome     = if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { Join-Path $HOME ".octop" }
+$HappyClawHome     = if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { Join-Path $HOME ".happyclaw" }
 $HappyClawVenv     = Join-Path $HappyClawHome "venv"
 $HappyClawBin      = Join-Path $HappyClawHome "bin"
 $PythonVersion = "3.12"
@@ -309,7 +309,7 @@ New-Item -ItemType Directory -Path $HappyClawBin -Force | Out-Null
 $wrapperPs1 = Join-Path $HappyClawBin "happyclaw.ps1"
 @'
 $ErrorActionPreference = "Stop"
-$HappyClawHome = if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { Join-Path $HOME ".octop" }
+$HappyClawHome = if ($env:HAPPYCLAW_HOME) { $env:HAPPYCLAW_HOME } else { Join-Path $HOME ".happyclaw" }
 $RealBin = Join-Path $HappyClawHome "venv\Scripts\happyclaw.exe"
 if (-not (Test-Path $RealBin)) {
     Write-Error "HappyClaw environment not found at $HappyClawHome\venv"
@@ -322,7 +322,7 @@ $cmdWrapper = Join-Path $HappyClawBin "happyclaw.cmd"
 @'
 @echo off
 set "HAPPYCLAW_HOME=%HAPPYCLAW_HOME%"
-if "%HAPPYCLAW_HOME%"=="" set "HAPPYCLAW_HOME=%USERPROFILE%\.octop"
+if "%HAPPYCLAW_HOME%"=="" set "HAPPYCLAW_HOME=%USERPROFILE%\.happyclaw"
 set "REAL_BIN=%HAPPYCLAW_HOME%\venv\Scripts\happyclaw.exe"
 if not exist "%REAL_BIN%" (
     echo Error: HappyClaw environment not found at %HAPPYCLAW_HOME%\venv >&2

@@ -43,8 +43,8 @@ _SYSTEM_ENTRIES = frozenset(
         "IDENTITY.md",
         "MEMORY.md",
         "USER.md",
-        ".octop",
-        ".octop-auth",
+        ".happyclaw",
+        ".happyclaw-auth",
         "skills",
         "sessions",
         "conversation_history",
@@ -264,7 +264,7 @@ def _classify(path: Path, *, home: Path, agent_id: str) -> str:
     normalized = _norm(path)
     if normalized == _norm(home / "agents" / agent_id):
         return "default"
-    if ".octop/workspaces/" in _posix(normalized):
+    if ".happyclaw/workspaces/" in _posix(normalized):
         return "scoped"
     return "explicit"
 
@@ -643,7 +643,7 @@ def _copy_tree(source: Path, target: Path, report: UpgradeReport) -> None:
         if not path.is_file():
             continue
         rel = path.relative_to(source)
-        if rel.parts and rel.parts[0] in {".octop", ".octop-auth"}:
+        if rel.parts and rel.parts[0] in {".happyclaw", ".happyclaw-auth"}:
             continue
         dest = target / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

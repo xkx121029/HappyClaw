@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from happyclaw.i18n import tr
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 from happyclaw.infra.agents.security.hitl_session import HitlSessionPolicy, ephemeral_hitl_policy
 from happyclaw.infra.cron.task_type import CronTaskType, normalize_cron_task_type
 from happyclaw.infra.errors import ErrorCode, HappyClawError
@@ -398,7 +398,7 @@ __all__ = [
     "command_from_row", "cron_hitl_scope", "stamp_managed_allow_all",
 ]
 
-# Ported from Octop v1.0.3
+# Ported from HappyClaw v1.0.3
 def cron_hitl_scope(manager: Any, thread_id: str, command: CronDeliveryCommand) -> Any:
     """Cover one scheduled run with the job's own approval choice.
 

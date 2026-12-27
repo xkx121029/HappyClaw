@@ -20,8 +20,8 @@ from happyclaw.infra.backend.tree_listing import is_listing_self
 # Keep in step with ``SKIP_SEGMENTS`` in ``dashboard/src/pages/Chat/utils/fileMention.ts``.
 MENTION_SKIP_DIRS = frozenset(
     {
-        ".octop",
-        ".octop-auth",
+        ".happyclaw",
+        ".happyclaw-auth",
         "_builtin_skills",
         "node_modules",
         ".git",

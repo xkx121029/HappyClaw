@@ -1,4 +1,4 @@
-"""Unit tests for local/Docker Octop discovery and the migration engine."""
+"""Unit tests for local/Docker HappyClaw discovery and the migration engine."""
 
 from __future__ import annotations
 
@@ -10,29 +10,29 @@ import pytest
 
 from happyclaw.infra.db.migrate import run_migrations
 from happyclaw.infra.db.pool import SqlitePool
-from happyclaw.infra.migration import octop_transfer as transfer
+from happyclaw.infra.migration import happyclaw_transfer as transfer
 
 
 @pytest.fixture(autouse=True)
 def _isolate_scan_roots(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Never let tests discover the developer's real ``~/.octop``."""
+    """Never let tests discover the developer's real ``~/.happyclaw``."""
     monkeypatch.setattr(transfer, "default_local_candidates", lambda: [])
 
 
-def _make_octop_home(
+def _make_happyclaw_home(
     tmp_path: Path,
     *,
-    name: str = ".octop",
+    name: str = ".happyclaw",
     agent_id: str = "main",
     agent_name: str = "Octo Expert",
     threads: int = 2,
     messages_per_thread: int = 2,
     provider: str = "octo-provider",
 ) -> Path:
-    """Create an Octop-shaped home: octop.db + config.json + asset files."""
+    """Create an HappyClaw-shaped home: happyclaw.db + config.json + asset files."""
     home = tmp_path / name
     home.mkdir(parents=True, exist_ok=True)
-    pool = SqlitePool(home / "octop.db")
+    pool = SqlitePool(home / "happyclaw.db")
     run_migrations(pool)
     workspace = str(home / "agents" / agent_id)
     with pool.transaction() as conn:
@@ -78,14 +78,14 @@ def _make_octop_home(
     pool.close()
     agent_dir = home / "agents" / agent_id
     agent_dir.mkdir(parents=True, exist_ok=True)
-    (agent_dir / "SOUL.md").write_text("octop soul", encoding="utf-8")
+    (agent_dir / "SOUL.md").write_text("happyclaw soul", encoding="utf-8")
     (home / "knowledge").mkdir(exist_ok=True)
-    (home / "knowledge" / "doc.md").write_text("octop knowledge", encoding="utf-8")
+    (home / "knowledge" / "doc.md").write_text("happyclaw knowledge", encoding="utf-8")
     (home / "config.json").write_text(
         json.dumps(
             {
                 "port": 8088,
-                "database": {"driver": "sqlite", "sqlite_path": "octop.db"},
+                "database": {"driver": "sqlite", "sqlite_path": "happyclaw.db"},
             }
         ),
         encoding="utf-8",
@@ -115,19 +115,19 @@ def _make_target_home(tmp_path: Path, name: str = "target-happyclaw") -> Path:
     return home
 
 
-def test_scan_local_sources_reads_stats_and_ignores_non_octop(
+def test_scan_local_sources_reads_stats_and_ignores_non_happyclaw(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    octop_home = _make_octop_home(tmp_path)
+    happyclaw_home = _make_happyclaw_home(tmp_path)
     plain = tmp_path / "plain-dir"
     plain.mkdir()
-    (plain / "readme.txt").write_text("not octop", encoding="utf-8")
+    (plain / "readme.txt").write_text("not happyclaw", encoding="utf-8")
     target = _make_target_home(tmp_path)
-    monkeypatch.setattr(transfer, "default_local_candidates", lambda: [octop_home])
+    monkeypatch.setattr(transfer, "default_local_candidates", lambda: [happyclaw_home])
 
     sources = transfer.scan_local_sources(target, extra_paths=[plain, target])
 
-    assert [source.home for source in sources] == [str(octop_home.resolve())]
+    assert [source.home for source in sources] == [str(happyclaw_home.resolve())]
     source = sources[0]
     assert source.kind == "local"
     assert source.readable is True
@@ -143,21 +143,21 @@ def test_scan_local_sources_reads_stats_and_ignores_non_octop(
     assert source.size_bytes > 0
 
 
-def test_scan_octop_sources_registry_and_detail(
+def test_scan_happyclaw_sources_registry_and_detail(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    octop_home = _make_octop_home(tmp_path)
+    happyclaw_home = _make_happyclaw_home(tmp_path)
     target = _make_target_home(tmp_path)
-    monkeypatch.setattr(transfer, "default_local_candidates", lambda: [octop_home])
+    monkeypatch.setattr(transfer, "default_local_candidates", lambda: [happyclaw_home])
 
-    result = transfer.scan_octop_sources(target_home=target, include_docker=False)
+    result = transfer.scan_happyclaw_sources(target_home=target, include_docker=False)
 
     assert len(result["sources"]) == 1
     assert result["warnings"] == []
     source_id = result["sources"][0]["id"]
     assert result["target"]["home"] == str(target.resolve())
     assert result["target"]["agents"] == 1
-    resolved = transfer.resolve_octop_source(source_id, target_home=target)
+    resolved = transfer.resolve_happyclaw_source(source_id, target_home=target)
     assert resolved is not None
     detail = transfer.build_source_detail(resolved, target_home=target)
     assert detail["replaces_target"] is True
@@ -168,8 +168,8 @@ def test_scan_octop_sources_registry_and_detail(
 def _fake_docker_inspect(
     *,
     cid: str = "abc123def456",
-    name: str = "octop-1",
-    image: str = "octop:latest",
+    name: str = "happyclaw-1",
+    image: str = "happyclaw:latest",
     mounts: list[dict[str, str]] | None = None,
     env: list[str] | None = None,
 ) -> str:
@@ -179,7 +179,7 @@ def _fake_docker_inspect(
             "Name": f"/{name}",
             "Config": {
                 "Image": image,
-                "Env": env or ["HOME=/data", "OCTOP_HOME=/data/.octop"],
+                "Env": env or ["HOME=/data", "HAPPYCLAW_HOME=/data/.happyclaw"],
                 "Labels": {},
             },
             "State": {"Status": "running"},
@@ -189,10 +189,10 @@ def _fake_docker_inspect(
     return json.dumps(payload)
 
 
-def test_docker_scan_detects_bind_mounted_octop_container(
+def test_docker_scan_detects_bind_mounted_happyclaw_container(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    host_home = _make_octop_home(tmp_path, name="octop-data")
+    host_home = _make_happyclaw_home(tmp_path, name="happyclaw-data")
     target = _make_target_home(tmp_path)
     workdir = tmp_path / "work"
     workdir.mkdir()
@@ -210,7 +210,7 @@ def test_docker_scan_detects_bind_mounted_octop_container(
                         {
                             "Type": "bind",
                             "Source": str(host_home),
-                            "Destination": "/data/.octop",
+                            "Destination": "/data/.happyclaw",
                             "Name": "",
                         }
                     ]
@@ -228,11 +228,11 @@ def test_docker_scan_detects_bind_mounted_octop_container(
     source = sources[0]
     assert source.kind == "docker"
     assert source.home == str(host_home.resolve())
-    assert source.data_dir == "/data/.octop"
+    assert source.data_dir == "/data/.happyclaw"
     assert source.container == {
         "id": "abc123def456",
-        "name": "octop-1",
-        "image": "octop:latest",
+        "name": "happyclaw-1",
+        "image": "happyclaw:latest",
         "status": "running",
     }
     assert source.stats["agents"] == 1
@@ -244,7 +244,7 @@ def test_docker_scan_detects_bind_mounted_octop_container(
 def test_docker_scan_probes_named_volume_with_docker_cp(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    host_fixture = _make_octop_home(tmp_path, name="volume-fixture")
+    host_fixture = _make_happyclaw_home(tmp_path, name="volume-fixture")
     target = _make_target_home(tmp_path)
     workdir = tmp_path / "work"
     workdir.mkdir()
@@ -259,9 +259,9 @@ def test_docker_scan_probes_named_volume_with_docker_cp(
                     mounts=[
                         {
                             "Type": "volume",
-                            "Name": "octop-data",
-                            "Source": "/var/lib/docker/volumes/octop-data/_data",
-                            "Destination": "/data/.octop",
+                            "Name": "happyclaw-data",
+                            "Source": "/var/lib/docker/volumes/happyclaw-data/_data",
+                            "Destination": "/data/.happyclaw",
                         }
                     ]
                 ),
@@ -270,7 +270,7 @@ def test_docker_scan_probes_named_volume_with_docker_cp(
         if args[0] == "volume":
             return transfer._DockerResult(1, "", "no such volume")
         if args[0] == "cp":
-            # "abc123def456:/data/.octop/<name>" -> <dest>
+            # "abc123def456:/data/.happyclaw/<name>" -> <dest>
             container_path = args[1].split(":", 1)[1]
             name = container_path.rsplit("/", 1)[-1]
             src = host_fixture / name
@@ -291,7 +291,7 @@ def test_docker_scan_probes_named_volume_with_docker_cp(
     source = sources[0]
     assert source.kind == "docker"
     assert source.home == ""
-    assert source.data_dir == "/data/.octop"
+    assert source.data_dir == "/data/.happyclaw"
     assert source.stats["agents"] == 1
     assert source.agents == [{"agent_id": "main", "name": "Octo Expert"}]
 
@@ -315,14 +315,14 @@ def test_docker_scan_reports_unavailable_daemon(
 
 
 def test_migrate_replaces_database_files_and_rewrites_paths(tmp_path: Path) -> None:
-    source_home = _make_octop_home(tmp_path)
+    source_home = _make_happyclaw_home(tmp_path)
     target = _make_target_home(tmp_path)
     source = transfer._build_local_source(source_home, target_home=target)
     assert source is not None
     pool = SqlitePool(target / "happyclaw.db")
     stages: list[str] = []
     try:
-        result = transfer.migrate_octop_source(
+        result = transfer.migrate_happyclaw_source(
             source,
             target_home=target,
             target_db=pool,
@@ -357,8 +357,8 @@ def test_migrate_replaces_database_files_and_rewrites_paths(tmp_path: Path) -> N
             assert str(source_home) not in workspace_dir
             assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
-        assert (target / "agents" / "main" / "SOUL.md").read_text(encoding="utf-8") == "octop soul"
-        assert (target / "knowledge" / "doc.md").read_text(encoding="utf-8") == "octop knowledge"
+        assert (target / "agents" / "main" / "SOUL.md").read_text(encoding="utf-8") == "happyclaw soul"
+        assert (target / "knowledge" / "doc.md").read_text(encoding="utf-8") == "happyclaw knowledge"
 
         backup_dir = Path(result["backup_dir"])
         assert backup_dir.parent == target.resolve() / transfer.BACKUP_ROOT_NAME
@@ -372,23 +372,23 @@ def test_migrate_replaces_database_files_and_rewrites_paths(tmp_path: Path) -> N
         finally:
             backup_conn.close()
         # The source is only read, never modified.
-        assert (source_home / "octop.db").is_file()
+        assert (source_home / "happyclaw.db").is_file()
         assert (source_home / "agents" / "main" / "SOUL.md").is_file()
     finally:
         pool.close()
 
 
 def test_migrate_is_repeatable_and_creates_distinct_backups(tmp_path: Path) -> None:
-    source_home = _make_octop_home(tmp_path)
+    source_home = _make_happyclaw_home(tmp_path)
     target = _make_target_home(tmp_path)
     source = transfer._build_local_source(source_home, target_home=target)
     assert source is not None
     pool = SqlitePool(target / "happyclaw.db")
     try:
-        first = transfer.migrate_octop_source(
+        first = transfer.migrate_happyclaw_source(
             source, target_home=target, target_db=pool, target_db_path=target / "happyclaw.db"
         )
-        second = transfer.migrate_octop_source(
+        second = transfer.migrate_happyclaw_source(
             source, target_home=target, target_db=pool, target_db_path=target / "happyclaw.db"
         )
         assert first["backup_dir"] != second["backup_dir"]
@@ -402,19 +402,19 @@ def test_migrate_is_repeatable_and_creates_distinct_backups(tmp_path: Path) -> N
 
 
 def test_migrate_rejects_same_home_and_postgres_source(tmp_path: Path) -> None:
-    home = _make_octop_home(tmp_path)
+    home = _make_happyclaw_home(tmp_path)
     pool = SqlitePool(tmp_path / "unused.db")
     run_migrations(pool)
     try:
-        same = transfer.OctopSource(
+        same = transfer.HappyClawSource(
             id="local-same",
             kind="local",
             label="same",
             data_dir=str(home),
             home=str(home),
         )
-        with pytest.raises(transfer.OctopMigrationError) as excinfo:
-            transfer.migrate_octop_source(
+        with pytest.raises(transfer.HappyClawMigrationError) as excinfo:
+            transfer.migrate_happyclaw_source(
                 same,
                 target_home=home,
                 target_db=pool,
@@ -422,16 +422,16 @@ def test_migrate_rejects_same_home_and_postgres_source(tmp_path: Path) -> None:
             )
         assert excinfo.value.code == "same_as_target"
 
-        pg = transfer.OctopSource(
+        pg = transfer.HappyClawSource(
             id="local-pg",
             kind="local",
             label="pg",
-            data_dir="/srv/octop",
+            data_dir="/srv/happyclaw",
             home=str(tmp_path / "other"),
             warnings=["postgres_source"],
         )
-        with pytest.raises(transfer.OctopMigrationError) as excinfo:
-            transfer.migrate_octop_source(
+        with pytest.raises(transfer.HappyClawMigrationError) as excinfo:
+            transfer.migrate_happyclaw_source(
                 pg,
                 target_home=tmp_path / "target",
                 target_db=pool,

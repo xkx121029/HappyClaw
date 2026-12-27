@@ -284,7 +284,7 @@ def _backend_mount(workspace: BackendWorkspace) -> tuple[str | None, bool]:
 def _cloud_facing_root(workspace: BackendWorkspace) -> str | None:
     """Virtual folder remote backends use, or ``None`` for a local mount.
 
-    Postgres/S3/COS store the workspace at ``/.octop/workspaces/<id>``. The
+    Postgres/S3/COS store the workspace at ``/.happyclaw/workspaces/<id>``. The
     on-disk ``workspace_dir`` is not a path ``read_file`` can open.
     """
     from happyclaw_harness.backends.workspace import (
@@ -303,7 +303,7 @@ def agent_facing_workspace_path(workspace: BackendWorkspace, path: str) -> str:
 
     Relative keys are joined under the agent-facing workspace root. Absolute
     host paths under the on-disk workspace are remapped the same way. Remote
-    backends use ``/.octop/workspaces/<id>`` instead of the host directory.
+    backends use ``/.happyclaw/workspaces/<id>`` instead of the host directory.
     """
     raw = (path or "").strip().replace("\\", "/")
     facing_root = _cloud_facing_root(workspace)

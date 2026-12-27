@@ -55,8 +55,7 @@
         ],
         "properties": {
           "platform": {
-            "type": "string",
-            "description": "windows, macos, linux, fnos, android, ios or any"
+            "type": "string"
           },
           "arch": {
             "type": "string",

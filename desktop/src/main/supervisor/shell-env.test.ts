@@ -35,11 +35,11 @@ test("resolveHappyClawHome falls back to login shell then ~/.happyclaw", () => {
   assert.equal(resolveHappyClawHome({}, {}, "/home/u"), join("/home/u", ".happyclaw"));
 });
 
-test("resolveHappyClawHome honours the legacy OCTOP_HOME and ~/.octop", () => {
-  assert.equal(resolveHappyClawHome({ OCTOP_HOME: "/legacy/root" }, {}, "/home/u"), "/legacy/root");
+test("resolveHappyClawHome honours the legacy HAPPYCLAW_HOME and ~/.happyclaw", () => {
+  assert.equal(resolveHappyClawHome({ HAPPYCLAW_HOME: "/legacy/root" }, {}, "/home/u"), "/legacy/root");
   const home = mkdtempSync(join(tmpdir(), "happyclaw-home-"));
-  mkdirSync(join(home, ".octop"));
-  assert.equal(resolveHappyClawHome({}, {}, home), join(home, ".octop"));
+  mkdirSync(join(home, ".happyclaw"));
+  assert.equal(resolveHappyClawHome({}, {}, home), join(home, ".happyclaw"));
 });
 
 test("expandHome expands leading tilde", () => {

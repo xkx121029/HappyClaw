@@ -17,7 +17,7 @@ import * as JsxRuntime from "react/jsx-runtime";
  * ```
  *
  * The Dashboard installs this shim before executing any bundle. The bundle is
- * imported as a blob module (same trusted same-origin model as Octop plugin
+ * imported as a blob module (same trusted same-origin model as HappyClaw plugin
  * ESM), which calls ``load``; the factory is then instantiated with a
  * ``require`` that serves React from the host.
  */

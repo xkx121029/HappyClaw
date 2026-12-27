@@ -17,7 +17,7 @@ posix_only = pytest.mark.skipif(os.name != "posix", reason="symlink semantics")
 
 
 def test_wipe_removes_state_and_keeps_named_runtime(tmp_path: Path) -> None:
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     (root / "agents").mkdir(parents=True)
     (root / "happyclaw.db").write_text("db", encoding="utf-8")
     (root / "venv" / "bin").mkdir(parents=True)
@@ -33,7 +33,7 @@ def test_wipe_removes_state_and_keeps_named_runtime(tmp_path: Path) -> None:
 
 @posix_only
 def test_wipe_unlinks_symlink_without_following(tmp_path: Path) -> None:
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "keep.txt").write_text("stay", encoding="utf-8")
@@ -48,7 +48,7 @@ def test_wipe_unlinks_symlink_without_following(tmp_path: Path) -> None:
 def test_wipe_keeps_directory_that_holds_this_interpreter(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = tmp_path / ".octop"
+    root = tmp_path / ".happyclaw"
     custom = root / "custom-runtime"
     custom.mkdir(parents=True)
     (root / "happyclaw.db").write_text("db", encoding="utf-8")

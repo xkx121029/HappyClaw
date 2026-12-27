@@ -292,7 +292,7 @@ class HappyClawServer(ServerDeferredMixin, ServerBootMixin):
         _timing.mark("start.enter")
         self._serve_background = serve_background
         self.paths.ensure_root()
-        # fnOS/容器内非 root 用户场景：把用户级 npm 全局 bin 目录（~/.npm-global）
+        # 容器内非 root 用户场景：把用户级 npm 全局 bin 目录（~/.npm-global）
         # 纳入进程 PATH，保证连接器 CLI（wecom-cli / lark-cli）可被检测与调用。
         _preflight_t0 = time.perf_counter()
         # ``ensure_cli_path`` lives in the connectors package, whose import chain

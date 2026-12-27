@@ -89,7 +89,7 @@ export PATH="/e/rust/rustup/toolchains/stable-x86_64-pc-windows-gnu/bin:$PATH"
 export TEMP=E:/HAPPYclaw/.workbuddy-ai/tmp-cargo TMP=$TEMP
 
 # 阶段 2 验证（隔离 home + 隔离端口，结束自动清理进程树）
-E:/HAPPYclaw/projects/Octop/.venv/Scripts/python.exe \
+E:/HAPPYclaw/projects/HappyClaw/.venv/Scripts/python.exe \
   E:/HAPPYclaw/.workbuddy-ai/bench/stage2_verify.py
 # 结果 -> E:/HAPPYclaw/.workbuddy-ai/bench/stage2_result.json
 

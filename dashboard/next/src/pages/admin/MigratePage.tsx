@@ -14,12 +14,12 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  octopMigrationApi,
-  type OctopJob,
-  type OctopSource,
-  type OctopSourceDetail,
-  type OctopWarning,
-  type OctopScanResult,
+  happyclawMigrationApi,
+  type HappyClawJob,
+  type HappyClawSource,
+  type HappyClawSourceDetail,
+  type HappyClawWarning,
+  type HappyClawScanResult,
 } from "@/api/migration";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
@@ -36,7 +36,7 @@ import {
   type Tone,
 } from "@/ui";
 
-const JOB_STORAGE_KEY = "hc:octop-migration-job";
+const JOB_STORAGE_KEY = "hc:happyclaw-migration-job";
 const BACKUP_DIR_NAME = "migration-backups";
 
 const STATUS_TONE: Record<string, Tone> = {
@@ -64,16 +64,16 @@ function StepIcon({ status }: { status: string }) {
 
 export default function MigratePage() {
   const { t } = useTranslation();
-  const [scan, setScan] = useState<OctopScanResult | null>(null);
+  const [scan, setScan] = useState<HappyClawScanResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<OctopSourceDetail | null>(null);
-  const [confirmSource, setConfirmSource] = useState<OctopSource | null>(null);
+  const [detail, setDetail] = useState<HappyClawSourceDetail | null>(null);
+  const [confirmSource, setConfirmSource] = useState<HappyClawSource | null>(null);
   const [starting, setStarting] = useState(false);
-  const [job, setJob] = useState<OctopJob | null>(null);
+  const [job, setJob] = useState<HappyClawJob | null>(null);
 
   const warningText = useCallback(
-    (warning: OctopWarning): string => {
+    (warning: HappyClawWarning): string => {
       switch (warning.code) {
         case "docker_unavailable":
           return t("migration.warnDockerUnavailable");
@@ -111,7 +111,7 @@ export default function MigratePage() {
   const runScan = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await octopMigrationApi.scan();
+      const result = await happyclawMigrationApi.scan();
       setScan(result);
       setSelectedId((prev) =>
         prev && result.sources.some((item) => item.id === prev)
@@ -133,7 +133,7 @@ export default function MigratePage() {
       const saved = localStorage.getItem(JOB_STORAGE_KEY);
       if (saved) {
         try {
-          const existing = await octopMigrationApi.job(saved);
+          const existing = await happyclawMigrationApi.job(saved);
           if (!active) return;
           setJob(existing);
           if (existing.status === "succeeded" || existing.status === "failed") {
@@ -157,7 +157,7 @@ export default function MigratePage() {
     if (!activeJobId || (activeJobStatus !== "queued" && activeJobStatus !== "running")) return;
     const timer = window.setInterval(async () => {
       try {
-        const next = await octopMigrationApi.job(activeJobId);
+        const next = await happyclawMigrationApi.job(activeJobId);
         setJob(next);
         if (next.status === "succeeded" || next.status === "failed") {
           localStorage.removeItem(JOB_STORAGE_KEY);
@@ -182,7 +182,7 @@ export default function MigratePage() {
     }
     if (!selectedId) return;
     let active = true;
-    octopMigrationApi
+    happyclawMigrationApi
       .detail(selectedId)
       .then((result) => {
         if (active) setDetail(result);
@@ -200,7 +200,7 @@ export default function MigratePage() {
     if (!source) return;
     setStarting(true);
     try {
-      const created = await octopMigrationApi.start(source.id);
+      const created = await happyclawMigrationApi.start(source.id);
       setJob(created);
       setConfirmSource(null);
       setDetail(null);

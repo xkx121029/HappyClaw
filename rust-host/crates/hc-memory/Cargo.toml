@@ -4,7 +4,7 @@ version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Rust rewrite of the official octop-memory 1.0.9 layered memory backend"
+description = "Rust rewrite of the official happyclaw-memory 1.0.9 layered memory backend"
 
 [lib]
 name = "hc_memory"

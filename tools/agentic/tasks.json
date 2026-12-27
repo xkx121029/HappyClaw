@@ -32,11 +32,11 @@
     },
     {
       "id": "T-GATE-04",
-      "title": "为 octop_migration 补边界与异常路径单测",
+      "title": "为 happyclaw_migration 补边界与异常路径单测",
       "scope": "backend",
       "isolation": "worktree",
       "acceptance": "python tools/agentic/agent_gate.py backend --only pytest-fast",
-      "source": "tests/unit/migration/test_octop_transfer.py",
+      "source": "tests/unit/migration/test_happyclaw_transfer.py",
       "notes": "覆盖 staging DB 升级失败、路径重写冲突、目标备份回滚、附件缺失。"
     },
     {
